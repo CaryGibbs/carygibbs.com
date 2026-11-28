@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261128e"></script>
+  <script src="dev-flag.js?v=20261128f"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Hub</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128e">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128e">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128e">
-  <link rel="manifest" href="manifest.webmanifest?v=20261128e">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128f">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128f">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128f">
+  <link rel="manifest" href="manifest.webmanifest?v=20261128f">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261128e">
-  <script src="icons.js?v=20261128e"></script>
-  <link rel="stylesheet" href="stats.css?v=20261128e">
+  <link rel="stylesheet" href="theme.css?v=20261128f">
+  <script src="icons.js?v=20261128f"></script>
+  <link rel="stylesheet" href="stats.css?v=20261128f">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -35,6 +35,17 @@
       border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px;
     }
     .nav-right { display: flex; align-items: center; gap: var(--space-md); }
+    .nav-signout .icon { display: none; }
+    /* Phones: the top bar fits the screen (Sign out becomes an icon; the
+       word "lobe limpet" goes on the narrowest phones, the logo stays) */
+    @media (max-width: 600px) {
+      .topnav .nav-right { gap: 6px; }
+      .topnav .nav-logo { min-width: 0; flex-shrink: 1; }
+      .nav-signout { padding: 7px !important; }
+      .nav-signout .icon { display: inline-block; width: 18px; height: 18px; }
+      .nav-signout span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    }
+    @media (max-width: 370px) { .topnav .nav-logo .brand-word { display: none; } }
     .nav-user {
       font-family: var(--font-ui); font-size: 0.88rem;
       color: var(--color-text-muted);
@@ -297,7 +308,7 @@
     .join-msg.err { color: #e03131; }
     .join-msg.ok { color: #0ca678; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261128e">
+  <link rel="stylesheet" href="ui.css?v=20261128f">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -312,7 +323,7 @@
     <span class="nav-user">Hey, <strong id="nav-name">...</strong></span>
     <a class="help-btn" href="profile.html" aria-label="Profile" title="Profile"><i data-icon="user"></i><span>Profile</span></a>
     <a class="help-btn" href="help.html#menu-student" aria-label="Help" title="Help"><i data-icon="circle-help"></i><span>Help</span></a>
-    <button class="btn btn-ghost" style="padding:8px 14px;font-size:0.85rem;" onclick="doSignOut()">Sign out</button>
+    <button class="btn btn-ghost nav-signout" style="padding:8px 14px;font-size:0.85rem;" onclick="doSignOut()" aria-label="Sign out" title="Sign out"><i data-icon="log-out"></i><span>Sign out</span></button>
   </div>
 </nav>
 <div class="jumpbar" id="jumpbar" style="display:none;">
@@ -390,26 +401,26 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261128e';
-import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole } from './auth.js?v=20261128e';
-import { getLevelInfo, currentStreak, streakStatus, repairOffer, REPAIR, awardXp, loadStreakSettings } from './gamification.js?v=20261128e';
-import { statsSectionsHtml, renderStats } from './stats.js?v=20261128e';
-import { freshenNames } from './fresh-names.js?v=20261128e';
-import { findClass, joinClass, cleanCode } from './join-class.js?v=20261128e';
-import { listPacks, samePackIds } from './packs.js?v=20261128e';
-import { plusPillHtml } from './plus.js?v=20261128e';
-import { inOrder } from './order.js?v=20261128e';
-import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261128e';
-import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261128e';
-import { showLinkRequests } from './parent-link.js?v=20261128e';
-import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261128e';
-import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261128e';
-import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261128e';
-import { logEvent } from './log.js?v=20261128e';
-import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261128e';
-import { loadCardSets } from './card-sets.js?v=20261128e';
-import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261128e';
-import { openChoosePacks, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261128e';
+import { auth, db } from './firebase-config.js?v=20261128f';
+import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole } from './auth.js?v=20261128f';
+import { getLevelInfo, currentStreak, streakStatus, repairOffer, REPAIR, awardXp, loadStreakSettings } from './gamification.js?v=20261128f';
+import { statsSectionsHtml, renderStats } from './stats.js?v=20261128f';
+import { freshenNames } from './fresh-names.js?v=20261128f';
+import { findClass, joinClass, cleanCode } from './join-class.js?v=20261128f';
+import { listPacks, samePackIds } from './packs.js?v=20261128f';
+import { plusPillHtml } from './plus.js?v=20261128f';
+import { inOrder } from './order.js?v=20261128f';
+import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261128f';
+import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261128f';
+import { showLinkRequests } from './parent-link.js?v=20261128f';
+import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261128f';
+import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261128f';
+import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261128f';
+import { logEvent } from './log.js?v=20261128f';
+import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261128f';
+import { loadCardSets } from './card-sets.js?v=20261128f';
+import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261128f';
+import { openChoosePacks, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261128f';
 import {
   collection, getDocs, doc, getDoc, updateDoc, query, orderBy
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -1053,6 +1064,6 @@ window.showToast = function(msg, type='info') {
 window.addEventListener('error',function(e){if(e&&e.target&&e.target.tagName==='SCRIPT'||/import|export|module/i.test(String(e&&e.message)))setTimeout(offer,1500);},true);
 setTimeout(function(){var w=document.getElementById('welcome-sub');if(w&&/Loading/.test(w.textContent))offer();},12000);})();
 </script>
-<script src="site.js?v=20261128e"></script>
+<script src="site.js?v=20261128f"></script>
 </body>
 </html>
