@@ -20,12 +20,12 @@
 // Lobe Limpet (official) packs can be read by anyone signed in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128j';
-import { listPacks, flatPackIds } from './packs.js?v=20261128j';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261128j';
-import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261128j';
-import { studyEntries } from './gamification.js?v=20261128j';
-import { logEvent } from './log.js?v=20261128j';
+import { db } from './firebase-config.js?v=20261128k';
+import { listPacks, flatPackIds } from './packs.js?v=20261128k';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261128k';
+import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261128k';
+import { studyEntries } from './gamification.js?v=20261128k';
+import { logEvent } from './log.js?v=20261128k';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -179,12 +179,15 @@ export function openBorrow({ uid, profile, toast = () => {}, preview = false, jo
 }
 
 /* ── Add revision: every way in, in one place ────────────── */
-export function openAddRevision({ uid, profile, toast = () => {}, preview = false, joinForm = '', wireJoin = () => {}, onDone = null }) {
+export function openAddRevision({ uid, profile, toast = () => {}, preview = false, joinForm = '', wireJoin = () => {}, onDone = null, onAddTest = null }) {
   addStudentStartCss();
   document.getElementById('ss-add')?.remove();
   document.body.insertAdjacentHTML('beforeend', `<div class="modal-overlay open ss-dialog" id="ss-add" role="dialog" aria-modal="true" aria-labelledby="ss-add-title"><div class="modal" style="max-width:540px">
     <div class="modal-header"><h2 id="ss-add-title">Add revision</h2><button class="modal-close" data-ss-close aria-label="Close">✕</button></div>
     <div class="ss-routes" style="margin-top:4px">
+      ${onAddTest ? `<div class="ss-route main"><strong>📝 Got a test coming up?</strong>
+        <p>Say when it is and add the revision list. Everything goes in the right place, and your hub shows what to revise for it.</p>
+        <button class="btn btn-primary" data-ss="test">Add a test</button></div>` : ''}
       <div class="ss-route"><strong>✏️ Make your own pack</strong>
         <p>Your subjects and topics, with notes and quiz questions from your class notes, a revision list, or typed in.</p>
         <a class="btn btn-primary" href="admin.html?mine=student&start=newpack"><i data-icon="folder"></i> Make a pack</a>
@@ -205,6 +208,7 @@ export function openAddRevision({ uid, profile, toast = () => {}, preview = fals
   box.addEventListener('click', e => { if (e.target === box) box.remove(); });
   wireJoin();
   box.querySelector('[data-ss="choose"]').onclick = () => { box.remove(); openChoosePacks({ uid, profile, toast, preview, onDone }); };
+  box.querySelector('[data-ss="test"]')?.addEventListener('click', () => { box.remove(); onAddTest(); });
 }
 
 /* ── Choose Lobe Limpet packs ────────────────────────────── */

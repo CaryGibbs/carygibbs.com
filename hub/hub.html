@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261128j"></script>
+  <script src="dev-flag.js?v=20261128k"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Hub</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128j">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128j">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128j">
-  <link rel="manifest" href="manifest.webmanifest?v=20261128j">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128k">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128k">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128k">
+  <link rel="manifest" href="manifest.webmanifest?v=20261128k">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261128j">
-  <script src="icons.js?v=20261128j"></script>
-  <link rel="stylesheet" href="stats.css?v=20261128j">
+  <link rel="stylesheet" href="theme.css?v=20261128k">
+  <script src="icons.js?v=20261128k"></script>
+  <link rel="stylesheet" href="stats.css?v=20261128k">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -308,7 +308,7 @@
     .join-msg.err { color: #e03131; }
     .join-msg.ok { color: #0ca678; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261128j">
+  <link rel="stylesheet" href="ui.css?v=20261128k">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -402,27 +402,29 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261128j';
-import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole } from './auth.js?v=20261128j';
-import { mountUpcomingTests } from './tests.js?v=20261128j';
-import { getLevelInfo, currentStreak, streakStatus, repairOffer, REPAIR, awardXp, loadStreakSettings } from './gamification.js?v=20261128j';
-import { statsSectionsHtml, renderStats } from './stats.js?v=20261128j';
-import { freshenNames } from './fresh-names.js?v=20261128j';
-import { findClass, joinClass, cleanCode } from './join-class.js?v=20261128j';
-import { listPacks, samePackIds } from './packs.js?v=20261128j';
-import { plusPillHtml } from './plus.js?v=20261128j';
-import { inOrder } from './order.js?v=20261128j';
-import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261128j';
-import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261128j';
-import { showLinkRequests } from './parent-link.js?v=20261128j';
-import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261128j';
-import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261128j';
-import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261128j';
-import { logEvent } from './log.js?v=20261128j';
-import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261128j';
-import { loadCardSets } from './card-sets.js?v=20261128j';
-import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261128j';
-import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261128j';
+import { auth, db } from './firebase-config.js?v=20261128k';
+import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole, hasPlus } from './auth.js?v=20261128k';
+import { mountUpcomingTests } from './tests.js?v=20261128k';
+import { openAddTest } from './add-test.js?v=20261128k';
+import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261128k';
+import { getLevelInfo, currentStreak, streakStatus, repairOffer, REPAIR, awardXp, loadStreakSettings } from './gamification.js?v=20261128k';
+import { statsSectionsHtml, renderStats } from './stats.js?v=20261128k';
+import { freshenNames } from './fresh-names.js?v=20261128k';
+import { findClass, joinClass, cleanCode } from './join-class.js?v=20261128k';
+import { listPacks, samePackIds } from './packs.js?v=20261128k';
+import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261128k';
+import { inOrder } from './order.js?v=20261128k';
+import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261128k';
+import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261128k';
+import { showLinkRequests } from './parent-link.js?v=20261128k';
+import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261128k';
+import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261128k';
+import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261128k';
+import { logEvent } from './log.js?v=20261128k';
+import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261128k';
+import { loadCardSets } from './card-sets.js?v=20261128k';
+import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261128k';
+import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261128k';
 import {
   collection, getDocs, doc, getDoc, updateDoc, query, orderBy
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -521,7 +523,7 @@ requireAuth(async (user, profile) => {
   if (jw && !isPreview() && !fresh) {
     jw.innerHTML = `<a class="join-toggle" href="cards.html" style="margin-right:16px;text-decoration:none;"><i data-icon="layers"></i> My flashcards</a><a class="join-toggle" href="admin.html?mine=student" style="margin-right:16px;text-decoration:none;"><i data-icon="folder"></i> My packs</a><button class="join-toggle" type="button" data-add-revision><i data-icon="plus"></i> Add revision</button>`;
     jw.querySelector('[data-add-revision]').onclick = () => openAddRevision({ uid: user.uid, profile, toast: showToast,
-      joinForm: joinFormHtml(), wireJoin: () => wireJoinForm(user, profile), onDone: () => location.reload() });
+      joinForm: joinFormHtml(), wireJoin: () => wireJoinForm(user, profile), onDone: () => location.reload(), onAddTest: () => addTest(user, profile) });
   }
 
   packCount = groupIds.length;
@@ -556,6 +558,13 @@ requireAuth(async (user, profile) => {
 });
 
 /* ── Start here / More to explore / Next ─────────────────── */
+// Add a test for myself (add-test.js): my own year pack, the test in my plan
+function addTest(user, profile) {
+  if (isPreview()) { showToast('Not available while previewing.', 'info'); return; }
+  openAddTest({ role: 'student', uid: user.uid, students: [{ id: user.uid, ...profile }], studentId: user.uid,
+    canAI: hasPlus(profile), onLocked: f => showPlusUpsell(f), toast: showToast, onDone: () => location.reload() });
+}
+window._addTest = () => hubUser && addTest(hubUser, hubProfile);
 function borrow(user, profile) {
   openBorrow({ uid: user.uid, profile, toast: showToast, preview: isPreview(),
     joinForm: joinFormHtml(), wireJoin: () => wireJoinForm(user, profile), onDone: () => location.reload() });
@@ -763,6 +772,18 @@ function renderPlanCard(groupId, subjects) {
   // Tests coming up with their topics (tests.js)
   mountUpcomingTests(document.getElementById('tests-wrap'), profile, {
     packOf: sid => subjects.find(x => x.id === sid)?.packId || null, preview: isPreview() }).catch(e => console.warn('Tests', e.message));
+  // A new school year (students who look after their own revision): moved up?
+  if (!isPreview() && !profile.parentUid && !(profile.guardianIds || []).length && yearCheckDue(profile) && !document.getElementById('year-check')) {
+    const yc = document.createElement('div');
+    yc.id = 'year-check'; yc.className = 'next-card';
+    yc.innerHTML = `<div class="nc-e">🎒</div><div class="nc-t"><div class="nc-k">New school year</div><div class="nc-h">Are you in ${esc(nextSchoolYear(profile.schoolYear))} now?</div><div class="nc-s">New revision goes in a fresh ${esc(nextSchoolYear(profile.schoolYear))} pack. ${esc(profile.schoolYear)} stays for review.</div></div>
+      <button class="btn btn-primary" data-yc="1">Yes</button><button class="btn btn-secondary" data-yc="0">Not yet</button>`;
+    document.getElementById('top-wrap').before(yc);
+    yc.querySelectorAll('[data-yc]').forEach(b => b.onclick = async () => {
+      try { await answerYearCheck(hubUser.uid, profile, b.dataset.yc === '1'); yc.remove(); showToast(b.dataset.yc === '1' ? `Welcome to ${profile.schoolYear}!` : 'OK, no change.', 'success'); }
+      catch (e) { showToast('Could not save: ' + e.message, 'error'); }
+    });
+  }
 }
 
 /* ── Win your streak back ─────────────────────────────────── */
@@ -1069,6 +1090,6 @@ window.showToast = function(msg, type='info') {
 window.addEventListener('error',function(e){if(e&&e.target&&e.target.tagName==='SCRIPT'||/import|export|module/i.test(String(e&&e.message)))setTimeout(offer,1500);},true);
 setTimeout(function(){var w=document.getElementById('welcome-sub');if(w&&/Loading/.test(w.textContent))offer();},12000);})();
 </script>
-<script src="site.js?v=20261128j"></script>
+<script src="site.js?v=20261128k"></script>
 </body>
 </html>

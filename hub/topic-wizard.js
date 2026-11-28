@@ -9,13 +9,13 @@
 // wizard and the older screens write notes and questions the same way.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128j';
-import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261128j';
-import { mergeReads, siteOf } from './videos.js?v=20261128j';
-import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261128j';
-import { logEvent } from './log.js?v=20261128j';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261128j';
-import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261128j';
+import { db } from './firebase-config.js?v=20261128k';
+import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261128k';
+import { mergeReads, siteOf } from './videos.js?v=20261128k';
+import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261128k';
+import { logEvent } from './log.js?v=20261128k';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261128k';
+import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261128k';
 import {
   doc, getDoc, getDocs, updateDoc, addDoc, collection, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -148,7 +148,7 @@ const isQuestion = q => q && QUESTION_TYPES.some(t => t.id === q.type);
 // start: 'questions' opens straight at step 3, using the notes already saved
 // onDone({ notes, questions }) runs after each save, with what was saved
 // onBack: optional; the first screen then has Back (to the screen that opened it) instead of Cancel
-export async function openTopicWizard({ topic, topicPath, subject = {}, onDone = null, start = '', onBack = null }) {
+export async function openTopicWizard({ topic, topicPath, subject = {}, onDone = null, start = '', onBack = null, onSplit = null }) {
   injectStyle();
   document.getElementById('tw')?.remove();
   const snap = await getDoc(doc(db, topicPath)).catch(() => null);
@@ -494,6 +494,9 @@ export async function openTopicWizard({ topic, topicPath, subject = {}, onDone =
     const suggested = Math.max(10, Math.min(MAX_QUESTIONS, Math.round(n * 1.5 / 5) * 5));
     if (!st.qtyChosen) st.qty = suggested;
     body().innerHTML = `
+      ${onSplit && st.current.length >= 4 && !st.questionsSaved && !st.questions.length ? `<div class="tw-split">
+        <div><strong>✂️ These notes cover ${st.current.length} areas</strong><span>Smaller topics work better: weak spots show up, students can quiz on one part, and tests can name just the parts they cover. Split them first, then make questions for each topic.</span></div>
+        <button class="btn btn-secondary" id="tw-split">Split into topics</button></div>` : ''}
       <h3 class="tw-h">Make quiz questions</h3>
       <p class="tw-hint">${st.notesSaved ? `Notes saved ✓. ` : ''}Questions are what students answer in quizzes and reviews. They're made from the ${notesWord(n)} for this topic, and you'll see them before anything is saved.</p>
       <div class="tw-row"><span class="tw-label-s">How many?</span>
@@ -505,6 +508,7 @@ export async function openTopicWizard({ topic, topicPath, subject = {}, onDone =
       <div id="tw-qs">${st.genNote ? `<p class="tw-gen-note">${esc(st.genNote)}</p>` : ''}${st.questions.length ? questionsHtml() : ''}</div>
       <div class="tw-msg" id="tw-msg"></div>`;
     body().querySelectorAll('[data-qty]').forEach(b => b.onclick = () => { st.qty = +b.dataset.qty; st.qtyChosen = true; step3(); });
+    document.getElementById('tw-split')?.addEventListener('click', () => { close(); onSplit(); });
     document.getElementById('tw-qty').oninput = e => {
       st.qty = Math.max(3, Math.min(MAX_QUESTIONS, +e.target.value || 20)); st.qtyChosen = true;
       body().querySelectorAll('[data-qty]').forEach(b => b.classList.toggle('on', +b.dataset.qty === st.qty));
@@ -618,6 +622,10 @@ export function injectStyle() {
   .tw-body { padding: 18px 22px; overflow-y: auto; flex: 1; position: relative; }
   .tw-h { font-family: var(--font-heading); font-size: 1.05rem; margin: 0 0 10px; }
   .tw-hint { font-size: 0.85rem; color: var(--color-text-muted); margin: 0 0 12px; line-height: 1.45; }
+  .tw-split { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, #e0a43f 45%, transparent); background: color-mix(in srgb, #e0a43f 12%, var(--color-surface)); }
+  .tw-split > div { flex: 1; min-width: 200px; }
+  .tw-split strong { display: block; font-family: var(--font-ui); font-size: 0.92rem; }
+  .tw-split span { font-size: 0.82rem; color: var(--color-text-muted); line-height: 1.4; }
   .tw-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
   .tw-choice { text-align: left; background: var(--color-surface); border: 2px solid var(--color-border); border-radius: 14px; padding: 14px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; font: inherit; color: inherit; }
   .tw-choice:hover { border-color: var(--color-primary); }

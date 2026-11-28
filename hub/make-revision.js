@@ -19,13 +19,15 @@
 // (a student's flashcard pack).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128j';
-import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261128j';
-import { packMeta } from './pack-picker.js?v=20261128j';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261128j';
-import { isLanguageSubject } from './spelling.js?v=20261128j';
-import { logEvent } from './log.js?v=20261128j';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261128j';
+import { db } from './firebase-config.js?v=20261128k';
+import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261128k';
+import { packMeta } from './pack-picker.js?v=20261128k';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261128k';
+import { isLanguageSubject } from './spelling.js?v=20261128k';
+import { yearPackName } from './school-year.js?v=20261128k';
+import { packNameHint, topicNameHint } from './names.js?v=20261128k';
+import { logEvent } from './log.js?v=20261128k';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261128k';
 import {
   doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -36,7 +38,7 @@ const NEW = '__new';
 export const LEVELS = ['KS3', 'GCSE', 'AS level', 'A level', 'National 5', 'Higher', 'University', 'Professional', 'Driving', 'Other'];
 const LEVEL_LABEL = { Professional: 'Professional qualification', Driving: 'Driving test' };
 export const BOARDS = ['AQA', 'Pearson Edexcel', 'OCR', 'WJEC Eduqas', 'WJEC', 'CCEA', 'SQA', 'DVSA', 'Other'];
-const SUBJECTS = ['Biology', 'Chemistry', 'Physics', 'Combined Science', 'Science', 'Maths', 'English Language', 'English Literature', 'History', 'Geography',
+export const SUBJECTS = ['Biology', 'Chemistry', 'Physics', 'Combined Science', 'Science', 'Maths', 'English Language', 'English Literature', 'History', 'Geography',
   'Religious Studies', 'French', 'Spanish', 'German', 'Computer Science', 'Economics', 'Business', 'Psychology', 'Sociology', 'Media Studies',
   'Design and Technology', 'Food Preparation and Nutrition', 'Physical Education', 'Music', 'Drama', 'Art and Design', 'Citizenship', 'Latin', 'Classical Civilisation'];
 const EMOJI = [[/bio/, '🧬'], [/chem/, '⚗️'], [/phys(?!ical ed)/, '🧲'], [/science/, '🔬'], [/math|stat/, '📐'], [/english|literature|language$/, '📖'],
@@ -81,7 +83,7 @@ export async function openMakeRevision({ role, uid, skipPackIds = [], canAI = fa
         const snap = await getDocs(collection(db, 'users', uid, 'children')).catch(() => null);
         const kids = []; snap?.forEach(d => kids.push({ id: d.id, ...d.data() }));
         return Promise.all(kids.map(k => getDoc(doc(db, 'users', k.id)).then(s => ({ ...k, ...(s.data() || {}) })).catch(() => k)))
-          .then(list => list.map(k => ({ id: k.id, label: (k.name || 'Student').split(' ')[0], full: k.name || 'Student', groupIds: k.groupIds || (k.groupId ? [k.groupId] : []) })));
+          .then(list => list.map(k => ({ id: k.id, label: (k.name || 'Student').split(' ')[0], full: k.name || 'Student', schoolYear: k.schoolYear || '', groupIds: k.groupIds || (k.groupId ? [k.groupId] : []) })));
       }
       const snap = await getDocs(collection(db, 'users', uid, 'classes')).catch(() => null);
       const list = []; snap?.forEach(d => list.push({ id: d.id, ...d.data() }));
@@ -101,8 +103,10 @@ export async function openMakeRevision({ role, uid, skipPackIds = [], canAI = fa
   // The pack it goes in: the student's own pack from me, else a new one named for them
   const defaultPack = () => {
     const p = person();
-    const theirs = p && mine.find(x => (p.groupIds || []).includes(x.id));
+    // Their pack for this school year first, then any pack of mine they have
+    const theirs = p && (mine.find(x => x.yearFor === p.id && (!p.schoolYear || x.schoolYear === p.schoolYear)) || mine.find(x => (p.groupIds || []).includes(x.id)));
     if (theirs) return { id: theirs.id, name: '' };
+    if (p && p.schoolYear && isParent) return { id: NEW, name: yearPackName(p.full, p.schoolYear) };
     if (isStudent) return mine.length ? { id: mine[0].id, name: '' } : { id: NEW, name: 'My revision' };
     if (!p && mine.length === 1) return { id: mine[0].id, name: '' };
     return { id: NEW, name: p ? (isParent ? `${p.label}'s revision` : `${p.label} revision`) : (isParent ? 'Our revision' : 'Class revision') };
@@ -155,11 +159,13 @@ export async function openMakeRevision({ role, uid, skipPackIds = [], canAI = fa
       <p class="tw-hint" style="margin:-4px 0 12px">Level and board help AI match ${isStudent ? 'your' : 'their'} course, and find a ready-made pack if we have one.</p>
       ${presetPack ? '' : `<div class="mr-field mr-pack"><label class="mr-label" for="mr-pack">Goes in</label>
         <select id="mr-pack" class="tw-input">${mine.map(p => opt(p.id, p.name || 'Untitled pack', st.pack === p.id)).join('')}${opt(NEW, '＋ A new pack', st.pack === NEW)}</select>
-        <input id="mr-pack-new" class="tw-input" value="${esc(st.packName)}" placeholder="Name for the pack" maxlength="60" ${st.pack === NEW ? '' : 'hidden'}>
+        <input id="mr-pack-new" class="tw-input" value="${esc(st.packName)}" placeholder="Name for the pack, e.g. ${isStudent ? 'Year 9' : 'Sam · Year 9'}" maxlength="60" ${st.pack === NEW ? '' : 'hidden'}>
+        <p class="tw-hint mr-packhint" id="mr-packhint" style="margin:4px 0 0;color:#b26a00">${esc(packNameHint(st.pack === NEW ? st.packName : ''))}</p>
         <p class="tw-hint" style="margin:4px 0 0">${isStudent ? 'A pack holds your subjects for one set of exams. It goes straight into your hub.' : `A pack holds all the subjects for one ${isParent ? 'student' : 'class'} or set of exams.`}</p></div>`}
       <div class="tw-msg" id="mr-msg"></div>`;
     box.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { readStep1(); st.who = b.dataset.who; pickDefault(); step1(); });
-    $('#mr-pack')?.addEventListener('change', e => { st.packTouched = true; st.pack = e.target.value; $('#mr-pack-new').hidden = st.pack !== NEW; if (st.pack === NEW) $('#mr-pack-new').focus(); });
+    $('#mr-pack')?.addEventListener('change', e => { st.packTouched = true; st.pack = e.target.value; $('#mr-pack-new').hidden = st.pack !== NEW; if (st.pack === NEW) $('#mr-pack-new').focus(); $('#mr-packhint').textContent = packNameHint(st.pack === NEW ? $('#mr-pack-new').value : ''); });
+    $('#mr-pack-new')?.addEventListener('input', e => { $('#mr-packhint').textContent = packNameHint(e.target.value); });
     $('#mr-subj').onkeydown = e => { if (e.key === 'Enter') next(); };
     $('#mr-foot').innerHTML = `<button class="btn btn-secondary" data-go="close">Cancel</button><button class="btn btn-primary" data-go="next">Next →</button>`;
     $('[data-go="close"]').onclick = close;
@@ -210,6 +216,7 @@ export async function openMakeRevision({ role, uid, skipPackIds = [], canAI = fa
       <div id="mr-type" ${st.way === 'type' ? '' : 'hidden'}>
         <label class="tw-label">Topics, one per line
           <textarea id="mr-typed" class="tw-text" style="min-height:120px" placeholder="e.g.\nCells\nOrganisation\nInfection and response">${esc(st.typed)}</textarea></label>
+        <p class="tw-hint" id="mr-typedhint" style="margin:4px 0 0;color:#b26a00"></p>
       </div>
       <div class="tw-msg" id="mr-msg"></div>`;
     box.querySelectorAll('[data-ready]').forEach(b => b.onclick = () => giveReady(all.find(x => x.id === b.dataset.ready)));
@@ -222,6 +229,7 @@ export async function openMakeRevision({ role, uid, skipPackIds = [], canAI = fa
       st.step = 1; st.way = ''; $('#mr-title').textContent = presetPack ? 'Add a subject' : 'What would you like to revise?'; render();
     };
     $('[data-go="make"]')?.addEventListener('click', makeTyped);
+    $('#mr-typed')?.addEventListener('input', e => { const bad = e.target.value.split('\n').map(x => x.trim()).find(x => x && topicNameHint(x)); $('#mr-typedhint').textContent = bad ? topicNameHint(bad) : ''; });
     if (st.way === 'type') box.querySelector('[data-way="type"]').classList.add('on');
   }
 
@@ -283,7 +291,8 @@ export async function openMakeRevision({ role, uid, skipPackIds = [], canAI = fa
       else if (st.pack !== NEW) { const m = mine.find(x => x.id === st.pack); pack = { id: m.id, name: m.name, data: m }; }
       else {
         if (isStudent && mine.length >= OWN_PACK_LIMIT) throw new Error(`you can have up to ${OWN_PACK_LIMIT} packs of your own. Add this subject to one you have, or delete one you don't use.`);
-        const data = { name: st.packName, description: '', ...ownPackFields(uid, role), createdAt: serverTimestamp() };
+        const p0 = person();
+        const data = { name: st.packName, description: '', ...ownPackFields(uid, role), ...(p0?.schoolYear && isParent ? { yearFor: p0.id, schoolYear: p0.schoolYear } : {}), createdAt: serverTimestamp() };
         const ref = await addDoc(collection(db, 'content'), data);
         if (isStudent) { const ch = await addOwnPackToStudent(uid, ref.id); const me = person(); if (me) me.groupIds = ch.groupIds; }
         logEvent('content.pack', { target: data.name, targetId: ref.id, detail: 'Created (make revision)' });
