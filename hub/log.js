@@ -13,8 +13,8 @@
 // Logging never blocks or breaks the action it records.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261127a';
-import { PROXY_URL } from './ai.js?v=20261127a';
+import { db, auth } from './firebase-config.js?v=20261128a';
+import { PROXY_URL } from './ai.js?v=20261128a';
 import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const KEEP_DAYS = 365;
@@ -77,6 +77,9 @@ export const ACTIONS = {
   'account.billing':     { label: 'Plus payment',            cat: 'account' },
   'account.password':    { label: 'Set a new password',      cat: 'account' },
   'account.reset_sent':  { label: 'Sent a password reset email', cat: 'account' },
+  'account.email_change_requested': { label: 'Asked to change a sign-in email', cat: 'account' },
+  'account.email_changed': { label: 'Changed sign-in email', cat: 'account' },
+  'account.made_by':     { label: 'Set who made a student account', cat: 'account' },
   'plus.used':           { label: 'Used Plus',               cat: 'account' },
   'student.add':         { label: 'Added a student',         cat: 'family' },
   'student.edit':        { label: 'Updated a student',       cat: 'family' },
