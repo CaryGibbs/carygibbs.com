@@ -12,7 +12,7 @@
 // student's own flashcard pack, myPackId).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128b';
+import { db } from './firebase-config.js?v=20261128c';
 import {
   collection, getDocs, getDoc, doc, query, where, updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -84,6 +84,29 @@ export function withPackIds(student = {}, changes = {}) {
 export async function updateStudentPacks(uid, changes) {
   const snap = await getDoc(doc(db, 'users', uid)).catch(() => null);
   return updateDoc(doc(db, 'users', uid), withPackIds(snap?.data() || {}, changes));
+}
+
+/* ── Students' own packs (made in My packs, admin.html?mine=student) ──
+   A pack a student makes is private and marked studentMade, so their
+   parents and teachers can view it (not edit it). It goes straight into
+   their hub: groupIds like a pack they chose, selfPackIds so they can
+   remove it, and ownPackIds (made by them). Their flashcard pack
+   (myPackId) is separate and stays in cards.html. */
+export const OWN_PACK_LIMIT = 10;
+export function ownPackFields(uid, role) {
+  return { ownerUid: uid, visibility: 'private', ...(role === 'student' ? { studentMade: true } : {}) };
+}
+// A student's own packs that count towards the limit (not flashcards, deleted ones or holding packs)
+export const countsAsOwnPack = (p, profile = {}) => !!p && p.id !== profile.myPackId && !p.binned && !p.binFor && p.visibility !== 'library';
+export async function addOwnPackToStudent(uid, packId) {
+  const snap = await getDoc(doc(db, 'users', uid)).catch(() => null);
+  const me = snap?.data() || {};
+  const add = list => [...new Set([...(list || []), packId])];
+  const groupIds = add(me.groupIds || (me.groupId ? [me.groupId] : []));
+  const changes = { groupIds, groupId: groupIds[0], selfPackIds: add(me.selfPackIds), ownPackIds: add(me.ownPackIds) };
+  changes.packIds = flatPackIds({ ...me, ...changes });
+  await updateDoc(doc(db, 'users', uid), changes);
+  return changes;
 }
 
 // One <optgroup>-style list for assign dialogs: own packs, then official

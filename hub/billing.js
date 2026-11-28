@@ -6,15 +6,17 @@
 // uses Stripe's test mode and its own settings; the live site
 // (lobelimpet.com) uses live mode:
 //   settings/pricing    | settings/pricingDev    plan name, price, Stripe price id
-//   settings/payments   | settings/paymentsDev   mode: 'off' | 'admins' | 'on'
+//   settings/payments   | settings/paymentsDev   mode: 'off' | 'admins' | 'on';
+//                                               students16: true lets students
+//                                               aged 16+ (ageBand) buy too
 //   billing/{uid}       | billingTest/{uid}      the person's subscription
 // Only the AI Worker talks to Stripe and writes billing records. The page
 // asks it for a checkout or "Manage billing" link and goes there.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128b';
+import { db } from './firebase-config.js?v=20261128c';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261128b';
+import { workerAction } from './ai.js?v=20261128c';
 
 export const IS_DEV = (() => {
   const h = location.hostname;
@@ -45,11 +47,15 @@ export async function getPricing() {
   const p = d?.exists() ? d.data() : {};
   return { planName: p.planName || DEFAULT_PLAN, amountPence: Number(p.amountPence) || DEFAULT_PENCE, priceId: p.priceId || '', history: p.history || [] };
 }
+// (also notes whether 16+ students can buy, for canBuy)
+let students16On = false;
 export async function getPaymentsMode() {
   const d = await getDoc(doc(db, 'settings', PAYMENTS_DOC)).catch(() => null);
   const m = d?.exists() ? d.data().mode : 'off';
+  students16On = d?.exists() ? d.data().students16 === true : false;
   return ['off', 'admins', 'on'].includes(m) ? m : 'off';
 }
+export const students16Open = () => students16On;
 export async function getBilling(uid) {
   if (!uid) return null;
   const d = await getDoc(doc(db, BILLING_COLL, uid)).catch(() => null);
@@ -58,9 +64,13 @@ export async function getBilling(uid) {
 
 // Who can buy: adults (parents, teachers, admins). Students ask a parent.
 const rolesOf = p => new Set([...(Array.isArray(p?.roles) ? p.roles : []), p?.role].filter(Boolean));
-export function canBuy(profile) {
+// A student who said they're 16 or over when signing up
+export function isStudent16(profile) { return rolesOf(profile).has('student') && profile?.ageBand === '16+'; }
+// Parents, teachers and admins; students aged 16+ too when Admin allows it
+// (call getPaymentsMode first). The Worker checks the same.
+export function canBuy(profile, s16 = students16On) {
   const r = rolesOf(profile);
-  return r.has('parent') || r.has('teacher') || r.has('admin');
+  return r.has('parent') || r.has('teacher') || r.has('admin') || (s16 && isStudent16(profile));
 }
 export function isAdminProfile(profile) { return rolesOf(profile).has('admin'); }
 // Payments open to this person?

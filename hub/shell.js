@@ -8,12 +8,12 @@
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128b';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261128b';
-import { themeColour } from './themes.js?v=20261128b';
+import { db } from './firebase-config.js?v=20261128c';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261128c';
+import { themeColour } from './themes.js?v=20261128c';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings } from './account-settings.js?v=20261128b';
-import { plusPillHtml } from './plus.js?v=20261128b';
+import { openAccountSettings } from './account-settings.js?v=20261128c';
+import { plusPillHtml } from './plus.js?v=20261128c';
 
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -29,9 +29,11 @@ export const VIEWS = {
   parent:  { label: 'Parent view',  icon: 'house',  colour: '#0d8a7c', home: 'parent.html' },
   admin:   { label: 'Admin view',   icon: 'shield', colour: '#8e2c6b', home: 'admin.html' },
   teacher: { label: 'Teacher view', icon: 'school', colour: '#3f5bd0', home: 'teacher-dashboard.html' },
+  // A student in My packs (admin.html?mine=student): not one of the adult views
+  student: { label: 'My packs', icon: 'graduation-cap', colour: '#e0643f', home: 'hub.html' },
 };
 
-// view:   'parent' | 'admin' | 'teacher'  (which workspace this page is)
+// view:   'parent' | 'admin' | 'teacher' | 'student'  (which workspace this page is)
 // active: 'children' | 'groups' | 'questions' | 'users' | 'settings' | 'classes' | 'packs'
 // The sidebar shows the sections for the current view only; people with
 // several roles switch view at the top.
@@ -40,9 +42,9 @@ export function mountShell(user, profile, { view, active } = {}) {
   view = view || views[views.length - 1] || 'parent';
   const V = VIEWS[view];
   const roleNames = { parent: 'Parent', teacher: 'Teacher', admin: 'Admin' };
-  const accountRole = views.map(v => roleNames[v]).reverse().join(' · ') || 'Account';
+  const accountRole = views.map(v => roleNames[v]).reverse().join(' · ') || (view === 'student' ? 'Student' : 'Account');
   const initials = (profile.name || '?').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
-  rememberView(user.uid, view);
+  if (view !== 'student') rememberView(user.uid, view);
 
   // Colour the whole page chrome with the view's colour
   document.body.dataset.view = view;
@@ -56,7 +58,7 @@ export function mountShell(user, profile, { view, active } = {}) {
     : `<a class="nav-item" href="admin.html#${panel}" ${extra}><span class="nav-icon"><i data-icon="${icon}"></i></span><span>${label}</span></a>`;
 
   // Several roles: a switch. One role: a fixed label.
-  const viewBlock = views.length > 1 ? `
+  const viewBlock = views.length > 1 && view !== 'student' ? `
       <div class="view-switch${views.length > 2 ? ' view-switch-3' : ''}" role="tablist" aria-label="Switch view" style="grid-template-columns:repeat(${views.length},1fr)">
         ${views.map(k => `<a role="tab" href="${VIEWS[k].home}" class="view-switch-opt${k === view ? ' on' : ''}" style="--c:${VIEWS[k].colour}" aria-selected="${k === view}"><i data-icon="${VIEWS[k].icon}"></i> ${roleNames[k]}</a>`).join('')}
       </div>` : `
@@ -84,6 +86,12 @@ export function mountShell(user, profile, { view, active } = {}) {
       </a>
       ${myPacksLink('teacher', active)}
       <a class="nav-item" href="teacher-dashboard.html?firststeps=1#home"><span class="nav-icon"><i data-icon="list-checks"></i></span><span>Getting started</span></a>`,
+    student: `
+      <div class="nav-section-label">My revision</div>
+      <a class="nav-item" href="hub.html"><span class="nav-icon"><i data-icon="house"></i></span><span>My hub</span></a>
+      ${myPacksLink('student', active)}
+      <a class="nav-item" href="cards.html"><span class="nav-icon"><i data-icon="layers"></i></span><span>My flashcards</span></a>
+      <a class="nav-item" href="profile.html"><span class="nav-icon"><i data-icon="user"></i></span><span>Profile</span></a>`,
     admin: `
       ${adminLink('home', 'house', 'Home')}
       <div class="nav-section-label">Content</div>

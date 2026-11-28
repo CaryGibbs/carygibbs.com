@@ -21,8 +21,10 @@ rules_version = '2';
 //     can't approve it themselves.
 //     Students may save AI cheat sheets / notes / short answers on official
 //     and own packs they can read (not library packs).
-//   Students' own flashcard packs (studentMade): their parents and teachers
-//   can read them too. Sets shared with a class live under the teacher's
+//   Students' own packs (flashcards, and packs made in My packs,
+//   admin.html?mine=student; marked studentMade): their parents and
+//   teachers can read them too, not change them. Students can't offer
+//   them for the library. Sets shared with a class live under the teacher's
 //   class (sharedSets): members and the teacher read them.
 //   Private packs given to a student also need the pack's owner to be one
 //   of that student's parents or teachers (not just the id in packIds).
@@ -352,10 +354,12 @@ service cloud.firestore {
         && (owner == u.get('parentUid', '') || owner in u.get('guardianIds', []) || owner in u.get('teacherIds', []));
     }
     function libraryPack(d) { return d.get('visibility', '') == 'library'; }
-    // A student's own flashcard pack: their parents and teachers can read it
+    // A student's own packs (their flashcard pack, and packs they made in
+    // My packs): their parents and teachers can read them, not change them
     function studentPackOfMine(d) {
-      return d.get('studentMade', false) == true && d.get('ownerUid', '') != ''
+      return d.get('ownerUid', '') != ''
         && exists(/databases/$(database)/documents/users/$(d.ownerUid))
+        && (d.get('studentMade', false) == true || hasRole(userDoc(d.ownerUid), 'student'))
         && (guardianOf(userDoc(d.ownerUid)) || teacherOf(userDoc(d.ownerUid)));
     }
     function canReadPack(d, p) { return signedIn() && (officialPack(d) || libraryPack(d) || ownsPack(d) || isAdmin() || givenPack(d, p) || studentPackOfMine(d)); }
@@ -366,6 +370,8 @@ service cloud.firestore {
       return ownsPack(resource.data) && !libraryPack(resource.data)
         && !changedKeys().hasAny(['ownerUid', 'visibility', 'libraryNote', 'libraryApprovedAt', 'sourcePackId'])
         && (!changedKeys().hasAny(['libraryStatus']) || request.resource.data.get('libraryStatus', '') in ['pending', ''])
+        // only parents and teachers offer packs for the library (not students)
+        && (request.resource.data.get('libraryStatus', '') != 'pending' || isAdult(userDoc(me())))
         && (!changedKeys().hasAny(['libraryPackId']) || !('libraryPackId' in request.resource.data));
     }
 

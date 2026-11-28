@@ -29,7 +29,8 @@
 //                       other admins; never the owner's), or the parent or
 //                       teacher who made a student's account
 //   action 'billingCheckout'  a Stripe checkout link for Plus     parents, teachers, admins,
-//                       when Admin → Settings → Payments allows it
+//                       when Admin → Settings → Payments allows it (and students
+//                       aged 16+, ageBand '16+', when students16 is on)
 //   action 'billingPortal'    Stripe's "Manage billing" page      anyone with a subscription
 //   action 'billingPrice'     set the Plus price (makes a new      admins only
 //                       Stripe price; settings/pricing)
@@ -1289,7 +1290,8 @@ async function billingAction(env, user, body, origin) {
   ]);
   const open = payments?.mode === 'on' || (payments?.mode === 'admins' && isAdmin);
   if (!open) throw oops(403, "Payments aren't open yet");
-  if (!(roles.has('parent') || roles.has('teacher') || isAdmin)) throw oops(403, 'Ask a parent or guardian to get Plus. One Plus covers the whole family.');
+  const student16 = payments?.students16 === true && roles.has('student') && who.ageBand === '16+';
+  if (!(roles.has('parent') || roles.has('teacher') || isAdmin || student16)) throw oops(403, 'Ask a parent or guardian to get Plus. One Plus covers the whole family.');
   if (billing && PAID_STATES.includes(billing.state)) throw oops(409, 'You already have Plus. Use Manage billing to change it.');
   if (!pricing?.priceId) throw oops(503, "Plus can't be bought yet: no price has been set");
   const meta = { uid: user.uid, accountNo: who.accountNo || '' };

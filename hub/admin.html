@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261128b"></script>
+  <script src="dev-flag.js?v=20261128c"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128b">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128b">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128b">
-  <link rel="manifest" href="manifest.webmanifest?v=20261128b">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128c">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128c">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128c">
+  <link rel="manifest" href="manifest.webmanifest?v=20261128c">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261128b">
-  <script src="icons.js?v=20261128b"></script>
+  <link rel="stylesheet" href="theme.css?v=20261128c">
+  <script src="icons.js?v=20261128c"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -734,8 +734,8 @@
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261128b">
-  <link rel="stylesheet" href="stats.css?v=20261128b">
+  <link rel="stylesheet" href="ui.css?v=20261128c">
+  <link rel="stylesheet" href="stats.css?v=20261128c">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1197,6 +1197,8 @@
             <label class="pl-switch"><input type="radio" name="pay-mode" value="on"> On: parents and teachers can buy Plus</label>
           </div>
           <p class="ai-status" id="pay-mode-status" style="margin-top:6px;"></p>
+          <label class="pl-switch" style="margin-top:8px;"><input type="checkbox" id="pay-students16"> Students aged 16 or over can buy Plus for themselves (students under 16 still ask a parent)</label>
+          <p class="lim-cost">Before switching this on: under-18s can cancel contracts more easily than adults, and Stripe has its own rules about selling to young people. Check both, and add a line to the Terms.</p>
           <p class="lim-cost">Turning payments off only stops new purchases: people who've paid keep Plus, renew as normal and can still manage their billing.</p>
         </div>
         <div class="ai-field" style="margin-top:14px;"><label>Price</label>
@@ -1726,44 +1728,44 @@
 </script>
 
 <script type="module">
-import { auth, db, storage } from './firebase-config.js?v=20261128b';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261128b';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack } from './packs.js?v=20261128b';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261128b';
-import { syncFamilyPlus } from './family-plus.js?v=20261128b';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261128b';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261128b';
-import { openDeleteAccount } from './account.js?v=20261128b';
-import { openPasswordHelp } from './password-help.js?v=20261128b';
-import { addDocumentButton } from './doc-text.js?v=20261128b';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261128b';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261128b';
-import { mountMarksTool } from './marks-tool.js?v=20261128b';
-import { showPlusUpsell } from './plus.js?v=20261128b';
-import { offerGivePack } from './first-steps.js?v=20261128b';
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261128b';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261128b';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261128b';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261128b';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261128b';
+import { auth, db, storage } from './firebase-config.js?v=20261128c';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261128c';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261128c';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261128c';
+import { syncFamilyPlus } from './family-plus.js?v=20261128c';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261128c';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261128c';
+import { openDeleteAccount } from './account.js?v=20261128c';
+import { openPasswordHelp } from './password-help.js?v=20261128c';
+import { addDocumentButton } from './doc-text.js?v=20261128c';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261128c';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261128c';
+import { mountMarksTool } from './marks-tool.js?v=20261128c';
+import { showPlusUpsell } from './plus.js?v=20261128c';
+import { offerGivePack } from './first-steps.js?v=20261128c';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261128c';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261128c';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261128c';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261128c';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261128c';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams with AI') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261128b';
-import { mountShell } from './shell.js?v=20261128b';
-import { openInviteDialog, signupLink } from './invite.js?v=20261128b';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261128b';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261128b';
-import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261128b';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261128b';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261128b';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261128b';
-import { freshenNames } from './fresh-names.js?v=20261128b';
-import { dueEntries } from './srs.js?v=20261128b';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261128b';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261128b';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261128c';
+import { mountShell } from './shell.js?v=20261128c';
+import { openInviteDialog, signupLink } from './invite.js?v=20261128c';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261128c';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261128c';
+import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261128c';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261128c';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261128c';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261128c';
+import { freshenNames } from './fresh-names.js?v=20261128c';
+import { dueEntries } from './srs.js?v=20261128c';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261128c';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261128c';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -1779,9 +1781,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261128b';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261128b';
-import { inOrder } from './order.js?v=20261128b';
+import { saveEmailIndex } from './email-index.js?v=20261128c';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261128c';
+import { inOrder } from './order.js?v=20261128c';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -1810,8 +1812,30 @@ let currentQType    = 'mcq';
    admin.html?mine=parent or ?mine=teacher opens the same pack builder
    for a parent or teacher. They see and edit only packs they own
    (ownerUid), which start private. Writing questions by hand is free;
-   AI generation needs Plus (hasPlus: admins always count as Plus). */
-const MINE = (() => { const m = new URLSearchParams(location.search).get('mine'); return ['parent', 'teacher'].includes(m) ? m : null; })();
+   AI generation needs Plus (hasPlus: admins always count as Plus).
+   admin.html?mine=student: the same builder for a student's own packs
+   (studentMade, straight into their hub, up to OWN_PACK_LIMIT; their
+   parents and teachers can view them). No assigning, library sharing or
+   Give this pack; their flashcard pack (myPackId) stays in cards.html. */
+const MINE = (() => { const m = new URLSearchParams(location.search).get('mine'); return ['parent', 'teacher', 'student'].includes(m) ? m : null; })();
+const STUDENT = MINE === 'student';
+// A new pack of my own: private, and marked studentMade for students
+const myPackFields = () => ownPackFields(currentAdminUid, MINE);
+// Students: room for another pack of their own?
+async function roomForOwnPack() {
+  if (!STUDENT) return true;
+  const snap = await getDocs(query(collection(db, 'content'), where('ownerUid', '==', currentAdminUid))).catch(() => null);
+  let n = 0; snap?.forEach(d => { if (countsAsOwnPack({ id: d.id, ...d.data() }, mineProfile || {})) n++; });
+  if (n < OWN_PACK_LIMIT) return true;
+  showToast(`You can have up to ${OWN_PACK_LIMIT} packs of your own. Delete one you don't use to make another.`, 'error');
+  return false;
+}
+// After making a pack as a student: put it in my hub
+async function afterOwnPackMade(id) {
+  if (!STUDENT || !id) return;
+  const ch = await addOwnPackToStudent(currentAdminUid, id).catch(e => { console.warn('Could not add the pack to the hub', e.message); return null; });
+  if (ch && mineProfile) Object.assign(mineProfile, ch);
+}
 let canAI = true;
 let plusNow = true;     // Plus itself (copying a Lobe Limpet pack needs real Plus, not the free try)
 let iAmAdmin = false;   // an admin in My packs can also make a pack official
@@ -1832,14 +1856,20 @@ function startMine(user, profile) {
   document.title = 'Lobe Limpet — My packs';
   document.body.classList.add('mine-mode');
   if (!canAI) { document.body.classList.add('no-ai'); document.querySelectorAll(PLUS_BUTTONS).forEach(b => b.classList.add('needs-plus')); }
-  const back = MINE === 'teacher' ? 'teacher-dashboard.html#classes' : 'parent.html#students';
-  const backLabel = MINE === 'teacher' ? 'My classes' : 'My students';
+  const back = MINE === 'teacher' ? 'teacher-dashboard.html#classes' : STUDENT ? 'hub.html' : 'parent.html#students';
+  const backLabel = MINE === 'teacher' ? 'My classes' : STUDENT ? 'your hub' : 'My students';
   document.querySelector('#panel-groups .panel-title').textContent = 'My packs';
   document.querySelector('#panel-groups .panel-header [data-action="new-group"]').textContent = '＋ Make revision';
   document.querySelector('#panel-subjects .panel-header [data-action="new-subject"]').textContent = '＋ Add a subject';
-  document.querySelector('#panel-groups .panel-subtitle').innerHTML =
-    `Build revision for your own ${MINE === 'teacher' ? 'classes' : 'students'}. Packs are private: only you and the students you give them to can see them. Assign them in <a href="${back}">${backLabel}</a>.` +
+  document.querySelector('#panel-groups .panel-subtitle').innerHTML = STUDENT
+    ? `Make your own revision: subjects, topics, notes and quiz questions. Your packs go straight into <a href="hub.html">your hub</a>. They're private: only you can change them, and your parents and teachers can see them. (Your flashcard sets are in <a href="cards.html">My flashcards</a>.)` +
+      (onAiTrial(profile) ? `<span class="trial-note">✨ <strong>Free try:</strong> create with AI from about ${trialSheetsText(profile)} or sets of class notes, then it's part of <a href="plus.html">Plus</a>.</span>` : '')
+    : `Build revision for your own ${MINE === 'teacher' ? 'classes' : 'students'}. Packs are private: only you and the students you give them to can see them. Assign them in <a href="${back}">${backLabel}</a>.` +
     (onAiTrial(profile) ? `<span class="trial-note">✨ <strong>Free try:</strong> create with AI from about ${trialSheetsText(profile)} or sets of class notes, then it's part of <a href="plus.html">Plus</a>.</span>` : '');
+  if (STUDENT) {
+    const lib = document.querySelector('#library-browse .official-copy-sub');
+    if (lib) lib.textContent = 'Packs shared by parents and teachers, checked by Lobe Limpet before they appear. With Plus, make your own copy to revise from and change however you like.';
+  }
   mountShell(user, profile, { view: MINE, active: 'packs' });
   loadGroups();
   showPanel('groups');
@@ -1851,7 +1881,7 @@ function startMine(user, profile) {
 let currentAdminUid = null;
 let currentAdminName = '';
 if (MINE) requireAuth((user, profile) => {
-  if (!hasRole(profile, MINE)) { window.location.href = 'login.html'; return; }
+  if (!hasRole(profile, MINE)) { window.location.href = STUDENT ? 'hub.html' : 'login.html'; return; }
   startMine(user, profile);
 });
 else requireRole('admin', (user, profile) => {
@@ -2241,6 +2271,7 @@ async function renderPaySettings() {
   ]);
   payPricing = pricing;
   document.querySelectorAll('input[name="pay-mode"]').forEach(r => { r.checked = r.value === mode; });
+  document.getElementById('pay-students16').checked = students16Open();
   document.getElementById('pay-mode-status').textContent = PAY_WORDS[mode];
   document.getElementById('pay-plan').value = pricing.planName || 'Plus';
   document.getElementById('pay-price').value = pricing.amountPence ? (pricing.amountPence / 100).toFixed(2) : '';
@@ -2270,12 +2301,23 @@ document.querySelectorAll('input[name="pay-mode"]').forEach(r => r.addEventListe
   if (mode !== 'off' && !payPricing?.priceId) { showToast('Save a price first', 'error'); back(); return; }
   if (mode === 'on' && !confirm(`Turn payments on${IS_DEV ? ' on the dev site (test mode)' : ' on the live site'}?\n\nParents and teachers will be able to buy ${payPricing.planName || 'Plus'} for ${gbp(payPricing.amountPence)} a year.`)) { back(); return; }
   try {
-    await setDoc(doc(db, 'settings', PAYMENTS_DOC), { mode, updatedAt: Date.now(), updatedBy: currentAdminName || '' });
+    await setDoc(doc(db, 'settings', PAYMENTS_DOC), { mode, updatedAt: Date.now(), updatedBy: currentAdminName || '' }, { merge: true });   // (keeps students16)
     logEvent('admin.settings', { target: 'Payments', detail: `${IS_DEV ? 'Dev: ' : ''}${PAY_WORDS[mode]}` });
     showToast(`Payments: ${mode === 'admins' ? 'admins only' : mode}`, 'success');
   } catch (err) { showToast('Could not save: ' + err.message, 'error'); }
   back();
 }));
+document.getElementById('pay-students16').onchange = async e => {
+  const on = e.target.checked;
+  if (on && !confirm(`Let students aged 16 or over buy ${payPricing?.planName || 'Plus'} for themselves${IS_DEV ? ' on the dev site (test mode)' : ' on the live site'}?\n\nStudents under 16 still ask a parent.`)) { e.target.checked = false; return; }
+  e.target.disabled = true;
+  try {
+    await setDoc(doc(db, 'settings', PAYMENTS_DOC), { students16: on, updatedAt: Date.now(), updatedBy: currentAdminName || '' }, { merge: true });
+    logEvent('admin.settings', { target: 'Payments', detail: `${IS_DEV ? 'Dev: ' : ''}${on ? 'Students aged 16+ can buy Plus' : 'Only parents and teachers can buy Plus'}` });
+    showToast(on ? 'Students aged 16+ can now buy Plus' : 'Only parents and teachers can buy Plus', 'success');
+  } catch (err) { e.target.checked = !on; showToast('Could not save: ' + err.message, 'error'); }
+  finally { e.target.disabled = false; renderPaySettings(); }
+};
 document.getElementById('btn-save-price').onclick = async () => {
   const pence = Math.round(Number(document.getElementById('pay-price').value) * 100);
   const planName = document.getElementById('pay-plan').value.trim() || 'Plus';
@@ -2704,10 +2746,11 @@ async function loadGroups() {
       // Only my own packs (sorted here, so no extra Firestore index is needed)
       const [snap] = await Promise.all([
         getDocs(query(collection(db, 'content'), where('ownerUid', '==', currentAdminUid))),
-        loadAssignments().catch(e => console.warn('Assignments not loaded', e.message)),
+        STUDENT ? null : loadAssignments().catch(e => console.warn('Assignments not loaded', e.message)),
       ]);
-      // (the published library copies of my packs are listed in the library, not here)
-      snap.forEach(d => { if (d.data().visibility !== 'library') list.push({ id: d.id, data: d.data() }); });
+      // (the published library copies of my packs are listed in the library, not here;
+      // a student's flashcard pack lives in My flashcards)
+      snap.forEach(d => { if (d.data().visibility !== 'library' && !(STUDENT && d.id === mineProfile?.myPackId)) list.push({ id: d.id, data: d.data() }); });
       const t = x => x?.toMillis?.() || 0;
       list.sort((a, b) => t(a.data.createdAt) - t(b.data.createdAt));
     } else {
@@ -2745,7 +2788,7 @@ async function loadGroups() {
   if (MINE && !list.length) grid.insertAdjacentHTML('beforeend', `<div class="empty-state" style="grid-column:1/-1;">
       <div class="empty-state-icon"><i data-icon="folder"></i></div>
       <h3>No revision yet</h3>
-      <p>Pick a subject, then fill it from a photo of a school sheet, let AI build it, or use one of our ready-made packs.</p>
+      <p>${STUDENT ? 'Pick a subject, then fill it from a photo of your class notes or a revision list, let AI build it, or type your own notes and questions.' : 'Pick a subject, then fill it from a photo of a school sheet, let AI build it, or use one of our ready-made packs.'}</p>
       <button class="btn btn-primary" data-action="new-group" style="margin-top:10px">＋ Make revision</button></div>`);
   if (!MINE && list.length) {
     // Admin: Lobe Limpet packs grouped by level and subject, with a filter bar (pack-picker.js)
@@ -2756,7 +2799,7 @@ async function loadGroups() {
       .admin-picker .pp-item > div, .admin-picker .pp-item .item-card { height: 100%; }</style>`);
     list.forEach(p => grid.querySelector(`[data-pack-slot="${CSS.escape(p.id)}"]`)?.replaceWith(groupCard(p.id, p.data)));
     wirePicker(grid.querySelector('.admin-picker'));
-  } else if (MINE && list.length) {
+  } else if (MINE && !STUDENT && list.length) {
     // In use first (each group keeps its own order), then the filter bar on top
     [...list.filter(p => packInUse(p.id)), ...list.filter(p => !packInUse(p.id))].forEach(p => grid.appendChild(groupCard(p.id, p.data)));
     if (list.length > 1) renderUseBar(grid, list);
@@ -2773,7 +2816,7 @@ function renderBin() {
   if (!box) {
     document.getElementById('panel-groups').insertAdjacentHTML('beforeend', `<div id="pack-bin" class="official-copy" hidden>
       <div class="official-copy-head"><i data-icon="trash-2"></i> Recently deleted</div>
-      <p class="official-copy-sub">Deleted packs, subjects and topics stay here for ${BIN_DAYS} days. Restore one to bring it back, with students' progress${MINE ? ' (a pack is given back to whoever had it)' : ''}.</p>
+      <p class="official-copy-sub">Deleted packs, subjects and topics stay here for ${BIN_DAYS} days. Restore one to bring it back, with ${STUDENT ? 'your' : "students'"} progress${MINE && !STUDENT ? ' (a pack is given back to whoever had it)' : ''}.</p>
       <div id="pack-bin-list" class="bin-list"></div></div>`);
     box = document.getElementById('pack-bin');
   }
@@ -2790,7 +2833,7 @@ function renderBin() {
     }
     const had = (p.data.binned.kids || []).length + (p.data.binned.classes || []).length + (p.data.binned.users || []).length;
     return `<div class="bin-row"><div><strong>Pack: ${esc(p.data.name || 'Untitled pack')}</strong>
-      <small>Deleted ${new Date(p.data.binned.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · gone for good in ${n} day${n === 1 ? '' : 's'}${had ? ` · ${had} ${MINE === 'teacher' ? (had === 1 ? 'class' : 'classes') : (had === 1 ? 'student' : 'students')} had it` : ''}</small></div>
+      <small>Deleted ${new Date(p.data.binned.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · gone for good in ${n} day${n === 1 ? '' : 's'}${had && !STUDENT ? ` · ${had} ${MINE === 'teacher' ? (had === 1 ? 'class' : 'classes') : (had === 1 ? 'student' : 'students')} had it` : ''}</small></div>
       <button class="btn btn-secondary" data-action="bin-restore" data-id="${esc(p.id)}"><i data-icon="rotate-ccw"></i> Restore</button>
       <button class="bin-forever" data-action="bin-forever" data-id="${esc(p.id)}" data-name="${esc(p.data.name || 'Untitled pack')}">Delete forever</button></div>`;
   }).join('');
@@ -2837,7 +2880,7 @@ function deleteForever(id, name) {
 function groupCard(id, data) {
   const div = document.createElement('div');
   div.className = 'item-card';
-  if (MINE) {
+  if (MINE && !STUDENT) {
     const used = packInUse(id);
     div.classList.add(used ? 'in-use' : 'not-used');
     div.dataset.use = used ? 'yes' : 'no';
@@ -2847,18 +2890,18 @@ function groupCard(id, data) {
       <button class="icon-btn icon-btn-edit" data-action="edit-group" data-id="${id}" data-name="${esc(data.name)}" title="Edit"><i data-icon="pencil"></i></button>
       <button class="icon-btn icon-btn-del" data-action="del-group" data-id="${id}" data-name="${esc(data.name)}" title="Delete"><i data-icon="trash-2"></i></button>
     </div>
-    ${MINE ? `<span class="use-pill ${packInUse(id) ? 'yes">In use' : 'no">Not in use'}</span>` : ''}
+    ${MINE && !STUDENT ? `<span class="use-pill ${packInUse(id) ? 'yes">In use' : 'no">Not in use'}</span>` : ''}
     <div class="item-card-emoji"><i data-icon="folder"></i></div>
     <div class="item-card-name">${esc(data.name)}</div>
     <div class="item-card-meta">${esc(data.description || 'No description')}</div>
-    ${MINE ? `<span class="pack-badge"><i data-icon="lock"></i> Private</span>` : ''}
-    ${MINE ? assignedHtml(id) : ''}
-    ${MINE ? libraryStatusHtml(data) : ''}
+    ${MINE ? `<span class="pack-badge"${STUDENT ? ' title="Only you can change it. Your parents and teachers can see it."' : ''}><i data-icon="lock"></i> Private</span>` : ''}
+    ${MINE && !STUDENT ? assignedHtml(id) : ''}
+    ${MINE && !STUDENT ? libraryStatusHtml(data) : ''}
     <div class="pack-card-foot">
       <button class="pack-link-btn" data-action="copy-pack" data-id="${id}" data-name="${esc(data.name)}" title="Make a copy of this pack"><i data-icon="copy"></i> Make a copy</button>
       ${!MINE && isOfficialPack(data) ? `<button class="pack-link-btn" data-action="free-sample" data-id="${id}" data-name="${esc(data.name)}" title="Choose which topics are free and which need Plus"><i data-icon="sparkles"></i> Free sample</button>` : ''}
       ${!MINE ? `<button class="pack-link-btn" data-action="make-private" data-id="${id}" data-name="${esc(data.name)}" title="Move into your own My packs, visible only to you and the students you give it to"><i data-icon="lock"></i> Move to My packs</button>` : ''}
-      ${MINE ? libraryButtonHtml(id, data) : ''}
+      ${MINE && !STUDENT ? libraryButtonHtml(id, data) : ''}
       ${MINE && iAmAdmin ? `<button class="pack-link-btn" data-action="make-official" data-id="${id}" data-name="${esc(data.name)}" title="Make this an official Lobe Limpet pack, available to every parent and teacher"><i data-icon="globe"></i> Make official</button>` : ''}
     </div>`;
   div.addEventListener('click', e => {
@@ -2975,9 +3018,11 @@ async function saveGroup() {
       logEvent('content.pack', { target: name, targetId: editingItem.id, detail: 'Edited' });
       if (descAuto) await refreshOfficialDescription(editingItem.id).catch(() => {});
     } else {
-      const owner = MINE ? { ownerUid: currentAdminUid, visibility: 'private' } : { visibility: 'official' };
+      if (!(await roomForOwnPack())) { btn.classList.remove('loading'); btn.disabled = false; return; }
+      const owner = MINE ? myPackFields() : { visibility: 'official' };
       const ref = await addDoc(collection(db, 'content'), { name, description: desc, ...owner, ...fields, createdAt: serverTimestamp() });
       newId = ref?.id;
+      await afterOwnPackMade(newId);
       logEvent('content.pack', { target: name, targetId: ref?.id, detail: 'Created' });
       // The subject inside, set up the same way
       if (std && f.subject && document.getElementById('std-add-subject').checked) {
@@ -3792,7 +3837,7 @@ async function openCreateWithAI({ start = '', onBack = null } = {}) {
     onDone: (saved = {}) => {
       loadExistingQuestions(); getDoc(doc(db, topicsPath(), selectedTopic.id)).then(s => updateGenKpPreview(s.data()?.keyPoints || [])).catch(() => {});
       // A parent's or teacher's pack now has questions: offer to give it to someone
-      if (MINE && saved.questions && pack) offerGivePack({ role: MINE, uid: currentAdminUid, pack, toast: showToast });
+      if (MINE && !STUDENT && saved.questions && pack) offerGivePack({ role: MINE, uid: currentAdminUid, pack, toast: showToast });
     },
   });
 }
@@ -3897,7 +3942,7 @@ function openBuilder({ pack, subject, mode = 'sheet', prepare = null, onBack = n
     onDone: ({ topics, questions, pack: p, subject: s }) => {
       show(p, s);
       showToast(`${topics} topic${topics === 1 ? '' : 's'} made, with ${questions} questions`, 'success');
-      if (MINE && questions) offerGivePack({ role: MINE, uid: currentAdminUid, pack: { id: p.id, name: p.name }, toast: showToast });
+      if (MINE && !STUDENT && questions) offerGivePack({ role: MINE, uid: currentAdminUid, pack: { id: p.id, name: p.name }, toast: showToast });
     },
     onOpenTopic: (id, p, s) => { show(p, s); openTopic(id); },
   });
@@ -3907,6 +3952,7 @@ function openBuilder({ pack, subject, mode = 'sheet', prepare = null, onBack = n
 function makeRevision(presetPack = null) {
   openMakeRevision({
     role: MINE, uid: currentAdminUid, canAI, onLocked: f => showPlusUpsell(f), toast: showToast,
+    skipPackIds: STUDENT && mineProfile?.myPackId ? [mineProfile.myPackId] : [],
     presetPack: presetPack ? { id: presetPack.id, name: presetPack.name } : null,
     onChanged: () => { loadGroups(); if (selectedGroup && document.getElementById('panel-subjects')?.classList.contains('active')) loadSubjects(); },
     openSubject: (pack, subject) => { openGroup(pack.id, pack.data); openSubject(subject.id, subject.data); },
@@ -3920,7 +3966,7 @@ async function openClassNotesStart(packId = '', subjectId = '') {
   document.getElementById('cn-start')?.remove();
   const packs = [];
   (await getDocs(query(collection(db, 'content'), where('ownerUid', '==', currentAdminUid))).catch(() => null))
-    ?.forEach(d => { if (d.data().visibility !== 'library' && !d.data().binned) packs.push({ id: d.id, ...d.data() }); });
+    ?.forEach(d => { if (d.data().visibility !== 'library' && !d.data().binned && !d.data().binFor && !(STUDENT && d.id === mineProfile?.myPackId)) packs.push({ id: d.id, ...d.data() }); });
   const t = x => x?.toMillis?.() || 0;
   packs.sort((a, b) => t(a.createdAt) - t(b.createdAt));
   const NEW = '__new';
@@ -4034,8 +4080,10 @@ async function openClassNotesStart(packId = '', subjectId = '') {
   async function makePackAndSubject() {
     let pack;
     if ($('cn-pack').value === NEW) {
-      const data = { name: $('cn-pack-new').value.trim(), description: '', ownerUid: currentAdminUid, visibility: 'private', createdAt: serverTimestamp() };
+      if (!(await roomForOwnPack())) throw new Error(`you have ${OWN_PACK_LIMIT} packs already`);
+      const data = { name: $('cn-pack-new').value.trim(), description: '', ...myPackFields(), createdAt: serverTimestamp() };
       const ref = await addDoc(collection(db, 'content'), data);
+      await afterOwnPackMade(ref.id);
       logEvent('content.pack', { target: data.name, targetId: ref.id, detail: 'Created (class notes)' });
       pack = { id: ref.id, data };
     } else pack = { id: $('cn-pack').value, data: packs.find(p => p.id === $('cn-pack').value) };
@@ -5333,7 +5381,7 @@ async function renderOfficialToCopy() {
 }
 
 // Fields that describe a pack's place (owner, library state), never copied
-const PLACE_FIELDS = ['ownerUid', 'visibility', 'createdAt', 'copiedFrom', 'libraryStatus', 'libraryNote', 'libraryPackId',
+const PLACE_FIELDS = ['ownerUid', 'visibility', 'studentMade', 'createdAt', 'copiedFrom', 'libraryStatus', 'libraryNote', 'libraryPackId',
   'libraryAuthor', 'librarySubmittedAt', 'libraryApprovedAt', 'libraryInfo', 'sourcePackId', 'authorName', 'approvedAt'];
 // library: { authorUid, authorName } makes the copy a published library pack (admins only)
 async function copyPack(srcId, { library = null } = {}) {
@@ -5342,7 +5390,7 @@ async function copyPack(srcId, { library = null } = {}) {
   const rest = { ...src.data() };
   PLACE_FIELDS.forEach(k => delete rest[k]);
   const owner = library ? { ownerUid: library.authorUid, visibility: 'library', sourcePackId: srcId, authorName: library.authorName || '', approvedAt: Date.now() }
-    : MINE ? { ownerUid: currentAdminUid, visibility: 'private', copiedFrom: srcId }
+    : MINE ? { ...myPackFields(), copiedFrom: srcId }
     : { visibility: 'official', copiedFrom: srcId };
   const name = library ? (rest.name || 'Untitled pack') : `Copy of ${rest.name || 'pack'}`;
   // The pack itself first: the security rules check it before anything inside can be written
@@ -5438,10 +5486,12 @@ async function copyPackClicked(btn) {
   // Copying a Lobe Limpet pack or a community library pack is part of Plus (copying your own stays free)
   if (MINE && btn.dataset.official && !plusNow) { showPlusUpsell('Copying a Lobe Limpet pack'); return; }
   if (MINE && btn.dataset.library && !plusNow) { showPlusUpsell('Copying a community library pack'); return; }
+  if (MINE && !(await roomForOwnPack())) return;
   const label = btn.innerHTML;
   btn.disabled = true; btn.textContent = 'Copying…';
   try {
     const r = await copyPack(btn.dataset.id);
+    if (MINE) await afterOwnPackMade(r.id);
     showToast(`Copied: "${r.name}" (${r.items} items). Rename it with the pencil.`, 'success');
     await loadGroups();
   } catch (e) {
@@ -6151,6 +6201,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261128b"></script>
+<script src="site.js?v=20261128c"></script>
 </body>
 </html>

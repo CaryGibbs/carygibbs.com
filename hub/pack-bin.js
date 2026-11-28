@@ -12,10 +12,10 @@
 // No security-rules change: owners already update their own pack.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128b';
-import { updateStudentPacks } from './packs.js?v=20261128b';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261128b';
-import { logEvent } from './log.js?v=20261128b';
+import { db } from './firebase-config.js?v=20261128c';
+import { updateStudentPacks } from './packs.js?v=20261128c';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261128c';
+import { logEvent } from './log.js?v=20261128c';
 import {
   doc, getDoc, getDocs, updateDoc, setDoc, addDoc, deleteDoc, collection, query, where, deleteField, getCountFromServer, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -56,6 +56,11 @@ export async function packHolders({ packId, role, uid }) {
   } else if (role === 'teacher') {
     const snap = await getDocs(collection(db, 'users', uid, 'classes')).catch(() => null);
     snap?.forEach(d => { const c = { id: d.id, ...d.data() }; if ((c.packIds || []).includes(packId)) out.classes.push(c); });
+  } else if (role === 'student') {
+    // A student's own pack: in their own hub
+    const me = (await getDoc(doc(db, 'users', uid)).catch(() => null))?.data() || {};
+    const groupIds = me.groupIds || (me.groupId ? [me.groupId] : []);
+    if (groupIds.includes(packId)) out.users.push({ id: uid, full: 'your hub', groupIds });
   } else if (role === 'admin') {
     const snap = await getDocs(query(collection(db, 'users'), where('groupIds', 'array-contains', packId))).catch(() => null);
     snap?.forEach(d => out.users.push({ id: d.id, full: d.data().name || 'Student', groupIds: d.data().groupIds || [] }));
@@ -108,7 +113,7 @@ export async function restorePack({ pack, role, uid }) {
 }
 
 /* ── The Delete dialog ───────────────────────────────────── */
-// opts: { pack: {id, name}, role: 'parent'|'teacher'|'admin', uid, onDone(), toast }
+// opts: { pack: {id, name}, role: 'parent'|'teacher'|'student'|'admin', uid, onDone(), toast }
 export async function openDeletePack({ pack, role, uid, onDone = () => {}, toast = () => {} }) {
   document.getElementById('del-pack')?.remove();
   document.body.insertAdjacentHTML('beforeend', `<div class="modal-overlay open" id="del-pack" role="dialog" aria-modal="true" aria-labelledby="del-pack-title"><div class="modal" style="max-width:480px">
@@ -123,7 +128,7 @@ export async function openDeletePack({ pack, role, uid, onDone = () => {}, toast
   box.querySelectorAll('[data-dp="close"]').forEach(b => b.onclick = () => box.remove());
   const [c, h] = await Promise.all([packContents(pack.id), packHolders({ packId: pack.id, role, uid })]);
   if (!box.isConnected) return;
-  const who = holderNames(h);
+  const who = role === 'student' ? [] : holderNames(h);   // (a student's own hub isn't someone else revising from it)
   const what = [plural(c.subjects, 'subject'), plural(c.topics, 'topic'), plural(c.questions, 'question')].join(', ');
   box.querySelector('#dp-body').innerHTML = `
     <p class="dp-line">It has <strong>${esc(what)}</strong>.</p>

@@ -5,15 +5,15 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261128b';
+import { auth, db } from './firebase-config.js?v=20261128c';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261128b';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf } from './auth.js?v=20261128b';
-import { openDeleteAccount } from './account.js?v=20261128b';
-import { formatAccountNo } from './account-no.js?v=20261128b';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261128b';
-import { sendPasswordEmail } from './mail.js?v=20261128b';
-import { openEmailChange } from './email-change.js?v=20261128b';
+import { workerAction } from './ai.js?v=20261128c';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf } from './auth.js?v=20261128c';
+import { openDeleteAccount } from './account.js?v=20261128c';
+import { formatAccountNo } from './account-no.js?v=20261128c';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261128c';
+import { sendPasswordEmail } from './mail.js?v=20261128c';
+import { openEmailChange } from './email-change.js?v=20261128c';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };

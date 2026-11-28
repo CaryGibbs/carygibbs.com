@@ -12,17 +12,22 @@
 //      - type the topic names myself (free, no AI)
 // The pack and subject are only made once they pick 2, and the pack is
 // given to the student straight away, so nothing is left unassigned.
+// Students (role 'student') make packs for themselves: no "Who's it for?",
+// a new pack goes straight into their own hub (addOwnPackToStudent), a
+// ready-made pack is added to their packs, and they can have up to
+// OWN_PACK_LIMIT packs of their own. skipPackIds: packs not to offer
+// (a student's flashcard pack).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128b';
-import { listPacks } from './packs.js?v=20261128b';
-import { packMeta } from './pack-picker.js?v=20261128b';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261128b';
-import { isLanguageSubject } from './spelling.js?v=20261128b';
-import { logEvent } from './log.js?v=20261128b';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261128b';
+import { db } from './firebase-config.js?v=20261128c';
+import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261128c';
+import { packMeta } from './pack-picker.js?v=20261128c';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261128c';
+import { isLanguageSubject } from './spelling.js?v=20261128c';
+import { logEvent } from './log.js?v=20261128c';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261128c';
 import {
-  doc, getDoc, getDocs, addDoc, collection, query, where, serverTimestamp,
+  doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -56,15 +61,22 @@ export function matchingPacks(packs, { name, level, board }) {
 //         toast(msg, kind), openBuilder({ pack, subject, mode, prepare, onBack, onClose }), openSubject(pack, subject), onChanged() }
 // From a sheet / Let AI build it: this dialog is hidden while the builder is open, its Back comes
 // back here, and the pack and subject are only made (prepare) when topics start being made.
-export async function openMakeRevision({ role, uid, canAI = false, onLocked = () => {}, presetPack = null, toast = () => {}, openBuilder, openSubject, onChanged = () => {} }) {
+export async function openMakeRevision({ role, uid, skipPackIds = [], canAI = false, onLocked = () => {}, presetPack = null, toast = () => {}, openBuilder, openSubject, onChanged = () => {} }) {
   injectWizardStyle(); injectStyle();
   document.getElementById('mr')?.remove();
   const isParent = role === 'parent';
+  const isStudent = role === 'student';
   const st = { step: 1, who: '', subject: '', level: '', board: '', pack: presetPack ? presetPack.id : '', packName: '', packTouched: false, typed: '', busy: false };
 
   // Who it could be for, and my own packs
   const [people, mine, all] = await Promise.all([
     (async () => {
+      if (isStudent) {
+        // Just me: my own record, for the packs I have already
+        const s = await getDoc(doc(db, 'users', uid)).catch(() => null);
+        const me = s?.data() || {};
+        return [{ id: uid, label: 'you', full: 'You', self: true, rec: me, groupIds: me.groupIds || (me.groupId ? [me.groupId] : []) }];
+      }
       if (isParent) {
         const snap = await getDocs(collection(db, 'users', uid, 'children')).catch(() => null);
         const kids = []; snap?.forEach(d => kids.push({ id: d.id, ...d.data() }));
@@ -78,19 +90,20 @@ export async function openMakeRevision({ role, uid, canAI = false, onLocked = ()
     (async () => {
       const list = [];
       (await getDocs(query(collection(db, 'content'), where('ownerUid', '==', uid))).catch(() => null))
-        ?.forEach(d => { if (d.data().visibility !== 'library' && !d.data().binned) list.push({ id: d.id, ...d.data() }); });
+        ?.forEach(d => { if (d.data().visibility !== 'library' && !d.data().binned && !d.data().binFor && !skipPackIds.includes(d.id)) list.push({ id: d.id, ...d.data() }); });
       const t = x => x?.toMillis?.() || 0;
       return list.sort((a, b) => t(a.createdAt) - t(b.createdAt));
     })(),
     listPacks(uid).catch(() => []),
   ]);
-  if (!presetPack && people.length === 1) st.who = people[0].id;
+  if ((!presetPack || isStudent) && people.length === 1) st.who = people[0].id;
   const person = () => people.find(p => p.id === st.who) || null;
   // The pack it goes in: the student's own pack from me, else a new one named for them
   const defaultPack = () => {
     const p = person();
     const theirs = p && mine.find(x => (p.groupIds || []).includes(x.id));
     if (theirs) return { id: theirs.id, name: '' };
+    if (isStudent) return mine.length ? { id: mine[0].id, name: '' } : { id: NEW, name: 'My revision' };
     if (!p && mine.length === 1) return { id: mine[0].id, name: '' };
     return { id: NEW, name: p ? (isParent ? `${p.label}'s revision` : `${p.label} revision`) : (isParent ? 'Our revision' : 'Class revision') };
   };
@@ -126,7 +139,7 @@ export async function openMakeRevision({ role, uid, canAI = false, onLocked = ()
     const opt = (v, label, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(label)}</option>`;
     const whoWord = isParent ? 'student' : 'class';
     $('#mr-body').innerHTML = `
-      ${presetPack ? '' : `<div class="mr-field"><span class="mr-label">Who's it for?</span>
+      ${presetPack || isStudent ? '' : `<div class="mr-field"><span class="mr-label">Who's it for?</span>
         <div class="mr-chips">${people.map(p => `<button class="tw-chip${st.who === p.id ? ' on' : ''}" data-who="${esc(p.id)}">${esc(isParent ? p.label : p.full)}</button>`).join('')}
           <button class="tw-chip${!st.who ? ' on' : ''}" data-who="">${people.length ? 'Decide later' : `No ${whoWord} yet`}</button></div>
         ${!people.length ? `<p class="tw-hint" style="margin:6px 0 0">You can give it to a ${whoWord} once you've added one in ${isParent ? 'My students' : 'My classes'}.</p>` : ''}</div>`}
@@ -143,7 +156,7 @@ export async function openMakeRevision({ role, uid, canAI = false, onLocked = ()
       ${presetPack ? '' : `<div class="mr-field mr-pack"><label class="mr-label" for="mr-pack">Goes in</label>
         <select id="mr-pack" class="tw-input">${mine.map(p => opt(p.id, p.name || 'Untitled pack', st.pack === p.id)).join('')}${opt(NEW, '＋ A new pack', st.pack === NEW)}</select>
         <input id="mr-pack-new" class="tw-input" value="${esc(st.packName)}" placeholder="Name for the pack" maxlength="60" ${st.pack === NEW ? '' : 'hidden'}>
-        <p class="tw-hint" style="margin:4px 0 0">A pack holds all the subjects for one ${isParent ? 'student' : 'class'} or set of exams.</p></div>`}
+        <p class="tw-hint" style="margin:4px 0 0">${isStudent ? 'A pack holds your subjects for one set of exams. It goes straight into your hub.' : `A pack holds all the subjects for one ${isParent ? 'student' : 'class'} or set of exams.`}</p></div>`}
       <div class="tw-msg" id="mr-msg"></div>`;
     box.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { readStep1(); st.who = b.dataset.who; pickDefault(); step1(); });
     $('#mr-pack')?.addEventListener('change', e => { st.packTouched = true; st.pack = e.target.value; $('#mr-pack-new').hidden = st.pack !== NEW; if (st.pack === NEW) $('#mr-pack-new').focus(); });
@@ -183,7 +196,7 @@ export async function openMakeRevision({ role, uid, canAI = false, onLocked = ()
         return `<div class="mr-ready">
           <div><strong>⭐ We have a ready-made pack: ${esc(r.name)}</strong>
           <small>${esc(r.description || 'Notes and quiz questions for every topic.')}</small></div>
-          ${has ? `<span class="mr-has">${esc(p.label)} has it</span>` : `<button class="btn btn-primary" data-ready="${esc(r.id)}">Give it to ${esc(p.label)}</button>`}
+          ${has ? `<span class="mr-has">${p.self ? 'You have it' : `${esc(p.label)} has it`}</span>` : `<button class="btn btn-primary" data-ready="${esc(r.id)}">${p.self ? 'Add it to my packs' : `Give it to ${esc(p.label)}`}</button>`}
         </div>`; }).join('')}
       ${ready.length ? `<p class="tw-or">Or make your own</p>` : ''}
       <div class="mr-ways">
@@ -214,14 +227,15 @@ export async function openMakeRevision({ role, uid, canAI = false, onLocked = ()
 
   async function giveReady(pack) {
     const p = person(); if (!p || !pack) return;
-    busy(true, `Giving ${pack.name} to ${p.label}…`);
+    busy(true, p.self ? `Adding ${pack.name}…` : `Giving ${pack.name} to ${p.label}…`);
     try {
-      if (isParent) await givePackToChild(uid, p, pack); else await givePackToClass(uid, p.cls, pack);
+      if (p.self) await addChosenPack(p, pack);
+      else if (isParent) await givePackToChild(uid, p, pack); else await givePackToClass(uid, p.cls, pack);
       p.groupIds = [...(p.groupIds || []), pack.id];
       logEvent('content.make_revision', { target: pack.name, targetId: pack.id, detail: `Ready-made pack given to ${p.full}` });
     } catch (e) { busy(false); msg('Could not give it: ' + e.message, true); return; }
     busy(false); close();
-    toast(`${p.full} now has ${pack.name}.`, 'success');
+    toast(p.self ? `${pack.name} is in your packs.` : `${p.full} now has ${pack.name}.`, 'success');
     onChanged();
   }
 
@@ -268,8 +282,10 @@ export async function openMakeRevision({ role, uid, canAI = false, onLocked = ()
       if (presetPack) pack = { ...presetPack, data: mine.find(x => x.id === presetPack.id) || { name: presetPack.name } };
       else if (st.pack !== NEW) { const m = mine.find(x => x.id === st.pack); pack = { id: m.id, name: m.name, data: m }; }
       else {
-        const data = { name: st.packName, description: '', ownerUid: uid, visibility: 'private', createdAt: serverTimestamp() };
+        if (isStudent && mine.length >= OWN_PACK_LIMIT) throw new Error(`you can have up to ${OWN_PACK_LIMIT} packs of your own. Add this subject to one you have, or delete one you don't use.`);
+        const data = { name: st.packName, description: '', ...ownPackFields(uid, role), createdAt: serverTimestamp() };
         const ref = await addDoc(collection(db, 'content'), data);
+        if (isStudent) { const ch = await addOwnPackToStudent(uid, ref.id); const me = person(); if (me) me.groupIds = ch.groupIds; }
         logEvent('content.pack', { target: data.name, targetId: ref.id, detail: 'Created (make revision)' });
         pack = { id: ref.id, name: data.name, data };
         mine.push({ id: ref.id, ...data });
@@ -287,7 +303,7 @@ export async function openMakeRevision({ role, uid, canAI = false, onLocked = ()
         subject = { id: ref.id, data };
       }
       const p = person();
-      if (p && !(p.groupIds || []).includes(pack.id)) {
+      if (p && !p.self && !(p.groupIds || []).includes(pack.id)) {
         if (isParent) await givePackToChild(uid, p, pack); else await givePackToClass(uid, p.cls, pack);
         p.groupIds = [...(p.groupIds || []), pack.id];
       }
@@ -298,6 +314,17 @@ export async function openMakeRevision({ role, uid, canAI = false, onLocked = ()
       if (rethrow) throw new Error('Could not set that up: ' + e.message);
       msg('Could not set that up: ' + e.message, true); return null;
     }
+  }
+
+  // A student adding a ready-made pack for themselves (like Choose a pack in the hub)
+  async function addChosenPack(p, pack) {
+    const me = p.rec || {};
+    const groupIds = [...new Set([...(p.groupIds || []), pack.id])];
+    const changes = { groupIds, groupId: groupIds[0], selfPackIds: [...new Set([...(me.selfPackIds || []), pack.id])] };
+    changes.packIds = flatPackIds({ ...me, ...changes });
+    await updateDoc(doc(db, 'users', uid), changes);
+    Object.assign(me, changes);
+    logEvent('student.choose_pack', { detail: pack.name });
   }
 
   async function makeTyped() {

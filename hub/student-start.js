@@ -17,12 +17,12 @@
 // Lobe Limpet (official) packs can be read by anyone signed in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128b';
-import { listPacks, flatPackIds } from './packs.js?v=20261128b';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261128b';
-import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261128b';
-import { studyEntries } from './gamification.js?v=20261128b';
-import { logEvent } from './log.js?v=20261128b';
+import { db } from './firebase-config.js?v=20261128c';
+import { listPacks, flatPackIds } from './packs.js?v=20261128c';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261128c';
+import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261128c';
+import { studyEntries } from './gamification.js?v=20261128c';
+import { logEvent } from './log.js?v=20261128c';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -84,6 +84,7 @@ export function addStudentStartCss() {
 
 /* ── Where my packs came from ────────────────────────────── */
 export function packSource(profile = {}, packId) {
+  if ((profile.ownPackIds || []).includes(packId)) return 'own';
   if ((profile.selfPackIds || []).includes(packId)) return 'self';
   if (profile.myPackId === packId) return 'flashcards';
   if (Object.values(profile.classPacks || {}).some(l => (l || []).includes(packId))) return 'class';
@@ -91,6 +92,7 @@ export function packSource(profile = {}, packId) {
   return '';
 }
 export const SOURCE_TEXT = {
+  own: 'You made this pack',
   self: 'You chose this pack',
   parent: 'Your parent set this up for you',
   class: 'From your class',
@@ -114,6 +116,9 @@ export function noPackHtml(joinForm) {
       <div class="ss-route"><strong>🃏 Make your own flashcards</strong>
         <p>Type or import your cards; each one becomes quiz questions.</p>
         <a class="btn btn-secondary" href="cards.html"><i data-icon="layers"></i> My flashcards</a></div>
+      <div class="ss-route"><strong>✏️ Make your own pack</strong>
+        <p>Subjects and topics with notes and quiz questions, from your class notes, a revision list, or typed in.</p>
+        <a class="btn btn-secondary" href="admin.html?mine=student&start=newpack"><i data-icon="folder"></i> Make a pack</a></div>
     </div>
     <p class="ss-parent">${PARENT_NOTE}</p>
   </div>`;

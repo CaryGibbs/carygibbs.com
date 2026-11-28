@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261128b"></script>
+  <script src="dev-flag.js?v=20261128c"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — My Profile</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128b">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128b">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128b">
-  <link rel="manifest" href="manifest.webmanifest?v=20261128b">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128c">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128c">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128c">
+  <link rel="manifest" href="manifest.webmanifest?v=20261128c">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261128b">
-  <script src="icons.js?v=20261128b"></script>
-  <link rel="stylesheet" href="stats.css?v=20261128b">
+  <link rel="stylesheet" href="theme.css?v=20261128c">
+  <script src="icons.js?v=20261128c"></script>
+  <link rel="stylesheet" href="stats.css?v=20261128c">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -156,7 +156,7 @@
     .card-length-opt span { font-size: 0.78rem; color: var(--color-text-muted); }
     .card-length-opt.on { border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-glow); }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261128b">
+  <link rel="stylesheet" href="ui.css?v=20261128c">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -247,6 +247,7 @@
     <div id="packs-list"></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center;">
       <button class="btn btn-secondary" id="btn-add-pack"><i data-icon="plus"></i> Add a Lobe Limpet pack</button>
+      <a class="btn btn-secondary" id="btn-make-pack" href="admin.html?mine=student&start=newpack"><i data-icon="folder"></i> Make your own pack</a>
       <button class="btn btn-ghost" id="btn-first-week" style="font-size:0.85rem;" hidden>Show "Your first week" again</button>
     </div>
   </div>
@@ -293,24 +294,24 @@
 </div>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261128b';
-import { requireAuth, handleSignOut, isPreview, isStudent } from './auth.js?v=20261128b';
-import { formatAccountNo } from './account-no.js?v=20261128b';
-import { getLevelInfo, LEVELS, BADGES, currentStreak, streakStatus } from './gamification.js?v=20261128b';
-import { statsSectionsHtml, renderStats } from './stats.js?v=20261128b';
-import { freshenNames } from './fresh-names.js?v=20261128b';
-import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS, themeColour } from './themes.js?v=20261128b';
-import { LENGTHS, lengthOf } from './card-length.js?v=20261128b';
-import { openDeleteAccount } from './account.js?v=20261128b';
-import { plusPillHtml } from './plus.js?v=20261128b';
-import { linksForStudent, removeLinkedParent } from './parent-link.js?v=20261128b';
+import { auth, db } from './firebase-config.js?v=20261128c';
+import { requireAuth, handleSignOut, isPreview, isStudent } from './auth.js?v=20261128c';
+import { formatAccountNo } from './account-no.js?v=20261128c';
+import { getLevelInfo, LEVELS, BADGES, currentStreak, streakStatus } from './gamification.js?v=20261128c';
+import { statsSectionsHtml, renderStats } from './stats.js?v=20261128c';
+import { freshenNames } from './fresh-names.js?v=20261128c';
+import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS, themeColour } from './themes.js?v=20261128c';
+import { LENGTHS, lengthOf } from './card-length.js?v=20261128c';
+import { openDeleteAccount } from './account.js?v=20261128c';
+import { plusPillHtml } from './plus.js?v=20261128c';
+import { linksForStudent, removeLinkedParent } from './parent-link.js?v=20261128c';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { packNames, flatPackIds } from './packs.js?v=20261128b';
-import { openChoosePacks, removeChosenPack, packSource, SOURCE_TEXT } from './student-start.js?v=20261128b';
-import { firstStepsState, saveFirstSteps } from './first-steps.js?v=20261128b';
-import { LOBEY_LEVELS, lobeyLevel, setLobeyLevel, syncLobey, lobeyImg } from './lobey.js?v=20261128b';
-import { mountReminders } from './reminders.js?v=20261128b';
-import { openEmailChange } from './email-change.js?v=20261128b';
+import { packNames, flatPackIds } from './packs.js?v=20261128c';
+import { openChoosePacks, removeChosenPack, packSource, SOURCE_TEXT } from './student-start.js?v=20261128c';
+import { firstStepsState, saveFirstSteps } from './first-steps.js?v=20261128c';
+import { LOBEY_LEVELS, lobeyLevel, setLobeyLevel, syncLobey, lobeyImg } from './lobey.js?v=20261128c';
+import { mountReminders } from './reminders.js?v=20261128c';
+import { openEmailChange } from './email-change.js?v=20261128c';
 
 async function showPacks(user, profile) {
   if (!isStudent(profile)) return;
@@ -324,8 +325,9 @@ async function showPacks(user, profile) {
     const src = packSource(profile, id);
     return `<div class="person-row" style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--color-border);">
       <div style="flex:1;"><strong>${esc(names[id] || 'A revision pack')}</strong><div style="font-size:0.82rem;color:var(--color-text-muted);">${esc(SOURCE_TEXT[src] || '')}</div></div>
+      ${src === 'own' && !isPreview() ? `<a class="btn btn-ghost" style="padding:6px 12px;font-size:0.8rem;" href="admin.html?mine=student&pack=${encodeURIComponent(id)}">Edit</a>` : ''}
       ${src === 'self' && !isPreview() ? `<button class="btn btn-ghost" style="padding:6px 12px;font-size:0.8rem;" data-rm-pack="${esc(id)}">Remove</button>` : ''}</div>`;
-  }).join('') + `<p class="card-length-help" style="margin-top:10px;">Packs from a parent or class can only be changed by them.</p>`
+  }).join('') + `<p class="card-length-help" style="margin-top:10px;">Packs from a parent or class can only be changed by them. Packs you made are changed in My packs.</p>`
     : `<p class="card-length-help">No packs yet. Add a Lobe Limpet pack for your subjects, or join a class from your hub.</p>`;
   box.querySelectorAll('[data-rm-pack]').forEach(b => b.onclick = async () => {
     if (!confirm(`Remove "${names[b.dataset.rmPack] || 'this pack'}"? Your scores so far are kept.`)) return;
@@ -335,6 +337,7 @@ async function showPacks(user, profile) {
   });
   const add = document.getElementById('btn-add-pack');
   add.hidden = isPreview();
+  document.getElementById('btn-make-pack').style.display = isPreview() ? 'none' : '';
   add.onclick = () => openChoosePacks({ uid: user.uid, profile, toast: (m, t) => window.showToast && window.showToast(m, t), onDone: () => showPacks(user, profile) });
   const fw = document.getElementById('btn-first-week');
   fw.hidden = isPreview() || !firstStepsState(profile).hidden;
@@ -562,6 +565,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261128b"></script>
+<script src="site.js?v=20261128c"></script>
 </body>
 </html>
