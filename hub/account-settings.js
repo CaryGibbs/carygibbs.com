@@ -5,16 +5,16 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261128k';
+import { auth, db } from './firebase-config.js?v=20261128l';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261128k';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent } from './auth.js?v=20261128k';
-import { openDeleteAccount } from './account.js?v=20261128k';
-import { formatAccountNo } from './account-no.js?v=20261128k';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261128k';
-import { sendPasswordEmail } from './mail.js?v=20261128k';
-import { openEmailChange } from './email-change.js?v=20261128k';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261128k';
+import { workerAction } from './ai.js?v=20261128l';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261128l';
+import { openDeleteAccount } from './account.js?v=20261128l';
+import { formatAccountNo } from './account-no.js?v=20261128l';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261128l';
+import { sendPasswordEmail } from './mail.js?v=20261128l';
+import { openEmailChange } from './email-change.js?v=20261128l';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261128l';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -100,6 +100,11 @@ export function openAccountSettings({ user, profile = {} } = {}) {
         </section>
 
         <section class="as-sec">
+          <h3>Signing out</h3>
+          <button class="btn btn-secondary" id="as-signout">Sign out</button>
+        </section>
+
+        <section class="as-sec">
           <h3>Terms and privacy</h3>
           <p>${terms} How we look after your details: <a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a>.</p>
         </section>
@@ -130,6 +135,7 @@ export function openAccountSettings({ user, profile = {} } = {}) {
   document.getElementById('as-copy')?.addEventListener('click', e => {
     navigator.clipboard?.writeText(formatAccountNo(profile.accountNo)).then(() => { e.target.textContent = 'Copied'; }).catch(() => {});
   });
+  document.getElementById('as-signout').onclick = () => { close(); handleSignOut(); };
   document.getElementById('as-email-change').onclick = () => { close(); openEmailChange({ uid: user.uid, email, name: profile.name || '', self: true }); };
   const reset = document.getElementById('as-reset'), rmsg = document.getElementById('as-reset-msg');
   reset.onclick = async () => {
