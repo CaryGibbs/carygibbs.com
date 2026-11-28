@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261128n"></script>
+  <script src="dev-flag.js?v=20261128o"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — My flashcards</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128n">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128n">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128n">
-  <link rel="manifest" href="manifest.webmanifest?v=20261128n">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128o">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128o">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128o">
+  <link rel="manifest" href="manifest.webmanifest?v=20261128o">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261128n">
-  <script src="icons.js?v=20261128n"></script>
+  <link rel="stylesheet" href="theme.css?v=20261128o">
+  <script src="icons.js?v=20261128o"></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px;
@@ -126,6 +126,15 @@
     .count-row select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--color-border); font: inherit; background: var(--color-surface); color: var(--color-text); }
     .status { font-size: 0.85rem; color: var(--color-text-muted); }
     .status.err { color: var(--color-danger); }
+    .imp-apps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+    .imp-app { font: inherit; font-family: var(--font-ui); font-size: 0.85rem; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); cursor: pointer; }
+    .imp-app.on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+    .imp-steps { margin: 0 0 12px; padding: 10px 14px 10px 32px; border-radius: 10px; background: var(--color-surface-2, rgba(0,0,0,0.04)); font-size: 0.88rem; line-height: 1.5; }
+    .imp-steps li + li { margin-top: 4px; }
+    .imp-file { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+    .imp-layout { margin: 10px 0; font-size: 0.85rem; }
+    .imp-layout summary { cursor: pointer; color: var(--color-text-muted); font-family: var(--font-ui); font-weight: 600; }
+    .dialog p.imp-note { font-size: 0.82rem; margin: 10px 0 0; }
 
     /* ── Flashcard study ───────────────────────────────── */
     .study { position: fixed; inset: 0; z-index: 2500; background: var(--color-bg); display: flex; flex-direction: column; }
@@ -174,6 +183,7 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-secondary" data-action="enter-code" id="btn-enter-code"><i data-icon="key-round"></i> Got a code?</button>
+        <button class="btn btn-secondary" data-action="import-new" id="btn-import-new"><i data-icon="file-text"></i> Import from Quizlet etc.</button>
         <button class="btn btn-primary" data-action="new-set" id="btn-new-set"><i data-icon="plus"></i> New set</button>
       </div>
     </div>
@@ -210,7 +220,7 @@
     </div>
     <div class="cards" id="cards"></div>
     <button class="add-row" data-action="add-card">＋ Add a card</button>
-    <p class="hint">Tip: copy a set from Quizlet (Export) or a spreadsheet and use Import to bring it all in at once. Add a picture to any card: a diagram, map or labelled photo. With a picture, the definition is optional: a card with just a term and a picture becomes a "what's this?" card, showing the picture first.</p>
+    <p class="hint">Tip: use Import to bring in a whole set at once from Quizlet, Anki, Knowt, a spreadsheet or a file. Add a picture to any card: a diagram, map or labelled photo. With a picture, the definition is optional: a card with just a term and a picture becomes a "what's this?" card, showing the picture first.</p>
   </section>
 </div>
 
@@ -225,22 +235,22 @@
 </div>
 
 <script type="module">
-import { db, storage } from './firebase-config.js?v=20261128n';
-import { requireAuth, isPreview, isStudent, hasPlus, showToast } from './auth.js?v=20261128n';
-import { askClaude, jsonOf } from './ai.js?v=20261128n';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261128n';
-import { showPlusUpsell, plusPillHtml } from './plus.js?v=20261128n';
-import { addDocumentButton, MAX_CHARS } from './doc-text.js?v=20261128n';
-import { flatPackIds } from './packs.js?v=20261128n';
-import { logEvent } from './log.js?v=20261128n';
-import { byOrder } from './order.js?v=20261128n';
-import { startStudyTimer } from './study-timer.js?v=20261128n';
-import { showBadgePops } from './badge-pop.js?v=20261128n';
-import { lobeySays, LINES } from './lobey.js?v=20261128n';
-import { forgetProgress } from './progress-tidy.js?v=20261128n';
-import { MAX_CARDS, MAX_TERM, MAX_DEF, newCardId, detectSeparators, parseImport, duplicateIndexes,
+import { db, storage } from './firebase-config.js?v=20261128o';
+import { requireAuth, isPreview, isStudent, hasPlus, showToast } from './auth.js?v=20261128o';
+import { askClaude, jsonOf } from './ai.js?v=20261128o';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261128o';
+import { showPlusUpsell, plusPillHtml } from './plus.js?v=20261128o';
+import { addDocumentButton, MAX_CHARS } from './doc-text.js?v=20261128o';
+import { flatPackIds } from './packs.js?v=20261128o';
+import { logEvent } from './log.js?v=20261128o';
+import { byOrder } from './order.js?v=20261128o';
+import { startStudyTimer } from './study-timer.js?v=20261128o';
+import { showBadgePops } from './badge-pop.js?v=20261128o';
+import { lobeySays, LINES } from './lobey.js?v=20261128o';
+import { forgetProgress } from './progress-tidy.js?v=20261128o';
+import { MAX_CARDS, MAX_TERM, MAX_DEF, newCardId, detectSeparators, parseImport, linkedApp, duplicateIndexes,
   questionsFromCards, keyPointsFromCards, cardsPrompt, definitionsPrompt, cardsFromAi,
-  cardComplete, shortName, copyCards } from './cards-core.js?v=20261128n';
+  cardComplete, shortName, copyCards } from './cards-core.js?v=20261128o';
 import { collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, getCountFromServer }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -263,9 +273,9 @@ requireAuth(async (user, prof) => {
   if (!isPreview()) $('plus-link').innerHTML = plusPillHtml(profile);
   if (!isStudent(profile)) {
     $('sets').innerHTML = `<div class="empty"><h2>Flashcard sets are made by students</h2><p>Students make their own sets here. To make revision for your students, use My packs.</p><a class="btn btn-primary" href="hub.html">Back</a></div>`;
-    $('btn-new-set').hidden = true; $('btn-enter-code').hidden = true; return;
+    $('btn-new-set').hidden = true; $('btn-enter-code').hidden = true; $('btn-import-new').hidden = true; return;
   }
-  if (readOnly()) { $('btn-new-set').hidden = true; $('btn-enter-code').hidden = true; }
+  if (readOnly()) { $('btn-new-set').hidden = true; $('btn-enter-code').hidden = true; $('btn-import-new').hidden = true; }
   document.querySelectorAll('[data-plus-tag]').forEach(t => { t.hidden = canAI(); });
   packId = profile.myPackId || null;
   await loadSets();
@@ -627,12 +637,43 @@ async function deleteSet(s) {
 }
 
 /* ── Import ──────────────────────────────────────────────── */
-function openImport() {
+// How to get cards out of other apps (kept general where menus change)
+const IMPORT_APPS = {
+  quizlet: { name: 'Quizlet', steps: [
+    'Open the set on <strong>quizlet.com</strong> in a web browser (Export isn\'t in the Quizlet phone app).',
+    'Tap the <strong>⋯</strong> button by the set name, then <strong>Export</strong>.',
+    'Leave it on Tab and New line, tap <strong>Copy text</strong>, then paste it below.',
+    'Any cards with more than one line? In Quizlet\'s Export, set Between rows to <strong>Custom</strong> and type <strong>###</strong> before copying.'] },
+  anki: { name: 'Anki', steps: [
+    'In Anki on a computer, choose <strong>File → Export</strong>.',
+    'Pick <strong>Notes in Plain Text</strong> and the deck you want, then Export.',
+    'Tap <strong>Choose a file</strong> below and pick the .txt file Anki saved.'] },
+  knowt: { name: 'Knowt', steps: [
+    'Open the set and look for <strong>Export</strong> (usually under the <strong>⋯</strong> menu).',
+    'Copy the text it gives you and paste it below.'] },
+  brainscape: { name: 'Brainscape', steps: [
+    'On the Brainscape website, open your deck\'s options and choose <strong>Export</strong> (CSV).',
+    'Tap <strong>Choose a file</strong> below and pick the file.'] },
+  sheet: { name: 'Spreadsheet', steps: [
+    'Put terms in one column and meanings in the next (Excel, Google Sheets or Numbers).',
+    'Select both columns, copy and paste below, or save as <strong>CSV</strong> and tap <strong>Choose a file</strong>.'] },
+  other: { name: 'Another app', steps: [
+    'Most flashcard apps have an <strong>Export</strong> or <strong>Share as text</strong> option: copy it and paste below, or save a file and tap <strong>Choose a file</strong>.',
+    'Notes, Word or a list work too: one card per line, term first.'] },
+};
+
+function openImport(opts = {}) {
   const box = dialog(`
-    <h2>Import cards</h2>
-    <p>Paste from your notes, a spreadsheet, Word or a Quizlet export. Put each card on its own line with the term first, then its meaning.</p>
+    <h2><i data-icon="file-text"></i> Import cards</h2>
+    <p>Bring in cards from Quizlet, Anki, a spreadsheet or your notes. You'll see a preview before anything is added.</p>
+    <div class="imp-apps" role="group" aria-label="Where are your cards from?">
+      ${Object.entries(IMPORT_APPS).map(([k, a]) => `<button type="button" class="imp-app" data-app="${k}">${a.name}</button>`).join('')}
+    </div>
+    <ol class="imp-steps" id="imp-steps" hidden></ol>
     <textarea class="field" id="imp-text" placeholder="Photosynthesis&#9;How plants make glucose using light&#10;Osmosis&#9;Water moving across a partially permeable membrane"></textarea>
-    <div class="seps">
+    <div class="imp-file"><button type="button" class="btn btn-secondary" id="imp-file-btn"><i data-icon="file-text"></i> Choose a file</button>
+      <span class="status">.csv, .tsv or .txt</span><input type="file" id="imp-file" accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values" hidden></div>
+    <details class="imp-layout"><summary>Cards split up wrongly? Change the layout</summary><div class="seps">
       <fieldset><legend>Between term and definition</legend>
         <label><input type="radio" name="imp-b" value="tab"> Tab</label>
         <label><input type="radio" name="imp-b" value="comma"> Comma</label>
@@ -645,26 +686,48 @@ function openImport() {
         <label><input type="radio" name="imp-r" value="semicolon"> Semicolon</label>
         <label><input type="radio" name="imp-r" value="custom"> <input type="text" id="imp-r-custom" placeholder="Custom" maxlength="10"></label>
       </fieldset>
-    </div>
+    </div></details>
     <div class="field-label" id="imp-count">Preview</div>
     <div class="preview" id="imp-preview"><div><span class="status">Nothing pasted yet</span></div></div>
-    <div class="dialog-actions"><label class="grow"><input type="checkbox" id="imp-replace"> Replace the cards already in this set</label>
+    <p class="imp-note">No export option? Take a screenshot of the set and use <strong>Make cards with AI</strong> (Plus) to read it.</p>
+    <div class="dialog-actions"><label class="grow"${opts.fresh ? ' hidden' : ''}><input type="checkbox" id="imp-replace"> Replace the cards already in this set</label>
       <button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" id="imp-go" disabled>Import</button></div>`);
   const text = box.querySelector('#imp-text');
-  let auto = true;
+  let auto = true, app = '', fileName = '';
   const pick = () => {
     const b = box.querySelector('input[name=imp-b]:checked')?.value || 'tab';
     const r = box.querySelector('input[name=imp-r]:checked')?.value || 'newline';
     return { b: b === 'custom' ? (box.querySelector('#imp-b-custom').value || '\t') : b, r: r === 'custom' ? (box.querySelector('#imp-r-custom').value || '\n') : r };
   };
-  const setRadio = (name, v) => { const el = box.querySelector(`input[name=${name}][value="${v}"]`); if (el) el.checked = true; };
+  const setRadio = (name, v) => {
+    let el = box.querySelector(`input[name=${name}][value="${v}"]`);
+    if (!el) { el = box.querySelector(`input[name=${name}][value="custom"]`); box.querySelector(`#${name}-custom`).value = v; }
+    el.checked = true;
+  };
   setRadio('imp-b', 'tab'); setRadio('imp-r', 'newline');
+  const showApp = k => {
+    app = k;
+    box.querySelectorAll('.imp-app').forEach(x => x.classList.toggle('on', x.dataset.app === k));
+    const ol = box.querySelector('#imp-steps');
+    ol.innerHTML = k ? IMPORT_APPS[k].steps.map(t => `<li>${t}</li>`).join('') : '';
+    ol.hidden = !k;
+  };
   let parsed = [];
   const update = () => {
+    const link = linkedApp(text.value);
+    if (link) {
+      parsed = [];
+      showApp(link);
+      box.querySelector('#imp-count').textContent = 'Preview';
+      box.querySelector('#imp-preview').innerHTML = `<div><span class="status err" style="grid-column:1/-1">That's a link, so there are no cards in it yet. Lobe Limpet can't open other apps' pages for you: follow the steps above to copy the cards themselves, then paste them here.</span></div>`;
+      box.querySelector('#imp-go').disabled = true;
+      return;
+    }
     if (auto && text.value.trim()) { const d = detectSeparators(text.value); setRadio('imp-b', d.between); setRadio('imp-r', d.rows); }
     const { b, r } = pick();
     parsed = parseImport(text.value, b, r).slice(0, MAX_CARDS);
     const missing = parsed.filter(c => !c.term || !c.definition).length;
+    if (missing) box.querySelector('.imp-layout').open = true;
     box.querySelector('#imp-count').textContent = parsed.length
       ? `Preview: ${parsed.length} card${parsed.length === 1 ? '' : 's'}${missing ? ` (${missing} missing a side; change the separator if that looks wrong)` : ''}` : 'Preview';
     box.querySelector('#imp-preview').innerHTML = parsed.length
@@ -672,13 +735,30 @@ function openImport() {
       : '<div><span class="status">Nothing pasted yet</span></div>';
     box.querySelector('#imp-go').disabled = !parsed.length;
   };
-  text.addEventListener('input', update);
+  box.querySelectorAll('.imp-app').forEach(x => x.onclick = () => showApp(app === x.dataset.app ? '' : x.dataset.app));
+  const fileIn = box.querySelector('#imp-file');
+  box.querySelector('#imp-file-btn').onclick = () => fileIn.click();
+  fileIn.onchange = async () => {
+    const f = fileIn.files[0]; if (!f) return;
+    if (f.size > 2e6) { showToast('That file is too big. Try a smaller set.', 'error'); return; }
+    if (/\.(apkg|colpkg|xlsx?|numbers|docx?|pdf)$/i.test(f.name)) {
+      showToast(/\.(apkg|colpkg)$/i.test(f.name) ? 'Export from Anki as "Notes in Plain Text" instead.' : 'Save it as CSV first, or copy the cells and paste them.', 'error'); return;
+    }
+    text.value = await f.text();
+    fileName = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+    auto = true; update();
+  };
+  text.addEventListener('input', () => { auto = true; update(); });
   box.querySelectorAll('.seps input').forEach(i => i.addEventListener('input', () => { auto = false; update(); }));
   box.querySelector('#imp-go').onclick = () => {
     addCards(parsed, box.querySelector('#imp-replace').checked);
+    if (fileName && !$('set-name').value.trim()) $('set-name').value = fileName.slice(0, 120);
     closeDialog();
-    showToast(`Imported ${parsed.length} card${parsed.length === 1 ? '' : 's'}`, 'success');
+    showToast(`Imported ${parsed.length} card${parsed.length === 1 ? '' : 's'}. Check them, then save the set.`, 'success');
+    logEvent('cards.import', { target: $('set-name').value.trim() || 'New set', detail: `${parsed.length} cards from ${app ? IMPORT_APPS[app].name : fileName ? 'a file' : 'pasted text'}` });
+    if (!$('set-name').value.trim()) $('set-name').focus();
   };
+  if (opts.app) showApp(opts.app);
   text.focus();
 }
 
@@ -1135,6 +1215,7 @@ document.addEventListener('click', e => {
     }
     case 'swap': setCards(readCards().map(c => ({ id: c.id, term: c.definition.slice(0, MAX_TERM), definition: c.term }))); showToast('Terms and definitions swapped', 'success'); break;
     case 'open-import': openImport(); break;
+    case 'import-new': if (!readOnly()) { openEditor(null); openImport({ fresh: true }); } break;
     case 'pic-add': case 'pic-change': pickPicture(b.closest('.card-row')); break;
     case 'pic-remove': { const row = b.closest('.card-row'); delete row.dataset.img; row.querySelector('.card-pic').innerHTML = picHtml(''); changed(); break; }
     case 'share-set': if (s) openShare(s); break;
@@ -1158,6 +1239,6 @@ $('nav-back').addEventListener('click', e => {
 });
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 </script>
-<script src="site.js?v=20261128n"></script>
+<script src="site.js?v=20261128o"></script>
 </body>
 </html>

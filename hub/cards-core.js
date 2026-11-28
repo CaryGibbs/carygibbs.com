@@ -26,11 +26,12 @@ const ROWS = { newline: '\n', semicolon: ';' };
 
 // Guess the separators from the pasted text (Quizlet exports use tab + new line)
 export function detectSeparators(text = '') {
-  const t = String(text).replace(/\r/g, '');
+  const t = cleanImportText(text);
   const lines = t.split('\n').map(l => l.trim()).filter(Boolean);
   let rows = 'newline';
-  if (lines.length <= 1 && (t.match(/;/g) || []).length >= 2) rows = 'semicolon';
-  const sample = rows === 'semicolon' ? t.split(';').map(l => l.trim()).filter(Boolean) : lines;
+  if (t.includes('###')) rows = '###'; // our tip for Quizlet cards with more than one line
+  else if (lines.length <= 1 && (t.match(/;/g) || []).length >= 2) rows = 'semicolon';
+  const sample = rows === 'newline' ? lines : t.split(rows === 'semicolon' ? ';' : rows).map(l => l.trim()).filter(Boolean);
   const has = re => sample.length ? sample.filter(l => re.test(l)).length / sample.length : 0;
   let between = 'comma';
   if (has(/\t/) >= 0.5) between = 'tab';
@@ -40,28 +41,107 @@ export function detectSeparators(text = '') {
   return { between, rows };
 }
 
-export function parseImport(text = '', between = 'tab', rows = 'newline') {
-  const rowSep = ROWS[rows] ?? (rows || '\n');
-  const parts = String(text).replace(/\r/g, '').split(rowSep);
-  const out = [];
-  parts.forEach(raw => {
-    const row = raw.trim();
-    if (!row) return;
-    let term = row, definition = '';
-    if (between === 'dash') {
-      // " - " (or an en/em dash with spaces); fall back to a bare hyphen
-      const m = row.match(/\s[-–—]\s/) || row.match(/[-–—]/);
-      if (m) { term = row.slice(0, m.index); definition = row.slice(m.index + m[0].length); }
+// Tidy text from other apps before splitting it into cards:
+// Anki "#separator:tab" header lines, and HTML (Anki, Knowt and some
+// Quizlet copies keep <br>, <b> and &amp; in the text).
+export function cleanImportText(text = '') {
+  let t = String(text).replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '');
+  t = t.replace(/^(#[a-z ]+:.*\n)+/i, '');
+  if (/<\/?(br|div|p|b|i|u|span|strong|em|sup|sub|img|ul|li)\b[^>]*>/i.test(t) || /&(nbsp|amp|lt|gt|quot|#\d+);/.test(t)) {
+    t = t.replace(/<br\s*\/?>/gi, ' / ').replace(/<\/(div|p|li)>/gi, ' / ').replace(/<[^>\n]+>/g, '')
+      .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+      .replace(/&#39;|&apos;/g, "'").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&')
+      .replace(/( \/ )+(?=\t|\n|$)/g, '').replace(/(^|\t|\n)( \/ )+/g, '$1').replace(/( \/ ){2,}/g, ' / ');
+  }
+  return t;
+}
+
+// Split CSV / tab text where a field may be in "quotes" (so it can hold
+// commas, tabs or new lines). Returns rows of fields.
+export function splitDelimited(text = '', sep = ',') {
+  const rows = []; let row = [], f = '', q = false, start = true;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+      else f += ch;
+    } else if (ch === '"' && start) { q = true; start = false; }
+    else if (ch === sep) { row.push(f); f = ''; start = true; }
+    else if (ch === '\n') { row.push(f); rows.push(row); row = []; f = ''; start = true; }
+    else { f += ch; if (ch !== ' ') start = false; }
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+
+// Quoted fields only when the quotes look deliberate: every " opens a
+// field or closes one (or is a doubled ""), so a stray " in a Quizlet
+// definition doesn't swallow the cards after it.
+function looksQuoted(t, sep) {
+  const u = t.replace(/""/g, '');
+  if (!u.includes('"')) return false;
+  let open = false;
+  for (let i = 0; i < u.length; i++) {
+    if (u[i] !== '"') continue;
+    if (!open) {
+      const before = u.slice(0, i).replace(/ +$/, '');
+      if (before && !before.endsWith(sep) && !before.endsWith('\n')) return false;
+      open = true;
     } else {
-      const sep = BETWEEN[between] ?? between;
-      const i = sep ? row.indexOf(sep) : -1;
-      if (i >= 0) { term = row.slice(0, i); definition = row.slice(i + sep.length); }
+      const after = u.slice(i + 1).replace(/^ +/, '');
+      if (after && !after.startsWith(sep) && !after.startsWith('\n')) return false;
+      open = false;
     }
-    term = clean(term).slice(0, MAX_TERM);
-    definition = clean(definition).slice(0, MAX_DEF);
+  }
+  return !open;
+}
+
+const HEAD_TERM = /^(terms?|fronts?|questions?|words?|keywords?|key words?|side ?1|prompts?)$/i;
+const HEAD_DEF = /^(definitions?|backs?|answers?|meanings?|side ?2|descriptions?)$/i;
+
+export function parseImport(text = '', between = 'tab', rows = 'newline') {
+  const t = cleanImportText(text);
+  const pairs = [];
+  const sep = BETWEEN[between] ?? between;
+  if ((rows === 'newline') && (between === 'tab' || between === 'comma') && looksQuoted(t, sep)) {
+    // First two columns only (Anki and Brainscape can add tags after)
+    splitDelimited(t, sep).forEach(f => pairs.push([f[0] || '', f[1] || '']));
+  } else {
+    const rowSep = ROWS[rows] ?? (rows || '\n');
+    t.split(rowSep).forEach(raw => {
+      const row = raw.trim();
+      if (!row) return;
+      let term = row, definition = '';
+      if (between === 'dash') {
+        // " - " (or an en/em dash with spaces); fall back to a bare hyphen
+        const m = row.match(/\s[-–—]\s/) || row.match(/[-–—]/);
+        if (m) { term = row.slice(0, m.index); definition = row.slice(m.index + m[0].length); }
+      } else {
+        const i = sep ? row.indexOf(sep) : -1;
+        if (i >= 0) { term = row.slice(0, i); definition = row.slice(i + sep.length); }
+      }
+      pairs.push([term, definition]);
+    });
+  }
+  const out = [];
+  pairs.forEach(([a, b], i) => {
+    const term = clean(a).slice(0, MAX_TERM), definition = clean(b).slice(0, MAX_DEF);
+    if (i === 0 && HEAD_TERM.test(term) && HEAD_DEF.test(definition)) return; // a heading row
     if (term || definition) out.push({ term, definition });
   });
   return out;
+}
+
+// A link pasted in place of the cards: name the app so we can show how to export
+export function linkedApp(text = '') {
+  const t = String(text).trim();
+  if (!/^\S+$/.test(t) || !/^(https?:\/\/|www\.)|\.(com|net|io|org)\//i.test(t)) return '';
+  if (/quizlet\./i.test(t)) return 'quizlet';
+  if (/ankiweb\.|anki/i.test(t)) return 'anki';
+  if (/knowt\./i.test(t)) return 'knowt';
+  if (/brainscape\./i.test(t)) return 'brainscape';
+  if (/docs\.google\.com\/spreadsheets/i.test(t)) return 'sheet';
+  return 'other';
 }
 
 /* ── Duplicates: index of every card whose term repeats ──── */
