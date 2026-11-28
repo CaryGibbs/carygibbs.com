@@ -85,6 +85,19 @@ async def hub(b):
     await pg.screenshot(path=f'{OUT}/student-hub.png'); await ctx.close()
 
 @scenario
+async def make_pack(b):
+    # A student making their own pack: My packs with "What would you like to revise?" filled in
+    ctx, pg = await page_for(b, 'demo-sam', 430, 932, mobile=True)
+    await pg.goto(f'{HUB}/admin.html?mine=student&start=newpack'); await settle(pg, 2500)
+    await pg.fill('#mr-subj', 'History')
+    await pg.select_option('#mr-level', 'GCSE'); await pg.select_option('#mr-board', 'AQA')
+    await pg.evaluate("document.activeElement && document.activeElement.blur()")
+    await pg.wait_for_timeout(400)
+    await pg.screenshot(path=f'{OUT}/student-make-pack.png')
+    await pg.click('[data-go="next"]'); await settle(pg, 900)
+    await pg.screenshot(path=f'{OUT}/student-make-pack-how.png'); await ctx.close()
+
+@scenario
 async def quiz_written(b):
     ctx, pg = await page_for(b, 'demo-sam', 430, 932, mobile=True)
     geo = 'demo-y10'

@@ -5,15 +5,16 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261128h';
-import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261128h';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent } from './auth.js?v=20261128h';
-import { openDeleteAccount } from './account.js?v=20261128h';
-import { formatAccountNo } from './account-no.js?v=20261128h';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261128h';
-import { sendPasswordEmail } from './mail.js?v=20261128h';
-import { openEmailChange } from './email-change.js?v=20261128h';
+import { auth, db } from './firebase-config.js?v=20261128i';
+import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { workerAction } from './ai.js?v=20261128i';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent } from './auth.js?v=20261128i';
+import { openDeleteAccount } from './account.js?v=20261128i';
+import { formatAccountNo } from './account-no.js?v=20261128i';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261128i';
+import { sendPasswordEmail } from './mail.js?v=20261128i';
+import { openEmailChange } from './email-change.js?v=20261128i';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261128i';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -73,6 +74,7 @@ export function openAccountSettings({ user, profile = {} } = {}) {
           <h3>Your plan</h3>
           <p id="as-plan">${plan}</p>
           <span class="as-msg" id="as-plan-msg" role="status"></span>
+          <div id="as-ai"></div>
         </section>
 
         <section class="as-sec" id="as-emails">
@@ -188,8 +190,21 @@ export function openAccountSettings({ user, profile = {} } = {}) {
     finally { sprev.disabled = false; }
   };
   fillPlan(user, profile).catch(e => console.warn('Plan details not loaded', e.message));
+  fillAllowance(user, profile).catch(e => console.warn('AI allowance not loaded', e.message));
   const del = document.getElementById('as-delete');
   if (del) del.onclick = () => { close(); openDeleteAccount({ uid: user.uid, name: profile.name || '', self: true, student: studentOnly }); };
+}
+
+// This month's AI use as a bar (ai-allowance.js); the person who pays sees who used it
+async function fillAllowance(user, profile) {
+  const el = document.getElementById('as-ai');
+  if (!el || user.isPreview) return;
+  const a = await loadAllowance(user.uid, profile);
+  if (!a) return;
+  const names = {};
+  if (a.payer && a.family) await Promise.all(Object.keys(a.family.members).filter(id => id !== user.uid).map(id =>
+    getDoc(doc(db, 'users', id)).then(s => { if (s.exists()) names[id] = String(s.data().name || '').split(' ')[0]; }).catch(() => {})));
+  if (el.isConnected) el.innerHTML = allowanceHtml(a, { uid: user.uid, names });
 }
 
 // Paid Plus (renewal date, Manage billing) or free Plus from an admin (end date)

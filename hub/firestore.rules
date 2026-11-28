@@ -30,7 +30,7 @@ rules_version = '2';
 //   of that student's parents or teachers (not just the id in packIds).
 //   aiUsage: written by the AI Worker; admins and the person read it.
 //   aiUsageFamily: a Plus family's shared monthly AI use (Worker only);
-//   admins and the person who pays read it.
+//   admins, the person who pays and everyone their Plus covers read it.
 //   plusRequests: a person asks for Plus; admins read, switch on, clear.
 //   Plus given by an admin can end (users.plusUntil, ms); tierSource says
 //   who gave it ('admin' or 'stripe'). Only admins and the Worker set these.
@@ -481,7 +481,9 @@ service cloud.firestore {
     }
     // Each Plus family's shared monthly AI pot (Worker only): aiUsageFamily/{payerUid}_{YYYY-MM}
     match /aiUsageFamily/{id} {
-      allow get: if signedIn() && (isAdmin() || id.split('_')[0] == me());
+      // the person who pays, and anyone their Plus covers (plusFrom), to show the shared bar
+      allow get: if signedIn() && (isAdmin() || id.split('_')[0] == me()
+        || (exists(/databases/$(database)/documents/users/$(me())) && userDoc(me()).get('plusFrom', '') == id.split('_')[0]));
       allow list: if isAdmin();
       allow write: if false;
     }

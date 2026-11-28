@@ -9,12 +9,13 @@
 // wizard and the older screens write notes and questions the same way.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128h';
-import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261128h';
-import { mergeReads, siteOf } from './videos.js?v=20261128h';
-import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261128h';
-import { logEvent } from './log.js?v=20261128h';
-import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261128h';
+import { db } from './firebase-config.js?v=20261128i';
+import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261128i';
+import { mergeReads, siteOf } from './videos.js?v=20261128i';
+import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261128i';
+import { logEvent } from './log.js?v=20261128i';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261128i';
+import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261128i';
 import {
   doc, getDoc, getDocs, updateDoc, addDoc, collection, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -169,11 +170,13 @@ export async function openTopicWizard({ topic, topicPath, subject = {}, onDone =
           <button class="tw-x" aria-label="Close">✕</button>
         </div>
         <ol class="tw-steps"><li data-s="1">Your material</li><li data-s="2">Check the notes</li><li data-s="3">Quiz questions</li></ol>
+        <div id="tw-allow"></div>
         <div class="tw-body" id="tw-body"></div>
         <div class="tw-foot" id="tw-foot"></div>
       </div>
     </div>`);
   const box = document.getElementById('tw');
+  mountAllowanceNote(box.querySelector('#tw-allow'));   // heads-up when most of the month's AI is used
   const close = () => { box.remove(); };
   // Leaving with notes saved but no questions: say where to make them later
   const leave = () => {

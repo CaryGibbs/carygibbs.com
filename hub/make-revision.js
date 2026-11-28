@@ -19,13 +19,13 @@
 // (a student's flashcard pack).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128h';
-import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261128h';
-import { packMeta } from './pack-picker.js?v=20261128h';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261128h';
-import { isLanguageSubject } from './spelling.js?v=20261128h';
-import { logEvent } from './log.js?v=20261128h';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261128h';
+import { db } from './firebase-config.js?v=20261128i';
+import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261128i';
+import { packMeta } from './pack-picker.js?v=20261128i';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261128i';
+import { isLanguageSubject } from './spelling.js?v=20261128i';
+import { logEvent } from './log.js?v=20261128i';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261128i';
 import {
   doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -152,7 +152,7 @@ export async function openMakeRevision({ role, uid, skipPackIds = [], canAI = fa
         <div class="mr-field"><label class="mr-label" for="mr-board">Exam board <span class="mr-opt">optional</span></label>
           <select id="mr-board" class="tw-input">${opt('', 'Not sure')}${BOARDS.map(b => opt(b, b, st.board === b)).join('')}</select></div>
       </div>
-      <p class="tw-hint" style="margin:-4px 0 12px">Level and board help AI match their course, and find a ready-made pack if we have one.</p>
+      <p class="tw-hint" style="margin:-4px 0 12px">Level and board help AI match ${isStudent ? 'your' : 'their'} course, and find a ready-made pack if we have one.</p>
       ${presetPack ? '' : `<div class="mr-field mr-pack"><label class="mr-label" for="mr-pack">Goes in</label>
         <select id="mr-pack" class="tw-input">${mine.map(p => opt(p.id, p.name || 'Untitled pack', st.pack === p.id)).join('')}${opt(NEW, '＋ A new pack', st.pack === NEW)}</select>
         <input id="mr-pack-new" class="tw-input" value="${esc(st.packName)}" placeholder="Name for the pack" maxlength="60" ${st.pack === NEW ? '' : 'hidden'}>

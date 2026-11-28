@@ -13,11 +13,12 @@
 // without sending the whole document again and again (cost).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128h';
-import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261128h';
-import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261128h';
-import { notesPromptFromText, notesPromptResearch, questionsPrompt, notesToText, QUESTION_TYPES, injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261128h';
-import { logEvent } from './log.js?v=20261128h';
+import { db } from './firebase-config.js?v=20261128i';
+import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261128i';
+import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261128i';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261128i';
+import { notesPromptFromText, notesPromptResearch, questionsPrompt, notesToText, QUESTION_TYPES, injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261128i';
+import { logEvent } from './log.js?v=20261128i';
 import {
   doc, getDocs, updateDoc, addDoc, collection, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -147,11 +148,13 @@ export async function openSubjectBuilder({ pack, subject, mode = 'sheet', trialT
           <button class="tw-x" aria-label="Close">✕</button>
         </div>
         <ol class="tw-steps"><li data-s="1" id="sb-step1">${mode === 'ai' ? 'What to cover' : 'Your sheet'}</li><li data-s="2">The topics</li><li data-s="3">Notes and questions</li></ol>
+        <div id="sb-allow"></div>
         <div class="tw-body" id="sb-body"></div>
         <div class="tw-foot" id="sb-foot"></div>
       </div>
     </div>`);
   const box = document.getElementById('sb');
+  mountAllowanceNote(box.querySelector('#sb-allow'));   // heads-up when most of the month's AI is used
   const body = () => box.querySelector('#sb-body');
   const foot = () => box.querySelector('#sb-foot');
   const msg = (t, err = false) => { const m = box.querySelector('#sb-msg'); if (m) { m.textContent = t; m.className = 'tw-msg' + (err ? ' err' : ''); } };
