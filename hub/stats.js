@@ -3,8 +3,10 @@
 // Next goals, revision time, time by subject, badge collection.
 // ============================================================
 
-import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261128a';
-import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261128a';
+import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261128b';
+import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261128b';
+import { inOrder } from './order.js?v=20261128b';
+import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261128b';
 
 /* ── Markup ──────────────────────────────────────────────── */
 // Section ids (goals, time, subjects, badges) are the jump-link targets.
@@ -54,6 +56,7 @@ export function renderStats(profile, { goalLimit = 6 } = {}) {
   renderBadges(progress);
   renderTimeStats(sessions, studyEntries(profile));
   renderSubjectStats(sessions, studyEntries(profile));
+  renderCoverage(profile).catch(e => console.warn('Topic coverage not loaded', e.message));
   renderCardSets(profile);
   const saved = new Set(profile.badges || []);
   return progress.filter(b => b.earned && !saved.has(b.id)).map(b => b.id);
@@ -351,13 +354,14 @@ const day = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', m
 
 function renderSubjectStats(sessions, study) {
   const subj = {};
-  const row = name => subj[name] = subj[name] || { secs: 0, studySecs: 0, quizzes: [], last: 0 };
+  const row = name => subj[name] = subj[name] || { secs: 0, studySecs: 0, quizzes: [], last: 0, ids: null };
   const reviews = [];
   sessions.forEach(s => {
     if (isReview(s)) { reviews.push(s); }
     const r = row(s.subject || 'Other');
     r.secs += secsOf(s); r.last = Math.max(r.last, s.date || 0);
     if (!isReview(s)) r.quizzes.push(s);
+    if (!isReview(s) && s.groupId && s.subjectId && !r.ids) r.ids = [s.groupId, s.subjectId];   // newest first
   });
   study.forEach(e => {
     const r = row(e.subject || 'Other');
@@ -389,7 +393,7 @@ function renderSubjectStats(sessions, study) {
         </div>
         <div class="tr-line"><div class="subject-meta">${trendHtml(t)}${parts.length ? `<br>${parts.join(' · ')}` : ''}</div>${sparkHtml(r.quizzes)}</div>
       </summary>
-      <div class="tr-topics">${topicsHtml(r.quizzes)}</div>
+      <div class="tr-topics">${r.ids ? `<div class="tr-cov" data-p="${esc(r.ids[0])}" data-s="${esc(r.ids[1])}"></div>` : ''}${topicsHtml(r.quizzes)}</div>
     </details>`;
   }).join('') + (reviews.length ? (() => {
     const t = scoreTrend(reviews);
@@ -397,6 +401,44 @@ function renderSubjectStats(sessions, study) {
       <div class="tr-line"><div class="subject-meta">${trendHtml(t)}</div>${sparkHtml(reviews)}</div></div>`;
   })() : '');
   if (!list.dataset.trWired) { list.dataset.trWired = '1'; list.addEventListener('toggle', onTopicToggle, true); }
+}
+
+/* ── Topic coverage: which topics in each subject have been quizzed lately ──
+   Fills the .tr-cov slot in each subject row, and adds a one-line summary
+   to the row so a parent sees gaps without opening it (coverage.js). */
+async function renderCoverage(profile) {
+  const slots = [...document.querySelectorAll('#subject-list .tr-cov')];
+  if (!slots.length) return;
+  const [{ db }, fs] = await Promise.all([
+    import('./firebase-config.js?v=20261128b'),
+    import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
+  ]);
+  const { hasPlus } = await import('./auth.js?v=20261128b');
+  const plus = hasPlus(profile);
+  await Promise.all(slots.map(async slot => {
+    const p = slot.dataset.p, sid = slot.dataset.s;
+    const snap = await fs.getDocs(fs.collection(db, `content/${p}/subjects/${sid}/topics`)).catch(() => null);
+    if (!snap || snap.empty) return;
+    const last = topicLastQuizzed(profile, sid, p);
+    let topics = inOrder(snap).map(t => ({ id: t.id, name: t.name || 'Topic', locked: t.plusOnly === true && !plus }));
+    // A topic never quizzed may simply have no questions yet: leave those out
+    const empty = new Set();
+    await Promise.all(topics.filter(t => !last[t.id] && !t.locked).map(async t => {
+      const q = await fs.getDocs(fs.query(fs.collection(db, `content/${p}/subjects/${sid}/topics/${t.id}/questions`), fs.limit(1))).catch(() => null);
+      if (q && q.empty) empty.add(t.id);
+    }));
+    topics = topics.filter(t => !empty.has(t.id));
+    const cov = coverageOf(topics, last);
+    if (cov.total < 2) return;
+    const parts = [`${cov.recent} of ${cov.total} topics quizzed in the last ${STALE_DAYS / 7} weeks`];
+    if (cov.never) parts.push(`${cov.never} not yet`);
+    slot.innerHTML = `<div class="tr-cov-head">Topic coverage <small>${parts.join(' · ')}</small></div>
+      <div class="tr-cov-list">${cov.rows.map(r => `<div class="tr-cov-row"><i class="tr-dot tr-dot-${r.status}" aria-hidden="true"></i><span>${esc(r.name)}</span><small class="tr-cov-${r.status}">${esc(lastText(r.when))}</small></div>`).join('')}</div>
+      <div class="tr-cov-key"><span><i class="tr-dot tr-dot-recent"></i>Last ${STALE_DAYS / 7} weeks</span><span><i class="tr-dot tr-dot-stale"></i>Not lately</span><span><i class="tr-dot tr-dot-never"></i>Not yet</span></div>`;
+    // One line on the row itself
+    const meta = slot.closest('details.subject-row')?.querySelector('summary .subject-meta');
+    if (meta && (cov.stale || cov.never)) meta.insertAdjacentHTML('beforeend', `<br><span class="tr-cov-line">Topics: ${cov.recent} of ${cov.total} quizzed lately${cov.never ? `, ${cov.never} not yet` : ''}</span>`);
+  }));
 }
 
 // Topics inside a subject, weakest recent score first
@@ -451,7 +493,7 @@ async function onTopicToggle(e) {
     box.innerHTML = '<div class="tr-note">Loading…</div>';
     try {
       const [{ db }, fs] = await Promise.all([
-        import('./firebase-config.js?v=20261128a'),
+        import('./firebase-config.js?v=20261128b'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
       ]);
       await Promise.all(missed.map(async ([id]) => {

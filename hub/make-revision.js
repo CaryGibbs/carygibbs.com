@@ -14,13 +14,13 @@
 // given to the student straight away, so nothing is left unassigned.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128a';
-import { listPacks } from './packs.js?v=20261128a';
-import { packMeta } from './pack-picker.js?v=20261128a';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261128a';
-import { isLanguageSubject } from './spelling.js?v=20261128a';
-import { logEvent } from './log.js?v=20261128a';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261128a';
+import { db } from './firebase-config.js?v=20261128b';
+import { listPacks } from './packs.js?v=20261128b';
+import { packMeta } from './pack-picker.js?v=20261128b';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261128b';
+import { isLanguageSubject } from './spelling.js?v=20261128b';
+import { logEvent } from './log.js?v=20261128b';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261128b';
 import {
   doc, getDoc, getDocs, addDoc, collection, query, where, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";

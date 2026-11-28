@@ -152,3 +152,22 @@ details.tr-topic > summary:hover { background: var(--color-surface-2); }
 .tr-missed-row small { color: var(--color-text-muted); white-space: nowrap; }
 .tr-review { background: var(--color-surface-2); }
 @media (max-width: 520px) { .tr-line { flex-wrap: wrap; } }
+
+/* Topic coverage (stats.js renderCoverage, coverage.js) */
+.tr-cov:empty { display: none; }
+.tr-cov { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--color-border); }
+.tr-cov-head { font-family: var(--font-ui); font-weight: 700; font-size: 0.82rem; margin-bottom: 4px; }
+.tr-cov-head small { font-weight: 500; color: var(--color-text-muted); margin-left: 4px; }
+.tr-cov-list { display: flex; flex-direction: column; }
+.tr-cov-row { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; padding: 3px 0; }
+.tr-cov-row span { flex: 1; min-width: 0; }
+.tr-cov-row small { color: var(--color-text-muted); white-space: nowrap; font-size: 0.74rem; }
+.tr-cov-row small.tr-cov-never { color: var(--color-danger, #c0392b); font-weight: 600; }
+.tr-cov-row small.tr-cov-stale { color: #a8741a; font-weight: 600; }
+.tr-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.tr-dot-recent { background: #2e9e6a; }
+.tr-dot-stale { background: #e0a43a; }
+.tr-dot-never { background: transparent; border: 2px solid var(--color-danger, #c0392b); width: 9px; height: 9px; box-sizing: border-box; }
+.tr-cov-key { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; font-size: 0.72rem; color: var(--color-text-muted); }
+.tr-cov-key span { display: inline-flex; align-items: center; gap: 5px; }
+.tr-cov-line { color: #a8741a; font-weight: 600; }

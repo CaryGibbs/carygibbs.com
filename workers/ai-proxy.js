@@ -1828,6 +1828,56 @@ function studentWeek(st, today) {
     lastDay, lastSubject: lastSession?.subject || '', exam, goals, recent: !!lastDay && dayGap(lastDay, today) <= 28 };
 }
 
+/* ── Topic coverage for the Sunday email ──
+   For each subject quizzed in the last 4 weeks: topics that haven't been
+   quizzed in the last 3 weeks (same rule as the app, hub/coverage.js).
+   Older quizzes count: each session's questions → topic via srs.<id>.t.
+   Leaves out Plus only topics they've never had and topics with no
+   questions. Adds w.gaps = [{ subject, names, more, never }] (max 2 subjects). */
+const COVER_STALE_DAYS = 21;
+async function addCoverageGaps(tok, students, today, cache = new Map()) {
+  const now = Date.now(), DAYMS = 86400000;
+  const cached = (k, f) => { if (!cache.has(k)) cache.set(k, f().catch(() => null)); return cache.get(k); };
+  const topicsOf = (p, sid) => cached(`t:${p}/${sid}`, async () => (await fsDocs(tok, `content/${p}/subjects/${sid}/topics`))
+    .sort((a, b) => (typeof a.order === 'number' ? a.order : 1e9) - (typeof b.order === 'number' ? b.order : 1e9) || String(a.name || '').localeCompare(String(b.name || ''))));
+  const hasQs = path => cached(`q:${path}`, async () => {
+    const r = await fetch(`${FS}/${path}?pageSize=1&mask.fieldPaths=__name__`, { headers: { Authorization: `Bearer ${tok}` } });
+    if (!r.ok) return true;
+    return ((await r.json()).documents || []).length > 0;
+  });
+  await Promise.all(students.map(async ({ st, w }) => {
+    w.gaps = [];
+    const srs = st.srs || {};
+    const sessions = (st.sessions || []).filter(x => x && x.date);
+    const active = new Map();   // p/s → subject name (newest first)
+    sessions.slice().sort((a, b) => b.date - a.date).forEach(x => {
+      if (x.review || !x.groupId || !x.subjectId || now - x.date > 28 * DAYMS) return;
+      const k = `${x.groupId}/${x.subjectId}`; if (!active.has(k)) active.set(k, x.subject || 'A subject');
+    });
+    for (const [k, subject] of active) {
+      if (w.gaps.length >= 2) break;
+      const [p, sid] = k.split('/');
+      const last = {};
+      const note = (t, when) => { if (t && when > (last[t] || 0)) last[t] = when; };
+      sessions.forEach(x => {
+        if (x.subjectId === sid && x.topicId) note(x.topicId, x.date);
+        if (x.subjectId === sid && Array.isArray(x.tids)) x.tids.forEach(t => note(t, x.date));
+        (x.qs || []).forEach(q => { const e = q?.id && srs[q.id]; if (e && e.s === sid && e.p === p) note(e.t, x.date); });
+      });
+      const topics = (await topicsOf(p, sid)) || [];
+      const usable = topics.filter(t => t.plusOnly !== true || last[t.id]);
+      if (usable.length < 2) continue;
+      let gaps = usable.filter(t => !last[t.id] || now - last[t.id] > COVER_STALE_DAYS * DAYMS);
+      const checks = await Promise.all(gaps.map(t => last[t.id] ? true : hasQs(`content/${p}/subjects/${sid}/topics/${t.id}/questions`)));
+      gaps = gaps.filter((t, i) => checks[i]);
+      if (!gaps.length || gaps.length === usable.length) continue;   // all covered, or the subject has only just started
+      gaps.sort((a, b) => (last[a.id] || 0) - (last[b.id] || 0));
+      w.gaps.push({ subject, names: gaps.slice(0, 3).map(t => t.name || 'Topic'), more: Math.max(0, gaps.length - 3), never: gaps.filter(t => !last[t.id]).length, of: usable.length });
+    }
+  }));
+  return students;
+}
+
 function studentCard(st, w, today) {
   const first = escH(firstName(st.name) || 'Your student');
   const verdict = w.days >= 4 || w.mins >= 90 ? ['A strong week', '#1d7a4f'] : w.days >= 2 ? ['A steady week', '#123a4a'] : w.days === 1 ? ['A quiet week', '#8a6d1f'] : ['No revision this week', '#8a6d1f'];
@@ -1839,6 +1889,7 @@ function studentCard(st, w, today) {
   const lines = [];
   if (w.good.length) lines.push(`<strong style="color:#1d7a4f;">Going well:</strong> ${w.good.map(t => `${escH(t.name)} (${t.pct}%)`).join(', ')}`);
   if (w.weak.length) lines.push(`<strong style="color:#b4502f;">Worth another look:</strong> ${w.weak.map(t => `${escH(t.name)} (${t.pct}%)`).join(', ')}`);
+  (w.gaps || []).forEach(g => lines.push(`<strong style="color:#8a6d1f;">Not quizzed in 3 weeks or more (${escH(g.subject)}):</strong> ${escH(g.names.join(', '))}${g.more ? ` and ${g.more} more` : ''}.`));
   const plan = [];
   if (w.exam) { const n = dayGap(today, w.exam.start); plan.push(n <= 0 ? `${escH(w.exam.name || 'Exams')} now` : n === 1 ? `${escH(w.exam.name || 'Exams')} tomorrow` : `${escH(w.exam.name || 'Exams')} in ${n} days`); }
   if (w.goals !== null && w.days) plan.push(`Daily goal hit on ${w.goals} of 7 days`);
@@ -1865,6 +1916,7 @@ function studentText(st, w) {
   const out = [`${firstName(st.name) || 'Your student'}: ${fmtMins(w.mins)} revising on ${w.days} of 7 days, ${w.quizzes} quiz${w.quizzes === 1 ? '' : 'zes'}${w.avg !== null ? ` (${w.avg}% average)` : ''}${w.streak >= 2 ? `, ${w.streak}-day streak` : ''}${w.waiting ? `, ${w.waiting} reviews waiting` : ''}.`];
   if (w.good.length) out.push(`Going well: ${w.good.map(t => `${t.name} (${t.pct}%)`).join(', ')}`);
   if (w.weak.length) out.push(`Worth another look: ${w.weak.map(t => `${t.name} (${t.pct}%)`).join(', ')}`);
+  (w.gaps || []).forEach(g => out.push(`Not quizzed in 3 weeks or more (${g.subject}): ${g.names.join(', ')}${g.more ? ` and ${g.more} more` : ''}.`));
   return out.join('\n');
 }
 
@@ -1951,6 +2003,8 @@ async function weeklySummaries(env, { force = false, users = null } = {}) {
   let sent = 0;
   for (let i = 0; i < todo.length; i += 100) {
     const chunk = todo.slice(i, i + 100);
+    const cover = new Map();
+    await Promise.all(chunk.map(p => addCoverageGaps(tok, p.students, today, cover).catch(e => console.warn('Coverage not added', e.message))));
     const emails = await Promise.all(chunk.map(p => weeklyEmail(env, p.parent, p.students, today)));
     const r = await fetch('https://api.resend.com/emails/batch', {
       method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
@@ -1982,6 +2036,7 @@ async function weeklyPreview(env, user, body) {
   const sts = [...a, ...b].filter(s => rolesOf(s).has('student') && !seen.has(s.id) && seen.add(s.id));
   if (!sts.length) throw oops(404, 'This account has no students, so there is nothing to summarise');
   const students = sts.map(st => ({ st, w: studentWeek(st, today) }));
+  await addCoverageGaps(tok, students, today).catch(e => console.warn('Coverage not added', e.message));
   const email = await weeklyEmail(env, { id: pid, ...parent }, students, today);
   email.to = [user.email];
   email.subject = `[Preview] ${email.subject}`;

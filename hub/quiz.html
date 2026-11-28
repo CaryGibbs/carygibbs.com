@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261128a"></script>
+  <script src="dev-flag.js?v=20261128b"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128a">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128a">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128a">
-  <link rel="manifest" href="manifest.webmanifest?v=20261128a">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128b">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128b">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128b">
+  <link rel="manifest" href="manifest.webmanifest?v=20261128b">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261128a">
-  <script src="icons.js?v=20261128a"></script>
-  <script src="help-sheet.js?v=20261128a" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261128b">
+  <script src="icons.js?v=20261128b"></script>
+  <script src="help-sheet.js?v=20261128b" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -98,6 +98,29 @@
     .type-level { font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; color: var(--color-text-muted); white-space: nowrap; }
     .setup-start { width: 100%; padding: 14px; font-size: 1rem; }
     .setup-note { text-align: center; font-size: 0.82rem; color: var(--color-text-muted); margin-top: var(--space-sm); min-height: 1.2em; }
+    /* Topic chooser (whole-subject quizzes) */
+    .topic-pick { background: var(--color-surface); border: 2px solid var(--color-border); border-radius: var(--radius-card); padding: 12px 16px; margin-bottom: var(--space-lg); }
+    .tp-head { display: flex; align-items: center; gap: var(--space-md); }
+    .tp-head > div { flex: 1; min-width: 0; }
+    .tp-title { font-family: var(--font-ui); font-weight: 700; font-size: 0.95rem; }
+    .tp-summary { font-size: 0.82rem; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; }
+    .tp-head .btn { padding: 7px 14px; font-size: 0.85rem; flex-shrink: 0; }
+    .tp-quick { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 8px; }
+    .tp-quick button { background: none; border: 1px solid var(--color-border); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--color-text-muted); cursor: pointer; }
+    .tp-quick button:hover { border-color: var(--color-primary); color: var(--color-text); }
+    .tp-list { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; }
+    .tp-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 7px 6px; font: inherit; color: var(--color-text); cursor: pointer; }
+    .tp-row:hover:not(:disabled) { background: var(--color-primary-glow); }
+    .tp-row:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tp-row .type-check { width: 20px; height: 20px; border-radius: 5px; font-size: 0.75rem; }
+    .tp-row.on .type-check { background: var(--color-primary); border-color: var(--color-primary); }
+    .tp-name { flex: 1; min-width: 0; font-size: 0.9rem; }
+    .tp-when { font-size: 0.74rem; color: var(--color-text-muted); white-space: nowrap; }
+    .tp-when.never { color: var(--color-danger, #c0392b); font-weight: 600; }
+    .tp-when.stale { color: #a8741a; font-weight: 600; }
+    .tp-nudge { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--color-primary-glow); font-size: 0.85rem; line-height: 1.4; }
+    .tp-nudge span { flex: 1; }
+    .tp-nudge button { background: var(--color-primary); color: #fff; border: 0; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; flex-shrink: 0; }
 
     /* ── Question card ───────────────────────────────────── */
     .q-header { margin-bottom: var(--space-lg); }
@@ -379,7 +402,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261128a">
+  <link rel="stylesheet" href="ui.css?v=20261128b">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -408,6 +431,22 @@
   <!-- Setup: choose question types -->
   <div class="screen" id="screen-setup">
     <div class="setup-screen">
+      <!-- Topics (whole-subject quizzes only) -->
+      <div class="topic-pick" id="topic-pick" hidden>
+        <div class="tp-head">
+          <div><div class="tp-title">Topics</div><div class="tp-summary" id="tp-summary"></div></div>
+          <button class="btn btn-secondary" id="tp-toggle" type="button" aria-expanded="false">Choose</button>
+        </div>
+        <div id="tp-panel" hidden>
+          <div class="tp-quick">
+            <button type="button" data-tp="all">All</button>
+            <button type="button" data-tp="none">None</button>
+            <button type="button" data-tp="gaps">Not quizzed lately</button>
+          </div>
+          <div class="tp-list" id="tp-list"></div>
+        </div>
+        <div class="tp-nudge" id="tp-nudge" hidden></div>
+      </div>
       <h2>Choose your question types</h2>
       <p class="setup-sub">Start with the easier ones and add more as you get confident.</p>
       <div class="setup-presets">
@@ -602,19 +641,21 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261128a';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261128a';
-import { marksLeft, marksLeftText } from './marks.js?v=20261128a';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261128a';
-import { showPlusUpsell } from './plus.js?v=20261128a';
-import { askClaude, jsonOf } from './ai.js?v=20261128a';
-import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261128a';
-import { logEvent } from './log.js?v=20261128a';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261128a';
-import { showBadgePops } from './badge-pop.js?v=20261128a';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261128a';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261128a';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261128a';
+import { auth, db } from './firebase-config.js?v=20261128b';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261128b';
+import { marksLeft, marksLeftText } from './marks.js?v=20261128b';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261128b';
+import { showPlusUpsell } from './plus.js?v=20261128b';
+import { askClaude, jsonOf } from './ai.js?v=20261128b';
+import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261128b';
+import { logEvent } from './log.js?v=20261128b';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261128b';
+import { showBadgePops } from './badge-pop.js?v=20261128b';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261128b';
+import { inOrder } from './order.js?v=20261128b';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261128b';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261128b';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261128b';
 import {
   collection, getDocs, getDoc, query, orderBy,
   doc, updateDoc, arrayUnion
@@ -642,7 +683,10 @@ let matchState   = { selectedLeft: null, matched: [] }; // for match pairs
 let currentUser   = null;
 let currentProfile = null;
 let quizStartTime  = null;
-let questionPool   = [];   // every question for this topic/subject
+let questionPool   = [];   // every question for this topic/subject (only the chosen topics)
+let fullPool       = [];   // whole subject: every question, before choosing topics
+let subjectTopicList = []; // whole subject: [{ id, name, locked, n }] in order
+let chosenTopics   = null; // Set of topic ids, or null (single topic or review)
 let selectedTypes  = new Set();
 let results        = [];   // per question in this quiz: true if answered correctly
 let scoreAtStart   = 0;
@@ -760,6 +804,7 @@ async function loadQuestions() {
       // Plus only topics are left out for people without Plus
       const topicIds = [];
       topicsSnap.forEach(d => { if (!topicLocked(d.data(), currentProfile)) { topicIds.push(d.id); notePlusTopicUse(d.data(), currentProfile, d.id); } });
+      subjectTopicList = inOrder(topicsSnap).map(t => ({ id: t.id, name: t.name || 'Topic', locked: topicLocked(t, currentProfile), n: 0 }));
 
       await Promise.all(topicIds.map(async tid => {
         const qSnap = await getDocs(collection(db,
@@ -774,6 +819,7 @@ async function loadQuestions() {
 
     questionPool = allQs.filter(q => TYPE_INFO[q.type]);
     if (questionPool.length === 0) { showScreen('no-questions'); return; }
+    if (!topicId) initTopics();
     initSelectedTypes();
     renderTypeList();
     showScreen('setup');
@@ -847,6 +893,90 @@ function showCaughtUp() {
   showScreen('no-questions');
 }
 
+/* ── Topic chooser (whole-subject quizzes) ─────────────────
+   "All topics" by default, so starting a quiz takes no extra taps. The
+   choice is remembered per subject on this device. Topics not quizzed
+   lately are flagged, and Lobey suggests adding one back in; each quiz
+   records the topics it covered (sessions[].tids) so parents can see
+   coverage on Progress and in the Sunday email. */
+const TOPICS_KEY = () => `ll_qtopics_${currentUser?.uid || 'anon'}_${groupId}_${subjectId}`;
+const usableTopics = () => subjectTopicList.filter(t => !t.locked && t.n > 0);
+let topicLast = {};
+
+function initTopics() {
+  fullPool = questionPool.slice();
+  const counts = {};
+  fullPool.forEach(q => { counts[q.loc.t] = (counts[q.loc.t] || 0) + 1; });
+  subjectTopicList.forEach(t => { t.n = counts[t.id] || 0; });
+  const usable = usableTopics();
+  if (usable.length < 2) { chosenTopics = null; return; }   // nothing to choose between
+  topicLast = topicLastQuizzed(currentProfile, subjectId, groupId);
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(TOPICS_KEY()) || 'null'); } catch (e) {}
+  const ids = new Set(usable.map(t => t.id));
+  const keep = Array.isArray(saved) ? saved.filter(id => ids.has(id)) : [];
+  chosenTopics = new Set(keep.length ? keep : ids);
+  document.getElementById('topic-pick').hidden = false;
+  const tog = document.getElementById('tp-toggle'), panel = document.getElementById('tp-panel');
+  tog.onclick = () => { panel.hidden = !panel.hidden; tog.setAttribute('aria-expanded', String(!panel.hidden)); tog.textContent = panel.hidden ? (allChosen() ? 'Choose' : 'Change') : 'Done'; };
+  document.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => {
+    const u = usableTopics();
+    chosenTopics = new Set(b.dataset.tp === 'all' ? u.map(t => t.id)
+      : b.dataset.tp === 'gaps' ? u.filter(t => coverageStatus(topicLast[t.id]) !== 'recent').map(t => t.id) : []);
+    if (b.dataset.tp === 'gaps' && !chosenTopics.size) showToast('Every topic has been quizzed lately. Nice!', 'success');
+    applyTopics();
+  });
+  applyTopics(true);
+}
+const allChosen = () => !chosenTopics || chosenTopics.size === usableTopics().length;
+
+function applyTopics(first = false) {
+  questionPool = chosenTopics ? fullPool.filter(q => chosenTopics.has(q.loc.t)) : fullPool;
+  if (!first) {
+    // Keep the chosen question types if the new topics have them; otherwise offer what's there
+    const counts = countByType();
+    const keep = [...selectedTypes].filter(t => counts[t]);
+    selectedTypes = new Set(keep.length ? keep : Object.keys(counts));
+  }
+  renderTopics();
+  if (!first) renderTypeList();
+}
+
+function renderTopics() {
+  const u = usableTopics();
+  const chosen = u.filter(t => chosenTopics.has(t.id));
+  const sum = document.getElementById('tp-summary');
+  sum.textContent = chosen.length === u.length ? `All ${u.length} topics`
+    : !chosen.length ? 'No topics chosen'
+    : `${chosen.length} of ${u.length}: ${chosen.slice(0, 3).map(t => t.name).join(', ')}${chosen.length > 3 ? '…' : ''}`;
+  const tog = document.getElementById('tp-toggle');
+  if (document.getElementById('tp-panel').hidden) tog.textContent = allChosen() ? 'Choose' : 'Change';
+  document.getElementById('tp-list').innerHTML = subjectTopicList.map(t => {
+    const usable = !t.locked && t.n > 0, on = usable && chosenTopics.has(t.id);
+    const st = coverageStatus(topicLast[t.id]);
+    const when = t.locked ? 'Plus' : !t.n ? 'No questions yet' : lastText(topicLast[t.id]);
+    return `<button type="button" class="tp-row${on ? ' on' : ''}" ${usable ? `onclick="toggleTopic('${esc(t.id)}')"` : 'disabled'} aria-pressed="${on}">
+      <span class="type-check">${on ? '<i data-icon="check"></i>' : ''}</span>
+      <span class="tp-name">${esc(t.name)}</span>
+      <span class="tp-when ${usable ? st : ''}">${esc(when)}</span></button>`;
+  }).join('');
+  // Lobey's nudge: a topic left out that hasn't been quizzed lately
+  const nudge = document.getElementById('tp-nudge');
+  const left = u.filter(t => !chosenTopics.has(t.id) && coverageStatus(topicLast[t.id]) !== 'recent')
+    .sort((a, b) => (topicLast[a.id] || 0) - (topicLast[b.id] || 0));
+  if (chosen.length && left.length) {
+    const t = left[0];
+    nudge.hidden = false;
+    nudge.innerHTML = `${lobeyImg('think', 36) || ''}<span>${topicLast[t.id] ? `<strong>${esc(t.name)}</strong> hasn't come up for a while.` : `<strong>${esc(t.name)}</strong> hasn't been quizzed yet.`} Add it in? Mixing in a tricky topic helps it stick.</span><button type="button" id="tp-add">Add</button>`;
+    document.getElementById('tp-add').onclick = () => { chosenTopics.add(t.id); applyTopics(); };
+  } else nudge.hidden = true;
+}
+window.toggleTopic = id => {
+  if (!chosenTopics) return;
+  if (chosenTopics.has(id)) chosenTopics.delete(id); else chosenTopics.add(id);
+  applyTopics();
+};
+
 /* ── Question type picker ────────────────────────────────── */
 function countByType() {
   const c = {};
@@ -874,7 +1004,7 @@ function renderTypeList() {
       <span class="type-check">${on ? '<i data-icon="check"></i>' : ''}</span>
       <span class="type-text">
         <span class="type-name">${info.name}</span><br>
-        <span class="type-desc">${n ? info.desc : 'None for this topic yet'}${n && t === 'short' && marksInfo ? ` · ${marksInfo.left > 0 ? marksLeftText(marksInfo.left) : 'free AI marks used this week'}` : ''}</span>
+        <span class="type-desc">${n ? info.desc : (chosenTopics && !allChosen() ? 'None in these topics yet' : 'None for this topic yet')}${n && t === 'short' && marksInfo ? ` · ${marksInfo.left > 0 ? marksLeftText(marksInfo.left) : 'free AI marks used this week'}` : ''}</span>
       </span>
       <span class="type-level">${info.level}</span>
     </button>`;
@@ -882,8 +1012,9 @@ function renderTypeList() {
   const btn  = document.getElementById('btn-start-quiz');
   const note = document.getElementById('setup-note');
   const available = questionPool.filter(q => selectedTypes.has(q.type)).length;
-  btn.disabled = selectedTypes.size === 0;
-  if (selectedTypes.size === 0) note.textContent = 'Pick at least one question type.';
+  btn.disabled = selectedTypes.size === 0 || (chosenTopics && !chosenTopics.size);
+  if (chosenTopics && !chosenTopics.size) note.textContent = 'Pick at least one topic.';
+  else if (selectedTypes.size === 0) note.textContent = 'Pick at least one question type.';
   else if (selectedTypes.size === Object.keys(counts).length && selectedTypes.size >= 5) note.textContent = 'All five types: this one counts towards Mix Master!';
   else if (available < QUIZ_SIZE) note.textContent = `${available} question${available !== 1 ? 's' : ''} available with these types.`;
   else {
@@ -995,8 +1126,12 @@ function beginQuestions() {
 }
 
 window._startQuiz = function() {
-  if (selectedTypes.size === 0) return;
+  if (selectedTypes.size === 0 || (chosenTopics && !chosenTopics.size)) return;
   try { localStorage.setItem(TYPES_KEY(), JSON.stringify([...selectedTypes])); } catch(e) {}
+  try {
+    if (chosenTopics && !allChosen()) localStorage.setItem(TOPICS_KEY(), JSON.stringify([...chosenTopics]));
+    else if (chosenTopics) localStorage.removeItem(TOPICS_KEY());
+  } catch (e) {}
   beginQuestions();
 };
 
@@ -1605,7 +1740,7 @@ async function showResults() {
     const session = {
       date: Date.now(),
       subject: reviewMode ? reviewSubject : subjectName,
-      topic: reviewMode ? 'Review today' : (topicName || subjectName),
+      topic: reviewMode ? 'Review today' : (topicName || scopeLabel() || subjectName),
       score, total, pct,
       minutesSpent,
       secondsSpent,
@@ -1614,7 +1749,10 @@ async function showResults() {
       groupId: (allPacks ? questions[0]?.loc?.p : groupId) || null,
       subjectId: subjectId || null,
       topicId: topicId || null,
+      // Topics this quiz covered (coverage on Progress and in the Sunday email)
+      tids: [...new Set(questions.map(q => q.loc?.t || q.topicId).filter(Boolean))],
     };
+    if (chosenTopics && !allChosen()) session.scope = { n: chosenTopics.size, of: usableTopics().length };
     if (reviewMode) session.review = true;   // (Firestore won't store 'undefined')
     try {
       // Save session
@@ -1702,7 +1840,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261128a');
+    const { openSupport } = await import('./support.js?v=20261128b');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,
@@ -1814,6 +1952,13 @@ function setNoqLobey(mood, line) {
   if (think) document.getElementById('ai-thinking-pic').innerHTML = think;
   setNoqLobey('wave', LINES.noQuestions);
 })();
+
+// "2 of 12 topics: Coasts, Rivers" for a quiz on chosen topics ('' for the whole subject)
+function scopeLabel() {
+  if (!chosenTopics || allChosen()) return '';
+  const names = usableTopics().filter(t => chosenTopics.has(t.id)).map(t => t.name);
+  return `${names.length} of ${usableTopics().length} topics: ${names.slice(0, 2).join(', ')}${names.length > 2 ? '…' : ''}`;
+}
 
 /* ── Screens ─────────────────────────────────────────────── */
 function showScreen(name) {
