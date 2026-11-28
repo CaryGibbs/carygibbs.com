@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261128l"></script>
+  <script src="dev-flag.js?v=20261128m"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128l">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128l">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128l">
-  <link rel="manifest" href="manifest.webmanifest?v=20261128l">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128m">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128m">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128m">
+  <link rel="manifest" href="manifest.webmanifest?v=20261128m">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261128l">
-  <script src="icons.js?v=20261128l"></script>
-  <script src="help-sheet.js?v=20261128l" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261128m">
+  <script src="icons.js?v=20261128m"></script>
+  <script src="help-sheet.js?v=20261128m" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -402,7 +402,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261128l">
+  <link rel="stylesheet" href="ui.css?v=20261128m">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -622,7 +622,7 @@
         <button class="btn btn-primary" onclick="restartQuiz()"><i data-icon="refresh-cw"></i> Try again</button>
         <button class="btn btn-secondary" onclick="changeTypes()"><i data-icon="sliders-horizontal"></i> Change question types</button>
         <a href="profile.html" class="btn btn-secondary"><i data-icon="user"></i> My profile</a>
-        <a href="hub.html" class="btn btn-secondary">← Hub</a>
+        <a href="hub.html" class="btn btn-secondary" id="res-back">← Hub</a>
       </div>
     </div>
   </div>
@@ -641,21 +641,21 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261128l';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261128l';
-import { marksLeft, marksLeftText } from './marks.js?v=20261128l';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261128l';
-import { showPlusUpsell } from './plus.js?v=20261128l';
-import { askClaude, jsonOf } from './ai.js?v=20261128l';
-import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261128l';
-import { logEvent } from './log.js?v=20261128l';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261128l';
-import { showBadgePops } from './badge-pop.js?v=20261128l';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261128l';
-import { inOrder } from './order.js?v=20261128l';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261128l';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261128l';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261128l';
+import { auth, db } from './firebase-config.js?v=20261128m';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261128m';
+import { marksLeft, marksLeftText } from './marks.js?v=20261128m';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261128m';
+import { showPlusUpsell } from './plus.js?v=20261128m';
+import { askClaude, jsonOf } from './ai.js?v=20261128m';
+import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261128m';
+import { logEvent } from './log.js?v=20261128m';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261128m';
+import { showBadgePops } from './badge-pop.js?v=20261128m';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261128m';
+import { inOrder } from './order.js?v=20261128m';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261128m';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261128m';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261128m';
 import {
   collection, getDocs, getDoc, query, orderBy,
   doc, updateDoc, arrayUnion
@@ -766,6 +766,10 @@ requireAuth(async (user, profile) => {
   currentProfile = profile;
   await loadMarksLeft();
   // Set smart back link
+  if (isStudent(profile) && subjectId && !reviewMode) {
+    const bl = document.getElementById('nav-back-link');
+    if (bl) bl.href = `hub.html#subj-${encodeURIComponent(subjectId)}`;
+  }
   if (!isStudent(profile)) {
     // An adult looking at content: "Back" returns to their dashboard
     const bl = document.getElementById('nav-back-link');
@@ -1039,6 +1043,12 @@ function renderTypeList() {
   if (chosenTopics && !chosenTopics.size) note.textContent = 'Pick at least one topic.';
   else if (selectedTypes.size === 0) note.textContent = 'Pick at least one question type.';
   else if (selectedTypes.size === Object.keys(counts).length && selectedTypes.size >= 5) note.textContent = 'All five types: this one counts towards Mix Master!';
+  else if (topicId && questionPool.length < 5) {
+    // A very small topic (e.g. after a split): say so up front, and offer the whole subject
+    const whole = new URL('quiz.html', location.href);
+    [['groupId', groupId], ['subjectId', subjectId], ['subjectName', subjectName]].forEach(([k, v]) => v && whole.searchParams.set(k, v));
+    note.innerHTML = `This topic only has ${questionPool.length} question${questionPool.length !== 1 ? 's' : ''} so far, so this will be a very short quiz. <a href="${whole.toString().replace(/"/g, '&quot;')}">Quiz all of ${esc(subjectName)} instead</a>`;
+  }
   else if (available < QUIZ_SIZE) note.textContent = `${available} question${available !== 1 ? 's' : ''} available with these types.`;
   else {
     const hist = questionHistory(), now = Date.now();
@@ -1724,6 +1734,9 @@ window._nextQuestion = function() {
 /* ── Results ─────────────────────────────────────────────── */
 async function showResults() {
   showScreen('results');
+  // Back to this subject's card on the hub (students), with its topics open
+  const back = document.getElementById('res-back');
+  if (back && subjectId && !reviewMode && isStudent(currentProfile)) { back.href = `hub.html#subj-${encodeURIComponent(subjectId)}`; back.textContent = `← ${subjectName}`; }
   if (!isPreview()) syncLobey(currentProfile);
   // Unmarked written answers are left out of the score
   const total = Math.max(1, questions.length - unmarked.size);
@@ -1863,7 +1876,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261128l');
+    const { openSupport } = await import('./support.js?v=20261128m');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,

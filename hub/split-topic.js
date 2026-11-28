@@ -20,8 +20,8 @@
 //     whole old topic) and are made again when next opened.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128l';
-import { logEvent } from './log.js?v=20261128l';
+import { db } from './firebase-config.js?v=20261128m';
+import { logEvent } from './log.js?v=20261128m';
 import {
   doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, collection, query, where, serverTimestamp, deleteField, writeBatch,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -38,7 +38,7 @@ function noteId(term) {
 
 /* ── Matching questions to sections (no AI) ───────────────── */
 const STOP = new Set('the a an and or of to in on for is are was were be by with as at from that this which what why how when where who it its into than then their there these those can could would should will may might not no yes true false does do did has have had more most less least each every all any some one two three which explain describe give name state'.split(' '));
-const words = s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w))
+const words = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w))
   .map(w => w.replace(/(ies)$/, 'y').replace(/(es|s)$/, ''));
 const qText = q => [q.question, q.answer, q.explanation, q.modelAnswer, ...(Array.isArray(q.options) ? q.options : []),
   ...(Array.isArray(q.pairs) ? q.pairs.flatMap(p => [p.left, p.right, p.term, p.definition]) : [])].filter(Boolean).join(' ');
@@ -56,6 +56,9 @@ export function matchQuestions(groups, questions) {
     return best >= 0.5 && best > second ? i : -1;
   });
 }
+
+// A topic with fewer questions than this makes a very short quiz
+const SMALL = 10;
 
 /* ── The dialog ───────────────────────────────────────────── */
 // opts: { packId, subject: {id, name}, topic: {id, name}, uid, role: 'parent'|'teacher'|'student'|'admin', toast, onDone(newTopicIds) }
@@ -112,8 +115,29 @@ export async function openSplitTopic({ packId, subject, topic, uid, role = 'admi
     if (unSel) { const v = unSel.value; unSel.innerHTML = distinct.map((n, k) => `<option value="${k}">${esc(n)}</option>`).join(''); unSel.value = v && +v < distinct.length ? v : '0'; }
     box.querySelector('#st-summary').innerHTML = distinct.length < 2
       ? `<p class="st-warn">That keeps everything in one topic. Give the sections different names to split it.</p>`
-      : `<p class="st-p"><strong>${distinct.length} topics:</strong> ${distinct.map((n, k) => `${esc(n)} <span class="st-count">(${toTopic.reduce((a, t, i) => a + (t === k ? (groups[i].points || []).length : 0), 0)} notes, ${qTo.filter(t => t === k).length} questions)</span>`).join(', ')}</p>`;
+      : `<p class="st-p"><strong>${distinct.length} topics:</strong> ${distinct.map((n, k) => { const q = qTo.filter(t => t === k).length; return `${esc(n)} <span class="st-count${qs.length && q < SMALL ? ' st-small' : ''}">(${toTopic.reduce((a, t, i) => a + (t === k ? (groups[i].points || []).length : 0), 0)} notes, ${q} questions)</span>`; }).join(', ')}</p>
+         ${(() => { const small = qs.length ? distinct.filter((_, k) => qTo.filter(t => t === k).length < SMALL).length : 0;
+           return small ? `<p class="st-warn">${small} of these would have fewer than ${SMALL} questions, so ${small === 1 ? 'its quiz' : 'their quizzes'} would be very short. Give small sections the same name as a neighbour to keep them together, or:</p>
+             <button type="button" class="btn btn-secondary" id="st-merge-small" style="margin-top:8px">Put small sections together for me</button>` : ''; })()}`;
+    box.querySelector('#st-merge-small')?.addEventListener('click', mergeSmall);
     const go = box.querySelector('#st-go'); if (go) go.disabled = distinct.length < 2;
+  };
+  // Join each small section onto the one before it (or the next, for the first) until each has SMALL questions
+  const mergeSmall = () => {
+    const per = groups.map((_, i) => match.filter(m => m === i).length);
+    const runs = [];   // [[section indexes]]
+    groups.forEach((_, i) => {
+      const last = runs[runs.length - 1];
+      if (last && last.reduce((a, j) => a + per[j], 0) < SMALL) last.push(i); else runs.push([i]);
+    });
+    // A small run left at the end joins the one before it
+    if (runs.length > 1 && runs[runs.length - 1].reduce((a, j) => a + per[j], 0) < SMALL) runs[runs.length - 2].push(...runs.pop());
+    const inputs = [...box.querySelectorAll('.st-name')];
+    runs.forEach(run => {
+      const name = run.length === 1 ? inputs[run[0]].value : run.map(j => inputs[j].value.trim() || groups[j].group || '').filter(Boolean).slice(0, 2).join(' and ') + (run.length > 2 ? ' etc.' : '');
+      run.forEach(j => { inputs[j].value = name; });
+    });
+    refresh();
   };
   box.querySelector('#st-foot').innerHTML = `<button class="btn btn-secondary" data-st="close">Cancel</button><button class="btn btn-primary" id="st-go">Split topic</button>`;
   box.querySelectorAll('[data-st="close"]').forEach(b => b.onclick = close);
@@ -149,7 +173,7 @@ async function doSplit({ packId, subject, topic, td, groups, qs, uid, role, dist
   const kpFor = k => groups.filter((_, i) => toTopic[i] === k);
   // The first topic is the original one (renamed, its own sections only)
   const ids = [topic.id];
-  await updateDoc(doc(db, tPath), { name: distinct[0], keyPoints: kpFor(0), cheatSheet: deleteField(), shortAnswers: deleteField(), splitAt: Date.now() });
+  await updateDoc(doc(db, tPath), { name: distinct[0], keyPoints: kpFor(0), cheatSheet: deleteField(), shortAnswers: deleteField(), splitAt: Date.now(), splitName: td.splitName || topic.name });
   for (let k = 1; k < distinct.length; k++) {
     const ref = await addDoc(collection(db, `${sPath}/topics`), {
       name: distinct[k], keyPoints: kpFor(k), videos: [], order: at + k, createdAt: serverTimestamp(),
@@ -227,6 +251,7 @@ function addCss() {
   #split-topic .st-un select { margin-top: 6px; width: 100%; }
   #split-topic .st-summary { margin-top: 12px; }
   #split-topic .st-count { color: var(--color-text-muted); font-size: 0.85em; }
+  #split-topic .st-small { color: var(--color-danger); font-weight: 600; }
   #split-topic .st-warn { color: var(--color-danger); font-size: 0.88rem; margin: 0; }
   @media (max-width: 560px) { #split-topic .st-row { grid-template-columns: 1fr; } #split-topic .st-arrow { display: none; } }
   </style>`);
