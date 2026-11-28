@@ -5,15 +5,15 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261128d';
+import { auth, db } from './firebase-config.js?v=20261128e';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261128d';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf } from './auth.js?v=20261128d';
-import { openDeleteAccount } from './account.js?v=20261128d';
-import { formatAccountNo } from './account-no.js?v=20261128d';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261128d';
-import { sendPasswordEmail } from './mail.js?v=20261128d';
-import { openEmailChange } from './email-change.js?v=20261128d';
+import { workerAction } from './ai.js?v=20261128e';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent } from './auth.js?v=20261128e';
+import { openDeleteAccount } from './account.js?v=20261128e';
+import { formatAccountNo } from './account-no.js?v=20261128e';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261128e';
+import { sendPasswordEmail } from './mail.js?v=20261128e';
+import { openEmailChange } from './email-change.js?v=20261128e';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -26,7 +26,9 @@ export function openAccountSettings({ user, profile = {} } = {}) {
   document.getElementById('acct-set')?.remove();
   injectStyle();
   const isAdmin = user.uid === OWNER_UID || viewsOf(profile).includes('admin');
-  const roles = viewsOf(profile).map(v => ROLE[v] || v).join(', ') || 'Account';
+  // A student only (no parent, teacher or admin role): student wording
+  const studentOnly = isStudent(profile) && !viewsOf(profile).length;
+  const roles = viewsOf(profile).map(v => ROLE[v] || v).join(', ') || (studentOnly ? 'Student' : 'Account');
   const email = profile.email || user.email || '';
   const isParent = viewsOf(profile).includes('parent');
   const isTeacher = viewsOf(profile).includes('teacher');
@@ -107,7 +109,9 @@ export function openAccountSettings({ user, profile = {} } = {}) {
             : "Admin accounts can't be deleted here. Ask the site owner to remove your admin role first."}</p>
         </section>` : `<section class="as-sec as-danger">
           <h3>Delete account</h3>
-          <p>Permanently deletes your sign-in, your progress and any revision packs you made, and cancels Plus if you pay for it. Students you look after must be removed first, unless another parent also looks after them. This can't be undone.</p>
+          <p>${studentOnly
+            ? `Permanently deletes your sign-in, your progress (quizzes, streaks, badges and reviews), your flashcards and any revision packs you made${profile.ageBand === '16+' ? ', and cancels Plus if you pay for it yourself' : ''}. Your parents and teachers will no longer see your progress. This can't be undone.`
+            : "Permanently deletes your sign-in, your progress and any revision packs you made, and cancels Plus if you pay for it. Students you look after must be removed first, unless another parent also looks after them. This can't be undone."}</p>
           <button class="as-del" id="as-delete">Delete my account…</button>
         </section>`}
       </div>
@@ -185,7 +189,7 @@ export function openAccountSettings({ user, profile = {} } = {}) {
   };
   fillPlan(user, profile).catch(e => console.warn('Plan details not loaded', e.message));
   const del = document.getElementById('as-delete');
-  if (del) del.onclick = () => { close(); openDeleteAccount({ uid: user.uid, name: profile.name || '', self: true }); };
+  if (del) del.onclick = () => { close(); openDeleteAccount({ uid: user.uid, name: profile.name || '', self: true, student: studentOnly }); };
 }
 
 // Paid Plus (renewal date, Manage billing) or free Plus from an admin (end date)

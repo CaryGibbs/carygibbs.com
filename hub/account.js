@@ -13,9 +13,9 @@
 // only parent, or an admin (only the owner can delete an admin).
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261128d';
-import { PROXY_URL } from './ai.js?v=20261128d';
-import { logEvent } from './log.js?v=20261128d';
+import { auth, db } from './firebase-config.js?v=20261128e';
+import { PROXY_URL } from './ai.js?v=20261128e';
+import { logEvent } from './log.js?v=20261128e';
 import { collection, getDocs, deleteDoc, doc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
@@ -66,15 +66,16 @@ export async function deleteAccount(uid, { name = '' } = {}) {
 /* ── Confirm dialog ──────────────────────────────────────────
    self: deleting your own account (type DELETE to confirm, then sign out).
    Otherwise: deleting someone else's (a student, or a user in Admin). */
-export function openDeleteAccount({ uid, name = '', self = false, onDone = null } = {}) {
+// student: a student deleting their own account (no "students you look after")
+export function openDeleteAccount({ uid, name = '', self = false, student = false, onDone = null } = {}) {
   document.getElementById('del-acct')?.remove();
   const who = self ? 'your account' : `${esc(name || 'this account')}'s account`;
   document.body.insertAdjacentHTML('beforeend', `
     <div class="da-overlay" id="del-acct" role="dialog" aria-modal="true" aria-labelledby="da-title">
       <div class="da-box">
         <h2 id="da-title">Delete ${who}?</h2>
-        <p>This permanently deletes ${self ? 'your' : 'their'} sign-in, ${self ? 'your' : 'their'} progress (quizzes, streaks, badges, reviews and study plan)${self ? ', and any revision packs you made' : ''}. It can't be undone.</p>
-        ${self ? '<p>Students you look after must be removed or deleted first, unless another parent also looks after them.</p>' : ''}
+        <p>This permanently deletes ${self ? 'your' : 'their'} sign-in, ${self ? 'your' : 'their'} progress (quizzes, streaks, badges, reviews and study plan)${self && student ? ', your flashcards and any revision packs you made' : self ? ', and any revision packs you made' : ''}. It can't be undone.</p>
+        ${self && !student ? '<p>Students you look after must be removed or deleted first, unless another parent also looks after them.</p>' : ''}
         <label class="da-label">Type <b>DELETE</b> to confirm<input id="da-input" autocomplete="off" autocapitalize="characters"></label>
         <div class="da-msg" id="da-msg" role="status"></div>
         <div class="da-actions">
