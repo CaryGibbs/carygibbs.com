@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="edge">
+<head>
+  <script src="dev-flag.js?v=20261128q"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Lobe Limpet — Paper quiz results</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128q">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128q">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128q">
+  <link rel="manifest" href="manifest.webmanifest?v=20261128q">
+  <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
+  <meta name="application-name" content="Lobe Limpet">
+  <link rel="stylesheet" href="theme.css?v=20261128q">
+  <script src="icons.js?v=20261128q"></script>
+  <style>
+    body { min-height: 100vh; background: var(--color-bg); }
+    .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px;
+      display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; gap: 12px; }
+    .nav-back { font-family: var(--font-ui); font-size: 0.9rem; font-weight: 600; color: var(--color-text-muted); text-decoration: none; }
+    .nav-back:hover { color: var(--color-primary); }
+    .nav-title { font-family: var(--font-heading); font-size: 1rem; font-weight: 700; }
+    .page { max-width: 760px; margin: 0 auto; padding: var(--space-xl) var(--space-lg) 130px; }
+    @media (max-width: 600px) { .topnav { padding: 0 var(--space-md); } .page { padding: var(--space-lg) var(--space-md) 130px; } }
+    [hidden] { display: none !important; }
+    input[type=checkbox], input[type=radio] { width: auto; margin: 0; flex: none; }
+    h1.page-title { font-family: var(--font-heading); font-size: 1.6rem; margin: 0 0 4px; }
+    .lead { color: var(--color-text-muted); line-height: 1.5; margin: 0 0 18px; }
+    .find { display: flex; gap: 8px; flex-wrap: wrap; }
+    .find input { flex: 1 1 180px; text-transform: uppercase; letter-spacing: .08em; font-size: 1.1rem; }
+    .status { font-size: .88rem; color: var(--color-text-muted); margin-top: 8px; min-height: 1.2em; }
+    .status.err { color: var(--color-danger); }
+    h2.sub { font-family: var(--font-heading); font-size: 1.05rem; margin: 26px 0 8px; }
+    .recent { display: flex; flex-direction: column; gap: 8px; }
+    .rq { display: flex; gap: 10px; align-items: center; justify-content: space-between; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 14px; cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100%; }
+    .rq:hover { border-color: var(--color-primary); }
+    .rq small { display: block; color: var(--color-text-muted); font-size: .8rem; margin-top: 2px; }
+    .tag { font-family: var(--font-ui); font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-muted); white-space: nowrap; }
+    .tag.done { background: rgba(13,138,124,.15); color: #0d8a7c; }
+    .qhead { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+    .qhead .code { font-family: var(--font-ui); font-weight: 800; letter-spacing: .08em; color: var(--color-primary); font-size: .85rem; }
+    .qhead h1 { font-family: var(--font-heading); font-size: 1.35rem; margin: 2px 0 4px; }
+    .qhead p { margin: 0; color: var(--color-text-muted); font-size: .9rem; }
+    .qhead select { margin-top: 8px; }
+    .notice { background: rgba(233,162,59,.14); border-radius: 10px; padding: 10px 12px; font-size: .88rem; margin-bottom: 12px; line-height: 1.45; }
+    .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .photo-box { background: var(--color-surface); border: 1px dashed var(--color-border); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; }
+    .photo-box p { margin: 6px 0 0; font-size: .85rem; color: var(--color-text-muted); line-height: 1.45; }
+    .plus-tag { font-family: var(--font-ui); font-size: .68rem; font-weight: 800; color: #fff; background: linear-gradient(135deg, #ff7a59, #e0643f); padding: 2px 7px; border-radius: 999px; margin-left: 6px; }
+    .qrow { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; }
+    .qrow.ok { border-color: rgba(13,138,124,.6); } .qrow.no { border-color: rgba(220,80,60,.55); }
+    .qrow .qt { font-size: .92rem; line-height: 1.4; } .qrow .qt b { margin-right: 4px; }
+    .qrow .qk { grid-column: 1 / -1; font-size: .82rem; color: var(--color-text-muted); line-height: 1.4; white-space: pre-line; }
+    .qrow .ai { grid-column: 1 / -1; font-size: .84rem; background: var(--color-surface-2); border-radius: 8px; padding: 7px 9px; line-height: 1.45; }
+    .marks { display: inline-flex; border: 1px solid var(--color-border); border-radius: 10px; overflow: hidden; }
+    .marks button { font: inherit; font-family: var(--font-ui); font-weight: 700; min-width: 40px; padding: 8px 10px; border: none; background: transparent; color: var(--color-text); cursor: pointer; }
+    .marks button + button { border-left: 1px solid var(--color-border); }
+    .marks button.on.r { background: #0d8a7c; color: #fff; } .marks button.on.w { background: #d9573f; color: #fff; } .marks button.on.n { background: var(--color-primary); color: #fff; }
+    .time { display: flex; gap: 8px; align-items: center; margin: 16px 0; font-size: .9rem; flex-wrap: wrap; }
+    .time select { width: auto; }
+    .savebar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--color-surface); border-top: 1px solid var(--color-border); padding: 12px var(--space-lg); z-index: 50; }
+    .savebar-inner { max-width: 760px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .savebar-info { font-family: var(--font-ui); font-weight: 700; font-size: .95rem; }
+    .savebar-btns { display: flex; gap: 8px; flex-shrink: 0; }
+    @media (max-width: 480px) { .savebar { padding: 10px var(--space-md); } #btn-cancel { display: none; } }
+    .done-box { text-align: center; max-width: 480px; margin: 40px auto; }
+    .done-box h1 { font-family: var(--font-heading); font-size: 1.6rem; margin: 8px 0; }
+    .done-box p { color: var(--color-text-muted); line-height: 1.5; }
+    .done-box .big { font-family: var(--font-heading); font-size: 2.6rem; color: var(--color-primary); }
+  </style>
+<!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+<nav class="topnav">
+  <a href="hub.html" class="nav-back" id="nav-back">← Back</a>
+  <div class="nav-title">Paper quiz results</div>
+  <a class="help-btn help-compact" href="help.html#paper" aria-label="Help" title="Help"><i data-icon="circle-help"></i><span>Help</span></a>
+</nav>
+
+<div class="page">
+  <!-- Find a quiz -->
+  <section id="view-find">
+    <h1 class="page-title">Log a printed quiz</h1>
+    <p class="lead">Type the code from the top of the printed quiz (like PQ-7KQ2M). Then tick what was right, or mark it from a photo, and it counts towards progress, review and streaks just like a quiz in the app.</p>
+    <form class="find" id="find-form"><input class="field" id="code" placeholder="PQ-" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Quiz code">
+      <button class="btn btn-primary" type="submit">Find quiz</button></form>
+    <div class="status" id="find-status"></div>
+    <div id="recent-wrap" hidden><h2 class="sub">Printed recently</h2><div class="recent" id="recent"></div></div>
+  </section>
+
+  <!-- Log results -->
+  <section id="view-log" hidden>
+    <div class="qhead" id="qhead"></div>
+    <div id="notice"></div>
+    <div class="photo-box">
+      <button class="btn btn-secondary" id="btn-photo" type="button"><i data-icon="camera"></i> Mark from a photo<span class="plus-tag" id="photo-plus" hidden>Plus</span></button>
+      <input type="file" id="photo-in" accept="image/*" multiple hidden>
+      <p>Take a clear photo of each page of answers (up to 4). AI reads the handwriting, marks each answer against the answer key and suggests one tip. Check the marks, change any you disagree with, then save.</p>
+      <div class="status" id="photo-status"></div>
+    </div>
+    <div class="tools"><span style="font-size:.9rem;color:var(--color-text-muted);">Or tick them yourself:</span>
+      <button class="btn btn-ghost" type="button" data-all="right">All right</button><button class="btn btn-ghost" type="button" data-all="clear">Clear</button></div>
+    <div id="rows"></div>
+    <div class="time"><label for="mins">Time spent:</label><select class="field" id="mins"></select><span style="color:var(--color-text-muted);">counts towards the daily goal and streak</span></div>
+  </section>
+
+  <!-- Saved -->
+  <section id="view-done" hidden><div class="done-box" id="done"></div></section>
+</div>
+
+<div class="savebar" id="savebar" hidden>
+  <div class="savebar-inner"><span class="savebar-info" id="tally">0 marked</span>
+    <span class="savebar-btns"><button class="btn btn-ghost" id="btn-cancel" type="button">Cancel</button><button class="btn btn-primary" id="btn-save" type="button" disabled><i data-icon="save"></i> Save results</button></span></div>
+</div>
+
+<script type="module">
+import { db, auth } from './firebase-config.js?v=20261128q';
+import { requireAuth, isStudent, hasRole, canUseAI, showToast } from './auth.js?v=20261128q';
+import { askClaude, jsonOf } from './ai.js?v=20261128q';
+import { showPlusUpsell } from './plus.js?v=20261128q';
+import { logEvent } from './log.js?v=20261128q';
+import { recordAnswers } from './srs.js?v=20261128q';
+import { awardXp } from './gamification.js?v=20261128q';
+import { okFromMarks, markingPrompt, readMarks, normCode } from './paper-log.js?v=20261128q';
+import { collection, doc, getDoc, getDocs, updateDoc, query, where, limit, arrayUnion }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+
+let me = null, profile = null, quiz = null, got = {}, ai = {}, kids = [], studentUid = '', saving = false;
+
+requireAuth(async (user, prof) => {
+  me = user; profile = prof;
+  const adult = !isStudent(profile);
+  $('nav-back').href = adult ? 'parent.html' : 'hub.html';
+  $('photo-plus').hidden = canUseAI(profile);
+  if (adult) {
+    const snap = await getDocs(collection(db, 'users', me.uid, 'children')).catch(() => null);
+    snap?.forEach(d => kids.push({ uid: d.id, name: d.data().name || 'Student' }));
+  }
+  const code = normCode(params.get('code') || '');
+  if (code) { $('code').value = code; findQuiz(code); }
+  loadRecent();
+});
+
+/* ── Finding a quiz ──────────────────────────────────────── */
+$('find-form').addEventListener('submit', e => { e.preventDefault(); findQuiz(normCode($('code').value)); });
+$('code').addEventListener('input', e => { const v = e.target.value.toUpperCase(); if (v !== e.target.value) e.target.value = v; });
+
+async function findQuiz(code) {
+  const st = $('find-status'); st.className = 'status';
+  if (!/^PQ-[A-Z0-9]{5}$/.test(code)) { st.textContent = 'Codes look like PQ-7KQ2M: PQ, a dash, then 5 letters and numbers.'; st.classList.add('err'); return; }
+  st.textContent = 'Looking it up…';
+  try {
+    const snap = await getDoc(doc(db, 'paperQuizzes', code));
+    if (!snap.exists()) throw new Error('missing');
+    openQuiz(snap.data());
+    st.textContent = '';
+  } catch (e) {
+    st.textContent = `Couldn't find ${code}. Check the code on the printed quiz. A quiz printed for another family can't be logged here.`;
+    st.classList.add('err');
+  }
+}
+
+async function loadRecent() {
+  const found = {};
+  const qs = [query(collection(db, 'paperQuizzes'), where('ownerUid', '==', me.uid), limit(40)),
+              query(collection(db, 'paperQuizzes'), where('studentUid', '==', me.uid), limit(40))];
+  await Promise.all(qs.map(q => getDocs(q).then(s => s.forEach(d => { found[d.id] = d.data(); })).catch(() => {})));
+  const list = Object.values(found).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).slice(0, 12);
+  if (!list.length) return;
+  $('recent-wrap').hidden = false;
+  $('recent').innerHTML = list.map(q => `<button class="rq" data-code="${esc(q.code)}"><span><strong>${esc(q.title || q.subject || 'Quiz')}</strong>
+      <small>${esc(q.code)} · ${q.studentName ? `${esc(q.studentName)} · ` : ''}${q.items?.length || 0} questions · printed ${when(q.createdAt)}</small></span>
+      <span class="tag${q.logged ? ' done' : ''}">${q.logged ? `Logged ${q.logged.marks ?? q.logged.score}/${q.logged.of ?? q.logged.total}` : 'To log'}</span></button>`).join('');
+}
+$('recent').addEventListener('click', e => { const b = e.target.closest('[data-code]'); if (b) { $('code').value = b.dataset.code; findQuiz(b.dataset.code); } });
+
+const when = ts => { const d = ts?.seconds ? new Date(ts.seconds * 1000) : ts ? new Date(ts) : null; return d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'recently'; };
+
+/* ── Logging ─────────────────────────────────────────────── */
+function openQuiz(q) {
+  quiz = q; got = {}; ai = {};
+  // Who it's for: the student on the quiz, the student signed in, or a student the parent picks
+  studentUid = q.studentUid || (isStudent(profile) ? me.uid : (kids.length === 1 ? kids[0].uid : ''));
+  if (params.get('for') && !q.studentUid && kids.some(k => k.uid === params.get('for'))) studentUid = params.get('for');
+  const pick = !q.studentUid && !isStudent(profile);
+  $('qhead').innerHTML = `<div class="code">${esc(q.code)}</div><h1>${esc(q.title || 'Practice quiz')}</h1>
+    <p>${esc(q.subject || '')}${q.subject ? ' · ' : ''}${q.items.length} questions · ${q.total} marks · printed ${when(q.createdAt)}${q.studentName && !pick ? ` · for ${esc(q.studentName)}` : ''}</p>
+    ${pick ? (kids.length ? `<select class="field" id="who" aria-label="Who did it?"><option value="">Who did this quiz?</option>${kids.map(k => `<option value="${esc(k.uid)}"${k.uid === studentUid ? ' selected' : ''}>${esc(k.name)}</option>`).join('')}</select>`
+      : '<p class="status err">Add a student on your dashboard first, so the results have somewhere to go.</p>') : ''}`;
+  $('who')?.addEventListener('change', e => { studentUid = e.target.value; update(); });
+  $('notice').innerHTML = q.logged ? `<div class="notice">This quiz was logged on ${when(q.logged.at)} (${q.logged.marks}/${q.logged.of} marks). Saving again adds another result, for example if it was done a second time.</div>` : '';
+  const m = Math.min(60, Math.max(10, Math.round(q.items.length * 1.5 / 5) * 5));
+  $('mins').innerHTML = [5, 10, 15, 20, 25, 30, 40, 45, 60, 90].map(n => `<option value="${n}"${n === m ? ' selected' : ''}>${n} minutes</option>`).join('');
+  drawRows();
+  $('view-find').hidden = true; $('view-done').hidden = true; $('view-log').hidden = false; $('savebar').hidden = false;
+  window.scrollTo(0, 0);
+}
+
+function drawRows() {
+  $('rows').innerHTML = quiz.items.map(it => {
+    const g = got[it.n];
+    const cls = g === undefined ? '' : okFromMarks(g, it.marks) ? ' ok' : ' no';
+    const ctl = it.marks === 1
+      ? `<button type="button" class="r${g === 1 ? ' on' : ''}" data-n="${it.n}" data-v="1" aria-label="Right">✓</button><button type="button" class="w${g === 0 ? ' on' : ''}" data-n="${it.n}" data-v="0" aria-label="Wrong">✗</button>`
+      : Array.from({ length: it.marks + 1 }, (_, v) => `<button type="button" class="n${g === v ? ' on' : ''}" data-n="${it.n}" data-v="${v}" aria-label="${v} marks">${v}</button>`).join('');
+    const a = ai[it.n];
+    return `<div class="qrow${cls}"><div class="qt"><b>${it.n}.</b>${esc(it.text)} <span style="color:var(--color-text-muted);font-size:.8rem;">[${it.marks}]</span></div>
+      <div class="marks" role="group" aria-label="Marks for question ${it.n}">${ctl}</div>
+      <div class="qk">Answer: ${esc(it.key)}${it.note ? ` (${esc(it.note)})` : ''}</div>
+      ${a ? `<div class="ai"><strong>Read:</strong> ${esc(a.read || '(nothing written)')}${a.note ? `<br><strong>Tip:</strong> ${esc(a.note)}` : ''}</div>` : ''}</div>`;
+  }).join('');
+  update();
+}
+
+$('rows').addEventListener('click', e => {
+  const b = e.target.closest('[data-n]'); if (!b) return;
+  const n = +b.dataset.n, v = +b.dataset.v;
+  got[n] = got[n] === v ? undefined : v;
+  if (got[n] === undefined) delete got[n];
+  drawRows();
+});
+document.querySelector('.tools').addEventListener('click', e => {
+  const b = e.target.closest('[data-all]'); if (!b) return;
+  got = {};
+  if (b.dataset.all === 'right') quiz.items.forEach(it => { got[it.n] = it.marks; });
+  drawRows();
+});
+
+function update() {
+  const done = quiz.items.filter(it => got[it.n] !== undefined);
+  const marks = done.reduce((n, it) => n + got[it.n], 0);
+  const left = quiz.items.length - done.length;
+  $('tally').textContent = left ? `${done.length} of ${quiz.items.length} marked` : `${marks} / ${quiz.total} marks`;
+  $('btn-save').disabled = !!left || !studentUid || saving;
+  $('btn-save').title = !studentUid ? 'Choose who did the quiz' : left ? 'Mark every question first (unanswered counts as wrong)' : '';
+}
+
+$('btn-cancel').onclick = () => { $('view-log').hidden = true; $('savebar').hidden = true; $('view-find').hidden = false; quiz = null; };
+
+/* ── Marking from a photo (Plus) ─────────────────────────── */
+$('btn-photo').onclick = () => {
+  if (!canUseAI(profile)) { showPlusUpsell('Marking from a photo'); return; }
+  $('photo-in').click();
+};
+$('photo-in').onchange = async () => {
+  const files = [...$('photo-in').files].slice(0, 4);
+  $('photo-in').value = '';
+  if (!files.length) return;
+  const st = $('photo-status'); st.className = 'status';
+  st.textContent = `Reading ${files.length} photo${files.length === 1 ? '' : 's'}…`;
+  $('btn-photo').disabled = true;
+  try {
+    const pics = await Promise.all(files.map(shrink));
+    st.textContent = 'Marking the answers. This takes about 20 seconds…';
+    const content = [];
+    pics.forEach((data, i) => { content.push({ type: 'text', text: `Photo ${i + 1}:` }); content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }); });
+    content.push({ type: 'text', text: markingPrompt(quiz) });
+    const reply = await askClaude('generation', content, 6000);
+    const res = readMarks(jsonOf(reply), quiz.items);
+    if (!res.length) throw new Error("The AI couldn't read the answers. Try a clearer, flatter photo in good light.");
+    res.forEach(r => { got[r.n] = r.marks; ai[r.n] = r; });
+    drawRows();
+    const n = res.length;
+    st.textContent = `Marked ${n} of ${quiz.items.length} answer${n === 1 ? '' : 's'}. Check each one and change any marks you disagree with.${n < quiz.items.length ? ' Tick the rest yourself.' : ''}`;
+    logEvent('paper.photo_mark', { target: quiz.title, detail: `${quiz.code} · ${n}/${quiz.items.length} read from ${files.length} photo${files.length === 1 ? '' : 's'}` });
+  } catch (e) {
+    st.textContent = e.status === 403 || e.status === 402 ? 'Marking from a photo is part of Plus, or the AI allowance has run out for now.' : (e.message || 'Something went wrong. Please try again.');
+    st.classList.add('err');
+  } finally { $('btn-photo').disabled = false; }
+};
+
+// A photo as a smaller JPEG (base64), so it uploads fast and costs less to read
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1800 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.82).split(',')[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("That photo couldn't be opened. Try taking it again.")); };
+    img.src = url;
+  });
+}
+
+/* ── Saving ──────────────────────────────────────────────── */
+$('btn-save').onclick = async () => {
+  if (saving || !quiz || !studentUid) return;
+  saving = true; update();
+  $('btn-save').textContent = 'Saving…';
+  try {
+    const stuSnap = await getDoc(doc(db, 'users', studentUid));
+    if (!stuSnap.exists()) throw new Error("Couldn't find that student's account.");
+    const stu = stuSnap.data();
+    const items = quiz.items;
+    const oks = items.map(it => okFromMarks(got[it.n] || 0, it.marks));
+    const score = oks.filter(Boolean).length, total = items.length;
+    const marks = items.reduce((n, it) => n + (got[it.n] || 0), 0);
+    const mins = +$('mins').value || 15;
+    const tids = [...new Set(items.map(it => it.t).filter(Boolean))];
+    const session = {
+      date: Date.now(), subject: quiz.subject || '', topic: `${quiz.title || 'Practice quiz'} (on paper)`,
+      score, total, pct: Math.round(score / Math.max(1, total) * 100),
+      minutesSpent: mins, secondsSpent: mins * 60,
+      types: [...new Set(items.map(it => it.type))],
+      qs: items.map((it, i) => ({ id: it.id, ok: oks[i] })).filter(x => x.id),
+      groupId: quiz.packId || null, subjectId: quiz.subjectId || null, topicId: tids.length === 1 ? tids[0] : null, tids,
+      paper: true, code: quiz.code, marks, marksOf: quiz.total,
+    };
+    if (me.uid !== studentUid) session.loggedBy = me.uid;
+    await updateDoc(doc(db, 'users', studentUid), { sessions: arrayUnion(session) });
+    if (stu.parentUid) await updateDoc(doc(db, 'users', stu.parentUid, 'children', studentUid), { sessions: arrayUnion(session) }).catch(() => {});
+    // Review today: right answers come back later, wrong ones tomorrow
+    await recordAnswers(studentUid, stu, items.map((it, i) => ({ id: it.id, ok: oks[i], loc: { p: quiz.packId, s: quiz.subjectId, t: it.t } }))
+      .filter(a => a.id && a.loc.t)).catch(e => console.warn('Review schedule not saved:', e.message));
+    const xp = await awardXp(studentUid, 'quiz', { pct: session.pct }).catch(() => null);
+    await updateDoc(doc(db, 'paperQuizzes', quiz.code), {
+      logged: { at: Date.now(), by: me.uid, score, total, marks, of: quiz.total },
+      ...(quiz.studentUid ? {} : { studentUid, studentName: (kids.find(k => k.uid === studentUid)?.name || stu.name || '').split(' ')[0] }),
+    }).catch(() => {});
+    logEvent('paper.log', { target: quiz.title, detail: `${quiz.code} · ${marks}/${quiz.total} marks · ${mins} min${Object.keys(ai).length ? ' · photo marked' : ''}` });
+    showDone(stu, marks, xp);
+  } catch (e) {
+    showToast("Couldn't save: " + e.message, 'error');
+  } finally { saving = false; $('btn-save').innerHTML = '<i data-icon="save"></i> Save results'; if (quiz) update(); }
+};
+
+function showDone(stu, marks, xp) {
+  const first = (stu.name || '').split(' ')[0];
+  const pct = Math.round(marks / Math.max(1, quiz.total) * 100);
+  const self = studentUid === me.uid;
+  $('done').innerHTML = `<div class="big">${marks}/${quiz.total}</div><h1>${pct >= 80 ? 'Excellent work!' : pct >= 60 ? 'Good effort!' : 'Saved. Keep going!'}</h1>
+    <p>Saved to ${self ? 'your' : `${esc(first)}'s`} progress${xp?.xpGained ? `, with +${xp.xpGained} XP` : ''}. Questions ${self ? 'you' : 'they'} got wrong come back in Review today tomorrow; the rest come back later.</p>
+    <p style="margin-top:18px;"><a class="btn btn-primary" href="paper-results.html">Log another</a> <a class="btn btn-secondary" href="${isStudent(profile) ? 'hub.html' : 'parent.html'}">Done</a></p>`;
+  $('view-log').hidden = true; $('savebar').hidden = true; $('view-done').hidden = false;
+  window.scrollTo(0, 0);
+}
+</script>
+<script src="site.js?v=20261128q"></script>
+</body>
+</html>

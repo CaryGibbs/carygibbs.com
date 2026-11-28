@@ -9,12 +9,38 @@
 //             topicIds, parts: { notes, recall, cards, quiz }, forName })
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128p';
-import { topicLocked } from './access.js?v=20261128p';
-import { inOrder } from './order.js?v=20261128p';
-import { logEvent } from './log.js?v=20261128p';
-import { paperPage, pickQuestions, PAPER_TYPES, markValue } from './paper-core.js?v=20261128p';
-import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { db, auth } from './firebase-config.js?v=20261128q';
+import { topicLocked } from './access.js?v=20261128q';
+import { inOrder } from './order.js?v=20261128q';
+import { logEvent } from './log.js?v=20261128q';
+import { paperPage, pickQuestions, planQuiz, questionText, PAPER_TYPES } from './paper-core.js?v=20261128q';
+import { collection, getDocs, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// Where to log a printed quiz (dev or live, whichever this is)
+export const logPageUrl = () => new URL('paper-results.html', location.href).href.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
+
+// Save a printed quiz under a new code (PQ- + 5 letters/numbers, no 0/O/1/I)
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => 'PQ-' + Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+async function saveQuiz({ plan, packId, subjectId, subject, title, studentUid, studentName }) {
+  const me = auth.currentUser?.uid;
+  if (!me || !plan.length) return '';
+  const data = {
+    ownerUid: me, studentUid: studentUid || '', studentName: studentName || '',
+    packId, subjectId, subject: subject || '', title: title || '',
+    total: plan.reduce((n, e) => n + e.marks, 0),
+    items: plan.map(e => ({ n: e.n, id: e.q.id || '', t: e.q._topic || '', type: e.type, marks: e.marks,
+      text: questionText(e).slice(0, 600), key: String(e.key || '').slice(0, 1500), note: String(e.note || '').slice(0, 300) })),
+    createdAt: serverTimestamp(),
+  };
+  // A clash with an existing code is refused (it would be an update), so try again
+  for (let i = 0; i < 4; i++) {
+    const code = newCode();
+    try { await setDoc(doc(db, 'paperQuizzes', code), { code, ...data }); return code; }
+    catch (e) { if (i === 3 || !/permission|exists/i.test(e.message)) { console.warn('Quiz code not saved:', e.message); return ''; } }
+  }
+  return '';
+}
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const MAX_CARDS = 240;   // 30 sheets double-sided is plenty for one go
@@ -46,6 +72,7 @@ const CSS = `
   .pp-est.err { color: var(--color-danger); }
   .pp input[type=checkbox], .pp input[type=radio] { width: auto; min-width: 0; flex: 0 0 auto; margin: 0; padding: 0; accent-color: var(--color-primary); }
   .pp label { width: auto; }
+  .pp-lead a { color: var(--color-primary); font-weight: 600; }
   .pp-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 `;
 
@@ -71,14 +98,15 @@ export function openPaper(opts = {}) {
   let packId = opts.packId || packs[0]?.id || '';
   let subjects = [], topics = [], subjectId = opts.subjectId || '';
   let picked = new Set(opts.topicIds || []);
-  const parts = { notes: false, recall: false, cards: false, quiz: false, ...(opts.parts || { notes: true, quiz: true }) };
+  const parts = { notes: false, recall: false, cards: false, quiz: false, leitner: false, ...(opts.parts || { notes: true, quiz: true }) };
   const fixed = !!(opts.subjectId && opts.topicIds?.length === 1 && opts.lockTopic);
 
   const back = document.createElement('div');
   back.className = 'pp-back';
   back.innerHTML = `<div class="pp" role="dialog" aria-modal="true" aria-labelledby="pp-title">
     <h2 id="pp-title"><i data-icon="file-text"></i> Print for paper revision</h2>
-    <p class="pp-lead">${opts.forName ? `Revision for ${esc(opts.forName)} to do on paper.` : 'Revise away from the screen.'} Choose what to print, then print it or save it as a PDF.</p>
+    <p class="pp-lead">${opts.forName ? `Revision for ${esc(opts.forName)} to do on paper.` : 'Revise away from the screen.'} Choose what to print, then print it or save it as a PDF.
+      Done a printed quiz? <a href="paper-results.html${opts.studentUid ? `?for=${encodeURIComponent(opts.studentUid)}` : ''}">Log the results</a>.</p>
     <div id="pp-where"${fixed ? ' hidden' : ''}>
       <h3>What to revise</h3>
       <select id="pp-pack"${packs.length > 1 ? '' : ' hidden'} aria-label="Revision pack">${packs.map(p => `<option value="${esc(p.id)}"${p.id === packId ? ' selected' : ''}>${esc(p.name || 'Pack')}</option>`).join('')}</select>
@@ -91,6 +119,7 @@ export function openPaper(opts = {}) {
       ${partBox('recall', 'Recall sheet', 'Key terms with space to write what they mean.')}
       ${partBox('cards', 'Flashcards', 'Cut-out cards, 8 to a page.')}
       ${partBox('quiz', 'Practice quiz', 'Questions with space to answer, plus an answer key.')}
+      ${partBox('leitner', 'Leitner box kit', 'Box labels, the rules and a 4-week planner for reviewing cards on paper.')}
     </div>
     <div class="pp-opts" id="pp-card-opts" hidden><div class="pp-row"><span class="pp-k">Cards:</span>
       <label><input type="radio" name="pp-layout" value="double" checked> Double-sided (answers on the back)</label>
@@ -166,14 +195,16 @@ export function openPaper(opts = {}) {
     if (parts.recall) pages += ts.filter(t => pointsOf(t).length).reduce((n, t) => n + Math.ceil(pointsOf(t).length / 14), 0);
     if (parts.cards) pages += val('pp-layout') === 'fold' ? Math.ceil(nCards / 4) : Math.ceil(nCards / 8) * 2;
     if (parts.quiz) pages += Math.ceil(+val('pp-count') / 8) + 1;
+    if (parts.leitner) pages += 2;
     const anyPart = Object.values(parts).some(Boolean);
+    const onlyKit = parts.leitner && !parts.notes && !parts.recall && !parts.cards && !parts.quiz;
     const est = $('#pp-est');
     est.classList.remove('err');
-    if (!ts.length) est.textContent = topics.length ? 'Choose at least one topic.' : '';
+    if (!ts.length && !onlyKit) est.textContent = topics.length ? 'Choose at least one topic.' : '';
     else if (!anyPart) est.textContent = 'Choose at least one thing to print.';
     else if (parts.quiz && !types().length) est.textContent = 'Choose at least one type of question.';
     else est.textContent = `About ${pages} page${pages === 1 ? '' : 's'}${parts.cards && val('pp-layout') !== 'fold' ? ' (cards print double-sided)' : ''}.`;
-    $('#pp-go').disabled = !ts.length || !anyPart || (parts.quiz && !types().length);
+    $('#pp-go').disabled = (!ts.length && !onlyKit) || !anyPart || (parts.quiz && !types().length);
   }
 
   back.addEventListener('change', e => {
@@ -194,27 +225,29 @@ export function openPaper(opts = {}) {
     try {
       const ts = chosen();
       const subject = subjects.find(s => s.id === subjectId)?.name || opts.subjectName || '';
-      const title = ts.length === 1 ? ts[0].name : `${subject}${ts.length < topics.filter(t => !t.locked).length ? ` · ${ts.length} topics` : ''}`;
-      let questions = [];
-      if (parts.quiz) {
+      const title = !ts.length ? 'Leitner box kit' : ts.length === 1 ? ts[0].name : `${subject}${ts.length < topics.filter(t => !t.locked).length ? ` · ${ts.length} topics` : ''}`;
+      let questions = [], plan = [], code = '';
+      if (parts.quiz && ts.length) {
         const pool = [];
         await Promise.all(ts.map(async t => {
           const snap = await getDocs(collection(db, `content/${packId}/subjects/${subjectId}/topics/${t.id}/questions`)).catch(() => null);
           snap?.forEach(d => pool.push({ id: d.id, ...d.data(), _topic: t.id }));
         }));
         questions = pickQuestions(pool, +val('pp-count'), types());
+        plan = planQuiz(questions);
+        if (plan.length) code = await saveQuiz({ plan, packId, subjectId, subject, title, studentUid: opts.studentUid, studentName: opts.forName });
       }
       const html = paperPage({
         title, subject, setName: ts.length === 1 ? ts[0].name : '',
         parts: { ...parts }, layout: val('pp-layout') || 'double',
         topics: ts.map(t => ({ name: t.name, points: pointsOf(t) })),
         cards: ts.flatMap(cardsOf).slice(0, MAX_CARDS),
-        questions,
+        plan, code, logUrl: logPageUrl(),
       });
       if (w && !w.closed) { w.document.open(); w.document.write(html); w.document.close(); }
       else printInFrame(html);
       const what = Object.keys(parts).filter(k => parts[k]).join(', ');
-      logEvent('paper.print', { target: title, detail: `${what}${parts.quiz ? ` · ${questions.length} questions (${questions.reduce((n, q) => n + markValue(q), 0)} marks)` : ''}` });
+      logEvent('paper.print', { target: title || 'Leitner box kit', detail: `${what}${plan.length ? ` · ${plan.length} questions (${plan.reduce((n, e) => n + e.marks, 0)} marks)${code ? ` · ${code}` : ''}` : ''}` });
       close();
     } catch (e) {
       if (w && !w.closed) w.close();

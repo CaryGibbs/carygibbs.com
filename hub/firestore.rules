@@ -555,6 +555,34 @@ service cloud.firestore {
       }
     }
 
+    // Printed paper quizzes (paper.js): the questions and answer key behind
+    // a PQ- code, so results can be logged later (paper-results.html).
+    // The person who printed it, the student it's for, that student's
+    // parents and admins can look it up; a quiz printed for no student can
+    // be claimed by whoever logs it first.
+    match /paperQuizzes/{code} {
+      function forStudent(d) { return d.get('studentUid', '') != ''; }
+      function guardianOfStudent(d) {
+        return forStudent(d) && exists(/databases/$(database)/documents/users/$(d.studentUid))
+          && guardianOf(userDoc(d.studentUid));
+      }
+      function mayUse(d) {
+        return d.ownerUid == me() || d.get('studentUid', '') == me() || !forStudent(d) || guardianOfStudent(d);
+      }
+      allow get: if signedIn() && (isAdmin() || mayUse(resource.data));
+      allow list: if signedIn() && (isAdmin() || resource.data.ownerUid == me() || resource.data.get('studentUid', '') == me());
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == me()
+        && request.resource.data.code == code && code.matches('PQ-[A-Z0-9]{5}')
+        && request.resource.data.items is list && request.resource.data.items.size() <= 40
+        && request.resource.data.title is string && request.resource.data.title.size() <= 200
+        && !('logged' in request.resource.data);
+      allow update: if signedIn() && (isAdmin() || mayUse(resource.data))
+        && changedKeys().hasOnly(['logged', 'studentUid', 'studentName'])
+        && (forStudent(resource.data) ? request.resource.data.studentUid == resource.data.studentUid : true);
+      allow delete: if isAdmin() || (signedIn() && resource.data.ownerUid == me());
+    }
+
     match /libraryReports/{id} {
       allow create: if signedIn() && request.resource.data.by == me()
         && request.resource.data.note is string && request.resource.data.note.size() <= 1000;

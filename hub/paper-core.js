@@ -11,7 +11,7 @@
 // The page is opened in its own window to print (see paper.js).
 // ============================================================
 
-import { marksOf } from './question-marks.js?v=20261128p';
+import { marksOf } from './question-marks.js?v=20261128q';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
@@ -122,55 +122,119 @@ function cardsHtml({ subject, setName, cards, layout }) {
   return `<p class="tip no-print">Print double-sided, flipping on the long edge, so each answer lands behind its card. Then cut along the dashed lines.</p>${out}`;
 }
 
-// questions: picked quiz questions (with _topic)
-function quizHtml({ subject, title, questions, rand = Math.random }) {
-  if (!questions.length) return empty('quiz');
-  const total = questions.reduce((n, q) => n + markValue(q), 0);
-  const key = [];
-  const items = questions.map((q, i) => {
-    const n = i + 1, m = markValue(q);
+// A printed quiz, planned once so the paper and the saved answer key match:
+// options and match answers are shuffled here. Each entry:
+// { n, q, type, marks, opts, rights, key, note, written }
+export function planQuiz(questions = [], rand = Math.random) {
+  return questions.map((q, i) => {
+    const n = i + 1, marks = markValue(q);
+    const e = { n, q, type: q.type, marks };
+    if (q.type === 'mcq') {
+      e.opts = shuffled((q.options || []).filter(o => o && o.text), rand);
+      const right = e.opts.findIndex(o => o.correct);
+      e.key = `${LETTERS[right]}  ${e.opts[right].text}`;
+    } else if (q.type === 'tf') {
+      e.key = q.answer === true || String(q.answer).toLowerCase() === 'true' ? 'True' : 'False';
+      e.note = q.explanation || '';
+    } else if (q.type === 'fill') {
+      const alts = (q.alternatives || []).filter(a => a && a.toLowerCase() !== String(q.answer).toLowerCase());
+      e.key = q.answer; e.note = alts.length ? `Also accept: ${alts.join(', ')}` : '';
+    } else if (q.type === 'match') {
+      const pairs = (q.pairs || []).filter(p => p.left && p.right);
+      e.pairs = pairs;
+      e.rights = shuffled(pairs.map(p => p.right), rand);
+      e.key = pairs.map((p, j) => `${j + 1}–${LETTERS[e.rights.indexOf(p.right)]}`).join(', ');
+    } else {
+      e.written = true;
+      e.key = q.markScheme || q.modelAnswer || 'Use your judgement: check it covers the key points in the notes.';
+    }
+    return e;
+  });
+}
+
+// The question text as it reads on paper (for saving and marking)
+export function questionText(e) {
+  const q = e.q;
+  if (e.type === 'mcq') return `${q.question} ${e.opts.map((o, j) => `${LETTERS[j]}) ${o.text}`).join('  ')}`;
+  if (e.type === 'fill') return String(q.sentence).replace(/_{3,}/g, '_____');
+  if (e.type === 'match') return `${q.instruction || 'Match the pairs'}: ${e.pairs.map((p, j) => `${j + 1} ${p.left}`).join('; ')} | ${e.rights.map((r, j) => `${LETTERS[j]} ${r}`).join('; ')}`;
+  return q.question;
+}
+
+function quizHtml({ subject, title, plan, code, logUrl }) {
+  if (!plan || !plan.length) return empty('quiz');
+  const total = plan.reduce((n, e) => n + e.marks, 0);
+  const items = plan.map(e => {
+    const q = e.q, m = e.marks;
     const marks = `<span class="mk">[${m} mark${m === 1 ? '' : 's'}]</span>`;
     const pic = q.imageUrl ? `<img class="qimg" src="${esc(q.imageUrl)}" alt="">` : '';
-    if (q.type === 'mcq') {
-      const opts = shuffled((q.options || []).filter(o => o && o.text), rand);
-      const right = opts.findIndex(o => o.correct);
-      key.push({ n, a: `${LETTERS[right]}  ${opts[right].text}`, m });
-      return `<li class="q">${pic}<p>${esc(q.question)} ${marks}</p>
-        <ol class="opts">${opts.map((o, j) => `<li><span class="bub">${LETTERS[j]}</span>${esc(o.text)}</li>`).join('')}</ol></li>`;
-    }
-    if (q.type === 'tf') {
-      const t = q.answer === true || String(q.answer).toLowerCase() === 'true';
-      key.push({ n, a: t ? 'True' : 'False', note: q.explanation, m });
-      return `<li class="q"><p>${esc(q.question)} ${marks}</p><p class="tf"><span class="bub">T</span>True <span class="bub">F</span>False</p></li>`;
-    }
-    if (q.type === 'fill') {
-      const alts = (q.alternatives || []).filter(a => a && a.toLowerCase() !== String(q.answer).toLowerCase());
-      key.push({ n, a: q.answer, note: alts.length ? `Also accept: ${alts.join(', ')}` : '', m });
+    if (e.type === 'mcq') return `<li class="q">${pic}<p>${esc(q.question)} ${marks}</p>
+        <ol class="opts">${e.opts.map((o, j) => `<li><span class="bub">${LETTERS[j]}</span>${esc(o.text)}</li>`).join('')}</ol></li>`;
+    if (e.type === 'tf') return `<li class="q"><p>${esc(q.question)} ${marks}</p><p class="tf"><span class="bub">T</span>True <span class="bub">F</span>False</p></li>`;
+    if (e.type === 'fill') {
       const parts = String(q.sentence).split(/_{3,}/);
       const s = parts.length > 1 ? parts.map(esc).join('<span class="gap"></span>') : `${esc(q.sentence)} <span class="gap"></span>`;
       return `<li class="q">${pic}<p>${s} ${marks}</p></li>`;
     }
-    if (q.type === 'match') {
-      const pairs = (q.pairs || []).filter(p => p.left && p.right);
-      const rights = shuffled(pairs.map(p => p.right), rand);
-      key.push({ n, a: pairs.map((p, j) => `${j + 1}–${LETTERS[rights.indexOf(p.right)]}`).join(', '), m });
-      return `<li class="q"><p>${esc(q.instruction || 'Match each one on the left to the right answer. Write the letter in the box.')} ${marks}</p>
-        <table class="match"><tbody>${pairs.map((p, j) => `<tr><td class="ml"><span class="num">${j + 1}</span>${esc(p.left)}</td><td class="box"></td><td class="mr"><span class="bub">${LETTERS[j]}</span>${esc(rights[j])}</td></tr>`).join('')}</tbody></table></li>`;
-    }
+    if (e.type === 'match') return `<li class="q"><p>${esc(q.instruction || 'Match each one on the left to the right answer. Write the letter in the box.')} ${marks}</p>
+        <table class="match"><tbody>${e.pairs.map((p, j) => `<tr><td class="ml"><span class="num">${j + 1}</span>${esc(p.left)}</td><td class="box"></td><td class="mr"><span class="bub">${LETTERS[j]}</span>${esc(e.rights[j])}</td></tr>`).join('')}</tbody></table></li>`;
     // Written answer: about two lines a mark, between 3 and 14
     const lines = Math.min(14, Math.max(3, m * 2));
-    key.push({ n, a: q.markScheme || q.modelAnswer || 'Use your judgement: check it covers the key points in the notes.', m, written: true });
     return `<li class="q written">${pic}<p>${esc(q.question)} ${marks}</p>${'<div class="ln"></div>'.repeat(lines)}</li>`;
   });
+  const codeTag = code ? `<div class="pq-code">Quiz code <strong>${esc(code)}</strong></div>` : '';
+  const logLine = code ? `<p class="pq-log">Marked it? Log the score in Lobe Limpet so it counts towards progress and review: go to <strong>${esc(logUrl)}</strong> and enter code <strong>${esc(code)}</strong>.</p>` : '';
   return `<section class="sheet quiz">
-      ${head(subject, 'Practice quiz', title)}
+      ${head(subject, 'Practice quiz', title)}${codeTag}
       <div class="who"><span>Name</span><span>Date</span><span>Score &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/ ${total}</span></div>
       <ol class="qs">${items.join('')}</ol>
     </section>
     <section class="sheet key">
-      ${head(subject, 'Answer key', title)}
+      ${head(subject, 'Answer key', title)}${codeTag}
       <p class="how">For whoever is marking. Written answers: give a mark for each point covered, in the student's own words. Total: ${total} marks.</p>
-      <ol class="keys">${key.map(k => `<li value="${k.n}"><span class="ka${k.written ? ' w' : ''}">${esc(k.a)}</span> <span class="mk">[${k.m}]</span>${k.note ? `<span class="kn">${esc(k.note)}</span>` : ''}</li>`).join('')}</ol>
+      <ol class="keys">${plan.map(k => `<li value="${k.n}"><span class="ka${k.written ? ' w' : ''}">${esc(k.key)}</span> <span class="mk">[${k.marks}]</span>${k.note ? `<span class="kn">${esc(k.note)}</span>` : ''}</li>`).join('')}</ol>
+      ${logLine}
+    </section>`;
+}
+
+/* ── Leitner box kit: spaced review on paper ──────────────── */
+// Same rhythm as Review today in the app: right moves a card up a box,
+// wrong sends it back to Box 1.
+export const LEITNER = [
+  { box: 1, when: 'Every day', every: 1 },
+  { box: 2, when: 'Every 3 days', every: 3 },
+  { box: 3, when: 'Once a week', every: 7 },
+  { box: 4, when: 'Every 2 weeks', every: 14 },
+  { box: 5, when: 'Every 4 weeks', every: 28 },
+];
+// Boxes due on day d (1 to 28) of the 4-week plan
+export const boxesDue = d => LEITNER.filter(b => (d - 1) % b.every === 0).map(b => b.box);
+
+function leitnerHtml({ subject }) {
+  const labels = LEITNER.map(b => `<div class="lb"><div class="lb-n">Box ${b.box}</div><div class="lb-w">${b.when}</div>
+      <div class="lb-r">${b.box === 1 ? 'New cards and any you got wrong start here' : b.box === 5 ? 'Nearly there: right here and you know it' : `Right in Box ${b.box - 1}? It moves here`}</div></div>`).join('');
+  const days = Array.from({ length: 28 }, (_, i) => i + 1);
+  const grid = [0, 1, 2, 3].map(w => `<tr><th>Week ${w + 1}</th>${days.slice(w * 7, w * 7 + 7).map(d =>
+    `<td><div class="dn">Day ${d}</div><div class="bx">${boxesDue(d).map(b => `<span class="bb b${b}">${b}</span>`).join('')}</div><div class="tk">☐</div></td>`).join('')}</tr>`).join('');
+  return `<section class="sheet leitner">
+      ${head(subject || 'Any subject', 'Leitner boxes', 'Spaced review on paper')}
+      <div class="rules">
+        <div><h3>How it works</h3><ol>
+          <li>Put all your flashcards in <strong>Box 1</strong>.</li>
+          <li>Each day, check the planner below to see which boxes to test.</li>
+          <li>Read the front, say or write the answer, then flip it.</li>
+          <li><strong>Right?</strong> Move it up one box. <strong>Wrong?</strong> Back to Box 1, wherever it was.</li>
+          <li>Right in Box 5? You know it. Keep it to one side for a final check before the exam.</li></ol></div>
+        <div><h3>Why it works</h3><p>Cards you find hard come round every day; cards you know come round less and less. Testing yourself just before you'd forget is what makes it stick. It's the same idea as Review today in the app.</p>
+        <p class="small">Use five envelopes, boxes or elastic bands. Cut out the labels below and stick one on each.</p></div>
+      </div>
+      <div class="labels">${labels}</div>
+    </section>
+    <section class="sheet leitner">
+      ${head(subject || 'Any subject', 'Leitner boxes', '4-week planner')}
+      <p class="how">Start on any day. Test the boxes shown for that day, then tick it off. After Day 28, start again at Day 1.</p>
+      <table class="plan"><tbody>${grid}</tbody></table>
+      <div class="key">${LEITNER.map(b => `<span><span class="bb b${b.box}">${b.box}</span> Box ${b.box}: ${b.when.toLowerCase()}</span>`).join('')}</div>
     </section>`;
 }
 
@@ -178,8 +242,8 @@ const head = (subject, kind, name) => `<header class="ph"><div class="kick">${es
 const empty = what => `<section class="sheet"><p class="how">${what === 'quiz' ? 'There are no questions to print for this yet.' : what === 'cards' ? 'There are no flashcards to print for this yet.' : 'There are no notes to print for this yet.'}</p></section>`;
 
 /* ── The whole printable page ─────────────────────────────
-   opts: { title, subject, setName, parts: { notes, recall, cards, quiz },
-           layout: 'double' | 'fold', topics, cards, questions, accent } */
+   opts: { title, subject, setName, parts: { notes, recall, cards, quiz, leitner },
+           layout: 'double' | 'fold', topics, cards, plan (from planQuiz), code, logUrl, accent } */
 export function paperPage(opts) {
   const p = opts.parts || {};
   const body = [
@@ -187,6 +251,7 @@ export function paperPage(opts) {
     p.recall ? recallHtml(opts) : '',
     p.cards ? cardsHtml(opts) : '',
     p.quiz ? quizHtml(opts) : '',
+    p.leitner ? leitnerHtml(opts) : '',
   ].join('');
   const css = PAPER_CSS.replaceAll('ACCENT', opts.accent || '#0f766e');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -259,6 +324,22 @@ const PAPER_CSS = `
   .print-bar { display: flex; justify-content: center; gap: 8px; margin: 14px 0; }
   .print-bar button { font: 600 14px Inter, system-ui, sans-serif; padding: 10px 16px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
   .print-bar button.primary { background: ACCENT; border-color: ACCENT; color: #fff; }
+  .pq-code { margin: -4px 0 10px; font-size: 9.5pt; color: #333; } .pq-code strong { letter-spacing: .06em; font-size: 11pt; }
+  .pq-log { margin-top: 14px; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 9pt; color: #333; }
+  .leitner .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; font-size: 10pt; margin-bottom: 10mm; }
+  .leitner h3 { font-size: 11pt; color: ACCENT; margin-bottom: 4px; }
+  .leitner ol { padding-left: 5mm; } .leitner li { margin-bottom: 3px; } .leitner p + p { margin-top: 6px; } .leitner .small { color: #555; font-size: 9pt; }
+  .labels { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .lb { border: 1px dashed #999; margin: -0.5px; height: 42mm; padding: 5mm; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+  .lb-n { font-size: 26pt; font-weight: 800; color: ACCENT; line-height: 1.1; } .lb-w { font-size: 13pt; font-weight: 700; margin-top: 2px; } .lb-r { font-size: 8.5pt; color: #666; margin-top: 4px; }
+  .plan { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .plan th { width: 15mm; font-size: 8.5pt; text-align: left; color: #555; }
+  .plan td { border: 1px solid #bbb; height: 32mm; vertical-align: top; padding: 2mm; position: relative; }
+  .plan .dn { font-size: 8pt; color: #777; } .plan .bx { margin-top: 2mm; display: flex; flex-wrap: wrap; gap: 1.5mm; }
+  .plan .tk { position: absolute; right: 2mm; bottom: 1mm; font-size: 12pt; color: #999; }
+  .bb { display: inline-flex; align-items: center; justify-content: center; width: 6.5mm; height: 6.5mm; border-radius: 50%; font-size: 9pt; font-weight: 700; color: #fff; }
+  .b1 { background: ACCENT; } .b2 { background: #2a9d8f; } .b3 { background: #e9a23b; } .b4 { background: #e76f51; } .b5 { background: #6d597a; }
+  .leitner .key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 9pt; } .leitner .key > span { display: inline-flex; align-items: center; gap: 4px; }
   @media print { .no-print { display: none !important; } }
   @media screen { body { background: #e9e9e9; padding-bottom: 20px; } .sheet { background: #fff; width: 210mm; min-height: 297mm; padding: 10mm; margin: 0 auto 12px; box-shadow: 0 2px 10px rgba(0,0,0,.15); } }
 `;
