@@ -615,6 +615,19 @@
   .lib-status.wait { color: var(--color-warning, #b7791f); }
   .lib-status.bad { color: var(--color-danger); }
   .lib-status.assigned { color: var(--color-primary); }
+  /* My packs: in use or not, at a glance */
+  .use-bar { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .use-chip { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 999px; padding: 6px 14px; font: inherit; font-family: var(--font-ui); font-size: 0.85rem; font-weight: 600; color: var(--color-text-muted); cursor: pointer; }
+  .use-chip.on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+  .use-pill { position: absolute; top: 14px; left: 14px; display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .use-pill.yes { background: color-mix(in srgb, var(--color-success, #0d8a7c) 15%, transparent); color: var(--color-success, #0d8a7c); }
+  .use-pill.yes::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .use-pill.no { background: var(--color-surface-2); color: var(--color-text-muted); }
+  .item-card.in-use { border-left: 5px solid var(--color-success, #0d8a7c); }
+  .item-card.in-use .item-card-emoji, .item-card.not-used .item-card-emoji { margin-top: 26px; }
+  .item-card.not-used { opacity: 0.72; }
+  .item-card.not-used:hover { opacity: 1; }
+  .item-card[hidden] { display: none; }
   .lib-status.unassigned { font-weight: 500; }
   .lib-search { width: 100%; padding: 9px 12px; border-radius: var(--radius-button); margin-bottom: 10px; font-size: 0.9rem; }
   .lib-modal-body { font-size: 0.9rem; line-height: 1.5; color: var(--color-text); }
@@ -2653,6 +2666,26 @@ async function loadAssignments() {
   cls?.forEach(c => (c.data().packIds || []).forEach(p => slot(p).classes.add(c.data().name || 'a class')));
   assignedByPack = out;
 }
+const packInUse = id => !!(assignedByPack[id] && (assignedByPack[id].students.size || assignedByPack[id].classes.size));
+const USE_KEY = () => `ll_packuse_${currentAdminUid}`;
+// All / In use / Not in use, with counts; in-use packs listed first
+function renderUseBar(grid, list) {
+  const inUse = list.filter(p => packInUse(p.id)).length, notUsed = list.length - inUse;
+  let pick = 'all';
+  try { pick = localStorage.getItem(USE_KEY()) || 'all'; } catch (e) {}
+  if ((pick === 'yes' && !inUse) || (pick === 'no' && !notUsed)) pick = 'all';
+  grid.insertAdjacentHTML('afterbegin', `<div class="use-bar" role="group" aria-label="Show packs">
+    <button type="button" class="use-chip" data-use-pick="all">All (${list.length})</button>
+    <button type="button" class="use-chip" data-use-pick="yes">In use (${inUse})</button>
+    <button type="button" class="use-chip" data-use-pick="no">Not in use (${notUsed})</button></div>`);
+  const apply = v => {
+    grid.querySelectorAll('[data-use-pick]').forEach(b => { const on = b.dataset.usePick === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    grid.querySelectorAll('.item-card[data-use]').forEach(c => { c.hidden = v !== 'all' && c.dataset.use !== v; });
+    try { localStorage.setItem(USE_KEY(), v); } catch (e) {}
+  };
+  grid.querySelectorAll('[data-use-pick]').forEach(b => b.onclick = () => apply(b.dataset.usePick));
+  apply(pick);
+}
 function assignedHtml(id) {
   const a = assignedByPack[id];
   const list = set => [...set].sort((x, y) => x.localeCompare(y));
@@ -2723,6 +2756,10 @@ async function loadGroups() {
       .admin-picker .pp-item > div, .admin-picker .pp-item .item-card { height: 100%; }</style>`);
     list.forEach(p => grid.querySelector(`[data-pack-slot="${CSS.escape(p.id)}"]`)?.replaceWith(groupCard(p.id, p.data)));
     wirePicker(grid.querySelector('.admin-picker'));
+  } else if (MINE && list.length) {
+    // In use first (each group keeps its own order), then the filter bar on top
+    [...list.filter(p => packInUse(p.id)), ...list.filter(p => !packInUse(p.id))].forEach(p => grid.appendChild(groupCard(p.id, p.data)));
+    if (list.length > 1) renderUseBar(grid, list);
   } else list.forEach(p => grid.appendChild(groupCard(p.id, p.data)));
   grid.insertAdjacentHTML('beforeend', `<div class="add-card" data-action="new-group">${MINE ? '＋ Make revision' : '＋ New pack'}</div>`);
   if (MINE) { renderOfficialToCopy(); loadLibraryBrowse(); }
@@ -2800,11 +2837,17 @@ function deleteForever(id, name) {
 function groupCard(id, data) {
   const div = document.createElement('div');
   div.className = 'item-card';
+  if (MINE) {
+    const used = packInUse(id);
+    div.classList.add(used ? 'in-use' : 'not-used');
+    div.dataset.use = used ? 'yes' : 'no';
+  }
   div.innerHTML = `
     <div class="item-card-actions">
       <button class="icon-btn icon-btn-edit" data-action="edit-group" data-id="${id}" data-name="${esc(data.name)}" title="Edit"><i data-icon="pencil"></i></button>
       <button class="icon-btn icon-btn-del" data-action="del-group" data-id="${id}" data-name="${esc(data.name)}" title="Delete"><i data-icon="trash-2"></i></button>
     </div>
+    ${MINE ? `<span class="use-pill ${packInUse(id) ? 'yes">In use' : 'no">Not in use'}</span>` : ''}
     <div class="item-card-emoji"><i data-icon="folder"></i></div>
     <div class="item-card-name">${esc(data.name)}</div>
     <div class="item-card-meta">${esc(data.description || 'No description')}</div>
