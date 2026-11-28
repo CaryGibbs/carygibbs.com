@@ -108,6 +108,7 @@
 
     /* ── Topics expandable ───────────────────────────────── */
     .topics-section { margin-top: var(--space-md); border-top: 1px solid var(--color-border); padding-top: var(--space-md); }
+    .topics-label { text-align: left; }
     .topics-hint { font-weight: 500; opacity: 0.85; }
     .topics-toggle {
       background: none; border: none; color: var(--color-text-muted);
@@ -970,7 +971,7 @@ async function loadSubjects(user, groupId) {
       ${topicCount > 0 ? `
       <div class="topics-section">
         <button class="topics-toggle" onclick="toggleTopics(this)">
-          <span class="chevron">›</span> Topics (${topicCount}) <span class="topics-hint">· quiz or learn one at a time</span>
+          <span class="chevron">›</span> <span class="topics-label">Topics (${topicCount})${topicCount > 1 ? '<span class="topics-hint"> · quiz or learn one at a time</span>' : ''}</span>
         </button>
         <div class="topics-list">${topicRowsHtml}</div>
       </div>` : ''}`;
