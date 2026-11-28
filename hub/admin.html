@@ -614,6 +614,8 @@
   .lib-status.ok { color: var(--color-success, #0d8a7c); }
   .lib-status.wait { color: var(--color-warning, #b7791f); }
   .lib-status.bad { color: var(--color-danger); }
+  .lib-status.assigned { color: var(--color-primary); }
+  .lib-status.unassigned { font-weight: 500; }
   .lib-search { width: 100%; padding: 9px 12px; border-radius: var(--radius-button); margin-bottom: 10px; font-size: 0.9rem; }
   .lib-modal-body { font-size: 0.9rem; line-height: 1.5; color: var(--color-text); }
   .lib-modal-body ul { margin: 8px 0 0 18px; color: var(--color-text-muted); font-size: 0.86rem; }
@@ -2631,6 +2633,35 @@ function openModal(id)  { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
 /* ── GROUPS ──────────────────────────────────────────────── */
+/* ── My packs: which of my students and classes have each pack ──
+   Students I look after (users/{me}/children → their packIds/groupIds) and
+   my classes (users/{me}/classes/{id}.packIds), whichever I have. */
+let assignedByPack = {};   // packId → { students: Set, classes: Set }
+async function loadAssignments() {
+  const out = {};
+  const slot = p => (out[p] = out[p] || { students: new Set(), classes: new Set() });
+  const [kids, cls] = await Promise.all([
+    getDocs(collection(db, 'users', currentAdminUid, 'children')).catch(() => null),
+    getDocs(collection(db, 'users', currentAdminUid, 'classes')).catch(() => null),
+  ]);
+  await Promise.all((kids?.docs || []).map(async k => {
+    const snap = await getDoc(doc(db, 'users', k.id)).catch(() => null);
+    const d = snap?.exists?.() ? snap.data() : k.data();
+    const first = String(d.name || k.data().name || 'A student').trim().split(/\s+/)[0];
+    new Set([...(d.groupIds || []), ...(d.groupId ? [d.groupId] : []), ...(d.packIds || [])]).forEach(p => slot(p).students.add(first));
+  }));
+  cls?.forEach(c => (c.data().packIds || []).forEach(p => slot(p).classes.add(c.data().name || 'a class')));
+  assignedByPack = out;
+}
+function assignedHtml(id) {
+  const a = assignedByPack[id];
+  const list = set => [...set].sort((x, y) => x.localeCompare(y));
+  const lines = [];
+  if (a?.students.size) lines.push(`<span class="lib-status assigned"><i data-icon="users"></i> Assigned to ${esc(list(a.students).join(', '))}</span>`);
+  if (a?.classes.size) lines.push(`<span class="lib-status assigned"><i data-icon="school"></i> In ${a.classes.size === 1 ? 'class' : 'classes'} ${esc(list(a.classes).join(', '))}</span>`);
+  return lines.join('') || `<span class="lib-status unassigned">Not assigned to anyone yet</span>`;
+}
+
 async function loadGroups() {
   const grid = document.getElementById('groups-grid');
   grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="spinner" style="margin:0 auto;"></div></div>`;
@@ -2638,7 +2669,10 @@ async function loadGroups() {
   try {
     if (MINE) {
       // Only my own packs (sorted here, so no extra Firestore index is needed)
-      const snap = await getDocs(query(collection(db, 'content'), where('ownerUid', '==', currentAdminUid)));
+      const [snap] = await Promise.all([
+        getDocs(query(collection(db, 'content'), where('ownerUid', '==', currentAdminUid))),
+        loadAssignments().catch(e => console.warn('Assignments not loaded', e.message)),
+      ]);
       // (the published library copies of my packs are listed in the library, not here)
       snap.forEach(d => { if (d.data().visibility !== 'library') list.push({ id: d.id, data: d.data() }); });
       const t = x => x?.toMillis?.() || 0;
@@ -2775,6 +2809,7 @@ function groupCard(id, data) {
     <div class="item-card-name">${esc(data.name)}</div>
     <div class="item-card-meta">${esc(data.description || 'No description')}</div>
     ${MINE ? `<span class="pack-badge"><i data-icon="lock"></i> Private</span>` : ''}
+    ${MINE ? assignedHtml(id) : ''}
     ${MINE ? libraryStatusHtml(data) : ''}
     <div class="pack-card-foot">
       <button class="pack-link-btn" data-action="copy-pack" data-id="${id}" data-name="${esc(data.name)}" title="Make a copy of this pack"><i data-icon="copy"></i> Make a copy</button>
