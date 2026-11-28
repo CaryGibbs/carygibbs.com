@@ -12,17 +12,20 @@
 //   startHereHtml / wireStartHere / openBorrow  the simple "Start here" card
 //       a brand-new student sees first (Make flashcards, Borrow a set); the
 //       rest of the hub waits under "More to explore" until they've revised
+//   openAddRevision  "Add revision" from the hub: every way to get more to
+//       revise in one place (make your own pack, a ready-made pack, join a
+//       class, flashcards or a code)
 //   hasStarted  true once they've done a quiz, review or study time
 // No rules change: students may change their own groupIds and packIds, and
 // Lobe Limpet (official) packs can be read by anyone signed in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128g';
-import { listPacks, flatPackIds } from './packs.js?v=20261128g';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261128g';
-import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261128g';
-import { studyEntries } from './gamification.js?v=20261128g';
-import { logEvent } from './log.js?v=20261128g';
+import { db } from './firebase-config.js?v=20261128h';
+import { listPacks, flatPackIds } from './packs.js?v=20261128h';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261128h';
+import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261128h';
+import { studyEntries } from './gamification.js?v=20261128h';
+import { logEvent } from './log.js?v=20261128h';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -166,8 +169,38 @@ export function openBorrow({ uid, profile, toast = () => {}, preview = false, jo
         <p>GCSE and A level packs for your exam board, with free topics to try.</p>
         <button class="btn btn-secondary" data-ss="choose">Choose a pack</button></div>
     </div>
+    <p class="ss-note" style="text-align:center;margin-top:14px">Rather make your own? <a href="admin.html?mine=student&start=newpack">Make a pack</a> from your class notes, or <a href="cards.html?new=1">make flashcards</a>.</p>
   </div></div>`);
   const box = document.getElementById('ss-borrow');
+  box.querySelectorAll('[data-ss-close]').forEach(b => b.onclick = () => box.remove());
+  box.addEventListener('click', e => { if (e.target === box) box.remove(); });
+  wireJoin();
+  box.querySelector('[data-ss="choose"]').onclick = () => { box.remove(); openChoosePacks({ uid, profile, toast, preview, onDone }); };
+}
+
+/* ── Add revision: every way in, in one place ────────────── */
+export function openAddRevision({ uid, profile, toast = () => {}, preview = false, joinForm = '', wireJoin = () => {}, onDone = null }) {
+  addStudentStartCss();
+  document.getElementById('ss-add')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `<div class="modal-overlay open ss-dialog" id="ss-add" role="dialog" aria-modal="true" aria-labelledby="ss-add-title"><div class="modal" style="max-width:540px">
+    <div class="modal-header"><h2 id="ss-add-title">Add revision</h2><button class="modal-close" data-ss-close aria-label="Close">✕</button></div>
+    <div class="ss-routes" style="margin-top:4px">
+      <div class="ss-route"><strong>✏️ Make your own pack</strong>
+        <p>Your subjects and topics, with notes and quiz questions from your class notes, a revision list, or typed in.</p>
+        <a class="btn btn-primary" href="admin.html?mine=student&start=newpack"><i data-icon="folder"></i> Make a pack</a>
+        <a class="btn btn-ghost" href="admin.html?mine=student" style="margin-left:4px">My packs</a></div>
+      <div class="ss-route"><strong>📚 Pick a ready-made pack</strong>
+        <p>GCSE and A level packs for your exam board, with notes and quizzes. Each subject has free topics to try.</p>
+        <button class="btn btn-secondary" data-ss="choose">Choose a pack</button></div>
+      <div class="ss-route"><strong>🏫 Join your class</strong>
+        <p>Got a class code from your teacher? Their packs appear as soon as you join.</p>${joinForm}</div>
+      <div class="ss-route"><strong>🃏 Flashcards</strong>
+        <p>Make your own cards, or use a code from a friend or teacher.</p>
+        <a class="btn btn-secondary" href="cards.html?new=1"><i data-icon="layers"></i> Make flashcards</a>
+        <a class="btn btn-ghost" href="cards.html?code=1" style="margin-left:4px"><i data-icon="key-round"></i> Enter a code</a></div>
+    </div>
+  </div></div>`);
+  const box = document.getElementById('ss-add');
   box.querySelectorAll('[data-ss-close]').forEach(b => b.onclick = () => box.remove());
   box.addEventListener('click', e => { if (e.target === box) box.remove(); });
   wireJoin();
@@ -184,6 +217,7 @@ export async function openChoosePacks({ uid, profile, toast = () => {}, onDone =
     <p style="margin:0 0 10px;color:var(--color-text-muted);font-size:0.9rem;line-height:1.5">Tick the packs for your subjects and exam board. Ask your teacher if you're not sure which board you're on.</p>
     <div class="ss-list" id="ss-list"><div class="spinner" style="margin:20px auto"></div></div>
     <p class="ss-note">Topics with a ✨ Plus tag show what the pack covers; the free topics are yours to learn and quiz on.</p>
+    <p class="ss-note">Can't see your subject, or want your own? <a href="admin.html?mine=student&start=newpack">Make your own pack</a> from your class notes.</p>
     <div class="error-msg" id="ss-err"></div>
     <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
       <button class="btn btn-secondary" data-ss-close>Cancel</button>
