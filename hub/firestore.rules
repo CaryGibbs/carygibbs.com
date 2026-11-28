@@ -29,6 +29,8 @@ rules_version = '2';
 //   Private packs given to a student also need the pack's owner to be one
 //   of that student's parents or teachers (not just the id in packIds).
 //   aiUsage: written by the AI Worker; admins and the person read it.
+//   aiUsageFamily: a Plus family's shared monthly AI use (Worker only);
+//   admins and the person who pays read it.
 //   plusRequests: a person asks for Plus; admins read, switch on, clear.
 //   Plus given by an admin can end (users.plusUntil, ms); tierSource says
 //   who gave it ('admin' or 'stripe'). Only admins and the Worker set these.
@@ -474,6 +476,12 @@ service cloud.firestore {
     // Rate limits for signed-out logging (Worker only)
     match /aiUsageMonth/{id} {
       allow get: if signedIn() && (isAdmin() || resource.data.uid == me());
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+    // Each Plus family's shared monthly AI pot (Worker only): aiUsageFamily/{payerUid}_{YYYY-MM}
+    match /aiUsageFamily/{id} {
+      allow get: if signedIn() && (isAdmin() || id.split('_')[0] == me());
       allow list: if isAdmin();
       allow write: if false;
     }

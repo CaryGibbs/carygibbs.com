@@ -90,6 +90,11 @@
 // (aiUsageMonth/{uid}_{YYYY-MM}), capped by the daily and monthly token
 // allowances in settings/aiLimits (free, plus, freeMonth, plusMonth; personal
 // users.aiLimit / users.aiLimitMonth; admins unlimited).
+// Plus is also capped per family per month (familyMonth): everyone on one
+// Plus (the payer, their students, co-parents) shares one pot, counted in
+// aiUsageFamily/{payerUid}_{YYYY-MM}. 0 switches it off. People with a
+// personal monthly limit (users.aiLimitMonth) aren't held by it; admins'
+// own use never counts.
 // Only the models below can be used, and each task has a size limit.
 // If Anthropic refuses (out of credit, key wrong): people see "AI tools are paused",
 // and admin@lobelimpet.com gets one email a day plus an "AI paused" activity log entry.
@@ -141,7 +146,7 @@ const MAX_IMAGE_B64 = 5 * 1024 * 1024;   // per picture (base64 characters)
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const BUCKET = 'clasp-revision.firebasestorage.app';
 // Daily AI allowance in tokens (prompt + reply), unless settings/aiLimits says otherwise
-const LIMIT_DEFAULTS = { free: 50000, plus: 200000, freeMonth: 150000, plusMonth: 400000 };
+const LIMIT_DEFAULTS = { free: 50000, plus: 200000, freeMonth: 150000, plusMonth: 400000, familyMonth: 600000 };
 // Free try of AI building for parents and teachers without Plus: tokens, once
 // per account (about two worksheets turned into notes and questions)
 const TRIAL_DEFAULT = 60000;
@@ -417,6 +422,15 @@ export default {
       const capMonth = Number(who.aiLimitMonth) > 0 ? Number(who.aiLimitMonth) : Number(isPlus ? lim.plusMonth : lim.freeMonth);
       if (capMonth > 0 && (usedMonth?.tokens || 0) >= capMonth) {
         return fail(429, `You've used this month's AI allowance. It starts again on ${nextMonthText()}. If you need more, ask Lobe Limpet to raise your limit.`);
+      }
+      // One pot per Plus family a month: the payer's id (their own, or plusFrom)
+      const capFamily = Number(lim.familyMonth);
+      if (isPlus && svc && capFamily > 0 && !(Number(who.aiLimitMonth) > 0)) {
+        who._familyKey = familyPlus ? who.plusFrom : user.uid;
+        const fam = await fsGet(svc, `aiUsageFamily/${who._familyKey}_${month}`).catch(() => null);
+        if ((fam?.tokens || 0) >= capFamily) {
+          return fail(429, `Your Plus has used this month's AI allowance. It's shared by everyone on your plan, and starts again on ${nextMonthText()}. If you need more, ask Lobe Limpet to raise your limit.`);
+        }
       }
     }
     const model = MODELS.includes(body.model) ? body.model : 'claude-sonnet-4-5';
@@ -1001,7 +1015,16 @@ async function recordUsage(tok, user, who, day, task, model, input, output) {
     updateMask: { fieldPaths: ['uid', 'month', 'name', 'lastAt', 'expireAt'] },
     updateTransforms: [inc('tokens', input + output), inc('inputTokens', input), inc('outputTokens', output), inc('requests', 1), inc(`models.${bt(model)}`, input + output)],
   };
-  await fsCommit(tok, [monthWrite, {
+  // The family's shared monthly pot (Plus only; set in the allowance check)
+  const familyWrites = who?._familyKey ? [{
+    update: { name: `${DOCS}/aiUsageFamily/${who._familyKey}_${month}`, fields: {
+      family: { stringValue: who._familyKey }, month: { stringValue: month },
+      lastAt: tsv(new Date()), expireAt: tsv(new Date(Date.now() + 400 * 86400000)),
+    } },
+    updateMask: { fieldPaths: ['family', 'month', 'lastAt', 'expireAt'] },
+    updateTransforms: [inc('tokens', input + output), inc('requests', 1), inc(`members.${bt(user.uid)}`, input + output)],
+  }] : [];
+  await fsCommit(tok, [monthWrite, ...familyWrites, {
     update: { name, fields: {
       uid: { stringValue: user.uid }, day: { stringValue: day },
       name: { stringValue: String(who?.name || '').slice(0, 80) }, email: { stringValue: String(who?.email || user.email || '').slice(0, 120) },
