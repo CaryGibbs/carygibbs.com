@@ -17,12 +17,12 @@
 // Lobe Limpet (official) packs can be read by anyone signed in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261128c';
-import { listPacks, flatPackIds } from './packs.js?v=20261128c';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261128c';
-import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261128c';
-import { studyEntries } from './gamification.js?v=20261128c';
-import { logEvent } from './log.js?v=20261128c';
+import { db } from './firebase-config.js?v=20261128d';
+import { listPacks, flatPackIds } from './packs.js?v=20261128d';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261128d';
+import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261128d';
+import { studyEntries } from './gamification.js?v=20261128d';
+import { logEvent } from './log.js?v=20261128d';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -55,7 +55,7 @@ export const STUDENT_START_CSS = `${FIRST_STEPS_CSS}
   .start-here { background: var(--color-surface); border: 2px solid var(--color-primary); border-radius: var(--radius-card, 16px); padding: 22px; margin-bottom: var(--space-lg, 24px); }
   .start-here h2 { font-family: var(--font-heading); font-size: 1.4rem; margin: 0 0 4px; }
   .start-here > p { margin: 0 0 16px; color: var(--color-text-muted); font-size: 0.95rem; }
-  .sh-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .sh-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
   .sh-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 18px; border-radius: var(--radius-card, 14px); border: 2px solid var(--color-border); background: var(--color-surface-2); color: var(--color-text); text-decoration: none; font: inherit; cursor: pointer; transition: border-color .2s, transform .2s; }
   .sh-btn:hover, .sh-btn:focus-visible { border-color: var(--color-primary); transform: translateY(-2px); }
   .sh-btn .sh-e { font-size: 2rem; line-height: 1; margin-bottom: 4px; }
@@ -124,7 +124,7 @@ export function noPackHtml(joinForm) {
   </div>`;
 }
 
-export const PARENT_NOTE = 'Want revision made from your own class notes or worksheets? A parent can link to your account (they choose Add student and use your email) and turn your revision lists into notes and quizzes.';
+export const PARENT_NOTE = 'Got class notes or a revision list? Tap Make a pack to turn them into notes and quizzes yourself. A parent can also link to your account (they choose Add student and use your email) and make revision for you.';
 
 /* ── "Start here" for brand-new students ─────────────────── */
 // Started = they've done a quiz or review, or logged study time (e.g. flashcards)
@@ -140,6 +140,7 @@ export function startHereHtml({ jump = null } = {}) {
     <div class="sh-btns">
       <a class="sh-btn" href="cards.html?new=1"><span class="sh-e">🃏</span><b>Make flashcards</b><small>Type or paste your own. Each card turns into quiz questions.</small></a>
       <button type="button" class="sh-btn" data-sh="borrow"><span class="sh-e">📚</span><b>Borrow a set</b><small>Use a code from a friend or teacher, join your class, or pick a ready-made pack.</small></button>
+      <a class="sh-btn" href="admin.html?mine=student&start=newpack"><span class="sh-e">✏️</span><b>Make a pack</b><small>Your own subjects and topics, with notes and quiz questions from your class notes or typed in.</small></a>
     </div>
     ${jump ? `<div class="sh-jump"><div><b>${esc(jump.label)}</b>${jump.sub ? `<small>${esc(jump.sub)}</small>` : ''}</div><button type="button" class="btn btn-primary" data-sh="jump"><i data-icon="zap"></i> Try a quiz</button></div>` : ''}
   </div>`;
