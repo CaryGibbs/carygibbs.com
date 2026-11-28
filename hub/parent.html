@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261128o"></script>
+  <script src="dev-flag.js?v=20261128p"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128o">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128o">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128o">
-  <link rel="manifest" href="manifest.webmanifest?v=20261128o">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128p">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128p">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128p">
+  <link rel="manifest" href="manifest.webmanifest?v=20261128p">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261128o">
-  <script src="icons.js?v=20261128o"></script>
-  <link rel="stylesheet" href="stats.css?v=20261128o">
+  <link rel="stylesheet" href="theme.css?v=20261128p">
+  <script src="icons.js?v=20261128p"></script>
+  <link rel="stylesheet" href="stats.css?v=20261128p">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -189,7 +189,7 @@
     .pending-link div { flex: 1; }
     .pending-link small { display: block; color: var(--color-text-muted); font-size: 0.82rem; margin-top: 2px; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261128o">
+  <link rel="stylesheet" href="ui.css?v=20261128p">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -462,33 +462,34 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261128o';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261128o';
-import { openAddTest } from './add-test.js?v=20261128o';
-import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261128o';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261128o';
-import { showPlusUpsell } from './plus.js?v=20261128o';
-import { marksFullThisWeek } from './marks.js?v=20261128o';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261128o';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261128o';
-import { sendStudentSetup } from './mail.js?v=20261128o';
-import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261128o';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261128o';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261128o';
-import { logEvent } from './log.js?v=20261128o';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261128o';
-import { openInviteDialog } from './invite.js?v=20261128o';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261128o';
-import { freshenNames } from './fresh-names.js?v=20261128o';
-import { dueEntries, scheduledCount } from './srs.js?v=20261128o';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261128o';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261128o';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261128o';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261128o';
-import { openDeleteAccount } from './account.js?v=20261128o';
-import { openPasswordHelp } from './password-help.js?v=20261128o';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261128o';
-import { workerAction } from './ai.js?v=20261128o';
+import { auth, db } from './firebase-config.js?v=20261128p';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261128p';
+import { openAddTest } from './add-test.js?v=20261128p';
+import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261128p';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261128p';
+import { showPlusUpsell } from './plus.js?v=20261128p';
+import { marksFullThisWeek } from './marks.js?v=20261128p';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261128p';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261128p';
+import { sendStudentSetup } from './mail.js?v=20261128p';
+import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261128p';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261128p';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261128p';
+import { logEvent } from './log.js?v=20261128p';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261128p';
+import { openInviteDialog } from './invite.js?v=20261128p';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261128p';
+import { freshenNames } from './fresh-names.js?v=20261128p';
+import { dueEntries, scheduledCount } from './srs.js?v=20261128p';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261128p';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261128p';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261128p';
+import { openPaper } from './paper.js?v=20261128p';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261128p';
+import { openDeleteAccount } from './account.js?v=20261128p';
+import { openPasswordHelp } from './password-help.js?v=20261128p';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261128p';
+import { workerAction } from './ai.js?v=20261128p';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -875,7 +876,7 @@ function renderHome() {
       <div class="wk-stat"><b>${w.quizzes}${w.avg !== null ? ` <small style="font-size:0.75rem;color:var(--color-text-muted)">· ${w.avg}%</small>` : ''}</b><span>quizzes</span></div>
       <div class="wk-stat"><b>${st.current} 🔥</b><span>${streakSub}</span></div>
       <div class="wk-stat"><b>${due}</b><span>reviews due</span></div>
-      <div class="wk-actions">${btn('📝 Add a test', `openAddTestFor('${k.uid}')`)}${packsOf(k).length ? btn('Manage', `openManageModal('${k.uid}')`) : btn('Choose packs', `openManageAt('${k.uid}','packs')`, true)}${btn('Plan', `openPlanFor('${k.uid}')`)}${btn('Progress', `openProgressModal('${k.uid}')`)}${btn('View as', `viewAs('${k.uid}')`)}</div>
+      <div class="wk-actions">${btn('📝 Add a test', `openAddTestFor('${k.uid}')`)}${packsOf(k).length ? btn('Manage', `openManageModal('${k.uid}')`) : btn('Choose packs', `openManageAt('${k.uid}','packs')`, true)}${btn('Plan', `openPlanFor('${k.uid}')`)}${btn('Progress', `openProgressModal('${k.uid}')`)}${packsOf(k).length ? btn('Print', `openPaperFor('${k.uid}')`) : ''}${btn('View as', `viewAs('${k.uid}')`)}</div>
     </div>`;
   }).join('');
 }
@@ -947,6 +948,7 @@ function renderChildren() {
       </div>
       <div class="child-card-actions">
         <button class="child-action-btn" onclick="openProgressModal('${uid}')"><i data-icon="chart-column"></i> Progress</button>
+        <button class="child-action-btn" onclick="openPaperFor('${uid}')" title="Print notes, flashcards or a quiz to do on paper"><i data-icon="printer"></i> Print</button>
         <button class="child-action-btn" onclick="viewAs('${uid}')" title="Open ${esc(child.name.split(' ')[0])}'s hub in a new window"><i data-icon="eye"></i> View as</button>
         <button class="child-action-btn" onclick="openNotifyModal('${uid}')"><i data-icon="message-square"></i> Message</button>
         <button class="child-action-btn" onclick="openManageModal('${uid}')"><i data-icon="settings"></i> Manage</button>
@@ -1145,6 +1147,18 @@ async function loadPendingLinks() {
   });
   renderHome();
 }
+
+/* ── Print for paper revision ─────────────────────────────── */
+window.openPaperFor = (uid) => {
+  const child = childrenData[uid];
+  if (!child) return;
+  const first = (child.name || '').split(' ')[0];
+  const ids = [...new Set([...packsOf(child), ...(child.myPackId ? [child.myPackId] : [])])];
+  if (!ids.length) { showToast(`${first || 'They'} need a revision pack first.`, 'error'); return; }
+  openPaper({ profile: shellProfile || {}, forName: first,
+    packs: ids.map(id => ({ id, name: id === child.myPackId ? `${first}'s flashcards` : packName(id) })),
+    packId: child.currentPackId && ids.includes(child.currentPackId) ? child.currentPackId : ids[0] });
+};
 
 /* ── Day-by-day plan (parents can change any day) ─────────── */
 window.openPlanFor = (uid) => {
@@ -1639,6 +1653,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261128o"></script>
+<script src="site.js?v=20261128p"></script>
 </body>
 </html>

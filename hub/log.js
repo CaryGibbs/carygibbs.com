@@ -13,8 +13,8 @@
 // Logging never blocks or breaks the action it records.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261128o';
-import { PROXY_URL } from './ai.js?v=20261128o';
+import { db, auth } from './firebase-config.js?v=20261128p';
+import { PROXY_URL } from './ai.js?v=20261128p';
 import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const KEEP_DAYS = 365;
@@ -65,6 +65,8 @@ export const ACTIONS = {
   'cards.copy':          { label: "Copied a classmate's flashcards", cat: 'cards' },
   'cards.study':         { label: 'Studied flashcards',      cat: 'cards' },
   'cards.code':          { label: 'Shared flashcards with a code', cat: 'cards' },
+  'cards.import':        { label: 'Imported flashcards',     cat: 'cards' },
+  'paper.print':         { label: 'Printed revision on paper', cat: 'content' },
   'cards.code_off':      { label: 'Stopped sharing a flashcard code', cat: 'cards' },
   'cards.copy_code':     { label: 'Added flashcards from a code', cat: 'cards' },
   'account.plus_request': { label: 'Asked for Plus',         cat: 'account' },
