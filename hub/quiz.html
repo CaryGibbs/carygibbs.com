@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261128i"></script>
+  <script src="dev-flag.js?v=20261128j"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128i">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128i">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128i">
-  <link rel="manifest" href="manifest.webmanifest?v=20261128i">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128j">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128j">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128j">
+  <link rel="manifest" href="manifest.webmanifest?v=20261128j">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261128i">
-  <script src="icons.js?v=20261128i"></script>
-  <script src="help-sheet.js?v=20261128i" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261128j">
+  <script src="icons.js?v=20261128j"></script>
+  <script src="help-sheet.js?v=20261128j" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -402,7 +402,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261128i">
+  <link rel="stylesheet" href="ui.css?v=20261128j">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -641,21 +641,21 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261128i';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261128i';
-import { marksLeft, marksLeftText } from './marks.js?v=20261128i';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261128i';
-import { showPlusUpsell } from './plus.js?v=20261128i';
-import { askClaude, jsonOf } from './ai.js?v=20261128i';
-import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261128i';
-import { logEvent } from './log.js?v=20261128i';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261128i';
-import { showBadgePops } from './badge-pop.js?v=20261128i';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261128i';
-import { inOrder } from './order.js?v=20261128i';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261128i';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261128i';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261128i';
+import { auth, db } from './firebase-config.js?v=20261128j';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261128j';
+import { marksLeft, marksLeftText } from './marks.js?v=20261128j';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261128j';
+import { showPlusUpsell } from './plus.js?v=20261128j';
+import { askClaude, jsonOf } from './ai.js?v=20261128j';
+import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261128j';
+import { logEvent } from './log.js?v=20261128j';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261128j';
+import { showBadgePops } from './badge-pop.js?v=20261128j';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261128j';
+import { inOrder } from './order.js?v=20261128j';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261128j';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261128j';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261128j';
 import {
   collection, getDocs, getDoc, query, orderBy,
   doc, updateDoc, arrayUnion
@@ -671,6 +671,9 @@ const subjectId = params.get('subjectId');
 const topicId  = params.get('topicId');
 const subjectName = params.get('subjectName') || 'Quiz';
 const topicName   = params.get('topicName') || '';
+// topics=a,b,c (from a test on the hub): start with just those topics chosen
+const testTopics  = (params.get('topics') || '').split(',').filter(Boolean);
+const testName    = params.get('test') || '';
 const reviewMode  = params.get('review') === '1';   // "Review today": questions that are due
 let reviewSubject = '';                                // subject name to file a review session under
 
@@ -850,15 +853,32 @@ async function loadReview() {
     due.forEach(e => { const p = allPacks ? e.p : groupId, k = p + '/' + e.s + '/' + e.t; (topics[k] = topics[k] || { p, s: e.s, t: e.t, ids: new Set() }).ids.add(e.id); });
     const found = {};
     const subjectNames = {};
+    const subjectMoved = {};   // questions moved to another topic by Split topic: { questionId: newTopicId }
     await Promise.all(Object.values(topics).map(async tp => {
       const [qSnap, sSnap] = await Promise.all([
         // (a topic that has since become Plus only is skipped, not an error)
         getDocs(collection(db, `content/${tp.p}/subjects/${tp.s}/topics/${tp.t}/questions`)).catch(() => null),
         subjectNames[tp.s] ? null : getDoc(doc(db, `content/${tp.p}/subjects/${tp.s}`)).catch(() => null),
       ]);
-      if (sSnap?.exists?.()) subjectNames[tp.s] = sSnap.data().name;
+      if (sSnap?.exists?.()) { subjectNames[tp.s] = sSnap.data().name; subjectMoved[tp.p + '/' + tp.s] = sSnap.data().moved || {}; }
       qSnap?.forEach(d => { if (tp.ids.has(d.id)) found[d.id] = { id: d.id, ...d.data(), loc: { p: tp.p, s: tp.s, t: tp.t } }; });
     }));
+    // A question that has moved topic since it was scheduled: fetch it from its new
+    // topic, and point the review entry there (so this only happens once)
+    const movedTo = {};
+    due.filter(e => !found[e.id]).forEach(e => {
+      const p = allPacks ? e.p : groupId, nt = (subjectMoved[p + '/' + e.s] || {})[e.id];
+      if (nt && nt !== e.t) (movedTo[p + '/' + e.s + '/' + nt] = movedTo[p + '/' + e.s + '/' + nt] || { p, s: e.s, t: nt, ids: new Set() }).ids.add(e.id);
+    });
+    const fixes = {};
+    await Promise.all(Object.values(movedTo).map(async tp => {
+      const qSnap = await getDocs(collection(db, `content/${tp.p}/subjects/${tp.s}/topics/${tp.t}/questions`)).catch(() => null);
+      qSnap?.forEach(d => { if (tp.ids.has(d.id)) { found[d.id] = { id: d.id, ...d.data(), loc: { p: tp.p, s: tp.s, t: tp.t } }; fixes[`srs.${d.id}.t`] = tp.t; } });
+    }));
+    if (Object.keys(fixes).length && !isPreview() && currentUser?.uid && currentUser.uid !== 'preview-readonly') {
+      updateDoc(doc(db, 'users', currentUser.uid), fixes).catch(e => console.warn('Could not update moved review questions', e.message));
+      Object.entries(fixes).forEach(([k, t]) => { const id = k.split('.')[1]; if (currentProfile.srs?.[id]) currentProfile.srs[id].t = t; });
+    }
     reviewList = due.map(e => found[e.id]).filter(q => q && TYPE_INFO[q.type]);
     if (!reviewList.length) return showCaughtUp();
     // File the session under the subject most of these questions come from
@@ -914,8 +934,10 @@ function initTopics() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(TOPICS_KEY()) || 'null'); } catch (e) {}
   const ids = new Set(usable.map(t => t.id));
-  const keep = Array.isArray(saved) ? saved.filter(id => ids.has(id)) : [];
+  const forTest = testTopics.filter(id => ids.has(id));
+  const keep = forTest.length ? forTest : Array.isArray(saved) ? saved.filter(id => ids.has(id)) : [];
   chosenTopics = new Set(keep.length ? keep : ids);
+  if (forTest.length && testName) showToast(`Topics for ${testName}`, 'info');
   document.getElementById('topic-pick').hidden = false;
   const tog = document.getElementById('tp-toggle'), panel = document.getElementById('tp-panel');
   tog.onclick = () => { panel.hidden = !panel.hidden; tog.setAttribute('aria-expanded', String(!panel.hidden)); tog.textContent = panel.hidden ? (allChosen() ? 'Choose' : 'Change') : 'Done'; };
@@ -964,7 +986,8 @@ function renderTopics() {
   const nudge = document.getElementById('tp-nudge');
   const left = u.filter(t => !chosenTopics.has(t.id) && coverageStatus(topicLast[t.id]) !== 'recent')
     .sort((a, b) => (topicLast[a.id] || 0) - (topicLast[b.id] || 0));
-  if (chosen.length && left.length) {
+  // (not when revising for a test: those topics were picked on purpose)
+  if (chosen.length && left.length && !testTopics.length) {
     const t = left[0];
     nudge.hidden = false;
     nudge.innerHTML = `${lobeyImg('think', 36) || ''}<span>${topicLast[t.id] ? `<strong>${esc(t.name)}</strong> hasn't come up for a while.` : `<strong>${esc(t.name)}</strong> hasn't been quizzed yet.`} Add it in? Mixing in a tricky topic helps it stick.</span><button type="button" id="tp-add">Add</button>`;
@@ -1840,7 +1863,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261128i');
+    const { openSupport } = await import('./support.js?v=20261128j');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,

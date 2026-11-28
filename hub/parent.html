@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261128i"></script>
+  <script src="dev-flag.js?v=20261128j"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128i">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128i">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128i">
-  <link rel="manifest" href="manifest.webmanifest?v=20261128i">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261128j">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261128j">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261128j">
+  <link rel="manifest" href="manifest.webmanifest?v=20261128j">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261128i">
-  <script src="icons.js?v=20261128i"></script>
-  <link rel="stylesheet" href="stats.css?v=20261128i">
+  <link rel="stylesheet" href="theme.css?v=20261128j">
+  <script src="icons.js?v=20261128j"></script>
+  <link rel="stylesheet" href="stats.css?v=20261128j">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -36,6 +36,10 @@
     .plan-exam-row > div:first-child, .plan-exam-row > .plan-exam-pack { grid-column: 1 / -1; }
     .plan-exam-row select { width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 0.9rem; }
     .plan-exam-row.bad { border-color: var(--color-danger); }
+    .plan-exam-topics { grid-column: 1 / -1; }
+    .plan-exam-topics .pet-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .plan-exam-topics .pet { display: inline-flex !important; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--color-border); border-radius: 999px; font-size: 0.82rem !important; font-weight: 500 !important; color: var(--color-text) !important; margin: 0 !important; cursor: pointer; }
+    .plan-exam-topics .pet input { width: auto; margin: 0; accent-color: var(--color-primary); }
     .plan-exam-row input { width: 100%; box-sizing: border-box; }
     .plan-exam-row label { font-size: 0.72rem; color: var(--color-text-muted); font-weight: 600; display: block; margin-bottom: 2px; }
     .plan-exam-row input { padding: 8px 10px; font-size: 0.9rem; }
@@ -185,7 +189,7 @@
     .pending-link div { flex: 1; }
     .pending-link small { display: block; color: var(--color-text-muted); font-size: 0.82rem; margin-top: 2px; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261128i">
+  <link rel="stylesheet" href="ui.css?v=20261128j">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -453,31 +457,31 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261128i';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText } from './auth.js?v=20261128i';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261128i';
-import { showPlusUpsell } from './plus.js?v=20261128i';
-import { marksFullThisWeek } from './marks.js?v=20261128i';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261128i';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261128i';
-import { sendStudentSetup } from './mail.js?v=20261128i';
-import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261128i';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261128i';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261128i';
-import { logEvent } from './log.js?v=20261128i';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261128i';
-import { openInviteDialog } from './invite.js?v=20261128i';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261128i';
-import { freshenNames } from './fresh-names.js?v=20261128i';
-import { dueEntries, scheduledCount } from './srs.js?v=20261128i';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261128i';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261128i';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261128i';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261128i';
-import { openDeleteAccount } from './account.js?v=20261128i';
-import { openPasswordHelp } from './password-help.js?v=20261128i';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261128i';
-import { workerAction } from './ai.js?v=20261128i';
+import { auth, db } from './firebase-config.js?v=20261128j';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText } from './auth.js?v=20261128j';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261128j';
+import { showPlusUpsell } from './plus.js?v=20261128j';
+import { marksFullThisWeek } from './marks.js?v=20261128j';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261128j';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261128j';
+import { sendStudentSetup } from './mail.js?v=20261128j';
+import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261128j';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261128j';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261128j';
+import { logEvent } from './log.js?v=20261128j';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261128j';
+import { openInviteDialog } from './invite.js?v=20261128j';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261128j';
+import { freshenNames } from './fresh-names.js?v=20261128j';
+import { dueEntries, scheduledCount } from './srs.js?v=20261128j';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261128j';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261128j';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261128j';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261128j';
+import { openDeleteAccount } from './account.js?v=20261128j';
+import { openPasswordHelp } from './password-help.js?v=20261128j';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261128j';
+import { workerAction } from './ai.js?v=20261128j';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -1171,6 +1175,10 @@ function readPlanEditor() {
     packId: row.querySelector('[data-f="subjectId"]')?.value ? null : row.querySelector('[data-f="packId"]')?.value || null,
     subjectId: row.querySelector('[data-f="subjectId"]')?.value || null,
     subjectPackId: row.querySelector('[data-f="subjectId"]')?.selectedOptions[0]?.dataset.pack || (byId[row.dataset.id] || {}).subjectPackId || null,
+    // Topics this test covers (none ticked = the whole subject)
+    topicIds: row.querySelector('.plan-exam-topics[data-loaded]')
+      ? [...row.querySelectorAll('.plan-exam-topics input:checked')].map(i => i.value)
+      : ((byId[row.dataset.id] || {}).topicIds || []),
   }));
 }
 function renderPlanEditor() {
@@ -1205,6 +1213,7 @@ function renderPlanEditor() {
   box.innerHTML = managePlan.exams.map((e, i) => `<div class="plan-exam-row" data-id="${esc(e.id || '')}">
       <div><label>Exams</label><input data-f="name" value="${esc(e.name || '')}" placeholder="e.g. November progress exams, or Geography paper 1"></div>
       ${subjSel(e)}
+      <div class="plan-exam-topics" hidden></div>
       ${packSel(e)}
       <div><label>First exam</label><input type="date" data-f="start" value="${esc(e.start || '')}"></div>
       <div><label>Last exam (optional)</label><input type="date" data-f="end" value="${esc(e.end || '')}"></div>
@@ -1217,12 +1226,13 @@ function renderPlanEditor() {
     const row = sel.closest('.plan-exam-row');
     const packBox = row.querySelector('select[data-f="packId"]')?.closest('.plan-exam-pack');
     const sync = () => { if (packBox) packBox.style.display = sel.value ? 'none' : ''; };
+    const ex = managePlan.exams.find(x => x.id === row.dataset.id) || {};
     sel.onchange = () => {
       const name = row.querySelector('[data-f="name"]');
       if (sel.value && !name.value.trim()) name.value = sel.selectedOptions[0].text;
-      sync();
+      sync(); examTopics(row, sel, []);
     };
-    sync();
+    sync(); examTopics(row, sel, ex.topicIds || []);
   });
   document.getElementById('btn-add-exam').onclick = () => {
     readPlanEditor();
@@ -1230,6 +1240,26 @@ function renderPlanEditor() {
     renderPlanEditor();
     box.querySelector('.plan-exam-row:last-child input')?.focus();
   };
+}
+
+// A test on one subject can name the topics it covers: the student's hub then
+// offers "Revise for <test>" with just those topics. None ticked = whole subject.
+async function examTopics(row, sel, chosen = []) {
+  const box = row.querySelector('.plan-exam-topics');
+  if (!box) return;
+  const sid = sel.value, pid = sel.selectedOptions[0]?.dataset.pack;
+  box.removeAttribute('data-loaded');
+  if (!sid || !pid) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false; box.innerHTML = '<label>Topics in this test</label><span class="muted" style="font-size:0.8rem">Loading topics…</span>';
+  const list = [];
+  (await getDocs(collection(db, `content/${pid}/subjects/${sid}/topics`)).catch(() => null))?.forEach(d => { if (!d.data().cardSet) list.push({ id: d.id, ...d.data() }); });
+  list.sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+  if (sel.value !== sid) return;   // changed while loading
+  if (list.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
+  const on = new Set(chosen);
+  box.innerHTML = `<label>Topics in this test <span class="muted" style="font-weight:400">(optional: leave all unticked for the whole subject)</span></label>
+    <div class="pet-list">${list.map(t => `<label class="pet"><input type="checkbox" value="${esc(t.id)}"${on.has(t.id) ? ' checked' : ''}> ${esc(t.name || 'Topic')}</label>`).join('')}</div>`;
+  box.setAttribute('data-loaded', '1');
 }
 
 /* ── Manage child ────────────────────────────────────────── */
@@ -1286,7 +1316,7 @@ window._saveChild = async function() {
       showErr('manage-error', `Add the first exam date for "${managePlan.exams[badIdx].name || 'these exams'}", or remove that row.`);
       btn.classList.remove('loading'); return;
     }
-    const plan = { mode: managePlan.mode || 'auto', exams: managePlan.exams.filter(e => e.start).map(e => ({ id: e.id, name: (e.name || 'Exams').trim(), start: e.start, end: e.end && e.end >= e.start ? e.end : null, packId: e.packId || null, subjectId: e.subjectId || null, subjectPackId: e.subjectId ? e.subjectPackId || null : null })) };
+    const plan = { mode: managePlan.mode || 'auto', exams: managePlan.exams.filter(e => e.start).map(e => ({ id: e.id, name: (e.name || 'Exams').trim(), start: e.start, end: e.end && e.end >= e.start ? e.end : null, packId: e.packId || null, subjectId: e.subjectId || null, subjectPackId: e.subjectId ? e.subjectPackId || null : null, topicIds: e.subjectId && (e.topicIds || []).length ? e.topicIds : null })) };
     if (managePlan.overrides) plan.overrides = managePlan.overrides;   // keep day-by-day changes
     if (managePlan.reviewsOff) plan.reviewsOff = true;                 // reviews optional (default: required)
     const was = { ...(childrenData[managingChildId] || {}) };
@@ -1576,6 +1606,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261128i"></script>
+<script src="site.js?v=20261128j"></script>
 </body>
 </html>
