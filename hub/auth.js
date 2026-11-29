@@ -132,6 +132,20 @@ export async function withFamilyPlus(profile, uid = '') {
   return profile;
 }
 
+// One free try per family: a student (not also a parent or teacher) with a
+// parent shares that parent's try, so show the family's total used. The
+// Worker does the real counting; this only keeps "what's left" honest.
+export async function withFamilyTrial(profile) {
+  if (!profile || hasPlus(profile)) return profile;
+  const r = rolesOf(profile);
+  const parent = parentsOfRec(profile)[0];
+  if (!r.has('student') || r.has('parent') || r.has('teacher') || !parent) return profile;
+  const p = await getDoc(doc(db, 'users', parent)).catch(() => null);
+  const used = Number(p?.data?.()?.aiTrialUsed) || 0;
+  if (used > (Number(profile.aiTrialUsed) || 0)) profile.aiTrialUsed = used;
+  return profile;
+}
+
 export function requireAuth(callback) {
   // If the account hasn't loaded after 15 seconds (a stalled connection, e.g.
   // after the computer slept), offer Try again instead of "Loading…" forever
@@ -162,6 +176,7 @@ export function requireAuth(callback) {
       }
 
       await withFamilyPlus(profile, user.previewOf || user.uid);
+      await withFamilyTrial(profile);
       // Your own account number, if you haven't one yet (not while viewing as someone)
       if (!user.isPreview && !profile.accountNo) ensureAccountNo(user.uid, profile).catch(() => {});
       if (profile.theme) document.body.setAttribute('data-theme', profile.theme);

@@ -387,14 +387,17 @@ export default {
     }
     if (who) who._familyPlus = familyPlus;   // (shown in usage as "plus (family)")
     const isPlus = isAdmin || ownPlus(who) || familyPlus;
-    let onTrial = false;
+    let onTrial = false, trialUid = null;
     if (task.needsPlus && user) {
       const allowed = who ? isPlus : await hasPlus(user, token);
       if (!allowed) {
-        // Parents, teachers and students get a one-off free try (counted here, not in the browser)
+        // Parents, teachers and students get a one-off free try (counted here, not in the browser);
+        // a family shares one
         const r = rolesOf(who);
         if (!(svc && who && (r.has('parent') || r.has('teacher') || r.has('student')))) return fail(403, 'AI generation is part of Lobe Limpet Plus');
-        const trial = await fsGet(svc, `aiTrial/${user.uid}`).catch(() => null);
+        // One try per family: a student linked to a parent shares that parent's try
+        trialUid = trialOwner(who, user.uid);
+        const trial = await fsGet(svc, `aiTrial/${trialUid}`).catch(() => null);
         const cap = Number(limits?.trial ?? TRIAL_DEFAULT);
         if (!(cap > 0) || (trial?.tokens || 0) >= cap) return fail(403, TRIAL_USED_UP);
         onTrial = true;
@@ -487,7 +490,7 @@ export default {
         const input = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
         const output = u.output_tokens || 0;
         ctx.waitUntil(recordUsage(svc, user, who, day, taskName, model, input, output).catch(e => console.warn('Usage not saved:', e.message)));
-        if (onTrial) ctx.waitUntil(recordTrial(svc, user, who, input + output).catch(e => console.warn('Trial not saved:', e.message)));
+        if (onTrial) ctx.waitUntil(recordTrial(svc, user, who, input + output, trialUid).catch(e => console.warn('Trial not saved:', e.message)));
         if (marksWeek) ctx.waitUntil(recordMark(svc, user, who, marksWeek, marksCap).catch(e => console.warn('Mark not counted:', e.message)));
         // Creating with AI on Plus: noted once a day, so a refund request can be checked
         else if (task.needsPlus && !isAdmin && isPlus) ctx.waitUntil(notePlusUse(svc, user, who, day).catch(() => {}));
@@ -1062,17 +1065,40 @@ async function recordMark(tok, user, who, week, cap) {
   }
 }
 
-async function recordTrial(tok, user, who, tokens) {
+// Whose free try this person uses: a student (not also a parent or teacher)
+// with a parent shares the family's try, held under that parent's uid.
+// Everyone else, including students who signed up with no parent, has their own.
+function trialOwner(who, uid) {
+  const r = rolesOf(who);
+  if (r.has('student') && !r.has('parent') && !r.has('teacher')) {
+    const p = parentsOfRec(who)[0];
+    if (p) return p;
+  }
+  return uid;
+}
+
+async function recordTrial(tok, user, who, tokens, trialUid = user.uid) {
   const inc = (fieldPath, n) => ({ fieldPath, increment: { integerValue: String(n) } });
+  const owner = trialUid || user.uid;
   await fsCommit(tok, [{
-    update: { name: `${DOCS}/aiTrial/${user.uid}`, fields: {
-      uid: { stringValue: user.uid }, name: { stringValue: String(who?.name || '').slice(0, 80) }, lastAt: tsv(new Date()),
-    } },
-    updateMask: { fieldPaths: ['uid', 'name', 'lastAt'] },
+    // (the parent's name stays on the record when a student uses the family's try)
+    update: { name: `${DOCS}/aiTrial/${owner}`, fields: owner === user.uid
+      ? { uid: { stringValue: owner }, name: { stringValue: String(who?.name || '').slice(0, 80) }, lastAt: tsv(new Date()) }
+      : { uid: { stringValue: owner }, lastAt: tsv(new Date()) } },
+    updateMask: { fieldPaths: owner === user.uid ? ['uid', 'name', 'lastAt'] : ['uid', 'lastAt'] },
     updateTransforms: [inc('tokens', tokens), inc('requests', 1)],
   }, {
-    transform: { document: `${DOCS}/users/${user.uid}`, fieldTransforms: [inc('aiTrialUsed', tokens)] },
+    transform: { document: `${DOCS}/users/${owner}`, fieldTransforms: [inc('aiTrialUsed', tokens)] },
   }]);
+  // A student using the family's try: copy the family total onto their own
+  // record too, so their app shows what's left for the family
+  if (owner !== user.uid) {
+    const now = await fsGet(tok, `aiTrial/${owner}`).catch(() => null);
+    if (now) await fsCommit(tok, [{
+      update: { name: `${DOCS}/users/${user.uid}`, fields: { aiTrialUsed: { integerValue: String(Number(now.tokens) || 0) } } },
+      updateMask: { fieldPaths: ['aiTrialUsed'] },
+    }]);
+  }
 }
 
 /* ============================================================
