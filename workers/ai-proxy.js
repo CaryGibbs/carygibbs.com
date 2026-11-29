@@ -47,7 +47,7 @@
 //                       email? Answers only exists / student or adult / already
 //                       yours (never names). 100 a day.
 //   action 'requestLink'  parents: ask to link to a student by email. Accounts
-//                       under a day old can't; the student's existing parents
+//                       under a day old, or with an unconfirmed email, can't; the student's existing parents
 //                       are emailed. 20 a day.
 //   action 'shareStudent' a student's parent shares them with another parent
 //                       account (by email)
@@ -152,7 +152,7 @@ const LIMIT_DEFAULTS = { free: 50000, plus: 200000, freeMonth: 150000, plusMonth
 // Free try of AI building for parents and teachers without Plus: tokens, once
 // per account (about two worksheets turned into notes and questions)
 const TRIAL_DEFAULT = 60000;
-const TRIAL_USED_UP = "You've used your free try of creating with AI. Lobe Limpet Plus lets you keep turning class notes into revision.";
+const TRIAL_USED_UP = "You've used your free try. Lobe Limpet Plus lets you keep turning class notes and revision lists into revision.";
 // Free AI marks of written answers a week (Monday to Sunday, UK time), without Plus
 const FREE_MARKS_DEFAULT = 15;
 // The Monday that starts this week, UK time: "2026-11-16"
@@ -409,8 +409,8 @@ export default {
         if (acct && !acct.emailVerified) {
           const sentTo = await sendConfirmEmail(env, svc, trialUid, acct.email, origin, trialUid === user.uid ? token : '').catch(e => { console.warn('Confirm email not sent:', e.message); return ''; });
           return fail(403, trialUid === user.uid
-            ? `Please confirm your email address to use your free try of creating with AI. ${sentTo ? `We've sent a link to ${sentTo}: tap it, then try again.` : 'Check your inbox for the link we sent, then try again.'}`
-            : `Your family's free try of creating with AI needs your parent to confirm their email address first. ${sentTo ? "We've emailed them a link." : "We've already emailed them a link."} Once they've tapped it, try again.`);
+            ? `Please confirm your email address first. ${sentTo ? `We've sent a link to ${sentTo}: tap it, then try again.` : 'Check your inbox for the link we sent, then try again.'}`
+            : `Your family's free try needs your parent to confirm their email address first. ${sentTo ? "We've emailed them a link." : "We've already emailed them a link."} Once they've tapped it, try again.`);
         }
         onTrial = true;
       }
@@ -1666,10 +1666,10 @@ function welcomeEmail(role, name, site, confirmUrl = '') {
     ],
   }[role] || [];
   // Not confirmed yet: the button confirms their email (which also unlocks
-  // the free try of creating with AI), then takes them into the app
+  // the free try), then takes them into the app
   const content = confirmUrl ? {
     heading: 'Welcome to Lobe Limpet',
-    paras: [hi, 'Thanks for joining. First, please confirm your email address. It takes one tap, and unlocks your free try of creating revision with AI.'],
+    paras: [hi, 'Thanks for joining. First, please confirm your email address. It takes one tap, means we can send you password resets and updates, and unlocks your free try of turning class notes into revision.'],
     button: { label: 'Confirm my email', url: confirmUrl },
     after: ['Then here\'s how to get going:', ...steps.map((t, i) => `${i + 1}. ${t}`), `<a href="${escH(signIn)}" style="color:#123a4a;font-weight:700;">Open Lobe Limpet</a>`, help, 'The Lobe Limpet team'],
     footer,
@@ -1759,7 +1759,7 @@ async function confirmLink(tok, email, site, idToken = '') {
 function confirmEmailContent(email, link) {
   const content = {
     heading: 'Confirm your email address',
-    paras: [`Please confirm that <strong>${escH(email)}</strong> is your email address. Once it's confirmed, you can use your free try of creating revision with AI.`],
+    paras: [`Please confirm that <strong>${escH(email)}</strong> is your email address, so we can send you password resets and updates. It also unlocks your free try of turning class notes into revision.`],
     button: { label: 'Confirm my email', url: link },
     after: ["If you didn't sign up for Lobe Limpet, you can ignore this email.", 'The Lobe Limpet team'],
     footer: "You're getting this because this email address was used for a Lobe Limpet account.",
@@ -2758,6 +2758,14 @@ async function accountAction(env, user, body) {
     if (!(isAdmin || myRoles.has('parent'))) throw oops(403, 'Only parent accounts can ask to link with a student');
     const created = await authCreatedAt(tok, user.uid);
     if (!isAdmin && created && Date.now() - created < 86400000) throw oops(403, "New accounts can't send link requests for their first day. Please try again tomorrow, or ask your student to send you an Invite a parent link from their account.");
+    // A confirmed email address, so the student knows who's really asking
+    if (!isAdmin) {
+      const acct = await authAccount(tok, user.uid).catch(() => null);
+      if (acct && !acct.emailVerified) {
+        const sentTo = await sendConfirmEmail(env, tok, user.uid, acct.email, body.origin || '', user.idToken).catch(() => '');
+        throw oops(403, `Please confirm your email address before asking to link with a student. ${sentTo ? `We've sent a link to ${sentTo}: tap it, then try again.` : 'Check your inbox for the link we sent, then try again.'}`);
+      }
+    }
     if ((await bumpCounter(tok, `rateLimits/link_${user.uid}_${day}`)) >= 20) throw oops(429, 'Too many requests today. Please try again tomorrow.');
     const st = await accountByEmail(tok, email);
     const r = rolesOf(st);

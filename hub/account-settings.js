@@ -39,7 +39,7 @@ export function openAccountSettings({ user, profile = {} } = {}) {
   const trial = aiTrialLeft(profile);
   const plan = plus
     ? `<strong>Plus</strong>${hasFamilyPlus(profile) ? ' (through your family)' : viewsOf(profile).includes('admin') && profile.tier !== 'plus' ? ' (included as an admin)' : ''}`
-    : `<strong>Free</strong>${trial > 0 ? ` · free try of creating with AI: about ${trialSheetsText(profile)} left` : ''} · <a href="plus.html">See Plus</a>`;
+    : `<strong>Free</strong>${trial > 0 ? ` · free try: about ${trialSheetsText(profile)} left to turn into revision` : ''} · <a href="plus.html">See Plus</a>`;
   const terms = profile.terms?.at
     ? `You agreed to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> on ${dateText(profile.terms.at)}.`
     : `Read the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a>.`;
