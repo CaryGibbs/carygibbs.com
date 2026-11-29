@@ -391,9 +391,9 @@ export default {
     if (task.needsPlus && user) {
       const allowed = who ? isPlus : await hasPlus(user, token);
       if (!allowed) {
-        // Parents and teachers get a one-off free try (counted here, not in the browser)
+        // Parents, teachers and students get a one-off free try (counted here, not in the browser)
         const r = rolesOf(who);
-        if (!(svc && who && (r.has('parent') || r.has('teacher')))) return fail(403, 'AI generation is part of Lobe Limpet Plus');
+        if (!(svc && who && (r.has('parent') || r.has('teacher') || r.has('student')))) return fail(403, 'AI generation is part of Lobe Limpet Plus');
         const trial = await fsGet(svc, `aiTrial/${user.uid}`).catch(() => null);
         const cap = Number(limits?.trial ?? TRIAL_DEFAULT);
         if (!(cap > 0) || (trial?.tokens || 0) >= cap) return fail(403, TRIAL_USED_UP);

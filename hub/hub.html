@@ -404,7 +404,7 @@
 
 <script type="module">
 import { auth, db } from './firebase-config.js?v=20261129b';
-import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole, hasPlus } from './auth.js?v=20261129b';
+import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole, hasPlus, canUseAI } from './auth.js?v=20261129b';
 import { mountUpcomingTests } from './tests.js?v=20261129b';
 import { openAddTest } from './add-test.js?v=20261129b';
 import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261129b';
@@ -563,7 +563,7 @@ requireAuth(async (user, profile) => {
 function addTest(user, profile) {
   if (isPreview()) { showToast('Not available while previewing.', 'info'); return; }
   openAddTest({ role: 'student', uid: user.uid, students: [{ id: user.uid, ...profile }], studentId: user.uid,
-    canAI: hasPlus(profile), onLocked: f => showPlusUpsell(f), toast: showToast, onDone: () => location.reload() });
+    canAI: canUseAI(profile), onLocked: f => showPlusUpsell(f), toast: showToast, onDone: () => location.reload() });
 }
 window._addTest = () => hubUser && addTest(hubUser, hubProfile);
 function borrow(user, profile) {

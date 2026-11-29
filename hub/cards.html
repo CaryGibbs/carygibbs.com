@@ -236,7 +236,7 @@
 
 <script type="module">
 import { db, storage } from './firebase-config.js?v=20261129b';
-import { requireAuth, isPreview, isStudent, hasPlus, showToast } from './auth.js?v=20261129b';
+import { requireAuth, isPreview, isStudent, hasPlus, canUseAI, showToast } from './auth.js?v=20261129b';
 import { askClaude, jsonOf } from './ai.js?v=20261129b';
 import { mountAllowanceNote } from './ai-allowance.js?v=20261129b';
 import { showPlusUpsell, plusPillHtml } from './plus.js?v=20261129b';
@@ -265,7 +265,7 @@ let sets = [];            // [{ id, subjectId, name, cards }]
 let editing = null;       // the set being edited (null for a new one)
 let dirty = false;
 const readOnly = () => isPreview() || me?.uid === 'preview-readonly';
-const canAI = () => hasPlus(profile);
+const canAI = () => canUseAI(profile);
 const draftKey = () => `ll_cards_draft_${me?.uid}_${editing?.id || 'new'}`;
 
 /* ── Start ───────────────────────────────────────────────── */

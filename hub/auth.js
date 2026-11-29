@@ -202,7 +202,7 @@ export function hasFamilyPlus(profile) { return profile?._familyPlus === true; }
 export function planOf(profile) { return isPlusTier(profile) || hasFamilyPlus(profile) ? 'plus' : 'free'; }
 export function hasPlus(profile) { return planOf(profile) === 'plus' || hasRole(profile, 'admin'); }
 export function isStudent(profile) { return hasRole(profile, 'student'); }
-// Free try of creating with AI for parents and teachers without Plus. The AI
+// Free try of creating with AI for parents, teachers and students without Plus. The AI
 // Worker counts and enforces it (aiTrial/{uid}); users.aiTrialUsed is its copy,
 // for showing what's left. About 30k tokens turns one worksheet into notes and questions.
 export const AI_TRIAL_TOKENS = 60000;
@@ -210,7 +210,7 @@ const TOKENS_PER_SHEET = 30000;
 export function aiTrialLeft(profile) {
   if (!profile || hasPlus(profile)) return 0;
   const r = rolesOf(profile);
-  if (!(r.has('parent') || r.has('teacher'))) return 0;
+  if (!(r.has('parent') || r.has('teacher') || r.has('student'))) return 0;
   return Math.max(0, AI_TRIAL_TOKENS - (Number(profile.aiTrialUsed) || 0));
 }
 export function onAiTrial(profile) { return aiTrialLeft(profile) > 0; }
