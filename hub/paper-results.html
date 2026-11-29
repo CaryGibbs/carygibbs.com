@@ -269,7 +269,7 @@ $('photo-in').onchange = async () => {
     st.textContent = `Marked ${n} of ${quiz.items.length} answer${n === 1 ? '' : 's'}. Check each one and change any marks you disagree with.${n < quiz.items.length ? ' Tick the rest yourself.' : ''}`;
     logEvent('paper.photo_mark', { target: quiz.title, detail: `${quiz.code} · ${n}/${quiz.items.length} read from ${files.length} photo${files.length === 1 ? '' : 's'}` });
   } catch (e) {
-    st.textContent = e.status === 403 || e.status === 402 ? 'Marking from a photo is part of Plus, or the AI allowance has run out for now.' : (e.message || 'Something went wrong. Please try again.');
+    st.textContent = e.status === 403 && /confirm/i.test(e.message || '') ? e.message : e.status === 403 || e.status === 402 ? 'Marking from a photo is part of Plus, or the AI allowance has run out for now.' : (e.message || 'Something went wrong. Please try again.');
     st.classList.add('err');
   } finally { $('btn-photo').disabled = false; }
 };

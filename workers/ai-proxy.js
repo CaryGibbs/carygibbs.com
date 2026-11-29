@@ -400,6 +400,16 @@ export default {
         const trial = await fsGet(svc, `aiTrial/${trialUid}`).catch(() => null);
         const cap = Number(limits?.trial ?? TRIAL_DEFAULT);
         if (!(cap > 0) || (trial?.tokens || 0) >= cap) return fail(403, TRIAL_USED_UP);
+        // The free try needs a confirmed email address (the try's owner: for a
+        // student sharing the family's try, their parent). If it isn't confirmed,
+        // email a confirm link (once a day) and say so.
+        const acct = await authAccount(svc, trialUid).catch(() => null);
+        if (acct && !acct.emailVerified) {
+          const sentTo = await sendConfirmEmail(env, svc, trialUid, acct.email, origin).catch(e => { console.warn('Confirm email not sent:', e.message); return ''; });
+          return fail(403, trialUid === user.uid
+            ? `Please confirm your email address to use your free try of creating with AI. ${sentTo ? `We've sent a link to ${sentTo}: tap it, then try again.` : 'Check your inbox for the link we sent, then try again.'}`
+            : `Your family's free try of creating with AI needs your parent to confirm their email address first. ${sentTo ? "We've emailed them a link." : "We've already emailed them a link."} Once they've tapped it, try again.`);
+        }
         onTrial = true;
       }
     }
@@ -1708,6 +1718,46 @@ async function passwordLink(tok, email, site) {
   if (!code) throw oops(500, "Couldn't make a password link");
   return `${site}/set-password.html?oobCode=${encodeURIComponent(code)}`;
 }
+// A sign-in account's email and whether it's been confirmed
+async function authAccount(tok, uid) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:lookup`, {
+    method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ localId: [uid] }),
+  });
+  if (!r.ok) throw oops(500, `Account look-up failed (${r.status})`);
+  const u = (await r.json().catch(() => ({}))).users?.[0];
+  return u ? { email: u.email || '', emailVerified: !!u.emailVerified } : null;
+}
+// Confirm-your-email link, pointing at our own page rather than Firebase's
+async function confirmLink(tok, email, site) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:sendOobCode`, {
+    method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requestType: 'VERIFY_EMAIL', email, returnOobLink: true }),
+  });
+  const d = await r.json().catch(() => ({}));
+  const code = d.oobLink ? new URL(d.oobLink).searchParams.get('oobCode') : '';
+  if (!r.ok || !code) throw oops(500, `Couldn't make a confirm link (${r.status})`);
+  return `${site}/verify-email.html?oobCode=${encodeURIComponent(code)}`;
+}
+function confirmEmailContent(email, link) {
+  const content = {
+    heading: 'Confirm your email address',
+    paras: [`Please confirm that <strong>${escH(email)}</strong> is your email address. Once it's confirmed, you can use your free try of creating revision with AI.`],
+    button: { label: 'Confirm my email', url: link },
+    after: ["If you didn't sign up for Lobe Limpet, you can ignore this email.", 'The Lobe Limpet team'],
+    footer: "You're getting this because this email address was used for a Lobe Limpet account.",
+  };
+  return { subject: 'Confirm your Lobe Limpet email address', html: emailHtml(content), text: emailText(content) };
+}
+// Send the confirm link, at most once a day per account: returns the address, or '' if not sent
+async function sendConfirmEmail(env, tok, uid, email, origin) {
+  if (!email || !env.RESEND_API_KEY) return '';
+  if (!(await claimOnce(tok, `emailSent/confirm_${uid}_${londonDay()}`))) return '';
+  const link = await confirmLink(tok, email, siteFor(origin));
+  await resendSend(env, { to: email, kind: 'confirm_email', ...confirmEmailContent(email, link) });
+  return email;
+}
+
 async function authEmailOf(tok, uid) {
   const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:lookup`, {
     method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },

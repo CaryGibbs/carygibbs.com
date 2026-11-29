@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="edge">
+<head>
+  <script src="dev-flag.js?v=20261129b"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Confirm your email — Lobe Limpet</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261129b">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261129b">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261129b">
+  <link rel="manifest" href="manifest.webmanifest?v=20261129b">
+  <link rel="stylesheet" href="theme.css?v=20261129b">
+  <link rel="stylesheet" href="ui.css?v=20261129c">
+  <script src="icons.js?v=20261129b"></script>
+  <style>
+    body { min-height:100vh; background:var(--color-bg); }
+    .wrap { max-width:420px; margin:0 auto; padding:var(--space-xl) var(--space-lg); min-height:100vh; display:flex; flex-direction:column; justify-content:center; }
+    .logo { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:var(--space-lg); text-decoration:none; color:var(--color-text); }
+    .logo img { width:48px; height:48px; }
+    .logo span { font-family:var(--font-heading); font-size:2rem; font-weight:800; letter-spacing:-0.02em; }
+    .logo b { color:var(--color-primary); }
+    h1 { font-size:1.4rem; margin:0 0 6px; }
+    .muted { color:var(--color-text-muted); font-size:0.92rem; line-height:1.5; margin:0 0 var(--space-md); }
+    .form-group { margin-bottom:var(--space-md); }
+    .form-group label { display:block; font-family:var(--font-ui); font-size:0.85rem; font-weight:600; color:var(--color-text-muted); margin-bottom:6px; }
+    .form-group input { width:100%; padding:14px var(--space-md); border-radius:var(--radius-button); font-size:1rem; box-sizing:border-box; }
+    .pw-btn { background:none; border:1px solid var(--color-border); border-radius:8px; padding:4px 10px; font:inherit; font-size:0.8rem; font-weight:600; color:var(--color-text-muted); cursor:pointer; margin-top:6px; }
+    .btn-wide { width:100%; padding:14px; font-size:1rem; }
+    .msg { margin-top:var(--space-md); font-size:0.9rem; line-height:1.45; }
+    .msg.err { color:var(--color-danger); }
+    .foot { text-align:center; margin-top:var(--space-lg); font-size:0.85rem; }
+    .foot a { color:var(--color-text-muted); }
+    [hidden] { display:none !important; }
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <a class="logo" href="./"><img src="assets/images/brand/favicon.svg?v=20261129b" alt=""><span>lobe <b>limpet</b></span></a>
+  <div class="card">
+    <div id="v-check"><p class="muted">Confirming your email…</p></div>
+
+    <div id="v-done" hidden>
+      <h1>Email confirmed 🎉</h1>
+      <p class="muted">Thanks. You can now use your free try of creating revision with AI. Go back to Lobe Limpet and try again.</p>
+      <a class="btn btn-primary btn-wide" href="login.html">Go to Lobe Limpet</a>
+    </div>
+
+    <div id="v-old" hidden>
+      <h1>This link has run out</h1>
+      <p class="muted">Links only work once, and for a limited time. If your email is already confirmed, you're all set. If not, try creating with AI again in Lobe Limpet and we'll send you a new link.</p>
+      <a class="btn btn-primary btn-wide" href="login.html">Go to Lobe Limpet</a>
+    </div>
+  </div>
+  <p class="foot"><a href="login.html">Go to sign in</a> · <a href="help.html">Help</a></p>
+</main>
+
+<script type="module">
+  import { auth } from './firebase-config.js?v=20261129b';
+  import { applyActionCode } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+  const $ = id => document.getElementById(id);
+  const show = id => ['v-check', 'v-done', 'v-old'].forEach(v => { $(v).hidden = v !== id; });
+  const code = new URLSearchParams(location.search).get('oobCode') || '';
+  // Take the code out of the address bar, so it isn't left in history or shared by accident
+  history.replaceState(null, '', location.pathname);
+
+  if (!code) show('v-old');
+  else applyActionCode(auth, code)
+    .then(async () => {
+      // If they're signed in here, refresh so the app sees the change straight away
+      try { await auth.currentUser?.reload(); await auth.currentUser?.getIdToken(true); } catch (e) {}
+      show('v-done');
+    })
+    .catch(() => show('v-old'));
+</script>
+</body>
+</html>
