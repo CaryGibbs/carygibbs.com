@@ -559,6 +559,7 @@
   requireRole('teacher', (user, profile) => {
     teacherUid = user.uid;
     teacherProfile = profile;
+    import('./confirm-note.js?v=20261129d').then(m => m.showConfirmNote(document.getElementById('teacher-home'), profile)).catch(() => {});
     mountShell(user, profile, { view: 'teacher', active: currentSection() === 'classes' ? 'classes' : 'home' });
     showSection();
     if (profile.school) document.getElementById('school-name').textContent = profile.school;

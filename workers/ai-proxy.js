@@ -38,6 +38,8 @@
 //                       payment events, checked by signature; switch Plus on/off
 //   action 'sendEmail'    emails sent through Resend (see emails section)
 //                       kind 'welcome': to yourself, once, just after sign-up
+//                       (with a confirm-your-email link if not confirmed yet)
+//                       kind 'confirm': a confirm-your-email link to yourself (3 a day)
 //                       kind 'studentSetup': "choose your password" to a new
 //                       student, by the parent or teacher who made the account
 //                       (or an admin); 30 a day per sender
@@ -1641,7 +1643,7 @@ function emailText({ heading, paras, button, after = [], footer }) {
 }
 
 // The words for each email
-function welcomeEmail(role, name, site) {
+function welcomeEmail(role, name, site, confirmUrl = '') {
   const hi = firstName(name) ? `Hi ${escH(firstName(name))},` : 'Hi,';
   const signIn = `${site}/login.html`;
   const help = `Any questions, just reply to this email or use Help in the app. We read every message.`;
@@ -1663,7 +1665,15 @@ function welcomeEmail(role, name, site) {
       '<strong>Use flashcards and the subject map</strong> to learn the bits that don\'t stick yet.',
     ],
   }[role] || [];
-  const content = {
+  // Not confirmed yet: the button confirms their email (which also unlocks
+  // the free try of creating with AI), then takes them into the app
+  const content = confirmUrl ? {
+    heading: 'Welcome to Lobe Limpet',
+    paras: [hi, 'Thanks for joining. First, please confirm your email address. It takes one tap, and unlocks your free try of creating revision with AI.'],
+    button: { label: 'Confirm my email', url: confirmUrl },
+    after: ['Then here\'s how to get going:', ...steps.map((t, i) => `${i + 1}. ${t}`), `<a href="${escH(signIn)}" style="color:#123a4a;font-weight:700;">Open Lobe Limpet</a>`, help, 'The Lobe Limpet team'],
+    footer,
+  } : {
     heading: 'Welcome to Lobe Limpet',
     paras: [hi, 'Thanks for joining. Here\'s how to get going:', ...steps.map((t, i) => `${i + 1}. ${t}`)],
     button: { label: 'Open Lobe Limpet', url: signIn },
@@ -1795,14 +1805,35 @@ async function sendEmailAction(env, user, body, origin) {
     if (!(await claimOnce(tok, `emailSent/welcome_${user.uid}`))) return { ok: true, already: true };
     const roles = rolesOf(me);
     const role = roles.has('teacher') ? 'teacher' : roles.has('student') ? 'student' : 'parent';
+    // A confirm link in the welcome email, if the address isn't confirmed yet
+    let confirmUrl = '';
     try {
-      const id = await resendSend(env, { to: user.email, kind: 'welcome', ...welcomeEmail(role, me.name, site) });
+      const acct = await authAccount(tok, user.uid);
+      if (acct && !acct.emailVerified && acct.email) {
+        confirmUrl = await confirmLink(tok, acct.email, site);
+        await claimOnce(tok, `emailSent/confirm_${user.uid}_${londonDay()}`);   // no second confirm email today
+      }
+    } catch (e) { console.warn('No confirm link in welcome:', e.message); confirmUrl = ''; }
+    try {
+      const id = await resendSend(env, { to: user.email, kind: 'welcome', ...welcomeEmail(role, me.name, site, confirmUrl) });
       await workerLog(tok, user.uid, me, 'email.welcome', `Welcome email sent to ${user.email}`);
       return { ok: true, id };
     } catch (e) {
       await fsCommit(tok, [del(`emailSent/welcome_${user.uid}`)]).catch(() => {});   // so it can be tried again
       throw e;
     }
+  }
+
+  // "Send me a link" from the confirm-your-email note in the app (3 a day)
+  if (kind === 'confirm') {
+    const acct = await authAccount(tok, user.uid);
+    if (!acct?.email) throw oops(404, "Your account doesn't have an email address");
+    if (acct.emailVerified) return { ok: true, already: true };
+    if ((await bumpCounter(tok, `rateLimits/confirm_${user.uid}_${londonDay()}`)) >= 3) throw oops(429, "We've sent a few links today. Please check your inbox (and spam), or try again tomorrow.");
+    const link = await confirmLink(tok, acct.email, site);
+    await resendSend(env, { to: acct.email, kind: 'confirm_email', ...confirmEmailContent(acct.email, link) });
+    await claimOnce(tok, `emailSent/confirm_${user.uid}_${londonDay()}`).catch(() => false);
+    return { ok: true, sentTo: acct.email };
   }
 
   if (kind === 'studentSetup') {
