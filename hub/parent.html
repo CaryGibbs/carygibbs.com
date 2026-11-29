@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261129a"></script>
+  <script src="dev-flag.js?v=20261129b"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261129a">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261129a">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261129a">
-  <link rel="manifest" href="manifest.webmanifest?v=20261129a">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261129b">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261129b">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261129b">
+  <link rel="manifest" href="manifest.webmanifest?v=20261129b">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261129a">
-  <script src="icons.js?v=20261129a"></script>
-  <link rel="stylesheet" href="stats.css?v=20261129a">
+  <link rel="stylesheet" href="theme.css?v=20261129b">
+  <script src="icons.js?v=20261129b"></script>
+  <link rel="stylesheet" href="stats.css?v=20261129b">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -75,9 +75,10 @@
     .child-stat-val { font-family: var(--font-heading); font-size: 1.2rem; font-weight: 800; color: var(--color-primary); }
     .child-stat-label { font-family: var(--font-ui); font-size: 0.68rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
 
-    .child-card-actions { display: flex; border-top: 1px solid var(--color-border); }
-    .child-action-btn { flex: 1; padding: 10px; background: none; border: none; border-right: 1px solid var(--color-border); font-family: var(--font-ui); font-size: 0.8rem; font-weight: 600; color: var(--color-text-muted); cursor: pointer; transition: all var(--transition-fast); }
-    .child-action-btn:last-child { border-right: none; }
+    /* Buttons share the row; they wrap onto a second row when the card is narrow (1px gaps draw the lines) */
+    .child-card-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--color-border); border-top: 1px solid var(--color-border); }
+    .child-action-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; padding: 11px 6px; background: var(--color-surface); border: none; font-family: var(--font-ui); font-size: 0.8rem; font-weight: 600; color: var(--color-text-muted); cursor: pointer; transition: all var(--transition-fast); }
+    .child-action-btn .icon { width: 15px; height: 15px; flex-shrink: 0; }
     .child-action-btn:hover { background: var(--color-surface-2); color: var(--color-primary); }
 
     /* ── Empty state ─────────────────────────────────────── */
@@ -189,7 +190,7 @@
     .pending-link div { flex: 1; }
     .pending-link small { display: block; color: var(--color-text-muted); font-size: 0.82rem; margin-top: 2px; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261129a">
+  <link rel="stylesheet" href="ui.css?v=20261129b">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -462,34 +463,34 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261129a';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261129a';
-import { openAddTest } from './add-test.js?v=20261129a';
-import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261129a';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261129a';
-import { showPlusUpsell } from './plus.js?v=20261129a';
-import { marksFullThisWeek } from './marks.js?v=20261129a';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261129a';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261129a';
-import { sendStudentSetup } from './mail.js?v=20261129a';
-import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261129a';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261129a';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261129a';
-import { logEvent } from './log.js?v=20261129a';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261129a';
-import { openInviteDialog } from './invite.js?v=20261129a';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261129a';
-import { freshenNames } from './fresh-names.js?v=20261129a';
-import { dueEntries, scheduledCount } from './srs.js?v=20261129a';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261129a';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261129a';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261129a';
-import { openPaper } from './paper.js?v=20261129a';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261129a';
-import { openDeleteAccount } from './account.js?v=20261129a';
-import { openPasswordHelp } from './password-help.js?v=20261129a';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261129a';
-import { workerAction } from './ai.js?v=20261129a';
+import { auth, db } from './firebase-config.js?v=20261129b';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261129b';
+import { openAddTest } from './add-test.js?v=20261129b';
+import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261129b';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261129b';
+import { showPlusUpsell } from './plus.js?v=20261129b';
+import { marksFullThisWeek } from './marks.js?v=20261129b';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261129b';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261129b';
+import { sendStudentSetup } from './mail.js?v=20261129b';
+import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261129b';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261129b';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261129b';
+import { logEvent } from './log.js?v=20261129b';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261129b';
+import { openInviteDialog } from './invite.js?v=20261129b';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261129b';
+import { freshenNames } from './fresh-names.js?v=20261129b';
+import { dueEntries, scheduledCount } from './srs.js?v=20261129b';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261129b';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261129b';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261129b';
+import { openPaper } from './paper.js?v=20261129b';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261129b';
+import { openDeleteAccount } from './account.js?v=20261129b';
+import { openPasswordHelp } from './password-help.js?v=20261129b';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261129b';
+import { workerAction } from './ai.js?v=20261129b';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -949,6 +950,7 @@ function renderChildren() {
       <div class="child-card-actions">
         <button class="child-action-btn" onclick="openProgressModal('${uid}')"><i data-icon="chart-column"></i> Progress</button>
         <button class="child-action-btn" onclick="openPaperFor('${uid}')" title="Print notes, flashcards or a quiz to do on paper"><i data-icon="printer"></i> Print</button>
+        <a class="child-action-btn" style="text-decoration:none;" href="paper-results.html?for=${encodeURIComponent(uid)}" title="Log the results of a printed quiz, or mark it from a photo"><i data-icon="list-checks"></i> Paper results</a>
         <button class="child-action-btn" onclick="viewAs('${uid}')" title="Open ${esc(child.name.split(' ')[0])}'s hub in a new window"><i data-icon="eye"></i> View as</button>
         <button class="child-action-btn" onclick="openNotifyModal('${uid}')"><i data-icon="message-square"></i> Message</button>
         <button class="child-action-btn" onclick="openManageModal('${uid}')"><i data-icon="settings"></i> Manage</button>
@@ -1653,6 +1655,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261129a"></script>
+<script src="site.js?v=20261129b"></script>
 </body>
 </html>

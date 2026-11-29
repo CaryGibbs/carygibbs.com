@@ -9,11 +9,11 @@
 //             topicIds, parts: { notes, recall, cards, quiz }, forName })
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261129a';
-import { topicLocked } from './access.js?v=20261129a';
-import { inOrder } from './order.js?v=20261129a';
-import { logEvent } from './log.js?v=20261129a';
-import { paperPage, pickQuestions, planQuiz, questionText, PAPER_TYPES } from './paper-core.js?v=20261129a';
+import { db, auth } from './firebase-config.js?v=20261129b';
+import { topicLocked } from './access.js?v=20261129b';
+import { inOrder } from './order.js?v=20261129b';
+import { logEvent } from './log.js?v=20261129b';
+import { paperPage, pickQuestions, planQuiz, questionText, PAPER_TYPES } from './paper-core.js?v=20261129b';
 import { collection, getDocs, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // Where to log a printed quiz (dev or live, whichever this is)
@@ -72,7 +72,9 @@ const CSS = `
   .pp-est.err { color: var(--color-danger); }
   .pp input[type=checkbox], .pp input[type=radio] { width: auto; min-width: 0; flex: 0 0 auto; margin: 0; padding: 0; accent-color: var(--color-primary); }
   .pp label { width: auto; }
-  .pp-lead a { color: var(--color-primary); font-weight: 600; }
+  .pp-log { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: -4px 0 12px; border-radius: 12px; background: var(--color-surface-2, rgba(0,0,0,.04)); color: var(--color-text); text-decoration: none; font-size: .88rem; }
+  .pp-log:hover { color: var(--color-primary); }
+  .pp-log span { flex: 1; } .pp-log b { color: var(--color-primary); }
   .pp-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 `;
 
@@ -105,8 +107,8 @@ export function openPaper(opts = {}) {
   back.className = 'pp-back';
   back.innerHTML = `<div class="pp" role="dialog" aria-modal="true" aria-labelledby="pp-title">
     <h2 id="pp-title"><i data-icon="file-text"></i> Print for paper revision</h2>
-    <p class="pp-lead">${opts.forName ? `Revision for ${esc(opts.forName)} to do on paper.` : 'Revise away from the screen.'} Choose what to print, then print it or save it as a PDF.
-      Done a printed quiz? <a href="paper-results.html${opts.studentUid ? `?for=${encodeURIComponent(opts.studentUid)}` : ''}">Log the results</a>.</p>
+    <p class="pp-lead">${opts.forName ? `Revision for ${esc(opts.forName)} to do on paper.` : 'Revise away from the screen.'} Choose what to print, then print it or save it as a PDF.</p>
+    <a class="pp-log" href="paper-results.html${opts.studentUid ? `?for=${encodeURIComponent(opts.studentUid)}` : ''}"><i data-icon="list-checks"></i><span><strong>Done a printed quiz?</strong> Log the results, or mark it from a photo</span><b aria-hidden="true">→</b></a>
     <div id="pp-where"${fixed ? ' hidden' : ''}>
       <h3>What to revise</h3>
       <select id="pp-pack"${packs.length > 1 ? '' : ' hidden'} aria-label="Revision pack">${packs.map(p => `<option value="${esc(p.id)}"${p.id === packId ? ' selected' : ''}>${esc(p.name || 'Pack')}</option>`).join('')}</select>

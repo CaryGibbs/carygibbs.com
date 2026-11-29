@@ -8,12 +8,12 @@
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261129a';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261129a';
-import { themeColour } from './themes.js?v=20261129a';
+import { db } from './firebase-config.js?v=20261129b';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261129b';
+import { themeColour } from './themes.js?v=20261129b';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings } from './account-settings.js?v=20261129a';
-import { plusPillHtml } from './plus.js?v=20261129a';
+import { openAccountSettings } from './account-settings.js?v=20261129b';
+import { plusPillHtml } from './plus.js?v=20261129b';
 
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -74,6 +74,7 @@ export function mountShell(user, profile, { view, active } = {}) {
         <span class="nav-icon"><i data-icon="users"></i></span><span>My students</span>
       </a>
       ${myPacksLink('parent', active)}
+      <a class="nav-item${active === 'paper' ? ' active' : ''}" href="paper-results.html"><span class="nav-icon"><i data-icon="printer"></i></span><span>Paper quiz results</span></a>
       <a class="nav-item" href="parent.html?firststeps=1#home"><span class="nav-icon"><i data-icon="list-checks"></i></span><span>Getting started</span></a>
       <div id="shell-children"></div>`,
     teacher: `
