@@ -12,6 +12,7 @@
 import { auth } from './firebase-config.js?v=20261129d';
 import { hasPlus, aiTrialLeft, isPreview, rolesOf } from './auth.js?v=20261129d';
 import { workerAction } from './ai.js?v=20261129d';
+import { sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 const KEY = 'll_confirm_note_closed';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -57,7 +58,18 @@ export async function showConfirmNote(beforeEl, profile) {
         if (r.already) { say("Your email is already confirmed. You're all set."); setTimeout(() => box.remove(), 2500); return; }
         say(`Sent to <strong>${esc(r.sentTo || u.email)}</strong>. Tap the link in the email (check spam too), then come back here.`);
         b.textContent = 'Send again';
-      } catch (e) { say(esc(e.message || "The link couldn't be sent. Please try again."), true); b.textContent = 'Send me a link'; }
+      } catch (e) {
+        // Our email couldn't go: fall back to Firebase's own confirm email
+        try {
+          await sendEmailVerification(auth.currentUser, { url: new URL('login.html', location.href).href });
+          say(`Sent to <strong>${esc(u.email)}</strong>. Tap the link in the email (check spam too), then come back here.`);
+          b.textContent = 'Send again';
+        } catch (e2) {
+          console.warn('Confirm email failed:', e.message, e2.message);
+          say(/too-many/i.test(e2.code || '') ? "We've sent a few links already. Please check your inbox (and spam), or try again later." : "The link couldn't be sent just now. Please try again in a minute.", true);
+          b.textContent = 'Send me a link';
+        }
+      }
       b.disabled = false;
     };
     box.querySelector('.cn-done').onclick = async () => {

@@ -249,7 +249,7 @@ export default {
     const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     let user = null;
     if (token) {
-      try { user = await verifyFirebaseToken(token); }
+      try { user = await verifyFirebaseToken(token); user.idToken = token; }
       catch (e) { return fail(401, 'Please sign in again (' + e.message + ')'); }
     } else if (String(env.ALLOW_ANON) !== 'true') {
       return fail(401, 'Please sign in to use this');
@@ -407,7 +407,7 @@ export default {
         // email a confirm link (once a day) and say so.
         const acct = await authAccount(svc, trialUid).catch(() => null);
         if (acct && !acct.emailVerified) {
-          const sentTo = await sendConfirmEmail(env, svc, trialUid, acct.email, origin).catch(e => { console.warn('Confirm email not sent:', e.message); return ''; });
+          const sentTo = await sendConfirmEmail(env, svc, trialUid, acct.email, origin, trialUid === user.uid ? token : '').catch(e => { console.warn('Confirm email not sent:', e.message); return ''; });
           return fail(403, trialUid === user.uid
             ? `Please confirm your email address to use your free try of creating with AI. ${sentTo ? `We've sent a link to ${sentTo}: tap it, then try again.` : 'Check your inbox for the link we sent, then try again.'}`
             : `Your family's free try of creating with AI needs your parent to confirm their email address first. ${sentTo ? "We've emailed them a link." : "We've already emailed them a link."} Once they've tapped it, try again.`);
@@ -1739,14 +1739,21 @@ async function authAccount(tok, uid) {
   return u ? { email: u.email || '', emailVerified: !!u.emailVerified } : null;
 }
 // Confirm-your-email link, pointing at our own page rather than Firebase's
-async function confirmLink(tok, email, site) {
-  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:sendOobCode`, {
+// (Google wants the person's own sign-in token for this where we have it,
+// i.e. when it's their own account; otherwise the email address)
+async function confirmLink(tok, email, site, idToken = '') {
+  const ask = body => fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:sendOobCode`, {
     method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ requestType: 'VERIFY_EMAIL', email, returnOobLink: true }),
+    body: JSON.stringify({ requestType: 'VERIFY_EMAIL', returnOobLink: true, ...body }),
   });
-  const d = await r.json().catch(() => ({}));
+  let r = await ask(idToken ? { idToken } : { email });
+  let d = await r.json().catch(() => ({}));
+  if (!d.oobLink && idToken) { r = await ask({ email }); d = await r.json().catch(() => ({})); }
   const code = d.oobLink ? new URL(d.oobLink).searchParams.get('oobCode') : '';
-  if (!r.ok || !code) throw oops(500, `Couldn't make a confirm link (${r.status})`);
+  if (!r.ok || !code) {
+    console.warn('Confirm link failed', r.status, JSON.stringify(d).slice(0, 300));
+    throw oops(500, `Couldn't make a confirm link (${r.status}${d.error?.message ? `: ${d.error.message}` : ''})`);
+  }
   return `${site}/verify-email.html?oobCode=${encodeURIComponent(code)}`;
 }
 function confirmEmailContent(email, link) {
@@ -1760,11 +1767,16 @@ function confirmEmailContent(email, link) {
   return { subject: 'Confirm your Lobe Limpet email address', html: emailHtml(content), text: emailText(content) };
 }
 // Send the confirm link, at most once a day per account: returns the address, or '' if not sent
-async function sendConfirmEmail(env, tok, uid, email, origin) {
+async function sendConfirmEmail(env, tok, uid, email, origin, idToken = '') {
   if (!email || !env.RESEND_API_KEY) return '';
   if (!(await claimOnce(tok, `emailSent/confirm_${uid}_${londonDay()}`))) return '';
-  const link = await confirmLink(tok, email, siteFor(origin));
-  await resendSend(env, { to: email, kind: 'confirm_email', ...confirmEmailContent(email, link) });
+  try {
+    const link = await confirmLink(tok, email, siteFor(origin), idToken);
+    await resendSend(env, { to: email, kind: 'confirm_email', ...confirmEmailContent(email, link) });
+  } catch (e) {
+    await fsCommit(tok, [del(`emailSent/confirm_${uid}_${londonDay()}`)]).catch(() => {});   // so it can be tried again
+    throw e;
+  }
   return email;
 }
 
@@ -1810,7 +1822,7 @@ async function sendEmailAction(env, user, body, origin) {
     try {
       const acct = await authAccount(tok, user.uid);
       if (acct && !acct.emailVerified && acct.email) {
-        confirmUrl = await confirmLink(tok, acct.email, site);
+        confirmUrl = await confirmLink(tok, acct.email, site, user.idToken);
         await claimOnce(tok, `emailSent/confirm_${user.uid}_${londonDay()}`);   // no second confirm email today
       }
     } catch (e) { console.warn('No confirm link in welcome:', e.message); confirmUrl = ''; }
@@ -1830,7 +1842,7 @@ async function sendEmailAction(env, user, body, origin) {
     if (!acct?.email) throw oops(404, "Your account doesn't have an email address");
     if (acct.emailVerified) return { ok: true, already: true };
     if ((await bumpCounter(tok, `rateLimits/confirm_${user.uid}_${londonDay()}`)) >= 3) throw oops(429, "We've sent a few links today. Please check your inbox (and spam), or try again tomorrow.");
-    const link = await confirmLink(tok, acct.email, site);
+    const link = await confirmLink(tok, acct.email, site, user.idToken);
     await resendSend(env, { to: acct.email, kind: 'confirm_email', ...confirmEmailContent(acct.email, link) });
     await claimOnce(tok, `emailSent/confirm_${user.uid}_${londonDay()}`).catch(() => false);
     return { ok: true, sentTo: acct.email };
