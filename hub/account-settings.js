@@ -5,16 +5,16 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261129b';
+import { auth, db } from './firebase-config.js?v=20261129d';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261129b';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261129b';
-import { openDeleteAccount } from './account.js?v=20261129b';
-import { formatAccountNo } from './account-no.js?v=20261129b';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261129b';
-import { sendPasswordEmail } from './mail.js?v=20261129b';
-import { openEmailChange } from './email-change.js?v=20261129b';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261129b';
+import { workerAction } from './ai.js?v=20261129d';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261129d';
+import { openDeleteAccount } from './account.js?v=20261129d';
+import { formatAccountNo } from './account-no.js?v=20261129d';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261129d';
+import { sendPasswordEmail } from './mail.js?v=20261129d';
+import { openEmailChange } from './email-change.js?v=20261129d';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261129d';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
