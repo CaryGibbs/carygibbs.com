@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261129d"></script>
+  <script src="dev-flag.js?v=20261129e"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261129d">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261129d">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261129d">
-  <link rel="manifest" href="manifest.webmanifest?v=20261129d">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261129e">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261129e">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261129e">
+  <link rel="manifest" href="manifest.webmanifest?v=20261129e">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261129d">
-  <script src="icons.js?v=20261129d"></script>
+  <link rel="stylesheet" href="theme.css?v=20261129e">
+  <script src="icons.js?v=20261129e"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -602,6 +602,8 @@
   .plan-sub { display: block; font-size: 0.74rem; color: var(--color-text-muted); margin-top: 3px; }
   .plan-sub a, .plan-sub button { font: inherit; color: var(--color-primary); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
   .official-copy { margin-top: var(--space-xl); }
+  .ub-backup { margin-top: var(--space-lg); font-size: 0.82rem; color: var(--color-text-muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ub-backup i { width: 15px; height: 15px; }
   .official-copy-head { font-family: var(--font-ui); font-weight: 700; font-size: 1rem; }
   .official-copy-sub { font-size: 0.85rem; color: var(--color-text-muted); margin: 4px 0 var(--space-md); }
   .official-copy-list { display: flex; flex-direction: column; gap: 8px; }
@@ -734,8 +736,8 @@
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261129d">
-  <link rel="stylesheet" href="stats.css?v=20261129d">
+  <link rel="stylesheet" href="ui.css?v=20261129e">
+  <link rel="stylesheet" href="stats.css?v=20261129e">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1041,6 +1043,13 @@
           <div class="spinner" style="margin:0 auto;"></div>
         </div>
       </div>
+      <!-- Deleted accounts: 14 days to restore (account.js, Worker binAccount) -->
+      <div id="user-bin" class="official-copy" hidden>
+        <div class="official-copy-head"><i data-icon="trash-2"></i> Recently deleted</div>
+        <p class="official-copy-sub">Deleted accounts stay here for 14 days with their sign-in switched off, then they're deleted for good. Restore one to bring it back exactly as it was, with its students, classes and progress.</p>
+        <div id="user-bin-list" class="bin-list"></div>
+      </div>
+      <p class="ub-backup" id="auth-backup-line"></p>
     </div>
 
     <!-- ── LIBRARY PANEL (admin moderation) ─────────────────── -->
@@ -1749,52 +1758,52 @@
 </script>
 
 <script type="module">
-import { auth, db, storage } from './firebase-config.js?v=20261129d';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261129d';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261129d';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261129d';
-import { syncFamilyPlus } from './family-plus.js?v=20261129d';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261129d';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261129d';
-import { openDeleteAccount } from './account.js?v=20261129d';
-import { openPasswordHelp } from './password-help.js?v=20261129d';
-import { addDocumentButton } from './doc-text.js?v=20261129d';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261129d';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261129d';
-import { mountMarksTool } from './marks-tool.js?v=20261129d';
-import { showPlusUpsell } from './plus.js?v=20261129d';
-import { offerGivePack } from './first-steps.js?v=20261129d';
-import { openSplitTopic } from './split-topic.js?v=20261129d';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261129d';
-import { openSubjectMove } from './subject-move.js?v=20261129d';
-import { topicNameHint, packNameHint } from './names.js?v=20261129d';
+import { auth, db, storage } from './firebase-config.js?v=20261129e';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261129e';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261129e';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261129e';
+import { syncFamilyPlus } from './family-plus.js?v=20261129e';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261129e';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261129e';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261129e';
+import { openPasswordHelp } from './password-help.js?v=20261129e';
+import { addDocumentButton } from './doc-text.js?v=20261129e';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261129e';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261129e';
+import { mountMarksTool } from './marks-tool.js?v=20261129e';
+import { showPlusUpsell } from './plus.js?v=20261129e';
+import { offerGivePack } from './first-steps.js?v=20261129e';
+import { openSplitTopic } from './split-topic.js?v=20261129e';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261129e';
+import { openSubjectMove } from './subject-move.js?v=20261129e';
+import { topicNameHint, packNameHint } from './names.js?v=20261129e';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261129d';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261129d';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261129d';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261129d';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261129d';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261129e';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261129e';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261129e';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261129e';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261129e';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261129d';
-import { mountShell } from './shell.js?v=20261129d';
-import { openInviteDialog, signupLink } from './invite.js?v=20261129d';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261129d';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261129d';
-import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261129d';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261129d';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261129d';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261129d';
-import { freshenNames } from './fresh-names.js?v=20261129d';
-import { dueEntries } from './srs.js?v=20261129d';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261129d';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261129d';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261129e';
+import { mountShell } from './shell.js?v=20261129e';
+import { openInviteDialog, signupLink } from './invite.js?v=20261129e';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261129e';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261129e';
+import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261129e';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261129e';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261129e';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261129e';
+import { freshenNames } from './fresh-names.js?v=20261129e';
+import { dueEntries } from './srs.js?v=20261129e';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261129e';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261129e';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -1810,9 +1819,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261129d';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261129d';
-import { inOrder } from './order.js?v=20261129d';
+import { saveEmailIndex } from './email-index.js?v=20261129e';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261129e';
+import { inOrder } from './order.js?v=20261129e';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -1950,7 +1959,7 @@ async function renderAdminHome() {
     <button class="btn btn-secondary" onclick="location.hash='logs'"><i data-icon="clipboard-list"></i> Activity log</button>`;
   try {
     const [uSnap, pSnap] = await Promise.all([getDocs(collection(db, 'users')), getDocs(collection(db, 'content'))]);
-    const users = []; uSnap.forEach(d => users.push({ id: d.id, ...d.data() }));
+    const users = []; uSnap.forEach(d => { if (!d.data().deleted) users.push({ id: d.id, ...d.data() }); });
     const allPacks = []; pSnap.forEach(d => allPacks.push({ id: d.id, ...d.data() }));
     // Content checks cover the official packs; people's own packs are theirs to look after
     const packList = allPacks.filter(p => !p.ownerUid || p.visibility === 'official');
@@ -2616,7 +2625,10 @@ document.addEventListener('click', async e => {
     openStudentProgress(t.dataset.uid); return;
   }
   if (action === 'student-tidy') { tidyStudentProgress(t.dataset.uid, t); return; }
-  if (action === 'delete-user') { openDeleteAccount({ uid: t.dataset.uid, name: t.dataset.name, onDone: () => { showToast('Account deleted', 'success'); loadUsers(); } }); return; }
+  if (action === 'delete-user') { openDeleteUser(t.dataset.uid, t.dataset.name); return; }
+  if (action === 'user-restore') { restoreUserClicked(t); return; }
+  if (action === 'user-purge') { purgeUserClicked(t.dataset.uid, t.dataset.name); return; }
+  if (action === 'auth-backup') { authBackupClicked(t); return; }
   if (action === 'edit-roles') { openRolesEditor(t.dataset.uid); return; }
   if (action === 'pw-user') {
     const u = usersCache.find(x => x.id === t.dataset.uid) || {};
@@ -5246,7 +5258,7 @@ async function loadAllStudents() {
   try {
     const [uSnap, pSnap] = await Promise.all([getDocs(collection(db, 'users')), getDocs(collection(db, 'content'))]);
     const names = {}, users = [];
-    uSnap.forEach(d => { const u = { id: d.id, ...d.data() }; users.push(u); names[d.id] = u.name || u.email || 'Someone'; });
+    uSnap.forEach(d => { const u = { id: d.id, ...d.data() }; names[d.id] = u.name || u.email || 'Someone'; if (!u.deleted) users.push(u); });
     const packs = {};
     pSnap.forEach(d => { packs[d.id] = d.data().name || 'Untitled pack'; });
     const students = users.filter(u => rolesOf(u).has('student')).map(u => {
@@ -6163,12 +6175,17 @@ async function loadUsers() {
   plusUseByUid = {}; useSnap.forEach(d => { const x = d.data(); (plusUseByUid[x.uid] = plusUseByUid[x.uid] || []).push(Number(x.ts) || 0); });
   billingByUid = {}; billSnap.forEach(d => { billingByUid[d.id] = d.data(); });
   plusRequests = {}; reqSnap.forEach(d => { if (d.data().status === 'pending') plusRequests[d.id] = d.data(); });
-  const users = [];
+  let users = [];
   snap.forEach(d => users.push({ id: d.id, ...d.data() }));
   usersCache = users;
   await migratePlusField(users);
   await tidyPlusGifts(users);    // free Plus that has run out is switched off
   await syncFamilyPlus(users);   // keep students covered by a parent's Plus in step
+  // Accounts in Recently deleted are listed under the table, not in it
+  // (they stay in usersCache, so family Plus still sees them until they're gone)
+  renderUserBin(users.filter(u => u.deleted));
+  renderAuthBackupLine();
+  users = users.filter(u => !u.deleted);
   groupFamilies(users);          // families together, by the main parent's surname
   // Account numbers for anyone still without one (one at a time; quick)
   // (stops at the first failure, e.g. before the new security rules are published)
@@ -6280,6 +6297,89 @@ function applyUserFilters() {
   $f('uf-count').textContent = active ? `Showing ${shown} of ${rows.length}` : `${rows.length} people`;
 }
 
+/* ── Deleting accounts: Recently deleted (14 days) ───────────
+   Delete → account.js → Worker binAccount: sign-in off, taken off parents'
+   and classes' lists, paid Plus stops at the end of the paid year.
+   Restore puts it all back; Delete forever (or 14 days) removes it for good. */
+function openDeleteUser(uid, name) {
+  const u = usersCache.find(x => x.id === uid) || { id: uid, name };
+  const live = usersCache.filter(x => !x.deleted && x.id !== uid);
+  const byId = Object.fromEntries(usersCache.map(x => [x.id, x]));
+  const listNames = xs => { const n = xs.map(x => firstName(x.name) || x.email || 'someone'); return n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n[0]; };
+  const notes = [];
+  const viaPlus = live.filter(x => x.plusFrom === uid);
+  if (viaPlus.length) notes.push(`${listNames(viaPlus)} ${viaPlus.length > 1 ? 'get' : 'gets'} Plus through this account. They keep it while it's in Recently deleted, and lose it if it's deleted for good.`);
+  const b = billingByUid[uid];
+  if (b && PAID_STATES.includes(b.state)) notes.push(`Their paid Plus will be set to stop at the end of the paid year${b.currentPeriodEnd ? ` (${new Date(Number(b.currentPeriodEnd)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })})` : ''}. Restoring the account carries it on.`);
+  const looked = live.filter(x => x.parentUid === uid || (x.guardianIds || []).includes(uid));
+  const others = s => [s.parentUid, ...(s.guardianIds || [])].filter(g => g && g !== uid && byId[g] && !byId[g].deleted);
+  const alone = looked.filter(s => !others(s).length), shared = looked.filter(s => others(s).length);
+  const blocked = alone.length ? `First remove or delete ${listNames(alone)}: no other parent looks after ${alone.length > 1 ? 'them' : (firstName(alone[0].name) || 'them')}.` : '';
+  if (shared.length) notes.push(`${listNames(shared)} ${shared.length > 1 ? 'stay' : 'stays'} with ${listNames([...new Set(shared.flatMap(others))].map(id => byId[id]))}.`);
+  if (rolesOf(u).has('student') && (u.parentUid || (u.guardianIds || []).length)) notes.push("They'll disappear from their parents' lists straight away.");
+  openDeleteAccount({ uid, name: u.name || u.email || name, email: u.email || '', accountNo: u.accountNo ? formatAccountNo(u.accountNo) : '', notes, blocked, admin: true,
+    onDone: () => { showToast(`${u.name || 'The account'} moved to Recently deleted`, 'success'); loadUsers(); },
+    onRestored: () => { showToast(`${u.name || 'The account'} restored`, 'success'); loadUsers(); } });
+}
+function renderUserBin(list) {
+  addBinCss();
+  const box = document.getElementById('user-bin'); if (!box) return;
+  box.hidden = !list.length;
+  const day = ms => new Date(Number(ms)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const byId = Object.fromEntries(usersCache.map(x => [x.id, x]));
+  const famOf = u => [u.parentUid, ...(u.guardianIds || [])].filter(Boolean).map(id => byId[id]).filter(Boolean)[0];
+  // Grouped with their family: by the family's main person, then name
+  const key = u => { const f = famOf(u); return `${(f?.name || u.name || '').toLowerCase()}|${u.name || ''}`; };
+  document.getElementById('user-bin-list').innerHTML = [...list].sort((a, b) => key(a).localeCompare(key(b))).map(u => {
+    const d = u.deleted || {};
+    const left = Math.max(0, Math.ceil((Number(d.after) - Date.now()) / 86400000));
+    const by = d.byRole === 'self' ? 'by themselves' : `by ${esc(d.byName || (d.byRole === 'parent' ? 'their parent' : 'an admin'))}`;
+    const fam = famOf(u);
+    const roles = rolesOf(u);
+    const canTouch = !roles.has('admin') || currentAdminUid === OWNER_UID;
+    return `<div class="bin-row"><div><strong>${esc(u.name || d.name || 'No name')}</strong> <span class="muted">${esc(u.email || d.email || '')}${u.accountNo ? ' · ' + esc(formatAccountNo(u.accountNo)) : ''}</span>
+      <small>${[...roles].join(', ')}${fam ? ` · family of ${esc(fam.name || fam.email || '')}` : ''} · deleted ${d.at ? day(d.at) : ''} ${by} · ${left ? `gone for good in ${left} day${left === 1 ? '' : 's'}` : 'gone for good tomorrow morning'}</small></div>
+      ${canTouch ? `<button class="btn btn-secondary" data-action="user-restore" data-uid="${esc(u.id)}" data-name="${esc(u.name || u.email || '')}"><i data-icon="rotate-ccw"></i> Restore</button>
+      <button class="bin-forever" data-action="user-purge" data-uid="${esc(u.id)}" data-name="${esc(u.name || u.email || 'this account')}">Delete forever</button>` : ''}</div>`;
+  }).join('');
+}
+async function restoreUserClicked(btn) {
+  btn.disabled = true; btn.textContent = 'Restoring…';
+  try {
+    const r = await restoreAccount(btn.dataset.uid);
+    showToast(`${btn.dataset.name || 'The account'} restored${r.note ? '. ' + r.note : ''}`, r.note ? 'info' : 'success');
+    loadUsers();
+  } catch (e) { showToast("Couldn't restore it: " + e.message, 'error'); btn.disabled = false; btn.textContent = 'Restore'; }
+}
+function purgeUserClicked(uid, name) {
+  setConfirmButton('Delete forever', true);
+  document.getElementById('confirm-title').textContent = 'Delete forever?';
+  document.getElementById('confirm-msg').textContent = `${name}'s account will be deleted for good now: their sign-in, progress and any revision packs they made. This can't be undone.`;
+  confirmCallback = async () => {
+    try {
+      await purgeAccount(uid);
+      closeModal('modal-confirm');
+      showToast(`${name} deleted for good`, 'success');
+      loadUsers();
+    } catch (e) { showToast('Error: ' + e.message, 'error'); }
+  };
+  openModal('modal-confirm');
+}
+// Sign-in backup (Worker authBackup, every morning): when it last ran
+async function renderAuthBackupLine() {
+  const el = document.getElementById('auth-backup-line'); if (!el) return;
+  const d = await getDoc(doc(db, 'settings', 'authBackup')).catch(() => null);
+  const x = d?.exists() ? d.data() : null;
+  const when = x?.savedAt ? new Date(Number(x.savedAt)).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  el.innerHTML = `<i data-icon="shield-check"></i> Sign-in backup: ${when ? `${x.count || 0} sign-ins saved ${when}` : 'not run yet'} (every morning).
+    <button class="btn btn-ghost btn-sm" data-action="auth-backup">Back up now</button>`;
+}
+async function authBackupClicked(btn) {
+  btn.disabled = true; btn.textContent = 'Backing up…';
+  try { const r = await backupSignIns(); showToast(`Sign-in backup saved (${r.saved} sign-ins)`, 'success'); renderAuthBackupLine(); }
+  catch (e) { showToast("Couldn't back up: " + e.message, 'error'); btn.disabled = false; btn.textContent = 'Back up now'; }
+}
+
 // Inline editor for an adult's roles
 function openRolesEditor(uid) {
   document.querySelectorAll('.roles-editor-row').forEach(r => r.remove());
@@ -6344,6 +6444,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261129d"></script>
+<script src="site.js?v=20261129e"></script>
 </body>
 </html>

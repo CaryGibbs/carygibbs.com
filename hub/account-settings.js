@@ -5,16 +5,16 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261129d';
+import { auth, db } from './firebase-config.js?v=20261129e';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261129d';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261129d';
-import { openDeleteAccount } from './account.js?v=20261129d';
-import { formatAccountNo } from './account-no.js?v=20261129d';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261129d';
-import { sendPasswordEmail } from './mail.js?v=20261129d';
-import { openEmailChange } from './email-change.js?v=20261129d';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261129d';
+import { workerAction } from './ai.js?v=20261129e';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261129e';
+import { openDeleteAccount } from './account.js?v=20261129e';
+import { formatAccountNo } from './account-no.js?v=20261129e';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261129e';
+import { sendPasswordEmail } from './mail.js?v=20261129e';
+import { openEmailChange } from './email-change.js?v=20261129e';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261129e';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -117,8 +117,8 @@ export function openAccountSettings({ user, profile = {} } = {}) {
         </section>` : `<section class="as-sec as-danger">
           <h3>Delete account</h3>
           <p>${studentOnly
-            ? `Permanently deletes your sign-in, your progress (quizzes, streaks, badges and reviews), your flashcards and any revision packs you made${profile.ageBand === '16+' ? ', and cancels Plus if you pay for it yourself' : ''}. Your parents and teachers will no longer see your progress. This can't be undone.`
-            : "Permanently deletes your sign-in, your progress and any revision packs you made, and cancels Plus if you pay for it. Students you look after must be removed first, unless another parent also looks after them. This can't be undone."}</p>
+            ? `Closes your account straight away and deletes it for good after 14 days: your sign-in, your progress (quizzes, streaks, badges and reviews), your flashcards and any revision packs you made${profile.ageBand === '16+' ? '. Plus you pay for yourself stops at the end of the paid year' : ''}. Your parents and teachers will no longer see your progress.`
+            : "Closes your account straight away and deletes it for good after 14 days: your sign-in, your progress and any revision packs you made. Plus you pay for stops at the end of the paid year. Students you look after must be removed first, unless another parent also looks after them."}</p>
           <button class="as-del" id="as-delete">Delete my account…</button>
         </section>`}
       </div>

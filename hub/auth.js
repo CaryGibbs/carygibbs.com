@@ -2,11 +2,11 @@
 // CLASP — Shared Auth Utilities (Firestore version)
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261129d';
-import { ensureAccountNo } from './account-no.js?v=20261129d';
+import { auth, db } from './firebase-config.js?v=20261129e';
+import { ensureAccountNo } from './account-no.js?v=20261129e';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, getDocs, collection } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent, setLogActor, pageRole } from './log.js?v=20261129d';
+import { logEvent, setLogActor, pageRole } from './log.js?v=20261129e';
 
 // Never wait forever on the network: give up after `ms` so the UI can recover
 function withTimeout(promise, ms, label = 'Request') {
@@ -157,7 +157,8 @@ export function requireAuth(callback) {
       let profile = await getUserProfile(user.uid);
       loaded = true; clearTimeout(stall);
       document.getElementById('clasp-conn-problem')?.remove();
-      if (!profile) { await signOut(auth); window.location.href = 'login.html'; return; }
+      // (an account in Recently deleted is signed out too: its sign-in is off)
+      if (!profile || profile.deleted) { await signOut(auth); window.location.href = 'login.html'; return; }
       setLogActor(user.uid, profile, pageRole());
       rememberHome(profile);
 

@@ -7,8 +7,8 @@
 // test", a quiz with just those topics chosen (quiz.html ?topics=…&test=…).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261129d';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261129d';
+import { db } from './firebase-config.js?v=20261129e';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261129e';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

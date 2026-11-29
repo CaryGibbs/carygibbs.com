@@ -21,8 +21,19 @@
 //                        Create with AI (one page a link, as  and Plus; 40 pages a day;
 //                        a person would open it; robots.txt  nothing is stored here)
 //                        respected)
-//   action 'deleteAccount'  delete a user's account and data  yourself, a student's
-//                       only parent (the one who made the account), or an admin (only the owner can delete admins)
+//   action 'deleteAccount'  delete a user's account and data now (older pages only;
+//                       the app now uses binAccount). Same people as binAccount.
+//   action 'binAccount'  "Delete account": into Recently deleted for 14 days
+//                       (users.deleted), sign-in switched off, Plus set to stop at
+//                       the end of the paid year, hidden from parents' and classes'
+//                       lists. Yourself, a student's only parent (the one who made
+//                       the account), or an admin (only the owner can delete admins)
+//   action 'restoreAccount'  undo that: admins (owner for admins), or whoever deleted it
+//   action 'purgeAccount'    "Delete forever" from Recently deleted: admins (owner for admins)
+//                       (anything over 14 days is deleted for good every morning,
+//                       with the "30 9 * * *" Cron Trigger)
+//   action 'authBackup'  admins: copy everyone's sign-in details into
+//                       authBackup/{uid} now (also every morning, same Cron Trigger)
 //   action 'logSignedOut'   log a failed sign-in or password reset  anyone (no sign-in),
 //                       at most 30 a day from one internet address
 //   action 'setPassword'  give someone a new password       admins (only the owner for
@@ -115,7 +126,9 @@
 // Cron Trigger "0,30 15-19 * * *": student reminders on their phones (push),
 //   4:30pm (reviews waiting) and 7pm (streak at risk) UK time, at most one a day.
 // Cron Trigger "30 9 * * *": getting-started emails to parents with no
-//   students yet (day 2 and day 7 after sign-up), every morning.
+//   students yet (day 2 and day 7 after sign-up), every morning. The same
+//   trigger deletes accounts for good once their 14 days in Recently deleted
+//   are up, and copies sign-in details into authBackup (for restores).
 //   STRIPE_SECRET_KEY_TEST, STRIPE_WEBHOOK_SECRET_TEST, STRIPE_PRODUCT_ID_TEST
 //                       secrets for Stripe's test mode (used from carygibbs.com, the dev site)
 //   STRIPE_SECRET_KEY_LIVE, STRIPE_WEBHOOK_SECRET_LIVE, STRIPE_PRODUCT_ID_LIVE
@@ -183,8 +196,14 @@ export default {
       return;
     }
     // Getting-started emails: Cron Trigger "30 9 * * *" (every morning)
+    // Also, every morning: deleted accounts past their 14 days are deleted for
+    // good, and the sign-in details are copied into Firestore (authBackup)
     if (String(event.cron || '').startsWith('30 9 ')) {
-      ctx.waitUntil(startNudges(env).catch(e => console.warn('Getting-started emails failed', e.message)));
+      ctx.waitUntil((async () => {
+        await purgeExpired(env).catch(e => console.warn('Clearing deleted accounts failed', e.message));
+        await authBackupRun(env).catch(e => console.warn('Sign-in backup failed', e.message));
+        await startNudges(env).catch(e => console.warn('Getting-started emails failed', e.message));
+      })());
       return;
     }
     if (/17,18/.test(String(event.cron || ''))) {
@@ -260,6 +279,18 @@ export default {
       if (!user) return fail(401, 'Please sign in to use this');
       try { return reply(200, await deleteAccount(env, user, String(body.uid || ''), !!body.check)); }
       catch (e) { return fail(e.status || 500, e.message || 'Could not delete the account'); }
+    }
+
+    // ── Recently deleted accounts: bin (14 days), restore, delete for good ──
+    if (['binAccount', 'restoreAccount', 'purgeAccount', 'authBackup'].includes(body.action)) {
+      if (!user) return fail(401, 'Please sign in to use this');
+      try {
+        const uid = String(body.uid || '');
+        if (body.action === 'binAccount') return reply(200, await binAccount(env, user, uid, !!body.check));
+        if (body.action === 'restoreAccount') return reply(200, await restoreAccount(env, user, uid));
+        if (body.action === 'purgeAccount') return reply(200, await purgeAccount(env, user, uid));
+        return reply(200, await authBackupAction(env, user));
+      } catch (e) { return fail(e.status || 500, e.message || 'Something went wrong'); }
     }
 
     // ── Setting someone's password ──
@@ -907,7 +938,8 @@ const bt = k => '`' + String(k).replace(/`/g, '\\`') + '`';
 
 const rolesOf = d => { const r = new Set(Array.isArray(d?.roles) ? d.roles : []); if (d?.role) r.add(d.role); return r; };
 
-async function deleteAccount(env, caller, uid, checkOnly) {
+/* ── Who may delete this account? (shared by bin, delete now and purge) ── */
+async function deleteCheck(env, caller, uid) {
   if (!uid) throw oops(400, 'No account given');
   if (uid === OWNER_UID) throw oops(403, "The owner's account can't be deleted here");
   const tok = await serviceToken(env);
@@ -915,8 +947,6 @@ async function deleteAccount(env, caller, uid, checkOnly) {
   const callerDoc = caller.uid === uid ? target : await fsGet(tok, `users/${caller.uid}`);
   const callerAdmin = caller.uid === OWNER_UID || rolesOf(callerDoc).has('admin');
   const tRoles = rolesOf(target);
-
-  // ── Who may do this? ──
   if (caller.uid !== uid) {
     const guardians = [target?.parentUid, ...(target?.guardianIds || [])].filter(Boolean);
     // Only the parent who made the account (parentUid), with no other parent
@@ -930,43 +960,88 @@ async function deleteAccount(env, caller, uid, checkOnly) {
       throw oops(403, "You can only delete your own account, or a student you're the only parent for");
     }
   }
-
-  // Students this person looks after
+  return { tok, target, callerDoc, callerAdmin };
+}
+// Students this person looks after, and those with no other parent
+async function lookedAfter(tok, uid) {
   const [asParent, asGuardian] = await Promise.all([
     fsQuery(tok, 'users', 'parentUid', 'EQUAL', uid),
     fsQuery(tok, 'users', 'guardianIds', 'ARRAY_CONTAINS', uid),
   ]);
   const looked = new Map([...asParent, ...asGuardian].filter(s => s.id !== uid).map(s => [s.id, s]));
   const othersOf = s => [s.parentUid, ...(s.guardianIds || [])].filter(g => g && g !== uid);
-  const onlyMine = [...looked.values()].filter(s => !othersOf(s).length);
-  if (onlyMine.length) {
-    throw oops(409, `First remove or delete the student${onlyMine.length > 1 ? 's' : ''} you look after on your own: ${onlyMine.map(s => s.name || s.email || 'a student').join(', ')}.`);
-  }
-  if (checkOnly) return { ok: true, check: true };
+  const onlyMine = [...looked.values()].filter(s => !othersOf(s).length && !s.deleted);
+  return { looked, othersOf, onlyMine };
+}
+const onlyMineError = list => oops(409, `First remove or delete the student${list.length > 1 ? 's' : ''} you look after on your own: ${list.map(s => s.name || s.email || 'a student').join(', ')}.`);
 
+// Delete now (older pages; the app uses binAccount)
+async function deleteAccount(env, caller, uid, checkOnly) {
+  const { tok, target } = await deleteCheck(env, caller, uid);
+  const { onlyMine } = await lookedAfter(tok, uid);
+  if (onlyMine.length) throw onlyMineError(onlyMine);
+  if (checkOnly) return { ok: true, check: true };
+  return purgeCore(env, tok, uid, target);
+}
+
+/* ── Every document under a path (packs' subjects, topics, questions and
+   notes; a person's children, classes, devices…), deepest first ── */
+async function descendants(tok, parentPath) {
+  const r = await fetch(`${FS}/${parentPath}:runQuery`, {
+    method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: { from: [{ allDescendants: true }], select: { fields: [{ fieldPath: '__name__' }] } } }),
+  });
+  if (!r.ok) throw oops(500, `Couldn't list what's inside ${parentPath} (${r.status})`);
+  return (await r.json()).filter(x => x.document).map(x => x.document.name.slice(DOCS.length + 1))
+    .sort((a, b) => b.split('/').length - a.split('/').length);
+}
+
+/* ── Delete for good: the person's packs, record, links, billing, sign-in ── */
+async function purgeCore(env, tok, uid, target) {
+  const { looked, othersOf } = await lookedAfter(tok, uid);
   // A paid Plus subscription is cancelled first (stops here if Stripe says no)
   const writes = await cancelBillingFor(env, tok, uid);
+  // Their own packs, with everything in them
+  const packs = await fsQuery(tok, 'content', 'ownerUid', 'EQUAL', uid);
+  for (const p of packs) (await descendants(tok, `content/${p.id}`)).forEach(path => writes.push(del(path)));
+  packs.forEach(p => writes.push(del(`content/${p.id}`)));
   // Their record, and the things only they had
-  if (target) writes.push(del(`users/${uid}`));
-  if (target?.email) writes.push(del(`emailIndex/${String(target.email).trim().toLowerCase()}`));
+  if (target?.email) {
+    const e = String(target.email).trim().toLowerCase();
+    const idx = await fsGet(tok, `emailIndex/${encodeURIComponent(e)}`).catch(() => null);
+    if (!idx || idx.uid === uid) writes.push(del(`emailIndex/${e}`));   // (names in a commit aren't URL-encoded)
+    if (encodeURIComponent(e) !== e) writes.push(del(`emailIndex/${encodeURIComponent(e)}`));   // an older, encoded copy
+  }
   if (target?.accountNo) writes.push(del(`accountNos/${target.accountNo}`));   // their account number, freed
-  for (const sid of await fsList(tok, `users/${uid}/children`)) writes.push(del(`users/${uid}/children/${sid}`));
-  // As a teacher: their classes, join codes, and the class on each student
+  // As a teacher: join codes, and the class on each student
   for (const cid of await fsList(tok, `users/${uid}/classes`)) {
     const cls = await fsGet(tok, `users/${uid}/classes/${cid}`);
     const sids = await fsList(tok, `users/${uid}/classes/${cid}/students`);
     const live = await fsExisting(tok, sids.map(sid => `users/${sid}`));
     for (const sid of sids) {
-      writes.push(del(`users/${uid}/classes/${cid}/students/${sid}`));
       if (sid !== uid && live.has(`users/${sid}`)) {
         writes.push({ update: { name: `${DOCS}/users/${sid}`, fields: {} },
           updateMask: { fieldPaths: [`classes.${bt(cid)}`, `classPacks.${bt(cid)}`] }, currentDocument: { exists: true } });
         writes.push({ transform: { document: `${DOCS}/users/${sid}`, fieldTransforms: [{ fieldPath: 'teacherIds', removeAllFromArray: { values: [{ stringValue: uid }] } }] } });
       }
     }
-    if (cls?.joinCode) writes.push(del(`classCodes/${cls.joinCode}`));
-    writes.push(del(`users/${uid}/classes/${cid}`));
+    if (cls?.joinCode) {
+      const code = await fsGet(tok, `classCodes/${cls.joinCode}`).catch(() => null);
+      if (code && (code.teacherUid || uid) === uid) writes.push(del(`classCodes/${cls.joinCode}`));
+    }
   }
+  // Everything under their record (students list, classes, devices…), then the record
+  let under;
+  try { under = await descendants(tok, `users/${uid}`); }
+  catch (e) {
+    under = (await fsList(tok, `users/${uid}/children`)).map(id => `users/${uid}/children/${id}`);
+    for (const cid of await fsList(tok, `users/${uid}/classes`)) {
+      (await fsList(tok, `users/${uid}/classes/${cid}/students`)).forEach(id => under.push(`users/${uid}/classes/${cid}/students/${id}`));
+      under.push(`users/${uid}/classes/${cid}`);
+    }
+  }
+  under.forEach(path => writes.push(del(path)));
+  if (target) writes.push(del(`users/${uid}`));
   // As a student: off their parents' lists and their teachers' classes
   if (target) {
     [target.parentUid, ...(target.guardianIds || [])].filter(Boolean).forEach(g => writes.push(del(`users/${g}/children/${uid}`)));
@@ -976,26 +1051,27 @@ async function deleteAccount(env, caller, uid, checkOnly) {
   // As a parent who shares students: stay with the other parent
   for (const s of looked.values()) {
     const others = othersOf(s);
+    if (!others.length) continue;
     if (s.parentUid === uid) writes.push({ update: { name: `${DOCS}/users/${s.id}`, fields: { parentUid: { stringValue: others[0] } } }, updateMask: { fieldPaths: ['parentUid'] }, currentDocument: { exists: true } });
     writes.push({ transform: { document: `${DOCS}/users/${s.id}`, fieldTransforms: [{ fieldPath: 'guardianIds', removeAllFromArray: { values: [{ stringValue: uid }] } }] } });
   }
-  // Anything left that they owned or wrote (pack contents were removed in the app first)
-  const [packs, reports, logsBy, logsAbout, invites, support] = await Promise.all([
-    fsQuery(tok, 'content', 'ownerUid', 'EQUAL', uid),
+  // Anything left that they wrote
+  const [reports, logsBy, logsAbout, invites, support] = await Promise.all([
     fsQuery(tok, 'libraryReports', 'by', 'EQUAL', uid),
     fsQuery(tok, 'logs', 'uid', 'EQUAL', uid),
     fsQuery(tok, 'logs', 'targetId', 'EQUAL', uid),
     fsQuery(tok, 'invites', 'by', 'EQUAL', uid),
     fsQuery(tok, 'supportRequests', 'uid', 'EQUAL', uid),
   ]);
-  packs.forEach(p => writes.push(del(`content/${p.id}`)));
   reports.forEach(x => writes.push(del(`libraryReports/${x.id}`)));
   new Set([...logsBy, ...logsAbout].map(x => x.id)).forEach(id => writes.push(del(`logs/${id}`)));
   invites.forEach(x => writes.push(del(`invites/${x.id}`)));
   support.forEach(x => writes.push(del(`supportRequests/${x.id}`)));   // messages they sent us
-  writes.push(del(`supportLimits/${uid}`));
+  writes.push(del(`supportLimits/${uid}`), del(`authBackup/${uid}`));
 
-  await fsCommit(tok, writes);
+  // One delete per document (the same document can come up twice)
+  const seen = new Set();
+  await fsCommit(tok, writes.filter(w => !w.delete || (!seen.has(w.delete) && seen.add(w.delete))));
 
   // The sign-in itself
   const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:delete`, {
@@ -1007,6 +1083,232 @@ async function deleteAccount(env, caller, uid, checkOnly) {
     if (!/USER_NOT_FOUND/.test(t)) throw oops(500, `Their data was deleted, but the sign-in couldn't be (${r.status}). Please try again.`);
   }
   return { ok: true, deleted: writes.length };
+}
+
+/* ============================================================
+   Recently deleted accounts (14 days)
+   "Delete account" puts it in users/{uid}.deleted = { at, after, by, byName,
+   byRole, name, email, copies, stripe }:
+   - sign-in switched off (so they can't use it, and nobody can sign up
+     with the email until it's gone)
+   - the copies of it on parents' student lists, class lists and the join
+     codes of their classes are kept in `copies` and taken away, so it
+     disappears for parents and teachers; Restore puts them back as they were
+   - a paid Plus subscription is set to stop at the end of the paid year
+     (Restore undoes that); the family keeps Plus until then or until it's
+     deleted for good
+   Every morning, accounts past `after` are deleted for good (purgeCore).
+   ============================================================ */
+const BIN_DAYS_ACCOUNT = 14;
+async function fsGetRaw(tok, path) {
+  const r = await fetch(`${FS}/${path}`, { headers: { Authorization: `Bearer ${tok}` } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw oops(500, `Firestore read failed (${r.status})`);
+  return (await r.json()).fields || {};
+}
+async function authSetDisabled(tok, uid, disabled) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:update`, {
+    method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ localId: uid, disableUser: disabled, ...(disabled ? { validSince: String(Math.floor(Date.now() / 1000)) } : {}) }),
+  });
+  if (!r.ok) {
+    const t = await r.text();
+    if (/USER_NOT_FOUND/.test(t)) return false;   // a record with no sign-in
+    throw oops(500, `The sign-in couldn't be ${disabled ? 'switched off' : 'switched back on'} (${r.status})`);
+  }
+  return true;
+}
+// Paid Plus: stop (or carry on) at the end of the paid year. Returns the
+// subscriptions changed, so only those are changed back.
+async function setCancelAtEnd(env, tok, uid, cancel, only = null) {
+  const changed = [];
+  for (const mode of ['test', 'live']) {
+    const b = await fsGet(tok, `${stripeCfg(mode).billing}/${uid}`).catch(() => null);
+    if (!b?.subscriptionId || b.state === 'ended') continue;
+    if (only && !only.some(x => x.mode === mode && x.id === b.subscriptionId)) continue;
+    const sub = await stripeApi(env, mode, 'GET', `subscriptions/${b.subscriptionId}`).catch(e => {
+      if (/No such subscription/i.test(e.message)) return null; throw e;
+    });
+    if (!sub || sub.status === 'canceled' || !!sub.cancel_at_period_end === cancel) continue;
+    await stripeApi(env, mode, 'POST', `subscriptions/${b.subscriptionId}`, { cancel_at_period_end: cancel ? 'true' : 'false' });
+    changed.push({ mode, id: b.subscriptionId });
+  }
+  return changed;
+}
+
+async function binAccount(env, caller, uid, checkOnly) {
+  const { tok, target, callerDoc, callerAdmin } = await deleteCheck(env, caller, uid);
+  if (!target) throw oops(404, 'No account found');
+  if (target.deleted) throw oops(409, 'This account is already in Recently deleted');
+  const { onlyMine } = await lookedAfter(tok, uid);
+  if (onlyMine.length) throw onlyMineError(onlyMine);
+  if (checkOnly) return { ok: true, check: true };
+
+  // The copies of this account that others see: parents' lists, class lists,
+  // and (as a teacher) their classes' join codes
+  const paths = [];
+  [target.parentUid, ...(target.guardianIds || [])].filter(Boolean).forEach(g => paths.push(`users/${g}/children/${uid}`));
+  const classIds = Object.keys(target.classes || {});
+  (target.teacherIds || []).forEach(t => classIds.forEach(c => paths.push(`users/${t}/classes/${c}/students/${uid}`)));
+  for (const cid of await fsList(tok, `users/${uid}/classes`)) {
+    const cls = await fsGet(tok, `users/${uid}/classes/${cid}`).catch(() => null);
+    if (cls?.joinCode) paths.push(`classCodes/${cls.joinCode}`);
+  }
+  const copies = [];
+  for (const path of [...new Set(paths)]) {
+    const raw = await fsGetRaw(tok, path).catch(() => null);
+    if (raw) copies.push({ mapValue: { fields: { path: { stringValue: path }, data: { mapValue: { fields: raw } } } } });
+  }
+
+  // 1. Paid Plus stops at the end of the paid year (nothing changes if Stripe says no)
+  let stripe;
+  try { stripe = await setCancelAtEnd(env, tok, uid, true); }
+  catch (e) { throw oops(502, `Their Plus subscription couldn't be stopped, so nothing was deleted. ${e.message}`); }
+  // 2. Sign-in off
+  try { await authSetDisabled(tok, uid, true); }
+  catch (e) { await setCancelAtEnd(env, tok, uid, false, stripe).catch(() => {}); throw e; }
+  // 3. Marked as deleted, and taken off others' lists
+  const now = Date.now(), after = now + BIN_DAYS_ACCOUNT * 86400000;
+  const byRole = caller.uid === uid ? 'self' : callerAdmin ? 'admin' : 'parent';
+  const deleted = { mapValue: { fields: {
+    at: { integerValue: String(now) }, after: { integerValue: String(after) },
+    by: { stringValue: caller.uid }, byName: { stringValue: String(callerDoc?.name || callerDoc?.email || '').slice(0, 120) },
+    byRole: { stringValue: byRole },
+    name: { stringValue: String(target.name || '').slice(0, 120) }, email: { stringValue: String(target.email || '').slice(0, 200) },
+    copies: { arrayValue: { values: copies } },
+    stripe: { arrayValue: { values: stripe.map(x => ({ mapValue: { fields: { mode: { stringValue: x.mode }, id: { stringValue: x.id } } } })) } },
+  } } };
+  try {
+    await fsCommit(tok, [
+      { update: { name: `${DOCS}/users/${uid}`, fields: { deleted } }, updateMask: { fieldPaths: ['deleted'] }, currentDocument: { exists: true } },
+      ...copies.map(c => del(c.mapValue.fields.path.stringValue)),
+    ]);
+  } catch (e) {
+    await authSetDisabled(tok, uid, false).catch(() => {});
+    await setCancelAtEnd(env, tok, uid, false, stripe).catch(() => {});
+    throw e;
+  }
+  await workerLog(tok, caller.uid, callerDoc, 'account.delete',
+    `${caller.uid === uid ? 'Deleted their own account' : `Deleted ${String(target.name || target.email || 'an account').slice(0, 60)}`}: in Recently deleted for ${BIN_DAYS_ACCOUNT} days`,
+    { name: target.name || target.email || '', id: uid });
+  return { ok: true, binned: true, after, stripe: stripe.length };
+}
+
+async function restoreAccount(env, caller, uid) {
+  if (!uid) throw oops(400, 'No account given');
+  const tok = await serviceToken(env);
+  const [raw, callerDoc] = await Promise.all([fsGetRaw(tok, `users/${uid}`), fsGet(tok, `users/${caller.uid}`)]);
+  if (!raw) throw oops(404, 'This account has already been deleted for good');
+  const target = fields(raw);
+  if (!target.deleted) throw oops(409, "This account isn't in Recently deleted");
+  const callerAdmin = caller.uid === OWNER_UID || rolesOf(callerDoc).has('admin');
+  if (callerAdmin) {
+    if (rolesOf(target).has('admin') && caller.uid !== OWNER_UID) throw oops(403, 'Only the owner can restore an admin');
+  } else if (target.deleted.by !== caller.uid || caller.uid === uid) {
+    throw oops(403, 'Only an admin, or whoever deleted it, can restore this account');
+  }
+  // Put the copies back, unless where they lived has gone (or a join code was reused)
+  const copies = raw.deleted?.mapValue?.fields?.copies?.arrayValue?.values || [];
+  const writes = [];
+  for (const c of copies) {
+    const path = c.mapValue?.fields?.path?.stringValue, data = c.mapValue?.fields?.data?.mapValue?.fields;
+    if (!path || !data) continue;
+    if (path.startsWith('users/') && !(await fsGet(tok, path.split('/').slice(0, 2).join('/')).catch(() => null))) continue;
+    if (path.startsWith('classCodes/') && await fsGet(tok, path).catch(() => null)) continue;
+    writes.push({ update: { name: `${DOCS}/${path}`, fields: data } });
+  }
+  writes.push({ update: { name: `${DOCS}/users/${uid}`, fields: {} }, updateMask: { fieldPaths: ['deleted'] }, currentDocument: { exists: true } });
+  await authSetDisabled(tok, uid, false);
+  await fsCommit(tok, writes);
+  // Paid Plus carries on as before
+  let stripeNote = '';
+  const was = (target.deleted.stripe || []).filter(x => x?.id);
+  if (was.length) {
+    try { await setCancelAtEnd(env, tok, uid, false, was); }
+    catch (e) { stripeNote = `Their Plus is still set to stop at the end of the paid year (${e.message}). They can restart it from Manage billing.`; }
+  }
+  await workerLog(tok, caller.uid, callerDoc, 'account.restore', `Restored ${String(target.name || target.email || 'an account').slice(0, 60)} from Recently deleted`,
+    { name: target.name || target.email || '', id: uid });
+  return { ok: true, restored: true, note: stripeNote };
+}
+
+async function purgeAccount(env, caller, uid) {
+  if (!uid) throw oops(400, 'No account given');
+  const tok = await serviceToken(env);
+  const [target, callerDoc] = await Promise.all([fsGet(tok, `users/${uid}`), fsGet(tok, `users/${caller.uid}`)]);
+  if (!(caller.uid === OWNER_UID || rolesOf(callerDoc).has('admin'))) throw oops(403, 'Admins only');
+  if (!target) return { ok: true, gone: true };
+  if (!target.deleted) throw oops(409, 'Delete the account first; it can then be deleted for good from Recently deleted');
+  if (uid === OWNER_UID || (rolesOf(target).has('admin') && caller.uid !== OWNER_UID)) throw oops(403, 'Only the owner can delete an admin');
+  const out = await purgeCore(env, tok, uid, target);
+  await workerLog(tok, caller.uid, callerDoc, 'account.purge', `Deleted ${String(target.name || target.email || 'an account').slice(0, 60)} for good`, { name: 'A deleted account', id: '' });
+  return out;
+}
+
+// Every morning: anything past its 14 days is deleted for good
+async function purgeExpired(env) {
+  if (!env.FIREBASE_SERVICE_ACCOUNT) return { purged: 0 };
+  const tok = await serviceToken(env);
+  const r = await fetch(`${FS}:runQuery`, {
+    method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'users' }],
+      where: { fieldFilter: { field: { fieldPath: 'deleted.after' }, op: 'LESS_THAN_OR_EQUAL', value: { integerValue: String(Date.now()) } } }, limit: 25 } }),
+  });
+  if (!r.ok) throw oops(500, `Couldn't look for deleted accounts (${r.status})`);
+  const due = (await r.json()).filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), ...fields(x.document.fields) }));
+  let purged = 0;
+  for (const u of due) {
+    if (u.id === OWNER_UID) continue;
+    try {
+      await purgeCore(env, tok, u.id, u);
+      purged++;
+      await fsCommit(tok, systemLogWrites('account.purge', [{ id: '', name: 'A deleted account', detail: `Deleted for good after ${BIN_DAYS_ACCOUNT} days in Recently deleted` }])).catch(() => {});
+    } catch (e) { console.warn('Could not delete', u.id, e.message); }
+  }
+  return { purged };
+}
+
+/* ============================================================
+   Sign-in backup: authBackup/{uid} = { uid, email, emailVerified, name,
+   providers, createdAt, lastSignIn, disabled, savedAt }
+   Firebase doesn't back up sign-ins, so this copy (inside Firestore, so
+   the daily and weekly backups include it) lets a deleted account be
+   recreated with the same user ID. No passwords are kept: after a
+   restore, the person sets a new one from a reset email. Admins only;
+   the app can't write it. Every morning, and from Admin → Users.
+   ============================================================ */
+async function authBackupRun(env) {
+  if (!env.FIREBASE_SERVICE_ACCOUNT) return { saved: 0 };
+  const tok = await serviceToken(env);
+  const seen = new Set(), writes = [];
+  const savedAt = Date.now();
+  let page = '';
+  do {
+    const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:batchGet?maxResults=500${page ? `&nextPageToken=${encodeURIComponent(page)}` : ''}`,
+      { headers: { Authorization: `Bearer ${tok}` } });
+    if (!r.ok) throw oops(500, `Couldn't read the sign-ins (${r.status})`);
+    const d = await r.json();
+    for (const u of d.users || []) {
+      seen.add(u.localId);
+      writes.push(fsSetDoc(`authBackup/${u.localId}`, {
+        uid: u.localId, email: u.email || '', emailVerified: !!u.emailVerified, name: u.displayName || '',
+        providers: (u.providerUserInfo || []).map(p => p.providerId).filter(Boolean),
+        createdAt: Number(u.createdAt) || 0, lastSignIn: Number(u.lastLoginAt) || 0, disabled: !!u.disabled, savedAt,
+      }));
+    }
+    page = d.nextPageToken || '';
+  } while (page);
+  // Sign-ins that have been deleted aren't kept here
+  (await fsList(tok, 'authBackup')).filter(id => !seen.has(id)).forEach(id => writes.push(del(`authBackup/${id}`)));
+  await fsCommit(tok, writes);
+  await fsCommit(tok, [fsSetDoc('settings/authBackup', { savedAt, count: seen.size })]).catch(() => {});
+  return { ok: true, saved: seen.size, savedAt };
+}
+async function authBackupAction(env, user) {
+  const tok = await serviceToken(env);
+  const me = await fsGet(tok, `users/${user.uid}`);
+  if (!(user.uid === OWNER_UID || rolesOf(me).has('admin'))) throw oops(403, 'Admins only');
+  return authBackupRun(env);
 }
 
 /* ============================================================
@@ -1901,7 +2203,7 @@ async function passwordEmail(env, request, body, origin) {
 const WEEKLY_CRON = '0 17,18 * * SUN';
 const WORKER_URL = 'https://curly-recipe-8b84.clasp-hub-app.workers.dev';
 const WEEKLY_FIELDS = ['name', 'email', 'role', 'roles', 'parentUid', 'guardianIds', 'sessions', 'study', 'streak',
-  'lastRevisionDate', 'shields', 'srs', 'plan', 'planGoals', 'emailPrefs', 'createdAt', 'teacherIds'];
+  'lastRevisionDate', 'shields', 'srs', 'plan', 'planGoals', 'emailPrefs', 'createdAt', 'teacherIds', 'deleted'];
 
 const dayAdd = (day, n) => { const [y, m, d] = day.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 const dayGap = (a, b) => { const t = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((t(b) - t(a)) / 86400000); };
@@ -1921,7 +2223,7 @@ async function usersForWeekly(tok) {
     (d.documents || []).forEach(x => out.push({ id: x.name.split('/').pop(), ...fields(x.fields) }));
     page = d.nextPageToken || '';
   } while (page);
-  return out;
+  return out.filter(u => !u.deleted);   // accounts in Recently deleted get no emails
 }
 
 // One student's week, ending on `today` (a London day)
@@ -2723,6 +3025,7 @@ async function accountByEmail(tok, email) {
   const idx = await fsGet(tok, `emailIndex/${encodeURIComponent(normEmail(email))}`);
   if (!idx?.uid) return null;
   const u = await fsGet(tok, `users/${idx.uid}`);
+  if (u?.deleted) throw oops(409, "That email belongs to an account that's being deleted. It can be used again once that's finished (within 14 days).");
   return u ? { id: idx.uid, ...u } : null;
 }
 const parentsOfDoc = d => [...new Set([d?.parentUid, ...(d?.guardianIds || [])].filter(Boolean))];
@@ -3203,7 +3506,7 @@ async function studentReminders(env, { force = '' } = {}) {
   for (const uid of uids) {
     if (already.has(`pushSent/${uid}_${today}`)) continue;
     const st = await fsGet(tok, `users/${uid}`);
-    if (!st || !rolesOf(st).has('student') || !remindersOn(st)) continue;
+    if (!st || st.deleted || !rolesOf(st).has('student') || !remindersOn(st)) continue;
     const w = studentWeek(st, today);
     if (w.lastDay === today) continue;   // already revised today
     let msg = null;
