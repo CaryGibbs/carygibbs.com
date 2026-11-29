@@ -10,15 +10,15 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 
 export const PLUS_FEATURES = [
   'Every topic in the ready-made Lobe Limpet packs (each subject has free sample topics)',
-  'Create notes and questions with AI, from your own notes, a document or just a topic name',
-  'Unlimited AI marking of written answers, with examiner-style feedback and spelling, punctuation and grammar (SPaG) feedback on longer answers',
-  'Make flashcards with AI, and fill in meanings for the terms you type',
+  'Notes and questions made for you, from your own notes, a document or just a topic name',
+  'Unlimited marking of written answers, with examiner-style feedback and spelling, punctuation and grammar (SPaG) feedback on longer answers',
+  'Flashcards made for you, with meanings filled in for the terms you type',
   'Upload PDFs and Word documents to build revision from',
-  'Read scanned pages, photos and diagrams with AI',
+  'Read scanned pages, photos and diagrams',
   'Suggested links to official exam board resources',
 ];
 
-// feature: what they tried to use, e.g. "Create with AI"
+// feature: what they tried to use, e.g. "Make notes and questions"
 export function showPlusUpsell(feature = '') {
   document.getElementById('plus-upsell')?.remove();
   if (!document.getElementById('plus-upsell-style')) document.head.insertAdjacentHTML('beforeend', `<style id="plus-upsell-style">

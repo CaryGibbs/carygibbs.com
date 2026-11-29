@@ -525,7 +525,7 @@
     <div id="input-short" class="q-input" style="display:none;">
       <div class="short-wrap">
         <textarea class="short-textarea" id="short-input" placeholder="Write your answer here…"></textarea>
-        <p class="short-hint" id="short-hint">Write as much detail as you can. AI will mark your answer.</p>
+        <p class="short-hint" id="short-hint">Write as much detail as you can. Your answer will be marked.</p>
         <div class="ai-marking-wrap" id="ai-marking-wrap">
           <div class="ai-thinking" id="ai-thinking">
             <span id="ai-thinking-pic"><div class="spinner" style="width:16px;height:16px;border-width:2px;"></div></span>
@@ -712,10 +712,10 @@ function showShortHint(q = questions[currentIdx]) {
   if (!el) return;
   const n = q?.type === 'short' ? marksOf(q) : 0;
   const guide = n ? `<b>${marksLabel(n)}.</b> ${writingGuide(n)} ` : 'Write as much detail as you can. ';
-  if (!marksInfo) { el.innerHTML = `${guide}AI will mark your answer.`; return; }
+  if (!marksInfo) { el.innerHTML = `${guide}Your answer will be marked.`; return; }
   el.innerHTML = marksInfo.left > 0
-    ? `${guide}AI will mark your answer (${marksLeftText(marksInfo.left)}).`
-    : `${guide}You've used this week's free AI marks, so you'll check this one against the model answer.`;
+    ? `${guide}Your answer will be marked (${marksLeftText(marksInfo.left)}).`
+    : `${guide}You've used this week's free marks, so you'll check this one against the model answer.`;
 }
 
 // Subjects where exams give marks for spelling, punctuation and grammar on longer answers
@@ -1031,7 +1031,7 @@ function renderTypeList() {
       <span class="type-check">${on ? '<i data-icon="check"></i>' : ''}</span>
       <span class="type-text">
         <span class="type-name">${info.name}</span><br>
-        <span class="type-desc">${n ? info.desc : (chosenTopics && !allChosen() ? 'None in these topics yet' : 'None for this topic yet')}${n && t === 'short' && marksInfo ? ` · ${marksInfo.left > 0 ? marksLeftText(marksInfo.left) : 'free AI marks used this week'}` : ''}</span>
+        <span class="type-desc">${n ? info.desc : (chosenTopics && !allChosen() ? 'None in these topics yet' : 'None for this topic yet')}${n && t === 'short' && marksInfo ? ` · ${marksInfo.left > 0 ? marksLeftText(marksInfo.left) : 'free marks used this week'}` : ''}</span>
       </span>
       <span class="type-level">${info.level}</span>
     </button>`;
@@ -1646,10 +1646,10 @@ function showMarksUsedUp(q, idx) {
   document.getElementById('ai-thinking').style.display = 'none';
   document.getElementById('ai-result').style.display = 'block';
   document.getElementById('ai-score-badge').textContent = '–';
-  document.getElementById('ai-score-label').textContent = 'not AI marked';
+  document.getElementById('ai-score-label').textContent = 'not marked';
   const cap = marksInfo?.cap;
   const student = isStudent(currentProfile) && !isPreview?.();
-  document.getElementById('ai-feedback').innerHTML = `You've used this week's ${cap ? `${cap} ` : ''}free AI marks. They start again on Monday.
+  document.getElementById('ai-feedback').innerHTML = `You've used this week's ${cap ? `${cap} ` : ''}free marks. They start again on Monday.
     Check your answer against the model answer below: did you get the main points?
     <div class="ax-self"><button type="button" class="btn btn-secondary" id="ax-yes">✓ I got it</button><button type="button" class="btn btn-ghost" id="ax-no">Not yet</button></div>`;
   const done = ok => {
@@ -1662,8 +1662,8 @@ function showMarksUsedUp(q, idx) {
   };
   document.getElementById('ax-yes').onclick = () => done(true);
   document.getElementById('ax-no').onclick = () => done(false);
-  document.getElementById('ai-extra').innerHTML = `<div class="ax-teaser">✨ ${student ? 'Ask a parent about Lobe Limpet Plus for unlimited AI marking.' : 'Lobe Limpet Plus gives unlimited AI marking for the whole family.'} <button type="button" id="ax-plus">See Plus</button></div>`;
-  document.getElementById('ax-plus').onclick = () => showPlusUpsell('Unlimited AI marking');
+  document.getElementById('ai-extra').innerHTML = `<div class="ax-teaser">✨ ${student ? 'Ask a parent about Lobe Limpet Plus for unlimited marking.' : 'Lobe Limpet Plus gives unlimited marking for the whole family.'} <button type="button" id="ax-plus">See Plus</button></div>`;
+  document.getElementById('ax-plus').onclick = () => showPlusUpsell('Unlimited marking');
   showModelAnswer(q);
 }
 

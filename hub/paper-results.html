@@ -96,7 +96,7 @@
     <div class="photo-box">
       <button class="btn btn-secondary" id="btn-photo" type="button"><i data-icon="camera"></i> Mark from a photo<span class="plus-tag" id="photo-plus" hidden>Plus</span></button>
       <input type="file" id="photo-in" accept="image/*" multiple hidden>
-      <p>Take a clear photo of each page of answers (up to 4). AI reads the handwriting, marks each answer against the answer key and suggests one tip. Check the marks, change any you disagree with, then save.</p>
+      <p>Take a clear photo of each page of answers (up to 4). We read the handwriting, mark each answer against the answer key and suggest one tip. Check the marks, change any you disagree with, then save.</p>
       <div class="status" id="photo-status"></div>
     </div>
     <div class="tools"><span style="font-size:.9rem;color:var(--color-text-muted);">Or tick them yourself:</span>
@@ -262,14 +262,14 @@ $('photo-in').onchange = async () => {
     content.push({ type: 'text', text: markingPrompt(quiz) });
     const reply = await askClaude('generation', content, 6000);
     const res = readMarks(jsonOf(reply), quiz.items);
-    if (!res.length) throw new Error("The AI couldn't read the answers. Try a clearer, flatter photo in good light.");
+    if (!res.length) throw new Error("We couldn't read the answers. Try a clearer, flatter photo in good light.");
     res.forEach(r => { got[r.n] = r.marks; ai[r.n] = r; });
     drawRows();
     const n = res.length;
     st.textContent = `Marked ${n} of ${quiz.items.length} answer${n === 1 ? '' : 's'}. Check each one and change any marks you disagree with.${n < quiz.items.length ? ' Tick the rest yourself.' : ''}`;
     logEvent('paper.photo_mark', { target: quiz.title, detail: `${quiz.code} · ${n}/${quiz.items.length} read from ${files.length} photo${files.length === 1 ? '' : 's'}` });
   } catch (e) {
-    st.textContent = e.status === 403 && /confirm/i.test(e.message || '') ? e.message : e.status === 403 || e.status === 402 ? 'Marking from a photo is part of Plus, or the AI allowance has run out for now.' : (e.message || 'Something went wrong. Please try again.');
+    st.textContent = e.status === 403 && /confirm/i.test(e.message || '') ? e.message : e.status === 403 || e.status === 402 ? 'Marking from a photo is part of Plus, or the allowance has run out for now.' : (e.message || 'Something went wrong. Please try again.');
     st.classList.add('err');
   } finally { $('btn-photo').disabled = false; }
 };

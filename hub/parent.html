@@ -822,7 +822,7 @@ function renderHome() {
     const r = repairOffer(k);
     if (r && !(r.done || r.progress.done)) items.push({ p: 2, emoji: '🔥', text: `${esc(k.first)} can win back a ${r.from}-day streak today`, sub: `${r.progress.mins} of ${REPAIR.MINUTES} minutes done.`, act: btn('Message', `openNotifyModal('${k.uid}')`) });
     // Free AI marks used up this week (no Plus): Plus gives unlimited marking
-    if (marksFullThisWeek(k) && !hasPlus(shellProfile || {})) items.push({ p: 2.8, emoji: '✍️', text: `${esc(k.first)} has used this week's free AI marks`, sub: 'Written answers are self-checked until Monday. Plus gives unlimited, examiner-style marking.', act: btn('See Plus', `location.href='plus.html'`) });
+    if (marksFullThisWeek(k) && !hasPlus(shellProfile || {})) items.push({ p: 2.8, emoji: '✍️', text: `${esc(k.first)} has used this week's free marks`, sub: 'Written answers are self-checked until Monday. Plus gives unlimited, examiner-style marking.', act: btn('See Plus', `location.href='plus.html'`) });
     if (due >= 10) items.push({ p: 3, emoji: '🔁', text: `${esc(k.first)} has ${due} reviews due`, sub: 'Reviews make what they learnt stick.', act: btn('View as', `viewAs('${k.uid}')`) });
     // Weakest subject over the last 30 days
     const bySub = {};

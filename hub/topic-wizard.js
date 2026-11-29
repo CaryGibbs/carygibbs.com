@@ -1,5 +1,5 @@
 // ============================================================
-// LOBE LIMPET: "Create with AI" for one topic (Plus)
+// LOBE LIMPET: "Make notes and questions" for one topic (Plus)
 // A three-step guide that replaces juggling tabs:
 //   1. Where are the notes coming from? (upload a file, a web page,
 //      paste text, let AI write them, or use the notes already there)
@@ -137,7 +137,7 @@ async function ask(prompt, maxTokens, isItem) {
     const text = textOf(data);
     const list = findArrayLoose(text, isItem);
     if (list.length) return list;
-    console.warn(`Create with AI: no list in the reply (try ${attempt}, stop: ${data.stop_reason || '?'})`, text.slice(0, 4000));
+    console.warn(`Make notes and questions: no list in the reply (try ${attempt}, stop: ${data.stop_reason || '?'})`, text.slice(0, 4000));
     if (attempt >= 2) throw new Error('Nothing came back. Please try again.');
   }
 }
@@ -166,7 +166,7 @@ export async function openTopicWizard({ topic, topicPath, subject = {}, onDone =
     <div class="tw-overlay" id="tw" role="dialog" aria-modal="true" aria-labelledby="tw-title">
       <div class="tw-box">
         <div class="tw-head">
-          <div><div class="tw-kicker">✨ Create with AI</div><h2 id="tw-title">${esc(topic.name)}</h2></div>
+          <div><div class="tw-kicker">✨ Make notes and questions</div><h2 id="tw-title">${esc(topic.name)}</h2></div>
           <button class="tw-x" aria-label="Close">✕</button>
         </div>
         <ol class="tw-steps"><li data-s="1">Your material</li><li data-s="2">Check the notes</li><li data-s="3">Quiz questions</li></ol>
@@ -209,7 +209,7 @@ export async function openTopicWizard({ topic, topicPath, subject = {}, onDone =
     const others = [
       ['web', '🔗', 'A web page', 'A link to a revision page or article'],
       ['paste', '📋', 'Paste text', 'Your own notes or a textbook passage'],
-      ['ai', '✨', 'Let AI write them', 'Just from the topic name'],
+      ['ai', '✨', 'Write them for me', 'Just from the topic name'],
       ...(have ? [['existing', '🗒️', 'Use my current notes', `Make questions from the ${notesWord(have)} already here`]] : []),
     ];
     body().innerHTML = `
@@ -285,7 +285,7 @@ export async function openTopicWizard({ topic, topicPath, subject = {}, onDone =
     }
     if (st.source === 'upload' || st.source === 'paste') {
       src.insertAdjacentHTML('beforeend', `<div class="tw-kind"><span class="tw-label-s">What is it?</span>
-        ${[['auto', 'Let AI decide'], ['extract', 'Notes or a textbook: use what it says'], ['teach', 'A checklist or specification: write notes that teach each point']]
+        ${[['auto', 'Not sure: work it out'], ['extract', 'Notes or a textbook: use what it says'], ['teach', 'A checklist or specification: write notes that teach each point']]
           .map(([v, t]) => `<label><input type="radio" name="tw-kind" value="${v}" ${st.kind === v ? 'checked' : ''}> ${t}</label>`).join('')}</div>`);
       src.querySelectorAll('[name="tw-kind"]').forEach(r => r.onchange = () => { st.kind = r.value; });
     }
@@ -386,7 +386,7 @@ export async function openTopicWizard({ topic, topicPath, subject = {}, onDone =
       catch (e) {
         // A scan: read it with AI instead
         if (!/scan/.test(e.message)) throw e;
-        setBusyText('This looks like a scan, so reading it with AI…');
+        setBusyText('This looks like a scan, so reading it…');
         return await readDocumentWithAI(file, askClaude, setBusyText);
       }
     } catch (e) { return { error: `${file.name}: ${e.message}` }; }
@@ -427,7 +427,7 @@ export async function openTopicWizard({ topic, topicPath, subject = {}, onDone =
       ${have ? `<div class="tw-merge">
         <label><input type="radio" name="tw-merge" value="add" ${st.merge === 'add' ? 'checked' : ''}> Add these to the ${notesWord(have)} already here</label>
         <label><input type="radio" name="tw-merge" value="replace" ${st.merge === 'replace' ? 'checked' : ''}> Replace the notes already here</label>
-        ${lots ? `<p class="tw-merge-warn">⚠️ This topic already has ${notesWord(have)}${st.notesSource === 'ai' ? ', also written by AI' : ''}. Adding ${fresh} more ${st.merge === 'replace' ? 'would' : 'will'} repeat a lot of the same points, so <b>Replace</b> is usually better. Keep <b>Add</b> only if these cover something new.</p>`
+        ${lots ? `<p class="tw-merge-warn">⚠️ This topic already has ${notesWord(have)}${st.notesSource === 'ai' ? ', also written for you' : ''}. Adding ${fresh} more ${st.merge === 'replace' ? 'would' : 'will'} repeat a lot of the same points, so <b>Replace</b> is usually better. Keep <b>Add</b> only if these cover something new.</p>`
           : `<p class="tw-merge-hint">If these cover the same ground as the notes already here, choose Replace so nothing is repeated.</p>`}</div>` : ''}
       <div class="tw-notes" id="tw-notes">${st.notes.map(groupHtml).join('')}</div>
       <button class="tw-add" data-add="group">＋ Add a section</button>
@@ -477,7 +477,7 @@ export async function openTopicWizard({ topic, topicPath, subject = {}, onDone =
         upd.reads = mergeReads(now, fromPages);
       }
       await updateDoc(doc(db, topicPath), upd);
-      logEvent('content.keypoints', { target: `${subject.name || ''} › ${topic.name}`, detail: `Create with AI: ${pointCount(fresh)} notes ${st.merge === 'replace' ? 'replaced' : 'added'}` });
+      logEvent('content.keypoints', { target: `${subject.name || ''} › ${topic.name}`, detail: `Make notes and questions: ${pointCount(fresh)} notes ${st.merge === 'replace' ? 'replaced' : 'added'}` });
       st.current = keyPoints; st.notes = fresh; st.notesSaved += pointCount(fresh);
       if (fromPages.length) st.readsSaved = true;
     } catch (e) { busy(false); msg('Could not save: ' + e.message, true); return; }
@@ -591,7 +591,7 @@ export async function openTopicWizard({ topic, topicPath, subject = {}, onDone =
     try {
       const col = collection(db, `${topicPath}/questions`);
       await Promise.all(st.questions.map(q => addDoc(col, { ...q, createdAt: serverTimestamp(), source: 'ai' })));
-      logEvent('content.questions', { target: `${subject.name || ''} › ${topic.name}`, detail: `Create with AI: ${st.questions.length} questions added` });
+      logEvent('content.questions', { target: `${subject.name || ''} › ${topic.name}`, detail: `Make notes and questions: ${st.questions.length} questions added` });
     } catch (e) { busy(false); msg('Could not save: ' + e.message, true); return; }
     busy(false);
     const n = st.questions.length;

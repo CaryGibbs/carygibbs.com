@@ -7,7 +7,7 @@
 //   2. How to fill the subject:
 //      - a ready-made Lobe Limpet pack, when one matches (given as is)
 //      - from a sheet (photo, file or paste)           → subject-builder 'sheet'
-//      - Let AI build it: no sheet, just the subject   → subject-builder 'ai'
+//      - Build it for me: no sheet, just the subject   → subject-builder 'ai'
 //        (or the topics they type)
 //      - type the topic names myself (free, no AI)
 // The pack and subject are only made once they pick 2, and the pack is
@@ -61,7 +61,7 @@ export function matchingPacks(packs, { name, level, board }) {
 
 // opts: { role: 'parent'|'teacher', uid, canAI, onLocked(feature), presetPack: {id, name} | null,
 //         toast(msg, kind), openBuilder({ pack, subject, mode, prepare, onBack, onClose }), openSubject(pack, subject), onChanged() }
-// From a sheet / Let AI build it: this dialog is hidden while the builder is open, its Back comes
+// From a sheet / Build it for me: this dialog is hidden while the builder is open, its Back comes
 // back here, and the pack and subject are only made (prepare) when topics start being made.
 export async function openMakeRevision({ role, uid, skipPackIds = [], canAI = false, onLocked = () => {}, presetPack = null, toast = () => {}, openBuilder, openSubject, onChanged = () => {} }) {
   injectWizardStyle(); injectStyle();
@@ -156,7 +156,7 @@ export async function openMakeRevision({ role, uid, skipPackIds = [], canAI = fa
         <div class="mr-field"><label class="mr-label" for="mr-board">Exam board <span class="mr-opt">optional</span></label>
           <select id="mr-board" class="tw-input">${opt('', 'Not sure')}${BOARDS.map(b => opt(b, b, st.board === b)).join('')}</select></div>
       </div>
-      <p class="tw-hint" style="margin:-4px 0 12px">Level and board help AI match ${isStudent ? 'your' : 'their'} course, and find a ready-made pack if we have one.</p>
+      <p class="tw-hint" style="margin:-4px 0 12px">Level and board help us match ${isStudent ? 'your' : 'their'} course, and find a ready-made pack if we have one.</p>
       ${presetPack ? '' : `<div class="mr-field mr-pack"><label class="mr-label" for="mr-pack">Goes in</label>
         <select id="mr-pack" class="tw-input">${mine.map(p => opt(p.id, p.name || 'Untitled pack', st.pack === p.id)).join('')}${opt(NEW, '＋ A new pack', st.pack === NEW)}</select>
         <input id="mr-pack-new" class="tw-input" value="${esc(st.packName)}" placeholder="Name for the pack, e.g. ${isStudent ? 'Year 9' : 'Sam · Year 9'}" maxlength="60" ${st.pack === NEW ? '' : 'hidden'}>
@@ -208,10 +208,10 @@ export async function openMakeRevision({ role, uid, skipPackIds = [], canAI = fa
       <div class="mr-ways">
         <button class="tw-choice mr-way" data-way="sheet"><span class="tw-ic">📷</span><strong>From a sheet${plusTag}</strong>
           <small>A revision list, worksheet, test topics or class notes. Take a photo or upload it, and we split it into topics with notes and questions from exactly that.</small></button>
-        <button class="tw-choice mr-way" data-way="ai"><span class="tw-ic">✨</span><strong>Let AI build it${plusTag}</strong>
+        <button class="tw-choice mr-way" data-way="ai"><span class="tw-ic">✨</span><strong>Build it for me${plusTag}</strong>
           <small>No sheet needed. From ${esc(course ? `${course} ${st.subject}` : st.subject)}, or the topics you type in. Topics, notes and questions made for you.</small></button>
         <button class="tw-choice mr-way" data-way="type"><span class="tw-ic">✏️</span><strong>Type the topics myself</strong>
-          <small>Just the topic names for now. Add notes and questions to each one later, with AI or by hand.</small></button>
+          <small>Just the topic names for now. Add notes and questions to each one later, made for you or by hand.</small></button>
       </div>
       <div id="mr-type" ${st.way === 'type' ? '' : 'hidden'}>
         <label class="tw-label">Topics, one per line
@@ -248,7 +248,7 @@ export async function openMakeRevision({ role, uid, skipPackIds = [], canAI = fa
   }
 
   function choose(way) {
-    if ((way === 'sheet' || way === 'ai') && !canAI) { onLocked(way === 'sheet' ? 'Making topics from a sheet' : 'Building a subject with AI'); return; }
+    if ((way === 'sheet' || way === 'ai') && !canAI) { onLocked(way === 'sheet' ? 'Making topics from a sheet' : 'Building a subject for you'); return; }
     if (way === 'type') { st.way = 'type'; step2(); setTimeout(() => $('#mr-typed')?.focus(), 30); return; }
     openBuilderLater(way);
   }

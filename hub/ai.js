@@ -62,7 +62,7 @@ export async function askClaude(task, prompt, maxTokens = 1500, { model, noFallb
   }).then(async r => {
     const data = await r.json().catch(() => ({}));
     if (!r.ok || data.error || !data.content) {
-      const e = new Error(data.error?.message || `AI request failed (${r.status})`); e.status = r.status; e.code = data.error?.code || ''; e.cap = data.error?.cap; throw e;
+      const e = new Error(data.error?.message || `Request failed (${r.status})`); e.status = r.status; e.code = data.error?.code || ''; e.cap = data.error?.cap; throw e;
     }
     // Newer models think before they reply; if the thinking used up a short
     // marking reply, it's cut off. Treat that as a failure so the fallback
@@ -143,7 +143,7 @@ export function parseJsonLoose(text) {
   const cleaned = String(text || '').replace(/```[a-z]*\n?/gi, '').replace(/```/g, '').trim();
   try { return JSON.parse(cleaned); } catch (e) { /* try harder below */ }
   const start = cleaned.search(/[\[{]/);
-  if (start < 0) throw new Error('The AI reply had no data in it. Please try again.');
+  if (start < 0) throw new Error('The reply had no data in it. Please try again.');
   const s = cleaned.slice(start);
   // Walk the text, noting each point where an object or list closes
   const stack = [], cuts = [];
@@ -165,5 +165,5 @@ export function parseJsonLoose(text) {
     const closers = open.slice().reverse().map(c => (c === '[' ? ']' : '}')).join('');
     try { return JSON.parse(s.slice(0, i + 1) + closers); } catch (e) { /* earlier cut */ }
   }
-  throw new Error('The AI reply was incomplete. Please try again, or split the topic into smaller parts.');
+  throw new Error('The reply was incomplete. Please try again, or split the topic into smaller parts.');
 }

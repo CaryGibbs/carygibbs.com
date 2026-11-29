@@ -58,7 +58,7 @@ export const WATCH_CSS = `
 
 /* ── Web pages to read ("Read first") ────────────────────────
    topic.reads = [{ label, url, site }]: pages a topic was made from
-   with Create with AI → "A web page" (e.g. BBC Bitesize), or added in
+   with Make notes and questions → "A web page" (e.g. BBC Bitesize), or added in
    Edit topic. Only the link is kept (never the page's words), so
    students go back to the original page to read it. */
 const MAX_READS = 8;

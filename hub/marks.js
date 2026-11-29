@@ -40,4 +40,4 @@ export async function marksLeft(uid) {
 // Has a student used up this week's free marks? (set by the Worker on their record)
 export const marksFullThisWeek = profile => !!profile?.aiMarksFull && profile.aiMarksFull === weekKey();
 
-export const marksLeftText = n => `${n} free AI mark${n === 1 ? '' : 's'} left this week`;
+export const marksLeftText = n => `${n} free mark${n === 1 ? '' : 's'} left this week`;

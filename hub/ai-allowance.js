@@ -7,7 +7,7 @@
 //       (shared by the family on Family Plus; the person who pays also
 //       sees who used it), plus free AI marks left this week without Plus
 //   mountAllowanceNote  a small heads-up at the top of the AI tools
-//       (Create with AI, Topics from a sheet, Make cards with AI), only
+//       (Make notes and questions, Topics from a sheet, Make cards for me), only
 //       once 80% or more of the month is used
 // Admins have no limit, so nothing is shown for them.
 // ============================================================
@@ -86,14 +86,14 @@ export function allowanceHtml(a, { uid = '', names = {} } = {}) {
       const list = Object.entries(a.family.members).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1]);
       if (list.length) who = 'Used by ' + list.map(([id, n]) => `${esc(id === uid ? 'you' : (names[id] || 'someone'))} ${Math.round(n / (a.family.used || 1) * 100)}%`).join(', ');
     }
-    rows.push(bar(a.family.pct, `AI used this month <small>(${shared})</small>`, who));
+    rows.push(bar(a.family.pct, `Used this month <small>(${shared})</small>`, who));
     if (a.me.pct >= 50) rows.push(bar(a.me.pct, 'Your own share this month'));
   } else {
-    rows.push(bar(a.me.pct, 'AI used this month'));
+    rows.push(bar(a.me.pct, 'Used this month'));
   }
-  if (a.marks) rows.push(`<div class="aia-sub" style="margin-top:6px">Free AI marks this week: <strong>${a.marks.left} of ${a.marks.cap} left</strong> (starts again on Monday)${a.plus ? '' : '. <a href="plus.html">Plus</a> makes marking unlimited.'}</div>`);
+  if (a.marks) rows.push(`<div class="aia-sub" style="margin-top:6px">Free marks this week: <strong>${a.marks.left} of ${a.marks.cap} left</strong> (starts again on Monday)${a.plus ? '' : '. <a href="plus.html">Plus</a> makes marking unlimited.'}</div>`);
   const tail = a.pctUsed >= 100 ? `It's all used. It starts again on ${esc(a.reset)}.`
-    : a.pctUsed >= NOTE_FROM ? `Starts again on ${esc(a.reset)}. Enough left for about ${a.topicsLeft} more topic${a.topicsLeft === 1 ? '' : 's'} made with AI.`
+    : a.pctUsed >= NOTE_FROM ? `Starts again on ${esc(a.reset)}. Enough left for about ${a.topicsLeft} more topic${a.topicsLeft === 1 ? '' : 's'} made for you.`
     : `Starts again on ${esc(a.reset)}. Normal revision rarely gets near it.`;
   return `<div class="aia">${rows.join('')}<p class="aia-sub">${tail}</p></div>`;
 }
@@ -108,8 +108,8 @@ export async function mountAllowanceNote(el) {
     if (!a || a.pctUsed < NOTE_FROM || !el.isConnected) return;
     addCss();
     el.innerHTML = `<div class="aia-note${a.pctUsed >= 100 ? ' full' : ''}">⚡ ${a.pctUsed >= 100
-      ? `This month's AI allowance${a.family ? ' (shared by your family)' : ''} is used up. It starts again on ${esc(a.reset)}.`
-      : `You've used ${a.pctUsed}% of this month's AI${a.family ? ' (shared by your family)' : ''}: enough for about ${a.topicsLeft} more topic${a.topicsLeft === 1 ? '' : 's'}. It starts again on ${esc(a.reset)}.`}</div>`;
+      ? `This month's allowance${a.family ? ' (shared by your family)' : ''} is used up. It starts again on ${esc(a.reset)}.`
+      : `You've used ${a.pctUsed}% of this month's allowance${a.family ? ' (shared by your family)' : ''}: enough for about ${a.topicsLeft} more topic${a.topicsLeft === 1 ? '' : 's'}. It starts again on ${esc(a.reset)}.`}</div>`;
   } catch (e) { /* the note is optional */ }
 }
 

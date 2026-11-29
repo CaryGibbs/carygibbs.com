@@ -827,8 +827,8 @@
           <div class="panel-subtitle">Topics within this subject</div>
         </div>
         <div class="panel-actions" style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-secondary" data-action="topics-from-sheet" title="Photo or file of a sheet that covers several topics: AI splits it into topics, each with notes and questions"><i data-icon="file-text"></i> Topics from a sheet</button>
-          <button class="btn btn-secondary" data-action="build-with-ai" title="No sheet needed: AI suggests the topics from the subject, level and board (or topics you type), then writes notes and questions"><i data-icon="sparkles"></i> Build with AI</button>
+          <button class="btn btn-secondary" data-action="topics-from-sheet" title="Photo or file of a sheet that covers several topics: we split it into topics, each with notes and questions"><i data-icon="file-text"></i> Topics from a sheet</button>
+          <button class="btn btn-secondary" data-action="build-with-ai" title="No sheet needed: we suggest the topics from the subject, level and board (or topics you type), then writes notes and questions"><i data-icon="sparkles"></i> Build it for me</button>
           <button class="btn btn-primary" data-action="new-topic">＋ New topic</button>
         </div>
       </div>
@@ -853,7 +853,7 @@
           <div class="ts-stat"><b id="ts-reads">–</b><span>web pages</span></div>
         </div>
         <div class="ts-actions">
-          <button class="btn btn-primary" data-action="create-with-ai"><i data-icon="sparkles"></i> Create with AI</button>
+          <button class="btn btn-primary" data-action="create-with-ai"><i data-icon="sparkles"></i> Make notes and questions</button>
           <button class="btn btn-secondary" data-action="new-question-manual"><i data-icon="plus"></i> Add a question myself</button>
           <button class="btn btn-secondary" data-action="edit-notes"><i data-icon="pencil"></i> Edit notes</button>
           <button class="btn btn-secondary" data-action="topic-videos"><i data-icon="play"></i> Videos and pages</button>
@@ -875,7 +875,7 @@
       <div class="tab-bar">
         <button class="tab-btn" data-qtab="existing"><i data-icon="list-checks"></i> Questions</button>
         <button class="tab-btn" data-qtab="keypoints"><i data-icon="network"></i> Notes</button>
-        <button class="tab-btn" data-qtab="generate"><i data-icon="sparkles"></i> More AI tools</button>
+        <button class="tab-btn" data-qtab="generate"><i data-icon="sparkles"></i> More tools</button>
       </div>
 
       <!-- AI Generate tab -->
@@ -884,7 +884,7 @@
           <div class="gen-header">
             <span style="font-size:1.3rem;color:var(--color-primary);display:inline-flex;"><i data-icon="sparkles"></i></span>
             <div>
-              <div class="gen-title">AI Question Generator</div>
+              <div class="gen-title">Question generator</div>
               <div class="gen-subtitle">Generate questions from topic key points or pasted content</div>
             </div>
           </div>
@@ -946,7 +946,7 @@
           <div class="empty-state">
             <div class="empty-state-icon"><i data-icon="circle-help"></i></div>
             <h3>No questions yet</h3>
-            <p>Use Create with AI, or Add a question myself.</p>
+            <p>Use Make notes and questions, or Add a question myself.</p>
           </div>
         </div>
       </div>
@@ -978,7 +978,7 @@
               <input type="text" id="kp-research-topic" placeholder="e.g. GCSE Geography — Antarctica and climate change" style="flex:1;padding:10px var(--space-md);border-radius:var(--radius-button);font-size:0.92rem;">
               <button class="kp-gen-btn" data-action="research-keypoints-panel" id="btn-research-kp"><i data-icon="search"></i> Research &amp; generate</button>
             </div>
-            <p style="font-size:0.78rem;color:var(--color-text-muted);">AI will write key points at the subject's level (GCSE if not set) from its own knowledge. Be specific — include subject and topic name.</p>
+            <p style="font-size:0.78rem;color:var(--color-text-muted);">Key points are written at the subject's level (GCSE if not set) from general subject knowledge. Be specific: include the subject and topic name.</p>
           </div>
 
           <div id="kp-gen-status-panel" class="kp-gen-status" style="margin-top:var(--space-sm);"></div>
@@ -1005,7 +1005,7 @@
             <input type="number" id="gen-everything-qty" value="40" min="5" max="200" style="width:80px;padding:8px 12px;font-size:0.9rem;border-radius:var(--radius-button);">
             <button class="btn btn-primary" data-action="also-generate-questions" style="padding:10px 24px;font-size:0.9rem;"><i data-icon="zap"></i> Generate questions</button>
           </div>
-          <p style="font-size:0.78rem;color:var(--color-text-muted);margin-top:6px;">Questions appear in the AI Generate tab for review before saving to Firestore.</p>
+          <p style="font-size:0.78rem;color:var(--color-text-muted);margin-top:6px;">Questions appear in the Generate tab for you to check before saving.</p>
         </div>
       </div>
     </div>
@@ -1515,7 +1515,7 @@
       <input type="text" id="topic-name-input" placeholder="e.g. The Water Cycle" maxlength="80">
       <p class="name-hint" id="topic-name-hint"></p>
     </div>
-    <p class="ts-hint" id="topic-modal-hint" style="margin-top:8px;">Next you'll add notes and questions, with AI or yourself.</p>
+    <p class="ts-hint" id="topic-modal-hint" style="margin-top:8px;">Next you'll add notes and questions, made for you or by hand.</p>
     <div class="form-group" style="margin-top:var(--space-lg);">
       <label>Videos <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--color-text-faint)">(optional, one per line: Label | link)</span></label>
       <textarea id="topic-videos-input" rows="3" placeholder="Bicen Maths: Binomial expansion | https://www.youtube.com/watch?v=..." style="width:100%;min-height:70px;resize:vertical;padding:10px var(--space-md);border-radius:var(--radius-button);font-size:0.85rem;"></textarea>
@@ -1524,7 +1524,7 @@
     <div class="form-group" style="margin-top:var(--space-md);">
       <label>Web pages to read <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--color-text-faint)">(optional, one per line: Label | link)</span></label>
       <textarea id="topic-reads-input" rows="2" placeholder="River management | https://www.bbc.co.uk/bitesize/..." style="width:100%;min-height:56px;resize:vertical;padding:10px var(--space-md);border-radius:var(--radius-button);font-size:0.85rem;"></textarea>
-      <p style="font-size:0.78rem;color:var(--color-text-muted);margin-top:4px;">Students see these as "Read first" links in Learn and on the topic. Pages you make notes from with Create with AI are added here.</p>
+      <p style="font-size:0.78rem;color:var(--color-text-muted);margin-top:4px;">Students see these as "Read first" links in Learn and on the topic. Pages you make notes from with Make notes and questions are added here.</p>
     </div>
     <div class="form-group" id="topic-modal-kp" hidden style="margin-top:var(--space-lg);">
       <label style="margin-bottom:var(--space-sm);display:block;">Key points <span style="font-weight:400;text-transform:none;">(for mindmaps)</span></label>
@@ -1655,7 +1655,7 @@
         <textarea id="short-markscheme" placeholder="Key points the student should include..." rows="3"></textarea>
       </div>
       <div class="form-group">
-        <label for="short-marks">Marks <span style="font-weight:400;text-transform:none;">(shown to the student, and the AI marks out of this)</span></label>
+        <label for="short-marks">Marks <span style="font-weight:400;text-transform:none;">(shown to the student, and answers are marked out of this)</span></label>
         <select id="short-marks" style="max-width:160px;"></select>
       </div>
     </div>
@@ -1780,7 +1780,7 @@ import { spellingMode, isLanguageSubject } from './spelling.js?v=20261129d';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
-  askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams with AI') }));
+  askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
 import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261129d';
 import { mountShell } from './shell.js?v=20261129d';
@@ -1870,7 +1870,7 @@ let plusNow = true;     // Plus itself (copying a Lobe Limpet pack needs real Pl
 let iAmAdmin = false;   // an admin in My packs can also make a pack official
 let mineProfile = null; // (for the free-try estimate in Topics from a sheet)
 // Plus features are shown to everyone; using one without Plus explains and offers an upgrade
-function aiAllowed(feature = 'Creating with AI') { if (!canAI) showPlusUpsell(feature); return canAI; }
+function aiAllowed(feature = 'Making notes and questions') { if (!canAI) showPlusUpsell(feature); return canAI; }
 // AI buttons get a small "Plus" tag for people without Plus
 const PLUS_BUTTONS = '[data-action="create-with-ai"],[data-qtab="generate"],[data-action="generate-questions"],[data-action="generate-everything"],[data-action="also-generate-questions"],[data-action="suggest-links"],[data-action="gen-keypoints"],[data-action="gen-keypoints-panel"],[data-action="research-keypoints"],[data-action="research-keypoints-panel"],[data-action="topics-from-sheet"],[data-action="build-with-ai"]';
 
@@ -1892,9 +1892,9 @@ function startMine(user, profile) {
   document.querySelector('#panel-subjects .panel-header [data-action="new-subject"]').textContent = '＋ Add a subject';
   document.querySelector('#panel-groups .panel-subtitle').innerHTML = STUDENT
     ? `Make your own revision: subjects, topics, notes and quiz questions. Your packs go straight into <a href="hub.html">your hub</a>. They're private: only you can change them, and your parents and teachers can see them. (Your flashcard sets are in <a href="cards.html">My flashcards</a>.)` +
-      (onAiTrial(profile) ? `<span class="trial-note">✨ <strong>Free try:</strong> create with AI from about ${trialSheetsText(profile)} or sets of class notes, then it's part of <a href="plus.html">Plus</a>.</span>` : '')
+      (onAiTrial(profile) ? `<span class="trial-note">✨ <strong>Free try:</strong> turn about ${trialSheetsText(profile)} or sets of class notes into revision, then it's part of <a href="plus.html">Plus</a>.</span>` : '')
     : `Build revision for your own ${MINE === 'teacher' ? 'classes' : 'students'}. Packs are private: only you and the students you give them to can see them. Assign them in <a href="${back}">${backLabel}</a>.` +
-    (onAiTrial(profile) ? `<span class="trial-note">✨ <strong>Free try:</strong> create with AI from about ${trialSheetsText(profile)} or sets of class notes, then it's part of <a href="plus.html">Plus</a>.</span>` : '');
+    (onAiTrial(profile) ? `<span class="trial-note">✨ <strong>Free try:</strong> turn about ${trialSheetsText(profile)} or sets of class notes into revision, then it's part of <a href="plus.html">Plus</a>.</span>` : '');
   if (STUDENT) {
     const lib = document.querySelector('#library-browse .official-copy-sub');
     if (lib) lib.textContent = 'Packs shared by parents and teachers, checked by Lobe Limpet before they appear. With Plus, make your own copy to revise from and change however you like.';
@@ -2848,7 +2848,7 @@ async function loadGroups() {
   if (MINE && !list.length) grid.insertAdjacentHTML('beforeend', `<div class="empty-state" style="grid-column:1/-1;">
       <div class="empty-state-icon"><i data-icon="folder"></i></div>
       <h3>No revision yet</h3>
-      <p>${STUDENT ? 'Pick a subject, then fill it from a photo of your class notes or a revision list, let AI build it, or type your own notes and questions.' : 'Pick a subject, then fill it from a photo of a school sheet, let AI build it, or use one of our ready-made packs.'}</p>
+      <p>${STUDENT ? 'Pick a subject, then fill it from a photo of your class notes or a revision list, have it built for you, or type your own notes and questions.' : 'Pick a subject, then fill it from a photo of a school sheet, have it built for you, or use one of our ready-made packs.'}</p>
       <p class="ex-shape">Works best as <strong>${STUDENT ? 'Year 9' : 'Sam · Year 9'}</strong> → <strong>Geography</strong> → <strong>Rivers</strong>, <strong>Coasts</strong>, <strong>Weather</strong>: one pack per school year, a topic for each part of the course. Got a test coming up? <a href="${STUDENT ? 'hub.html' : 'parent.html#home'}">Add a test</a> sets it all up for you. <a href="help.html#organise" target="_blank" rel="noopener">More tips</a></p>
       <button class="btn btn-primary" data-action="new-group" style="margin-top:10px">＋ Make revision</button></div>`);
   if (!MINE && list.length) {
@@ -3161,7 +3161,7 @@ async function loadSubjects() {
   if (MINE && !list.length) grid.insertAdjacentHTML('afterbegin', `<div class="sheet-start" style="grid-column:1/-1;">
       <div class="sheet-start-ic">📚</div>
       <div><strong>Add the first subject to ${esc(selectedGroup?.name || 'this pack')}</strong>
-      <p>Fill it from a photo of a school sheet, let AI build it from the subject, or type the topics yourself.</p></div>
+      <p>Fill it from a photo of a school sheet, have it built for you from the subject, or type the topics yourself.</p></div>
       <button class="btn btn-primary" data-action="new-subject">＋ Add a subject</button></div>`);
   orderBar('subjects-grid', 'subjects', list.length);
 }
@@ -3367,7 +3367,7 @@ async function loadTopics() {
       <div class="fill-ways">
         <button class="fill-way" data-action="topics-from-sheet"><span class="fill-ic">📷</span><b>From a sheet</b>
           <small>A revision list, worksheet, specification or syllabus. We split it into topics, each with notes and questions from its own part.</small></button>
-        <button class="fill-way" data-action="build-with-ai"><span class="fill-ic">✨</span><b>Build with AI</b>
+        <button class="fill-way" data-action="build-with-ai"><span class="fill-ic">✨</span><b>Build it for me</b>
           <small>No sheet needed. Topics from ${course} (or ones you type), then notes and questions for each.</small></button>
         <button class="fill-way" data-action="type-topics"><span class="fill-ic">✏️</span><b>Type the topic names</b>
           <small>Just the names for now, all at once. Add notes and questions to each later.</small></button>
@@ -3868,7 +3868,7 @@ async function loadExistingQuestions() {
   const qs = [];
   snap.forEach(d => qs.push({ id: d.id, ...d.data() }));
   if (qs.length === 0) {
-    list.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><i data-icon="circle-help"></i></div><h3>No questions yet</h3><p>Use Create with AI, or Add a question myself.</p></div>`;
+    list.innerHTML = `<div class="empty-state"><div class="empty-state-icon"><i data-icon="circle-help"></i></div><h3>No questions yet</h3><p>Use Make notes and questions, or Add a question myself.</p></div>`;
     return;
   }
   if (header) {
@@ -3879,7 +3879,7 @@ async function loadExistingQuestions() {
   qs.forEach(q => list.appendChild(buildQCard(q, false)));
 }
 
-/* ── Topic status and Create with AI ─────────────────────── */
+/* ── Topic status and Make notes and questions ─────────────────────── */
 async function renderTopicStatus() {
   if (!selectedTopic) return;
   const [tSnap, qCount] = await Promise.all([
@@ -3901,13 +3901,13 @@ async function renderTopicStatus() {
   document.getElementById('ts-big').hidden = !big;
   if (big) document.getElementById('ts-big-text').textContent = `${notes} notes and ${qCount} questions in ${sections} sections. Smaller topics work better: students see which parts are weak, can quiz on just one part, and you see which parts they've covered.`;
   document.getElementById('ts-hint').textContent = !notes && !qCount
-    ? 'This topic is empty. Create with AI turns a photo or file of class notes, or a revision web page, into notes and quiz questions, or add your own.'
-    : !qCount ? 'Make questions from these notes with AI, or add them yourself.'
+    ? 'This topic is empty. Make notes and questions turns a photo or file of class notes, or a revision web page, into notes and quiz questions, or add your own.'
+    : !qCount ? 'Make questions from these notes, or add them yourself.'
     : !notes ? 'Add notes too, so students can learn the topic before they quiz.'
     : 'Students can learn from the notes and quiz on the questions.';
 }
 async function openCreateWithAI({ start = '', onBack = null } = {}) {
-  if (!selectedTopic || !aiAllowed('Create with AI')) return;
+  if (!selectedTopic || !aiAllowed('Make notes and questions')) return;
   const sSnap = await getDoc(doc(db, subjectsPath(), selectedSubject.id)).catch(() => null);
   const sd = sSnap?.data() || {};
   const pack = selectedGroup ? { id: selectedGroup.id, name: selectedGroup.name } : null;
@@ -3927,9 +3927,9 @@ async function openCreateWithAI({ start = '', onBack = null } = {}) {
    admin.html?mine=parent&start=… (from the parent's Getting started):
      start=newpack            the New pack dialog
      start=classnotes         "Turn class notes into revision": choose or make a
-                              pack, subject and topic, then Create with AI
+                              pack, subject and topic, then Make notes and questions
      pack=<id>&start=questions  the first topic in that pack with notes but no
-                              questions, opened at Create with AI's questions step
+                              questions, opened at Make notes and questions's questions step
      pack=<id>                that pack */
 function goToTopic(pack, subject, topic) {
   openGroup(pack.id, pack.data);
@@ -3967,7 +3967,7 @@ async function startFromLink() {
 
 // "Topics from a sheet" for the open subject (subject-builder.js)
 async function openTopicsFromSheet(mode = 'sheet') {
-  if (!selectedGroup || !selectedSubject || !aiAllowed(mode === 'ai' ? 'Building a subject with AI' : 'Making topics from a sheet')) return;
+  if (!selectedGroup || !selectedSubject || !aiAllowed(mode === 'ai' ? 'Building a subject for you' : 'Making topics from a sheet')) return;
   const sSnap = await getDoc(doc(db, subjectsPath(), selectedSubject.id)).catch(() => null);
   const sd = sSnap?.data() || {};
   openBuilder({ pack: { id: selectedGroup.id, name: selectedGroup.name }, subject: { ...sd, id: selectedSubject.id, name: selectedSubject.name, examBoard: sd.examBoard || '', level: sd.level || '' }, mode });
@@ -4043,7 +4043,7 @@ function makeRevision(presetPack = null) {
   });
 }
 
-// "Turn class notes into revision": pick (or make) where it goes, then Create with AI
+// "Turn class notes into revision": pick (or make) where it goes, then Make notes and questions
 async function openClassNotesStart(packId = '', subjectId = '') {
   if (!aiAllowed('Turning class notes into revision')) return;
   document.getElementById('cn-start')?.remove();

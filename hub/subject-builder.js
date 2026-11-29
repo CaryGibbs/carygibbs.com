@@ -5,7 +5,7 @@
 // the subject's existing topics where they're the same thing), the
 // user ticks and renames them, then each topic gets notes and quiz
 // questions made from ONLY its own part of the document.
-//   1. Your sheet  (photo, file or paste, read as in Create with AI)
+//   1. Your sheet  (photo, file or paste, read as in Make notes and questions)
 //   2. The topics  (tick, rename, new or add to an existing topic)
 //   3. Building    (notes then questions per topic, saved as they finish)
 // The document is split into numbered lines; the AI says which lines
@@ -144,7 +144,7 @@ export async function openSubjectBuilder({ pack, subject, mode = 'sheet', trialT
     <div class="tw-overlay sb-overlay" id="sb" role="dialog" aria-modal="true" aria-labelledby="sb-title">
       <div class="tw-box">
         <div class="tw-head">
-          <div><div class="tw-kicker" id="sb-kicker">✨ ${mode === 'ai' ? 'Build with AI' : 'Topics from one sheet'}</div><h2 id="sb-title">${esc(subject.name)}</h2></div>
+          <div><div class="tw-kicker" id="sb-kicker">✨ ${mode === 'ai' ? 'Build it for me' : 'Topics from one sheet'}</div><h2 id="sb-title">${esc(subject.name)}</h2></div>
           <button class="tw-x" aria-label="Close">✕</button>
         </div>
         <ol class="tw-steps"><li data-s="1" id="sb-step1">${mode === 'ai' ? 'What to cover' : 'Your sheet'}</li><li data-s="2">The topics</li><li data-s="3">Notes and questions</li></ol>
@@ -188,12 +188,12 @@ export async function openSubjectBuilder({ pack, subject, mode = 'sheet', trialT
   }
 
   /* Step 1: the sheet (or, with no sheet, what to cover) */
-  // Switch between "from a sheet" and "no sheet: let AI build it" without closing
+  // Switch between "from a sheet" and "no sheet: have it built for you" without closing
   function switchMode(to) {
     if (mode === 'sheet') st.text = (box.querySelector('#sb-text')?.value ?? st.text);
     else st.typed = (box.querySelector('#sb-typed')?.value ?? st.typed);
     mode = to; st.note = '';
-    box.querySelector('#sb-kicker').textContent = `✨ ${mode === 'ai' ? 'Build with AI' : 'Topics from one sheet'}`;
+    box.querySelector('#sb-kicker').textContent = `✨ ${mode === 'ai' ? 'Build it for me' : 'Topics from one sheet'}`;
     box.querySelector('#sb-step1').textContent = mode === 'ai' ? 'What to cover' : 'Your sheet';
     step1();
   }
@@ -202,7 +202,7 @@ export async function openSubjectBuilder({ pack, subject, mode = 'sheet', trialT
     body().innerHTML = `
       <h3 class="tw-h">Add the whole sheet</h3>
       <p class="tw-hint">A revision list, worksheet, knowledge organiser or specification that covers several topics. We'll split it into topics, and each topic gets notes and quiz questions from its own part of the sheet.</p>
-      <div class="sb-switch sb-switch-top"><span>No sheet?</span> <button class="tw-link sb-switch-btn" data-switch="ai">✨ Let AI build ${esc(subject.name)} instead</button>
+      <div class="sb-switch sb-switch-top"><span>No sheet?</span> <button class="tw-link sb-switch-btn" data-switch="ai">✨ Build ${esc(subject.name)} for me instead</button>
         <small>It suggests the topics from ${esc(context || subject.name)}, or ones you type.</small></div>
       <div class="tw-upload">
         <div class="tw-up-btns">
@@ -214,7 +214,7 @@ export async function openSubjectBuilder({ pack, subject, mode = 'sheet', trialT
         <textarea id="sb-text" class="tw-text" placeholder="The words from your sheet appear here, so you can check them. You can also paste them in.">${esc(st.text)}</textarea>
       </div>
       <div class="tw-kind"><span class="tw-label-s" style="width:auto">What kind of sheet is it?</span>
-        ${[['auto', 'Not sure: AI works it out'], ['extract', 'Notes or a textbook: use what it says'], ['teach', 'A checklist or specification: write notes that teach each point']]
+        ${[['auto', 'Not sure: work it out'], ['extract', 'Notes or a textbook: use what it says'], ['teach', 'A checklist or specification: write notes that teach each point']]
           .map(([v, t]) => `<label><input type="radio" name="sb-kind" value="${v}" ${st.kind === v ? 'checked' : ''}> ${t}</label>`).join('')}</div>
       <div class="tw-msg" id="sb-msg"></div>`;
     box.querySelector('[data-switch="ai"]').onclick = () => switchMode('ai');
@@ -262,7 +262,7 @@ export async function openSubjectBuilder({ pack, subject, mode = 'sheet', trialT
           try { r = await readDocument(f, setBusyText); }
           catch (e) {
             if (!/scan/.test(e.message)) throw e;
-            setBusyText('This looks like a scan, so reading it with AI…');
+            setBusyText('This looks like a scan, so reading it…');
             r = await readDocumentWithAI(f, askClaude, setBusyText);
           }
         }
@@ -283,7 +283,7 @@ export async function openSubjectBuilder({ pack, subject, mode = 'sheet', trialT
       prompt = topicsFromSubjectPrompt(context || subject.name, st.typed, st.existing.map(t => t.name));
     } else {
       st.text = (box.querySelector('#sb-text')?.value || st.text).trim();
-      if (st.text.length < 40) { msg(st.text ? 'There are only a few words there. Add the rest of the sheet, or paste more.' : 'Add your sheet first: take a photo, choose a file or paste the words. No sheet? Use "Let AI build it instead" below.', true); return; }
+      if (st.text.length < 40) { msg(st.text ? 'There are only a few words there. Add the rest of the sheet, or paste more.' : 'Add your sheet first: take a photo, choose a file or paste the words. No sheet? Use the Build it for me option below.', true); return; }
       st.lines = numberedLines(st.text);
       prompt = topicsPrompt(st.lines, st.existing.map(t => t.name), context);
     }
@@ -438,7 +438,7 @@ export async function openSubjectBuilder({ pack, subject, mode = 'sheet', trialT
         st.existing.push(existing);
         logEvent('content.topic', { target: label, detail: 'Created (topics from a sheet)' });
       } else {
-        // Build with AI over a topic whose notes were also written by AI (or that has none): replace, so nothing
+        // Build it for me over a topic whose notes were also written by AI (or that has none): replace, so nothing
         // is repeated. Anything else is added to (a sheet can bring new points to a topic).
         const from = mode === 'ai' ? 'ai' : 'material';
         const had = asGroups(existing?.keyPoints || []);
@@ -451,7 +451,7 @@ export async function openSubjectBuilder({ pack, subject, mode = 'sheet', trialT
       }
       r.notes = pointCount(notes);
       r.savedNotes = notes;
-      logEvent('content.keypoints', { target: label, detail: `${mode === 'ai' ? 'Build with AI' : 'Topics from a sheet'}: ${r.notes} notes added` });
+      logEvent('content.keypoints', { target: label, detail: `${mode === 'ai' ? 'Build it for me' : 'Topics from a sheet'}: ${r.notes} notes added` });
       }
       if (st.stopped) { r.state = 'part'; return; }
 
@@ -480,11 +480,11 @@ export async function openSubjectBuilder({ pack, subject, mode = 'sheet', trialT
     if (!box.isConnected) return;
     const icon = { waiting: '○', notes: '…', questions: '…', done: '✓', failed: '!', skipped: '–', part: '½' };
     // The reason everything stopped is shown once at the top, not on every row
-    const why = r => st.stopReason && r.error === st.stopReason ? 'AI stopped (see above)' : r.error;
+    const why = r => st.stopReason && r.error === st.stopReason ? 'Stopped (see above)' : r.error;
     const what = r => r.state === 'waiting' ? (st.stopped ? 'Not made' : 'Waiting')
       : r.state === 'notes' ? 'Writing the notes…'
       : r.state === 'questions' ? `${r.notes} notes ✓ · writing ${st.qty} questions…`
-      : r.state === 'done' ? `${r.notes} notes${r.replaced ? ' (replaced the earlier AI notes)' : ''} · ${r.questions} questions`
+      : r.state === 'done' ? `${r.notes} notes${r.replaced ? ' (replaced the earlier notes)' : ''} · ${r.questions} questions`
       : r.state === 'skipped' ? 'Not made yet'
       : r.state === 'part' ? `${r.notes} notes ✓ · questions not made yet`
       : (r.notes ? `${r.notes} notes ✓ · questions not made: ` : 'Not made: ') + why(r);

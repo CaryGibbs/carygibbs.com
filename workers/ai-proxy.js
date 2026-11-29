@@ -396,7 +396,7 @@ export default {
         // Parents, teachers and students get a one-off free try (counted here, not in the browser);
         // a family shares one
         const r = rolesOf(who);
-        if (!(svc && who && (r.has('parent') || r.has('teacher') || r.has('student')))) return fail(403, 'AI generation is part of Lobe Limpet Plus');
+        if (!(svc && who && (r.has('parent') || r.has('teacher') || r.has('student')))) return fail(403, 'Making notes and questions for you is part of Lobe Limpet Plus');
         // One try per family: a student linked to a parent shares that parent's try
         trialUid = trialOwner(who, user.uid);
         const trial = await fsGet(svc, `aiTrial/${trialUid}`).catch(() => null);
@@ -424,7 +424,7 @@ export default {
         const marks = await fsGet(svc, `aiMarks/${user.uid}_${marksWeek}`).catch(() => null);
         if ((marks?.count || 0) >= marksCap) {
           return reply(402, { error: { code: 'marks_used_up', cap: marksCap,
-            message: `You've used this week's ${marksCap} free AI marks. They start again on Monday. Lobe Limpet Plus gives unlimited marking.` } });
+            message: `You've used this week's ${marksCap} free marks. They start again on Monday. Lobe Limpet Plus gives unlimited marking.` } });
         }
       }
     }
@@ -432,11 +432,11 @@ export default {
       const lim = { ...LIMIT_DEFAULTS, ...(limits || {}) };
       const cap = Number(who.aiLimit) > 0 ? Number(who.aiLimit) : Number(isPlus ? lim.plus : lim.free);
       if (cap > 0 && (used?.tokens || 0) >= cap) {
-        return fail(429, "You've used today's AI allowance. It resets at midnight. If you need more, ask Lobe Limpet to raise your limit.");
+        return fail(429, "You've used today's allowance. It resets at midnight. If you need more, ask Lobe Limpet to raise your limit.");
       }
       const capMonth = Number(who.aiLimitMonth) > 0 ? Number(who.aiLimitMonth) : Number(isPlus ? lim.plusMonth : lim.freeMonth);
       if (capMonth > 0 && (usedMonth?.tokens || 0) >= capMonth) {
-        return fail(429, `You've used this month's AI allowance. It starts again on ${nextMonthText()}. If you need more, ask Lobe Limpet to raise your limit.`);
+        return fail(429, `You've used this month's allowance. It starts again on ${nextMonthText()}. If you need more, ask Lobe Limpet to raise your limit.`);
       }
       // One pot per Plus family a month: the payer's id (their own, or plusFrom)
       const capFamily = Number(lim.familyMonth);
@@ -444,7 +444,7 @@ export default {
         who._familyKey = familyPlus ? who.plusFrom : user.uid;
         const fam = await fsGet(svc, `aiUsageFamily/${who._familyKey}_${month}`).catch(() => null);
         if ((fam?.tokens || 0) >= capFamily) {
-          return fail(429, `Your Plus has used this month's AI allowance. It's shared by everyone on your plan, and starts again on ${nextMonthText()}. If you need more, ask Lobe Limpet to raise your limit.`);
+          return fail(429, `Your Plus has used this month's allowance. It's shared by everyone on your plan, and starts again on ${nextMonthText()}. If you need more, ask Lobe Limpet to raise your limit.`);
         }
       }
     }
@@ -489,8 +489,8 @@ export default {
       if (problem) {
         if (problem.kind === 'paused') ctx.waitUntil(aiPausedAlert(env, svc, day, upstream.status, problem.detail, origin).catch(e => console.warn('AI paused alert not sent:', e.message)));
         const message = problem.kind === 'paused'
-          ? "Lobe Limpet's AI tools are paused for a moment. Please try again later. We've been told and are sorting it."
-          : 'The AI is very busy right now. Please wait a minute and try again.';
+          ? "Marking and making revision are paused for a moment. Please try again later. We've been told and are sorting it."
+          : 'Lobe Limpet is very busy right now. Please wait a minute and try again.';
         return reply(503, { error: { code: problem.kind === 'paused' ? 'ai_paused' : 'ai_busy',
           message: isAdmin ? `${message} (Anthropic ${upstream.status}: ${problem.detail})` : message } });
       }
@@ -1566,7 +1566,7 @@ async function aiPausedAlert(env, svc, day, status, detail, origin) {
       'Usually this means the Claude Console balance has run out. Top it up (and turn on auto-reload) in the Console under Settings → Billing. If it says the key is wrong, check ANTHROPIC_API_KEY on the Worker.',
     ],
     button: { label: 'Open the Claude Console', url: 'https://console.anthropic.com/settings/billing' },
-    after: ["People using the app see: \"Lobe Limpet's AI tools are paused for a moment. Please try again later.\" It works again as soon as Anthropic accepts requests; nothing needs changing in the app."],
+    after: ["People using the app see: \"Marking and making revision are paused for a moment. Please try again later.\" It works again as soon as Anthropic accepts requests; nothing needs changing in the app."],
     footer: "You'll get at most one of these a day. It's also in Admin → Activity log (\"AI paused\").",
   };
   await resendSend(env, { to: ALERT_TO, subject: "⚠️ Lobe Limpet's AI is paused", html: emailHtml(parts), text: emailText(parts), kind: 'alert' });

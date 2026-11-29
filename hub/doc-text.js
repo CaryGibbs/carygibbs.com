@@ -123,13 +123,13 @@ export async function readDocumentWithAI(file, askClaude, onProgress) {
     // A photo of notes or a worksheet
     pics = [await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); })];
     total = 1;
-  } else throw new Error('Reading with AI works with PDFs and photos. For Word files, use Upload a document.');
+  } else throw new Error('Reading scans works with PDFs and photos. For Word files, use Upload a document.');
   const type = name.endsWith('.pdf') || file.type === 'application/pdf' ? 'image/jpeg' : file.type;
   const parts = [];
   for (let i = 0; i < pics.length; i += AI_BATCH) {
     const batch = pics.slice(i, i + AI_BATCH);
     const first = i + 1, last = i + batch.length;
-    onProgress && onProgress(`Reading page${batch.length > 1 ? `s ${first} to ${last}` : ` ${first}`} of ${pics.length} with AI…`);
+    onProgress && onProgress(`Reading page${batch.length > 1 ? `s ${first} to ${last}` : ` ${first}`} of ${pics.length}…`);
     const content = [];
     batch.forEach((data, k) => {
       content.push({ type: 'text', text: `Page ${first + k}:` });
@@ -145,8 +145,8 @@ Start each page with "Page N" on its own line. Reply with the text only.` });
     parts.push((data.content || []).map(c => c.text || '').join('').trim());
   }
   let text = tidy(parts.join('\n\n'));
-  if (!text) throw new Error("The AI couldn't read anything on those pages. Try a clearer copy.");
-  let note = `Read ${pics.length} page${pics.length === 1 ? '' : 's'} of ${file.name} with AI, including diagrams.`;
+  if (!text) throw new Error("We couldn't read anything on those pages. Try a clearer copy.");
+  let note = `Read ${pics.length} page${pics.length === 1 ? '' : 's'} of ${file.name}, including diagrams.`;
   if (total > pics.length) note += ` Only the first ${pics.length} of ${total} pages were read; upload the rest separately.`;
   if (text.length > MAX_CHARS) {
     text = text.slice(0, MAX_CHARS).replace(/\s+\S*$/, '');
@@ -174,9 +174,9 @@ export function addDocumentButton(textarea, { askClaude = null, allowed = () => 
   const wrap = document.createElement('div');
   wrap.className = 'doc-up';
   wrap.innerHTML = `<label><i data-icon="file-text"></i> Upload a document<input type="file" data-mode="text" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"></label>
-    ${askClaude ? `<label class="needs-plus" title="For scanned pages, photos, diagrams, graphs and tables. Uses AI, so takes a little longer."><i data-icon="sparkles"></i> Read with AI (scans &amp; diagrams)<input type="file" data-mode="ai" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp"></label>` : ''}
+    ${askClaude ? `<label class="needs-plus" title="For scanned pages, photos, diagrams, graphs and tables. Takes a little longer."><i data-icon="sparkles"></i> Read scans &amp; diagrams<input type="file" data-mode="ai" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp"></label>` : ''}
     <span class="doc-up-msg">${askClaude
-      ? 'Upload a document reads the words in a PDF, Word or text file. Read with AI also reads scans, photos and diagrams (PDF or photo, up to 30 pages).'
+      ? 'Upload a document reads the words in a PDF, Word or text file. Read scans &amp; diagrams also reads scans, photos and diagrams (PDF or photo, up to 30 pages).'
       : 'PDF, Word (.docx) or text. The words are read on this device and added below.'}</span>`;
   textarea.before(wrap);
   const msg = wrap.querySelector('.doc-up-msg');
@@ -199,7 +199,7 @@ export function addDocumentButton(textarea, { askClaude = null, allowed = () => 
     } catch (e) {
       msg.className = 'doc-up-msg err';
       // A scan read as text: point to the AI reader when it's available
-      msg.textContent = e.message + (askClaude && input.dataset.mode === 'text' && /scan/.test(e.message) ? ' Or use Read with AI, which can read scans.' : '');
+      msg.textContent = e.message + (askClaude && input.dataset.mode === 'text' && /scan/.test(e.message) ? ' Or use Read scans & diagrams.' : '');
     } finally { input.value = ''; }
   }));
 }

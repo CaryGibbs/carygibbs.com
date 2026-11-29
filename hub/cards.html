@@ -194,7 +194,7 @@
       <ul>
         <li><strong>Flashcards</strong>: flip through, then sort into "Know it" and "Still learning" until you know them all.</li>
         <li><strong>Quiz</strong>: every card becomes multiple choice, true or false, type the term, match the pairs and a written answer.</li>
-        <li><strong>Written answers are marked by AI</strong>, so you can explain in your own words instead of matching the card word for word.</li>
+        <li><strong>Written answers are marked</strong>, so you can explain in your own words instead of matching the card word for word.</li>
         <li><strong>Review today</strong>: cards you get wrong come back at just the right time to make them stick.</li>
       </ul>
     </div>
@@ -214,7 +214,7 @@
     </div>
     <div class="toolbar">
       <button class="btn btn-secondary" data-action="open-import"><i data-icon="file-text"></i> Import</button>
-      <button class="btn btn-secondary" data-action="open-ai"><i data-icon="sparkles"></i> Make cards with AI<span class="plus-tag" data-plus-tag hidden>Plus</span></button>
+      <button class="btn btn-secondary" data-action="open-ai"><i data-icon="sparkles"></i> Make cards for me<span class="plus-tag" data-plus-tag hidden>Plus</span></button>
       <button class="btn btn-secondary" data-action="fill-defs"><i data-icon="sparkles"></i> Fill in missing meanings<span class="plus-tag" data-plus-tag hidden>Plus</span></button>
       <button class="btn btn-secondary" data-action="swap"><i data-icon="repeat"></i> Swap sides</button>
     </div>
@@ -309,7 +309,7 @@ function renderList() {
     $('sets').innerHTML = `<div class="empty">
       ${lobeySays('cards', LINES.noSets, { size: 92, cls: 'center' }) || '<div style="font-size:2rem;">🃏</div>'}
       <h2>Make your first set</h2>
-      <p>Type your own cards, paste a list from your notes or Quizlet, or let AI make them from a document or photo.</p>
+      <p>Type your own cards, paste a list from your notes or Quizlet, or have them made for you from a document or photo.</p>
       ${readOnly() ? '' : '<button class="btn btn-primary" data-action="new-set"><i data-icon="plus"></i> New set</button>'}
     </div>`;
     return;
@@ -691,7 +691,7 @@ function openImport(opts = {}) {
     </div></details>
     <div class="field-label" id="imp-count">Preview</div>
     <div class="preview" id="imp-preview"><div><span class="status">Nothing pasted yet</span></div></div>
-    <p class="imp-note">No export option? Take a screenshot of the set and use <strong>Make cards with AI</strong> (Plus) to read it.</p>
+    <p class="imp-note">No export option? Take a screenshot of the set and use <strong>Make cards for me</strong> (Plus) to read it.</p>
     <div class="dialog-actions"><label class="grow"${opts.fresh ? ' hidden' : ''}><input type="checkbox" id="imp-replace"> Replace the cards already in this set</label>
       <button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" id="imp-go" disabled>Import</button></div>`);
   const text = box.querySelector('#imp-text');
@@ -774,11 +774,11 @@ function addCards(list, replace = false) {
 
 /* ── AI (Plus) ───────────────────────────────────────────── */
 function openAi() {
-  if (!canAI()) { showPlusUpsell('Making flashcards with AI'); return; }
+  if (!canAI()) { showPlusUpsell('Making flashcards for you'); return; }
   const box = dialog(`
-    <h2><i data-icon="sparkles"></i> Make cards with AI</h2>
+    <h2><i data-icon="sparkles"></i> Make cards for me</h2>
     <div id="ai-allow"></div>
-    <p>Paste your notes or upload a document or photo, and AI picks out the key terms and facts. Leave it empty to make cards from the set name. Check every card before you save.</p>
+    <p>Paste your notes or upload a document or photo, and we pick out the key terms and facts. Leave it empty to make cards from the set name. Check every card before you save.</p>
     <textarea class="field" id="ai-notes" placeholder="Paste your notes here (optional)"></textarea>
     <div class="count-row">How many cards?
       <select id="ai-count">${[10, 15, 20, 30, 40, 50].map(n => `<option${n === 20 ? ' selected' : ''}>${n}</option>`).join('')}</select>
@@ -786,7 +786,7 @@ function openAi() {
     <div class="dialog-actions"><button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" id="ai-go"><i data-icon="sparkles"></i> Make cards</button></div>`);
   mountAllowanceNote(box.querySelector('#ai-allow'));   // heads-up when most of the month's AI is used
   const notes = box.querySelector('#ai-notes');
-  addDocumentButton(notes, { askClaude, allowed: canAI, onLocked: () => showPlusUpsell('Reading scans and photos with AI') });
+  addDocumentButton(notes, { askClaude, allowed: canAI, onLocked: () => showPlusUpsell('Reading scans and photos') });
   box.querySelector('#ai-go').onclick = async () => {
     const setName = $('set-name').value.trim(), subject = $('set-subject').value.trim();
     if (!notes.value.trim() && !setName) { status('Paste some notes, or give your set a name first.', true); return; }
@@ -798,7 +798,7 @@ function openAi() {
       const data = await askClaude('generation', cardsPrompt({ notes: notes.value.slice(0, MAX_CHARS), setName, subject, count, existing }), Math.min(8000, 400 + count * 90));
       const have = new Set(existing.map(t => t.toLowerCase()));
       const made = cardsFromAi(jsonOf(data)).filter(c => !have.has(c.term.toLowerCase()));
-      if (!made.length) { status("AI didn't find anything new to make cards from. Try adding more notes.", true); go.disabled = false; return; }
+      if (!made.length) { status("We didn't find anything new to make cards from. Try adding more notes.", true); go.disabled = false; return; }
       addCards(made);
       logEvent('cards.ai', { target: setName || 'New set', detail: `${made.length} cards from ${notes.value.trim() ? 'notes' : 'the set name'}` });
       closeDialog();
@@ -809,7 +809,7 @@ function openAi() {
 }
 
 async function fillDefinitions() {
-  if (!canAI()) { showPlusUpsell('Filling in meanings with AI'); return; }
+  if (!canAI()) { showPlusUpsell('Filling in meanings'); return; }
   const rows = [...$('cards').querySelectorAll('.card-row')].filter(r => r.querySelector('.c-term').value.trim() && !r.querySelector('.c-def').value.trim());
   if (!rows.length) { showToast('Every card with a term already has a definition. Type some terms with the definition left empty, then try again.', 'info'); return; }
   const btn = document.querySelector('[data-action="fill-defs"]'); btn.disabled = true;
