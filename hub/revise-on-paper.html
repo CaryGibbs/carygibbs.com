@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="dev-flag.js?v=20261129a"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Revise on paper · Lobe Limpet</title>
+  <meta name="description" content="Less screen time, not more. Print revision notes, cut-out flashcards and practice quizzes with an answer key, made from what school set. Log results in seconds and still see progress. Free to start.">
+  <link rel="canonical" href="https://lobelimpet.com/revise-on-paper.html">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261129a">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261129a">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261129a">
+  <link rel="manifest" href="manifest.webmanifest?v=20261129a">
+  <meta name="theme-color" content="#123a4a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="site.css?v=20261129a">
+<!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
+  <style>
+    .pp-intro { display: grid; grid-template-columns: 1.1fr 1fr; gap: 36px; align-items: center; }
+    .pp-intro p { font-size: 1.05rem; line-height: 1.65; color: var(--muted); }
+    .pp-intro p + p { margin-top: 12px; }
+    .paper-mock { position: relative; height: 330px; }
+    .pm-sheet { position: absolute; background: #fff; border-radius: 6px; box-shadow: 0 18px 40px rgba(18,58,74,.16); border: 1px solid var(--line); font-family: Inter, sans-serif; color: #222; }
+    .pm-quiz { left: 0; top: 0; width: 74%; padding: 18px 20px; transform: rotate(-2deg); }
+    .pm-quiz .k { font-size: .62rem; font-weight: 700; letter-spacing: .08em; color: #0d8a7c; text-transform: uppercase; }
+    .pm-quiz h4 { font-size: 1rem; margin: 2px 0 4px; border-bottom: 2px solid #0d8a7c; padding-bottom: 5px; }
+    .pm-quiz .code { font-size: .66rem; color: #444; margin-bottom: 8px; } .pm-quiz .code b { letter-spacing: .06em; }
+    .pm-quiz ol { padding-left: 16px; font-size: .74rem; line-height: 1.5; margin: 0; }
+    .pm-quiz li { margin-bottom: 6px; }
+    .pm-quiz .pm-opt { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; color: #444; }
+    .pm-quiz .pm-b { display: inline-grid; place-items: center; width: 14px; height: 14px; border: 1px solid #777; border-radius: 50%; font-size: .55rem; font-weight: 700; }
+    .pm-quiz .pm-b.c { border-color: #e85f3d; box-shadow: 0 0 0 2px rgba(232,95,61,.35); }
+    .pm-quiz .ln { border-bottom: 1px solid #bbb; height: 15px; }
+    .pm-quiz .hand { font-family: 'Fredoka', cursive; color: #2c4f9e; font-size: .8rem; }
+    .pm-card { width: 44%; height: 112px; display: grid; place-items: center; text-align: center; padding: 10px; border: 1px dashed #999; font-size: .82rem; }
+    .pm-card b { font-size: 1rem; }
+    .pm-c1 { right: 0; top: 120px; transform: rotate(4deg); }
+    .pm-c2 { right: 8%; top: 214px; transform: rotate(-3deg); background: #fffdf7; }
+    .pm-c2 small { color: #555; line-height: 1.35; }
+    .print-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .print-grid .card h3 { margin: 8px 0 6px; color: var(--deep); }
+    .print-grid .card p { color: var(--muted); font-size: .97rem; }
+    .print-grid .e { font-size: 1.7rem; }
+    .counts { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+    .counts .ticks li { margin-bottom: 8px; }
+    .fp { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .fp .card h3 { display: flex; align-items: center; gap: 8px; }
+    .fp ul { margin: 10px 0 0; padding-left: 18px; color: var(--muted); }
+    .fp li { margin-bottom: 6px; }
+    @media (max-width: 860px) { .pp-intro, .counts, .fp { grid-template-columns: 1fr; } .print-grid { grid-template-columns: 1fr 1fr; } .paper-mock { max-width: 420px; margin: 0 auto; width: 100%; } }
+    @media (max-width: 560px) { .print-grid { grid-template-columns: 1fr; } .paper-mock { height: 300px; } }
+  </style>
+</head>
+<body>
+<div id="site-header"></div>
+<div class="page-hero has-mascot"><div class="wrap"><h1>Less screen time, not more</h1><p>Lobe Limpet does the preparation. They revise on paper. Print notes, flashcards and practice quizzes made from what school set, and still see how it's going.</p><img class="page-mascot" src="assets/images/brand/mascot/limpet-read.svg?v=20261129a" alt="" width="108" height="114"></div></div>
+
+<section>
+  <div class="wrap pp-intro">
+    <div>
+      <h2>Paper is a proper way to use Lobe Limpet</h2>
+      <p>Not every family wants revision on a screen. Some parents we know keep phones out of the picture altogether, and plenty more of us would just like a bit less screen time, especially in the evenings.</p>
+      <p>So we've made paper a fully supported way to use Lobe Limpet, not an afterthought. You use the app to get organised; they revise at the kitchen table with a pen, a stack of cards and a quiz you can mark together.</p>
+      <p>And because most exams are still sat on paper, writing answers out by hand is good practice in itself.</p>
+    </div>
+    <div class="paper-mock" aria-label="Example of a printed quiz and flashcards">
+      <div class="pm-sheet pm-quiz">
+        <div class="k">Biology · Practice quiz</div>
+        <h4>Cell structure</h4>
+        <div class="code">Quiz code <b>PQ-7KQ2M</b></div>
+        <ol>
+          <li>Which part of the cell releases energy?<br><span class="pm-opt"><span class="pm-b">A</span>Ribosome</span><span class="pm-opt"><span class="pm-b c">B</span>Mitochondria</span></li>
+          <li>Plant cells have a cell wall.<br><span class="pm-opt"><span class="pm-b c">T</span>True</span><span class="pm-opt"><span class="pm-b">F</span>False</span></li>
+          <li>Explain why muscle cells contain many mitochondria. <span style="color:#888;">[3 marks]</span>
+            <div class="ln hand">They need lots of energy for</div><div class="ln hand">respiration so the muscle can contract</div></li>
+        </ol>
+      </div>
+      <div class="pm-sheet pm-card pm-c1"><b>Osmosis</b></div>
+      <div class="pm-sheet pm-card pm-c2"><small>Water moving across a partially permeable membrane, from dilute to concentrated</small></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head"><h2>What you can print</h2><p>Choose the subject and topics, tick what you want, then print it or save it as a PDF.</p></div>
+    <div class="print-grid">
+      <div class="card"><div class="e">📖</div><h3>Revision notes</h3><p>The key points for each topic, laid out two columns to a page, ready to highlight and scribble on.</p></div>
+      <div class="card"><div class="e">📝</div><h3>Recall sheets</h3><p>Key terms with space to write what each one means. Cover the notes, write, check, tick.</p></div>
+      <div class="card"><div class="e">🃏</div><h3>Cut-out flashcards</h3><p>Eight to a page, with answers printed on the back so they line up. No double-sided printer? Fold-in-half cards work too.</p></div>
+      <div class="card"><div class="e">✏️</div><h3>Practice quizzes</h3><p>Multiple choice, true or false, fill the gap, match the pairs and written answers, with space to write, plus a separate answer key with the mark scheme.</p></div>
+      <div class="card"><div class="e">🗂️</div><h3>Leitner box kit</h3><p>Spaced review on paper: five box labels, the rules and a 4-week planner. Cards they get right move up a box; cards they miss come back tomorrow.</p></div>
+      <div class="card"><div class="e">📄</div><h3>One-page cheat sheets</h3><p>A summary of a whole topic on one side of A4, for the fridge, the bedroom wall or the bus to school.</p></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head"><h2>A paper week with Lobe Limpet</h2><p>A few minutes of yours on the app. Their revision stays on paper.</p></div>
+    <div class="steps">
+      <div class="step"><b>1</b><h3>You print it</h3><p>Snap their revision list or pick a ready-made pack, then print the notes, cards and a quiz for this week's topics. It takes a couple of minutes.</p></div>
+      <div class="step"><b>2</b><h3>They revise on paper</h3><p>Flashcards through the Leitner boxes, a recall sheet, then the quiz. You can mark it together with the answer key.</p></div>
+      <div class="step"><b>3</b><h3>Log it in seconds</h3><p>Type the code from the top of the quiz and tick what was right. Or, with Plus, take a photo and AI marks the handwriting for you.</p></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap counts">
+    <div>
+      <h2>Paper revision still counts</h2>
+      <p style="color:var(--muted);margin:8px 0 14px;">Once a quiz is logged, it counts just like one done in the app, so you don't lose sight of how it's going.</p>
+      <ul class="ticks">
+        <li>Scores and trends on their progress page, with weakest topics first</li>
+        <li>Topic coverage, so you can see what's been revised and what hasn't</li>
+        <li>Included in your Sunday summary email</li>
+        <li>Questions they got wrong come back in their review, so the next print is the right one</li>
+        <li>Streaks, badges and daily goals, if they use those</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>📷 Mark from a photo <span class="plus-mark">Plus</span></h3>
+      <p style="color:var(--muted);margin-top:8px;">Photograph their answer sheet. AI reads the handwriting, marks each answer against the answer key the way a fair examiner would (small spelling slips don't lose the mark), and suggests one tip per answer. You see what it read and can change any mark before saving. Photos aren't kept.</p>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head"><h2>What's free</h2><p>Paper revision is free. Plus adds the AI.</p></div>
+    <div class="fp">
+      <div class="card"><h3>Free</h3><ul>
+        <li>Print notes, recall sheets, flashcards, quizzes with answer keys and cheat sheets</li>
+        <li>The Leitner box kit</li>
+        <li>Log results by code, with progress, review and the Sunday email</li>
+        <li>Write your own notes and questions, or use free sample topics</li></ul></div>
+      <div class="card"><h3>Plus <span class="plus-mark">✨</span></h3><ul>
+        <li>Mark printed quizzes from a photo</li>
+        <li>Turn their revision lists, class notes and photos into revision with AI (your first 2 are free)</li>
+        <li>Every topic in the ready-made packs</li></ul>
+        <p style="margin-top:10px;"><a class="text-link" href="plus.html">See pricing →</a></p></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head"><h2>Questions parents ask</h2></div>
+    <div class="faq" style="max-width:760px;margin:0 auto;">
+      <details><summary>Does my child need to use a screen at all?</summary><p>No. You can do everything from your own account: choose what to revise, print it, and log the results. They just need the paper and a pen.</p></details>
+      <details><summary>Do they need an account?</summary><p>Yes, a free student account, which you set up from your dashboard in a minute. It's where their results and progress live. They don't have to sign in to it themselves if you'd rather they didn't.</p></details>
+      <details><summary>What if we don't have a printer?</summary><p>Save it as a PDF instead and print it at school, a library or a print shop. You can also print a few weeks' worth in one go.</p></details>
+      <details><summary>Will the flashcards line up if I print double-sided?</summary><p>They're laid out so each answer lands behind its card when you print double-sided, flipping on the long edge. If your printer does something different, choose single-sided, fold-in-half cards instead.</p></details>
+      <details><summary>Can we mix paper and the app?</summary><p>Of course. Plenty of families do a bit of both: paper during the week and the app on the bus, or the other way round. It all ends up in the same progress view.</p></details>
+      <details><summary>Is revising on paper as good as using the app?</summary><p>What makes revision stick is testing yourself rather than just rereading, and coming back to things just before you'd forget them. Both work just as well on paper, which is exactly what the quizzes and the Leitner boxes are for. The app's advantage is that it does the preparation and keeps track, which is why we've joined the two up.</p></details>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="final has-mascot">
+      <img class="final-mascot" src="assets/images/brand/mascot/limpet-wave.svg?v=20261129a" alt="" width="108" height="114">
+      <h2>Ready to print your first pack?</h2>
+      <p>Setting up takes a minute, and printing is free. <a href="help.html#paper">How printing works</a>.</p>
+      <a class="btn btn-coral" href="login.html?signup=parent">Start free as a parent</a>
+    </div>
+  </div>
+</section>
+
+<div id="site-footer"></div>
+<script src="site.js?v=20261129a"></script>
+</body>
+</html>

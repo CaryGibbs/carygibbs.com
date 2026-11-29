@@ -472,3 +472,16 @@ h3 { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 
 .quiz-jump { margin-top: 10px; font-weight: 600; font-size: 0.95rem; }
 .quiz-jump a { color: var(--coral-dark); }
 section[id] { scroll-margin-top: 80px; }
+
+/* Revise on paper: a link band (home, parents) and a wide feature card */
+.paper-band { display: flex; align-items: center; gap: 18px; background: var(--card); border: 2px dashed var(--line); border-radius: var(--radius); padding: 20px 24px; text-decoration: none; color: inherit; transition: border-color .15s ease, transform .15s ease; }
+.paper-band:hover { border-color: var(--coral); transform: translateY(-1px); }
+.paper-band .pb-icon { font-size: 2.2rem; flex-shrink: 0; }
+.paper-band .pb-text { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.paper-band .pb-text b { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.1rem; color: var(--deep); }
+.paper-band .pb-text span { color: var(--muted); }
+.paper-band .pb-more { font-weight: 700; color: var(--coral); white-space: nowrap; }
+@media (max-width: 700px) { .paper-band { flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px; } }
+.usp.usp-wide { grid-column: 1 / -1; display: flex; gap: 16px; align-items: flex-start; text-decoration: none; color: inherit; }
+.usp.usp-wide .e { flex-shrink: 0; }
+.usp.usp-wide:hover { border-color: var(--coral); }
