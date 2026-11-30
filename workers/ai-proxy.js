@@ -1945,6 +1945,7 @@ async function plusRequested(env, user, origin) {
    address and 3 per email; signed in, 10 a day per account. A hidden
    "website" box catches most bots (filled in = quietly dropped). ── */
 const ENQUIRY_TOPICS = {
+  general: 'Message',
   school: 'Whole school or department',
   'add-teacher': 'Add a teacher side to my account',
   'add-parent': 'Add a parent side to my account',
@@ -1972,6 +1973,9 @@ async function enquiry(env, request, body, origin) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw oops(400, 'Please enter a valid email address.');
   const school = clip(body.school || me.school, 160);
   if (topic === 'school' && !school) throw oops(400, 'Please add your school.');
+  if (topic === 'general' && String(body.message || '').trim().length < 5) throw oops(400, 'Please tell us a little about it first.');
+  const ABOUT = { broken: "Something isn't working", account: 'Account, signing in or linking', plus: 'Plus, payments or a refund', content: 'A revision pack or its content', idea: 'An idea or suggestion', other: 'Something else' };
+  const about = topic === 'general' ? (ABOUT[String(body.about || '')] || 'Something else') : '';
 
   if (user) {
     if ((await bumpCounter(tok, `rateLimits/enq_u_${user.uid}_${day}`)) >= 10) throw oops(429, "You've sent a lot of messages today. Please try again tomorrow.");
@@ -1983,7 +1987,7 @@ async function enquiry(env, request, body, origin) {
   }
 
   const fields = [
-    ['School', school], ['Role', clip(body.role, 120)], ['Size', clip(body.size, 160)], ['Subjects', clip(body.subjects, 200)],
+    ['About', about], ['School', school], ['Role', clip(body.role, 120)], ['Size', clip(body.size, 160)], ['Subjects', clip(body.subjects, 200)],
     ['Phone', clip(body.phone, 30).replace(/[^0-9+()\s-]/g, '')], ['Best time', clip(body.bestTime, 80)],
   ].filter(([, v]) => v);
   const note = String(body.message || '').trim().slice(0, 1500);
@@ -2006,7 +2010,7 @@ async function enquiry(env, request, body, origin) {
     const phone = fields.find(([k]) => k === 'Phone')?.[1] || '';
     const who = roles.filter(r => r !== 'admin').join(' and ') || (user ? 'user' : 'not signed in');
     const parts = {
-      heading: `${ENQUIRY_TOPICS[topic]}: ${name}`,
+      heading: `${about || ENQUIRY_TOPICS[topic]}: ${name}`,
       paras: [
         `<strong>${escH(name)}</strong> (${escH(who)}) sent this from the ${escH(page)} page on ${live ? 'lobelimpet.com' : 'the dev site'}.`,
         `Email: ${escH(email)}${me.accountNo ? `<br>Account: ${escH(me.accountNo)}` : ''}`
@@ -2017,7 +2021,7 @@ async function enquiry(env, request, body, origin) {
       after: ['Reply to this email to answer them directly, or reply from Admin → Support messages.'],
       footer: "You get one of these for each enquiry. It's also in Admin → Support messages.",
     };
-    await resendSend(env, { to: ALERT_TO, replyTo: email, subject: `📮 ${ENQUIRY_TOPICS[topic]}: ${name}`, html: emailHtml(parts), text: emailText(parts), kind: 'alert' })
+    await resendSend(env, { to: ALERT_TO, replyTo: email, subject: `📮 ${about || ENQUIRY_TOPICS[topic]}: ${name}`, html: emailHtml(parts), text: emailText(parts), kind: 'alert' })
       .catch(e => console.warn('Enquiry email not sent', e.message));
   }
   return { ok: true };

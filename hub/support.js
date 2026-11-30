@@ -10,7 +10,7 @@
 // checked by the database rules).
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261130a';
+import { auth, db } from './firebase-config.js?v=20261130b';
 import { doc, getDoc, collection, writeBatch, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const SUPPORT_EMAIL = 'support@lobelimpet.com';
@@ -136,11 +136,11 @@ export async function openSupport({ kind = 'help', question = null, topic = '' }
 
   const head = title => `<div class="sp-head"><h2 id="sp-title">${title}</h2><button class="sp-close" aria-label="Close">×</button></div>`;
 
+  // Signed out: the general enquiry form (name, email, topic, message)
+  if (!user && !isQ) { open = null; document.removeEventListener('keydown', onKey); return openEnquiry('general', topic); }
   if (!user) {
-    panel.innerHTML = head('Get help') + `<div class="sp-body">
-      <p>Please <a href="login.html">sign in</a> to send us a message from the app, so we know which account it's about.</p>
-      <p>Can't sign in? Try "Forgot your password?" on the sign-in page, or email us at <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p>
-      <p>You may also find your answer in <a href="help.html">Help &amp; FAQs</a>.</p></div>
+    panel.innerHTML = head('Report this question') + `<div class="sp-body">
+      <p>Please <a href="login.html">sign in</a> to report a question, or email us at <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</p></div>
       <div class="sp-foot"><button class="sp-btn no" data-sp-close>Close</button></div>`;
     show(); return;
   }
@@ -242,6 +242,8 @@ async function saveRequest({ user, profile, roles, kind, category, message, ques
 // opens it (site.js).
 // ============================================================
 export const ENQUIRY = {
+  general: { title: 'Send us a message', intro: "Tell us what's up and we'll get back to you by email, usually within two working days. Can't sign in? Try \"Forgot your password?\" on the sign-in page first.",
+    fields: ['about'], msg: 'Your message', ph: 'What happened, and what were you trying to do?', needMsg: true },
   school: { title: 'Lobe Limpet for your school', intro: "Tell us a little about your school and we'll get back to you, usually within two working days.",
     fields: ['school', 'role', 'size', 'phone', 'bestTime'], msg: 'Anything else? (optional)', ph: 'For example, which subjects or year groups you have in mind' },
   'add-teacher': { title: 'Add a teacher side to your account', intro: "We'll add teaching to your account, so you can set up classes alongside your students at home.",
@@ -251,7 +253,7 @@ export const ENQUIRY = {
   'teacher-plus': { title: 'Plus for your classes', intro: "Tell us about your classes and we'll get you started.",
     fields: ['school', 'phone', 'bestTime'], msg: 'About your classes (optional)', ph: 'e.g. Science teacher, two Year 11 classes, about 60 students' },
 };
-Object.assign(TOPIC_LABEL, { school: 'Whole school or department', 'add-teacher': 'Add a teacher side to my account', 'add-parent': 'Add a parent side to my account', 'teacher-plus': 'Plus for my classes' });
+Object.assign(TOPIC_LABEL, { general: 'Message (not signed in)', school: 'Whole school or department', 'add-teacher': 'Add a teacher side to my account', 'add-parent': 'Add a parent side to my account', 'teacher-plus': 'Plus for my classes' });
 const FIELD = {
   name:     ['Your name', 'text', 120, '', 'name'],
   email:    ['Your email', 'email', 200, '', 'email'],
@@ -263,7 +265,7 @@ const FIELD = {
   bestTime: ['Best time to reach you (optional)', 'text', 80, 'e.g. lunchtime, or after 3:30pm', 'off'],
 };
 
-export async function openEnquiry(topic) {
+export async function openEnquiry(topic, about = '') {
   const cfg = ENQUIRY[topic];
   if (!cfg) return openSupport();
   close();
@@ -282,6 +284,7 @@ export async function openEnquiry(topic) {
 
   const keys = [...(user ? [] : ['name', 'email']), ...cfg.fields];
   const input = k => {
+    if (k === 'about') return `<label class="sp-label" for="en-about">What is it about?</label><select id="en-about" class="sp-in">${HELP_TOPICS.map(([v, t]) => `<option value="${v}"${v === about ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
     const [label, type, max, ph, ac] = FIELD[k];
     const val = k === 'school' ? (profile.school || '') : '';
     return `<label class="sp-label" for="en-${k}">${label}</label><input class="sp-in" id="en-${k}" type="${type}" maxlength="${max}" autocomplete="${ac}" placeholder="${esc(ph)}" value="${esc(val)}">`;
@@ -290,7 +293,7 @@ export async function openEnquiry(topic) {
     <div class="sp-body"><p>${esc(cfg.intro)}</p>
     ${keys.map(input).join('')}
     <label class="sp-label" for="en-msg">${cfg.msg}</label>
-    <textarea id="en-msg" maxlength="1500" placeholder="${esc(cfg.ph)}" style="min-height:90px"></textarea>
+    <textarea id="en-msg" maxlength="1500" placeholder="${esc(cfg.ph)}" style="min-height:${cfg.needMsg ? 120 : 90}px"></textarea>
     <input type="text" id="en-website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
     <div class="sp-note">${user ? `We'll reply to ${esc(user.email || 'the email on your account')}.` : "We'll reply to the email you give."} Only used to reply to you. See our <a href="privacy.html">privacy notice</a>.</div>
     <div class="sp-err" id="sp-err" hidden></div></div>
@@ -316,11 +319,12 @@ export async function openEnquiry(topic) {
     if (!user && !need(val('name'), 'Please add your name.', 'name')) return;
     if (!user && !need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email')), 'Please enter a valid email address.', 'email')) return;
     if (topic === 'school' && !need(val('school'), 'Please add your school.', 'school')) return;
+    if (cfg.needMsg && !need(val('msg').length >= 5, 'Please tell us a little about it first.', 'msg')) return;
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
-      const { workerAction } = await import('./ai.js?v=20261130a');
+      const { workerAction } = await import('./ai.js?v=20261130b');
       const payload = { topic, message: val('msg'), website: val('website'), page: document.title.replace(/^DEV · /, '').replace(/ · Lobe Limpet$/, '').slice(0, 120) };
-      ['name', 'email', ...Object.keys(FIELD)].forEach(k => { if (panel.querySelector('#en-' + k)) payload[k] = val(k); });
+      ['name', 'email', 'about', ...Object.keys(FIELD)].forEach(k => { if (panel.querySelector('#en-' + k)) payload[k] = val(k); });
       await workerAction('enquiry', payload);
       const to = user?.email || val('email');
       panel.querySelector('.sp-body').innerHTML = `<div class="sp-done"><img src="assets/images/brand/mascot/limpet-mail.svg?v=${VERSION}" alt="">
