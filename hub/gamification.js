@@ -3,9 +3,10 @@
 // XP, levels, badges, streaks
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261130i';
-import { logEvent } from './log.js?v=20261130i';
-import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261130i';
+import { db } from './firebase-config.js?v=20261130j';
+import { logEvent } from './log.js?v=20261130j';
+import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261130j';
+import { weekInfo } from './weekly.js?v=20261130j';
 import {
   doc, getDoc, updateDoc, arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -239,7 +240,8 @@ export const TIERS = {
 
 export const BADGE_FAMILIES = [
   { id: 'days',     name: 'Showing up',       icon: '📅', blurb: 'Revise on lots of different days' },
-  { id: 'streak',   name: 'Streaks',          icon: '🔥', blurb: 'Revise on days in a row' },
+  { id: 'weekly',   name: 'Weekly goals',     icon: '🗓️', blurb: 'Hit your weekly goal, week after week' },
+  { id: 'streak',   name: 'Days in a row',    icon: '🔥', blurb: 'Revise on days in a row' },
   { id: 'comeback', name: 'Comebacks',        icon: '🦸', blurb: 'Win back a streak, or let a shield save it' },
   { id: 'plan',     name: 'Study plan',       icon: '🎯', blurb: 'Hit your daily study goal' },
   { id: 'time',     name: 'Time invested',    icon: '⏱️', blurb: 'Build up total revision time' },
@@ -273,7 +275,13 @@ export const BADGES = [
   B('days_25',  'days', 3, 'studyDays', 25,  'Habit Formed',    '📆', 'Revised on 25 different days'),
   B('days_50',  'days', 4, 'studyDays', 50,  'Part of Life',    '🏛️', 'Revised on 50 different days'),
 
-  // Streaks
+  // Weekly goals: weeks in a row with the weekly goal hit (best run)
+  B('wgoal_1',  'weekly', 1, 'weeksMet',   1,  'Week One',        '🗓️', 'Hit your weekly goal'),
+  B('wgoal_4',  'weekly', 2, 'weekStreak', 4,  'Month of Goals',  '📈', 'Hit your weekly goal 4 weeks in a row'),
+  B('wgoal_8',  'weekly', 3, 'weekStreak', 8,  'Half a Term',     '🧗', 'Hit your weekly goal 8 weeks in a row'),
+  B('wgoal_12', 'weekly', 4, 'weekStreak', 12, 'Term Champion',   '🏔️', 'Hit your weekly goal 12 weeks in a row'),
+
+  // Days in a row
   B('streak_3',  'streak', 1, 'streak', 3,  'On a Roll',        '🔥', '3-day revision streak'),
   B('streak_7',  'streak', 2, 'streak', 7,  'Week Warrior',     '⚡', '7-day revision streak'),
   B('streak_14', 'streak', 3, 'streak', 14, 'Fortnight Focus',  '🌋', '14-day revision streak'),
@@ -500,7 +508,10 @@ export function computeMetrics(profile) {
   const pointsLearned = Object.values(profile.learned || {}).reduce((a, ids) => a + (ids || []).length, 0);
 
   const gains = Object.values(bestGainByTopic);
+  const wk = weekInfo(profile);
   return {
+    weekStreak:     wk.bestWeekStreak,  // weekly goal badges count your best run of weeks
+    weeksMet:       wk.weeksMet,
     quizzes:        sessions.length,
     studyDays:      days.size,
     streak:         bestStreak(profile),   // streak badges count your best run

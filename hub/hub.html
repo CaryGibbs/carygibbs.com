@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261130i"></script>
+  <script src="dev-flag.js?v=20261130j"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Hub</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130i">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130i">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130i">
-  <link rel="manifest" href="manifest.webmanifest?v=20261130i">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130j">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130j">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130j">
+  <link rel="manifest" href="manifest.webmanifest?v=20261130j">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261130i">
-  <script src="icons.js?v=20261130i"></script>
-  <link rel="stylesheet" href="stats.css?v=20261130i">
+  <link rel="stylesheet" href="theme.css?v=20261130j">
+  <script src="icons.js?v=20261130j"></script>
+  <link rel="stylesheet" href="stats.css?v=20261130j">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -308,7 +308,7 @@
     .join-msg.err { color: #e03131; }
     .join-msg.ok { color: #0ca678; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261130i">
+  <link rel="stylesheet" href="ui.css?v=20261130j">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -366,8 +366,9 @@
       </div>
       <div class="xp-stats">
         <div class="xp-stat">
+          <a href="profile.html#weekly-goal" style="text-decoration:none;color:inherit" title="Your weekly goal: change it in your Profile">
           <div class="xp-stat-val" id="xp-streak-val">0 <i data-icon="flame"></i></div>
-          <div class="xp-stat-label" id="xp-streak-label">Streak</div>
+          <div class="xp-stat-label" id="xp-streak-label">This week</div></a>
         </div>
         <div class="xp-stat">
           <div class="xp-stat-val" id="xp-total-val">0</div>
@@ -403,29 +404,30 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261130i';
-import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole, hasPlus, canUseAI } from './auth.js?v=20261130i';
-import { mountUpcomingTests } from './tests.js?v=20261130i';
-import { openAddTest } from './add-test.js?v=20261130i';
-import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261130i';
-import { getLevelInfo, currentStreak, streakStatus, repairOffer, REPAIR, awardXp, loadStreakSettings } from './gamification.js?v=20261130i';
-import { statsSectionsHtml, renderStats } from './stats.js?v=20261130i';
-import { freshenNames } from './fresh-names.js?v=20261130i';
-import { findClass, joinClass, cleanCode } from './join-class.js?v=20261130i';
-import { listPacks, samePackIds } from './packs.js?v=20261130i';
-import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261130i';
-import { inOrder } from './order.js?v=20261130i';
-import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261130i';
-import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261130i';
-import { showLinkRequests } from './parent-link.js?v=20261130i';
-import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261130i';
-import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261130i';
-import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261130i';
-import { logEvent } from './log.js?v=20261130i';
-import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261130i';
-import { loadCardSets } from './card-sets.js?v=20261130i';
-import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261130i';
-import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261130i';
+import { auth, db } from './firebase-config.js?v=20261130j';
+import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole, hasPlus, canUseAI } from './auth.js?v=20261130j';
+import { mountUpcomingTests } from './tests.js?v=20261130j';
+import { openAddTest } from './add-test.js?v=20261130j';
+import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261130j';
+import { getLevelInfo, currentStreak, streakStatus, repairOffer, REPAIR, awardXp, loadStreakSettings } from './gamification.js?v=20261130j';
+import { statsSectionsHtml, renderStats } from './stats.js?v=20261130j';
+import { freshenNames } from './fresh-names.js?v=20261130j';
+import { findClass, joinClass, cleanCode } from './join-class.js?v=20261130j';
+import { listPacks, samePackIds } from './packs.js?v=20261130j';
+import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261130j';
+import { inOrder } from './order.js?v=20261130j';
+import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261130j';
+import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261130j';
+import { showLinkRequests } from './parent-link.js?v=20261130j';
+import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261130j';
+import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261130j';
+import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261130j';
+import { logEvent } from './log.js?v=20261130j';
+import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261130j';
+import { loadCardSets } from './card-sets.js?v=20261130j';
+import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261130j';
+import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES } from './weekly.js?v=20261130j';
+import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261130j';
 import {
   collection, getDocs, doc, getDoc, updateDoc, query, orderBy
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -456,7 +458,7 @@ window._toggleTopics = (btn) => {
 
 requireAuth(async (user, profile) => {
   hubProfile = profile; hubUser = user;
-  import('./confirm-note.js?v=20261130i').then(m => m.showConfirmNote(document.querySelector('.welcome-banner'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261130j').then(m => m.showConfirmNote(document.querySelector('.welcome-banner'), profile)).catch(() => {});
   await Promise.all([loadStreakSettings(), loadPlanSettings()]);   // admin's streak and study plan rules
   // Allow student, parent, admin — parents/admins can preview hub
   const firstName = (profile.name || 'there').split(' ')[0];
@@ -798,7 +800,15 @@ function durationText(m) {
 function renderRepairCard(profile) {
   const wrap = document.getElementById('streak-wrap');
   if (!wrap) return;
+  // The weekly goal is the headline now, so a lost run of days isn't
+  // brought up. Winning a run back still works quietly (an hour of
+  // revision after a missed day) if it's switched on in Admin → Settings.
   const r = isStudent(profile) ? repairOffer(profile) : null;
+  if (r && r.started && !r.done && r.progress.done && !isPreview() && hubUser) {
+    awardXp(hubUser.uid, 'time', { minutes: 0 }).catch(() => {});
+  }
+  wrap.innerHTML = '';
+  return;
   if (!r) { wrap.innerHTML = ''; return; }
   // Hour reached but not yet confirmed (e.g. they stopped right on it): confirm now
   if (r.started && !r.done && r.progress.done && !isPreview() && hubUser) {
@@ -821,22 +831,22 @@ function renderRepairCard(profile) {
     </div></div>`;
 }
 
-/* ── Lobey and the streak ───────────────────────────────────── */
-// Lapsed: sleepy Lobey ("your streak is resting"), never "broken".
-// Milestone reached today: Lobey with a flame. Streak going but no
-// revision yet today: a gentle nudge. Skipped while the win-back card shows.
+/* ── Lobey and the weekly goal ─────────────────────────────── */
+// Goal hit this week (and revised today): Lobey celebrates, more so at
+// a milestone. New week with nothing yet: a fresh start. Otherwise a run
+// of days in a row reaching a milestone today. Never "broken" or "lost".
 function renderLobeyStreak(profile, st) {
   if (!isPreview()) syncLobey(profile);
   const wrap = document.getElementById('lobey-streak');
   if (!wrap) return;
   wrap.innerHTML = '';
-  if (!isStudent(profile) || repairOffer(profile)) return;
-  const last = profile.lastRevisionDate ? isoDay(new Date(profile.lastRevisionDate)) : null;
-  const today = last === isoDay();
+  if (!isStudent(profile)) return;
+  const w = weekInfo(profile);
   let html = '';
-  if (st.lapsed) html = lobeySays('sleep', LINES.streakRest, { size: 72, cls: 'compact' });
-  else if (today && STREAK_MILESTONES.includes(st.current)) html = lobeySays('streak', LINES.streak(st.current), { big: true, size: 72, cls: 'compact' });
-  else if (!today && st.current >= 2) html = lobeySays('streak', `Your ${st.current}-day streak is waiting. One quiz today keeps it going!`, { size: 72, cls: 'compact' });
+  if (w.met && w.revisedToday && w.done === w.target) html = lobeySays('streak', LINES.weekDone(w.weekStreak), { big: WEEKLY_MILESTONES.includes(w.weekStreak), size: 72, cls: 'compact' });
+  else if (w.revisedToday && STREAK_MILESTONES.includes(st.current)) html = lobeySays('streak', LINES.streak(st.current), { big: true, size: 72, cls: 'compact' });
+  else if (w.done === 0 && w.daysLeft >= 5) html = lobeySays('hello', LINES.freshWeek(w.target), { size: 72, cls: 'compact' });
+  else if (!w.met && !w.revisedToday && w.needed === w.daysLeft) html = lobeySays('cheer', LINES.weekNudge(w.needed), { size: 72, cls: 'compact' });
   if (html) wrap.innerHTML = `<div class="lobey-card">${html}</div>`;
 }
 
@@ -1039,20 +1049,15 @@ async function renderGamification(profile, user) {
   document.getElementById('xp-level-name').textContent  = current.name;
   document.getElementById('xp-level-num').textContent   = 'Level ' + current.level;
   const st = streakStatus(profile);
-  const shields = Math.min(profile.shields || 0, 2);
-  document.getElementById('xp-streak-val').innerHTML  = st.current + ' <i data-icon="flame"></i>' + (shields ? ` <span title="${shields} streak shield${shields > 1 ? 's' : ''}: a missed day won't break your streak" style="font-size:0.8em">🛡️${shields > 1 ? '×' + shields : ''}</span>` : '');
+  const w = weekInfo(profile);
+  const valEl = document.getElementById('xp-streak-val');
+  valEl.innerHTML = `${w.done}<span style="font-size:0.6em;opacity:.7">/${w.target}</span> <span style="font-size:0.55em;letter-spacing:1px" aria-hidden="true">${goalDots(w)}</span>`;
+  valEl.title = `${w.done} of ${w.target} days revised this week`;
   renderRepairCard(profile);
   renderLobeyStreak(profile, st);
-  if (st.lapsed) {
-    // Streak ended: show their best and nudge them to start again
-    const lbl = document.getElementById('xp-streak-label');
-    lbl.textContent = `Best ${st.best} · revise today!`;
-    lbl.title = `Your streak ended. Your best was ${st.best} day${st.best === 1 ? '' : 's'} in a row: revise today to start a new one.`;
-  } else if (st.current >= 2 && st.current >= st.best) {
-    document.getElementById('xp-streak-label').textContent = '🏆 Personal best!';
-  } else if (st.best > st.current) {
-    document.getElementById('xp-streak-label').textContent = `Streak · best ${st.best}`;
-  }
+  document.getElementById('xp-streak-label').textContent = w.met
+    ? (w.weekStreak >= 2 ? `Goal done · ${weeksText(w.weekStreak)} in a row` : 'Weekly goal done ✓')
+    : (w.weekStreak ? `This week · ${w.weekStreak}-week streak` : 'Days this week');
   document.getElementById('xp-total-val').textContent   = xp + ' XP';
 
   setTimeout(() => {
@@ -1100,6 +1105,6 @@ window.showToast = function(msg, type='info') {
 window.addEventListener('error',function(e){if(e&&e.target&&e.target.tagName==='SCRIPT'||/import|export|module/i.test(String(e&&e.message)))setTimeout(offer,1500);},true);
 setTimeout(function(){var w=document.getElementById('welcome-sub');if(w&&/Loading/.test(w.textContent))offer();},12000);})();
 </script>
-<script src="site.js?v=20261130i"></script>
+<script src="site.js?v=20261130j"></script>
 </body>
 </html>

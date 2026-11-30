@@ -179,6 +179,7 @@ service cloud.firestore {
         return !changedKeys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'tierSource', 'plusUntil', 'plusNote',
                                       'ageBand', 'trialEnds', 'parentConfirmedAt',      // under-16s can't remove the parent requirement
                                       'remindersAllowed',                               // a parent allows reminders
+                                      'weeklyGoalMin',                                  // a parent's minimum weekly goal
                                       'deleted'])                                       // Recently deleted: the Worker only
           && accountNoOK()
           && !gainsPlus()

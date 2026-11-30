@@ -4,14 +4,14 @@
 // 16s with a parent need the parent to allow it first (Manage student,
 // users.remindersAllowed); 16+ and students with no parent choose
 // themselves. The AI Worker sends at most one a day: 4:30pm if reviews
-// are waiting, 7pm if a streak would end. iPhones and iPads only get
+// are waiting, 7pm if the weekly goal needs that day. iPhones and iPads only get
 // them in the installed app (Add to Home Screen), iOS 16.4 or later.
 // Subscriptions: users/{uid}/push/{id}.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261130i';
+import { db } from './firebase-config.js?v=20261130j';
 import { doc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261130i';
+import { workerAction } from './ai.js?v=20261130j';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -72,7 +72,7 @@ export async function mountReminders(box, uid, profile) {
     } else {
       const on = !!(await currentSub()) && Notification.permission === 'granted';
       html = `<label class="rm-row"><input type="checkbox" id="rm-on" ${on ? 'checked' : ''}>
-        <span>Remind me on this device<small>At most one a day: at 4:30pm if reviews are waiting, or 7pm if your streak needs you. Never if you've already revised.</small></span></label>`;
+        <span>Remind me on this device<small>At most one a day: at 4:30pm if reviews are waiting, or 7pm if you need to revise that day to hit your weekly goal. Never if you've already revised.</small></span></label>`;
     }
     box.innerHTML = html + `<p class="rm-msg" role="status">${esc(msg)}</p>`;
     const cb = box.querySelector('#rm-on');

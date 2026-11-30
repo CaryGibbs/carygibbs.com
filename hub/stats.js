@@ -3,10 +3,10 @@
 // Next goals, revision time, time by subject, badge collection.
 // ============================================================
 
-import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261130i';
-import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261130i';
-import { inOrder } from './order.js?v=20261130i';
-import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261130i';
+import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261130j';
+import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261130j';
+import { inOrder } from './order.js?v=20261130j';
+import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261130j';
 
 /* ── Markup ──────────────────────────────────────────────── */
 // Section ids (goals, time, subjects, badges) are the jump-link targets.
@@ -127,7 +127,9 @@ function renderGoals(progress, limit) {
 const BADGE_HOW = {
   quizzes:        { unit: ['quiz', 'quizzes'],              tip: 'Finish any quiz. Every quiz counts, whatever your score.' },
   studyDays:      { unit: ['day', 'days'],                  tip: 'Do a quiz or some learning on as many different days as you can. The days don\'t have to be in a row.' },
-  streak:         { unit: ['day in a row', 'days in a row'], tip: 'Revise every day without a gap. A quiz, a review or a few minutes of learning all count. This uses your best ever streak.' },
+  streak:         { unit: ['day in a row', 'days in a row'], tip: 'Revise on days in a row. A quiz, a review or a few minutes of learning all count. This uses your best ever run, so a day off never takes it away.' },
+  weeksMet:       { unit: ['week', 'weeks'],                tip: 'Revise on the number of days in your weekly goal (set it in your Profile). Any days in the week count, they don\'t have to be in a row.' },
+  weekStreak:     { unit: ['week in a row', 'weeks in a row'], tip: 'Hit your weekly goal week after week. This uses your best ever run of weeks.' },
   totalMins:      { unit: ['minute', 'minutes'],            tip: 'All your revision time adds up: quizzes, learning, maps, cheat sheets and flashcards.' },
   bestWeekMins:   { unit: ['minute', 'minutes'],            tip: 'Revise for this long in a single week (Monday to Sunday). Your best week counts.' },
   improvedTopics: { unit: ['topic', 'topics'],              tip: 'Quiz a topic again and beat the score you got the first time.' },
@@ -146,10 +148,10 @@ const BADGE_HOW = {
   topicsLearned:  { unit: ['topic', 'topics'],              tip: 'Learn every key point in a topic on its subject map.' },
   cheatSheets:    { unit: ['cheat sheet', 'cheat sheets'],  tip: 'Open the one-page cheat sheet for a topic.' },
   reviews:        { unit: ['review', 'reviews'],            tip: 'Do "Review today" in your hub when questions are due.' },
-  repairsDone:    { unit: ['time', 'times'],                tip: 'If you lose a streak, revise for an hour the next day to win it back.' },
+  repairsDone:    { unit: ['time', 'times'],                tip: 'If a run of days in a row ends, revise for an hour the next day to win it back.' },
   goalsHit:       { unit: ['day', 'days'],                  tip: 'Reach your daily study goal (shown in your hub under Goals).' },
   examRun:        { unit: ['day in a row', 'days in a row'], tip: 'During an exam push, hit your daily goal every day for a week.' },
-  shieldsUsed:    { unit: ['time', 'times'],                tip: 'You earn a streak shield for every 7 days in a row (you can hold 2). If you then miss a day, a shield keeps your streak going.' },
+  shieldsUsed:    { unit: ['time', 'times'],                tip: 'You earn a shield for every 7 days in a row (you can hold 2). If you then miss a day, a shield keeps your run of days going.' },
   longTerm:       { unit: ['question', 'questions'],        tip: 'Keep getting the same questions right in "Review today" over several weeks.' },
   level:          { unit: ['level', 'levels'],              tip: 'Earn XP from quizzes, reviews and study time to level up.' },
 };
@@ -410,10 +412,10 @@ async function renderCoverage(profile) {
   const slots = [...document.querySelectorAll('#subject-list .tr-cov')];
   if (!slots.length) return;
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261130i'),
+    import('./firebase-config.js?v=20261130j'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
-  const { hasPlus } = await import('./auth.js?v=20261130i');
+  const { hasPlus } = await import('./auth.js?v=20261130j');
   const plus = hasPlus(profile);
   await Promise.all(slots.map(async slot => {
     const p = slot.dataset.p, sid = slot.dataset.s;
@@ -493,7 +495,7 @@ async function onTopicToggle(e) {
     box.innerHTML = '<div class="tr-note">Loading…</div>';
     try {
       const [{ db }, fs] = await Promise.all([
-        import('./firebase-config.js?v=20261130i'),
+        import('./firebase-config.js?v=20261130j'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
       ]);
       await Promise.all(missed.map(async ([id]) => {

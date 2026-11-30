@@ -20,12 +20,12 @@
 // Lobe Limpet (official) packs can be read by anyone signed in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261130i';
-import { listPacks, flatPackIds } from './packs.js?v=20261130i';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261130i';
-import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261130i';
-import { studyEntries } from './gamification.js?v=20261130i';
-import { logEvent } from './log.js?v=20261130i';
+import { db } from './firebase-config.js?v=20261130j';
+import { listPacks, flatPackIds } from './packs.js?v=20261130j';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261130j';
+import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261130j';
+import { studyEntries } from './gamification.js?v=20261130j';
+import { logEvent } from './log.js?v=20261130j';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -294,8 +294,8 @@ export function studentSteps(profile = {}, actions = {}, cardSets = null) {
       done: quizzes.length > 0, doneText: `${quizzes.length} quiz${quizzes.length === 1 ? '' : 'zes'} done.`,
       actions: [{ label: '⚡ Start a quiz', act: actions.quiz }] },
     { id: 'back', title: 'Come back tomorrow',
-      text: "Revise on a second day to start your streak. Review brings back the questions you find hardest until they stick, so a few minutes a day keeps everything fresh.",
-      done: days.size >= 2, doneText: 'Streak started.' },
+      text: "Revise on a second day to get going on your weekly goal (3 days a week to start, change it in your Profile). Review brings back the questions you find hardest until they stick, so a few minutes a day keeps everything fresh.",
+      done: days.size >= 2, doneText: 'Off and running.' },
     { id: 'cards', title: 'Make your own flashcards', optional: true,
       text: 'Type or import your own cards (Quizlet exports work); each card becomes quiz questions.',
       done: cardSets === null ? false : cardSets > 0, doneText: `${cardSets} flashcard set${cardSets === 1 ? '' : 's'} made.`,
@@ -325,7 +325,7 @@ export function mountStudentStart(el, { uid, profile, source = '', actions = {},
   }
   el.innerHTML = firstStepsHtml({ title: 'Your first week',
     lead: `${source ? `${esc(source)}. ` : ''}Three quick things to get going:`,
-    doneLead: "You're off to a great start. Keep your streak going: a few minutes a day is all it takes.", steps });
+    doneLead: "You're off to a great start. Aim for your weekly goal: a few minutes on a few days a week is all it takes.", steps });
   wireFirstSteps(el, steps, {
     hide: async () => {
       if (!preview) await saveFirstSteps(uid, profile, { hidden: true });

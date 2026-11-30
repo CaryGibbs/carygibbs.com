@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261130i"></script>
+  <script src="dev-flag.js?v=20261130j"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130i">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130i">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130i">
-  <link rel="manifest" href="manifest.webmanifest?v=20261130i">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130j">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130j">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130j">
+  <link rel="manifest" href="manifest.webmanifest?v=20261130j">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261130i">
-  <script src="icons.js?v=20261130i"></script>
-  <link rel="stylesheet" href="stats.css?v=20261130i">
+  <link rel="stylesheet" href="theme.css?v=20261130j">
+  <script src="icons.js?v=20261130j"></script>
+  <link rel="stylesheet" href="stats.css?v=20261130j">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -190,7 +190,7 @@
     .pending-link div { flex: 1; }
     .pending-link small { display: block; color: var(--color-text-muted); font-size: 0.82rem; margin-top: 2px; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261130i">
+  <link rel="stylesheet" href="ui.css?v=20261130j">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -338,9 +338,12 @@
         <input type="checkbox" id="manage-plan-reviews" checked style="margin-top:3px;">
         <span>Daily goal includes clearing due reviews<br><span class="form-hint" style="font-weight:400;">On Steady, Exam push and Final days. Untick to make reviews optional: they still show up, they just don't block the goal.</span></span>
       </label>
+      <label for="manage-weekly" style="display:block;margin-top:14px;font-weight:600;font-size:0.9rem;">Weekly goal</label>
+      <select id="manage-weekly" class="field" style="max-width:320px"></select>
+      <div class="form-hint" id="manage-weekly-hint"></div>
       <label class="check-row" style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-weight:600;font-size:0.9rem;cursor:pointer;">
         <input type="checkbox" id="manage-reminders" style="margin-top:3px;">
-        <span>Allow reminders on their phone<br><span class="form-hint" style="font-weight:400;">At most one a day: 4:30pm if reviews are waiting, or 7pm if their streak would end. They still choose to turn them on, in their Profile.</span></span>
+        <span>Allow reminders on their phone<br><span class="form-hint" style="font-weight:400;">At most one a day: 4:30pm if reviews are waiting, or 7pm if they need to revise that day to hit their weekly goal. They still choose to turn them on, in their Profile.</span></span>
       </label>
       <div class="plan-exams" id="manage-exams"></div>
       <div class="form-hint">Don't know the dates of each paper yet? Add one row for the week with All subjects. Once you do, add a row per paper with its subject, and the plan revises each one in the days before it.</div>
@@ -398,7 +401,7 @@
       <div class="progress-stat"><div class="progress-stat-val" id="stat-level">—</div><div class="progress-stat-label">Level</div></div>
       <div class="progress-stat"><div class="progress-stat-val" id="stat-quizzes">0</div><div class="progress-stat-label">Quizzes taken</div></div>
       <div class="progress-stat"><div class="progress-stat-val" id="stat-avg">—</div><div class="progress-stat-label">Avg score · all time</div></div>
-      <div class="progress-stat"><div class="progress-stat-val" id="stat-streak">0</div><div class="progress-stat-label" id="stat-streak-label">Streak</div></div>
+      <div class="progress-stat"><div class="progress-stat-val" id="stat-streak">0</div><div class="progress-stat-label" id="stat-streak-label">Weekly goal</div></div>
     </div>
     <div class="plan-week" id="progress-plan"></div>
     <div class="progress-tabs">
@@ -463,34 +466,35 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261130i';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261130i';
-import { openAddTest } from './add-test.js?v=20261130i';
-import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261130i';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261130i';
-import { showPlusUpsell } from './plus.js?v=20261130i';
-import { marksFullThisWeek } from './marks.js?v=20261130i';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261130i';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261130i';
-import { sendStudentSetup } from './mail.js?v=20261130i';
-import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261130i';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261130i';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261130i';
-import { logEvent } from './log.js?v=20261130i';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261130i';
-import { openInviteDialog } from './invite.js?v=20261130i';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130i';
-import { freshenNames } from './fresh-names.js?v=20261130i';
-import { dueEntries, scheduledCount } from './srs.js?v=20261130i';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261130i';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261130i';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261130i';
-import { openPaper } from './paper.js?v=20261130i';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261130i';
-import { openDeleteAccount } from './account.js?v=20261130i';
-import { openPasswordHelp } from './password-help.js?v=20261130i';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261130i';
-import { workerAction } from './ai.js?v=20261130i';
+import { auth, db } from './firebase-config.js?v=20261130j';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261130j';
+import { openAddTest } from './add-test.js?v=20261130j';
+import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261130j';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261130j';
+import { showPlusUpsell } from './plus.js?v=20261130j';
+import { marksFullThisWeek } from './marks.js?v=20261130j';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261130j';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261130j';
+import { sendStudentSetup } from './mail.js?v=20261130j';
+import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261130j';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT } from './weekly.js?v=20261130j';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261130j';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261130j';
+import { logEvent } from './log.js?v=20261130j';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261130j';
+import { openInviteDialog } from './invite.js?v=20261130j';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130j';
+import { freshenNames } from './fresh-names.js?v=20261130j';
+import { dueEntries, scheduledCount } from './srs.js?v=20261130j';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261130j';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261130j';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261130j';
+import { openPaper } from './paper.js?v=20261130j';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261130j';
+import { openDeleteAccount } from './account.js?v=20261130j';
+import { openPasswordHelp } from './password-help.js?v=20261130j';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261130j';
+import { workerAction } from './ai.js?v=20261130j';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -526,7 +530,7 @@ requireAuth((user, profile) => {
     window.location.href = 'login.html'; return;
   }
   parentUid = user.uid;
-  import('./confirm-note.js?v=20261130i').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261130j').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
   // Streak repair / shield rules set by the admin; redraw cards once known
   Promise.all([loadStreakSettings(), loadPlanSettings()]).then(() => { if (Object.keys(childrenData || {}).length) renderChildren(); });
   mountShell(user, profile, { view: 'parent', active: currentSection() === 'students' ? 'children' : 'home' });
@@ -705,7 +709,7 @@ async function refreshFromChildRecords() {
     records[id] = p;
     syncMyChildPlus(parentUid, shellProfile, id, p);   // my Plus covers my students
     const keep = ['name', 'email', 'theme', 'groupIds', 'groupId', 'packIds', 'currentPackId', 'myPackId', 'sessions', 'streak', 'bestStreak', 'plan', 'planGoals', 'shields', 'streakRepair', 'lastRepairDay', 'lastShieldUsed', 'lastRevisionDate', 'lastActiveAt', 'xp', 'level',
-                  'study', 'studySubjects', 'parentUid', 'guardianIds', 'classPacks', 'srs', 'cardLength', 'aiMarksFull', 'remindersAllowed', 'ageBand', 'schoolYear', 'schoolYearAcad'];
+                  'study', 'studySubjects', 'parentUid', 'guardianIds', 'classPacks', 'srs', 'cardLength', 'aiMarksFull', 'remindersAllowed', 'ageBand', 'schoolYear', 'schoolYearAcad', 'weeklyGoal', 'weeklyGoalMin'];
     const fresh = {};
     keep.forEach(k => { if (p[k] !== undefined) fresh[k] = p[k]; });
     liveStats[id] = fresh;
@@ -785,7 +789,7 @@ function renderHome() {
   }
 
   // ── At a glance ──
-  const figs = kids.map(k => ({ k, w: weekFigures(k), st: streakStatus(k), due: scheduledCount(k) ? dueEntries(k).length : 0 }));
+  const figs = kids.map(k => ({ k, w: weekFigures(k), st: streakStatus(k), wg: weekInfo(k), due: scheduledCount(k) ? dueEntries(k).length : 0 }));
   const totalSecs = figs.reduce((a, f) => a + f.w.secs, 0);
   const totalQuiz = figs.reduce((a, f) => a + f.w.quizzes, 0);
   const totalDue  = figs.reduce((a, f) => a + f.due, 0);
@@ -793,17 +797,19 @@ function renderHome() {
   document.getElementById('home-sub').textContent = activeToday
     ? `${activeToday} of ${kids.length} revised today. Here's how the week is going.`
     : `No revision yet today. Here's how the week is going.`;
-  const bestNow = figs.slice().sort((a, b) => b.st.current - a.st.current)[0];
+  const goalsMet = figs.filter(f => f.wg.met).length;
   tiles.innerHTML = `
     <div class="home-tile"><b>${fmtTime(totalSecs)}</b><span>revision this week</span></div>
     <div class="home-tile"><b>${totalQuiz}</b><span>quiz${totalQuiz === 1 ? '' : 'zes'} this week</span></div>
     <div class="home-tile"><b>${totalDue}</b><span>reviews due today</span></div>
-    <div class="home-tile"><b>${bestNow.st.current} 🔥</b><span>top streak now${bestNow.st.current ? ` (${esc(bestNow.k.first)})` : ''}</span></div>`;
+    ${kids.length === 1
+      ? `<div class="home-tile"><b>${figs[0].wg.done} of ${figs[0].wg.target}</b><span>days, weekly goal${figs[0].wg.weekStreak ? ` · ${figs[0].wg.weekStreak}-week streak` : ''}</span></div>`
+      : `<div class="home-tile"><b>${goalsMet} of ${kids.length}</b><span>weekly goals hit so far</span></div>`}`;
 
   // ── Needs your attention ──
   const items = [];
   const btn = (label, onclick, primary) => `<button class="btn ${primary ? 'btn-primary' : 'btn-secondary'}" onclick="${onclick}">${label}</button>`;
-  figs.forEach(({ k, w, st, due }) => {
+  figs.forEach(({ k, w, st, wg, due }) => {
     // A new school year: has this student moved up?
     if (yearCheckDue(k)) items.push({ p: -0.5, emoji: '🎒', text: `New school year: is ${esc(k.first)} in ${esc(nextSchoolYear(k.schoolYear))} now?`,
       sub: `New revision then goes in a fresh ${esc(nextSchoolYear(k.schoolYear))} pack; ${esc(k.schoolYear)} stays for review.`,
@@ -812,15 +818,16 @@ function renderHome() {
     const packs = (k.groupIds || []).length + Object.values(k.classPacks || {}).reduce((a, l) => a + (l || []).length, 0);
     if (!packs) items.push({ p: 0, emoji: '📦', text: `${esc(k.first)} has no revision pack yet`, sub: 'Choose one so they can start revising.', act: btn('Choose pack', `openManageAt('${k.uid}','packs')`, true) });
     if (daysOff === null) items.push({ p: 1, emoji: '👋', text: `${esc(k.first)} hasn't started yet`, sub: 'A quick message can help them get going.', act: btn('Message', `openNotifyModal('${k.uid}')`) });
-    else if (daysOff >= 2) items.push({ p: 1, emoji: '💤', text: `${esc(k.first)} hasn't revised since ${agoText(w.last)}`, sub: st.best ? `Best streak ${st.best} day${st.best === 1 ? '' : 's'}.` : '', act: btn('Message', `openNotifyModal('${k.uid}')`) });
+    else if (daysOff >= 2) items.push({ p: 1, emoji: '💤', text: `${esc(k.first)} hasn't revised since ${agoText(w.last)}`, sub: `This week: ${wg.done} of ${wg.target} days${wg.met ? ', weekly goal hit' : ''}.`, act: btn('Message', `openNotifyModal('${k.uid}')`) });
     const behind = behindPlan(k);
     const ps = planSummary(k);
     if (behind && ps.level !== 'relaxed') {
       const g = goalStatus(k);
       items.push({ p: ps.level === 'push' || ps.level === 'final' ? 0.5 : 2.5, emoji: ps.L.emoji, text: `${esc(k.first)} is behind ${ps.exam ? 'the exam plan' : 'plan'}${ps.when ? ` · ${esc(ps.when)}` : ''}`, sub: `${behind}. Today ${g.done ? 'goal hit ✓' : `${Math.min(g.mins, g.L.mins)}/${g.L.mins} min`}.`, act: btn('Message', `openNotifyModal('${k.uid}')`) });
     }
-    const r = repairOffer(k);
-    if (r && !(r.done || r.progress.done)) items.push({ p: 2, emoji: '🔥', text: `${esc(k.first)} can win back a ${r.from}-day streak today`, sub: `${r.progress.mins} of ${REPAIR.MINUTES} minutes done.`, act: btn('Message', `openNotifyModal('${k.uid}')`) });
+    // The student changed their weekly goal in the last 7 days
+    const gc = studentGoalChange(k);
+    if (gc) items.push({ p: 2, emoji: '🗓️', text: esc(gc.text), sub: wg.min ? `Your minimum is ${wg.min} day${wg.min === 1 ? '' : 's'} a week. You can change the goal in Manage.` : 'You can change it in Manage.', act: btn('Manage', `openManageModal('${k.uid}')`) });
     // Free AI marks used up this week (no Plus): Plus gives unlimited marking
     if (marksFullThisWeek(k) && !hasPlus(shellProfile || {})) items.push({ p: 2.8, emoji: '✍️', text: `${esc(k.first)} has used this week's free marks`, sub: 'Written answers are self-checked until Monday. Plus gives unlimited, examiner-style marking.', act: btn('See Plus', `location.href='plus.html'`) });
     if (due >= 10) items.push({ p: 3, emoji: '🔁', text: `${esc(k.first)} has ${due} reviews due`, sub: 'Reviews make what they learnt stick.', act: btn('View as', `viewAs('${k.uid}')`) });
@@ -869,14 +876,14 @@ function renderHome() {
     : '<div class="home-empty">No revision in the last 7 days.</div>';
 
   // ── This week, per student ──
-  wk.innerHTML = figs.map(({ k, w, st, due }) => {
+  wk.innerHTML = figs.map(({ k, w, st, wg, due }) => {
     const c = themeColour(k.theme);
-    const streakSub = st.lapsed ? `ended · best ${st.best}` : (st.current >= 2 && st.current >= st.best ? '🏆 best!' : st.best ? `best ${st.best}` : 'streak');
+    const streakSub = wg.met ? (wg.weekStreak >= 2 ? `goal hit · ${wg.weekStreak} wks in a row` : 'weekly goal hit ✓') : (wg.weekStreak ? `weekly goal · ${wg.weekStreak}-wk streak` : 'weekly goal');
     return `<div class="wk-row">
       <div class="wk-name"><span class="act-dot" style="background:${c}22;color:${c}">${esc((k.name || '?').split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase())}</span><div>${esc(k.name || '')}<small style="display:block;font-weight:400;font-size:0.75rem;color:var(--color-text-muted)">${(() => { const ps = planSummary(k), g = goalStatus(k); return `${esc(ps.text)} · today ${g.done ? '✓ goal hit' : `${Math.min(g.mins, g.L.mins)}/${g.L.mins} min`}`; })()}</small><small style="display:block;font-weight:400;font-size:0.75rem;color:var(--color-text-muted)">Last active ${lastActiveText(w.lastInfo, 'never')}</small></div></div>
       <div class="wk-stat"><b>${fmtTime(w.secs)}</b><span>this week</span></div>
       <div class="wk-stat"><b>${w.quizzes}${w.avg !== null ? ` <small style="font-size:0.75rem;color:var(--color-text-muted)">· ${w.avg}%</small>` : ''}</b><span>quizzes</span></div>
-      <div class="wk-stat"><b>${st.current} 🔥</b><span>${streakSub}</span></div>
+      <div class="wk-stat" title="${goalDots(wg)}"><b>${wg.done} of ${wg.target}</b><span>${streakSub}</span></div>
       <div class="wk-stat"><b>${due}</b><span>reviews due</span></div>
       <div class="wk-actions">${btn('📝 Add a test', `openAddTestFor('${k.uid}')`)}${packsOf(k).length ? btn('Manage', `openManageModal('${k.uid}')`) : btn('Choose packs', `openManageAt('${k.uid}','packs')`, true)}${btn('Plan', `openPlanFor('${k.uid}')`)}${btn('Progress', `openProgressModal('${k.uid}')`)}${packsOf(k).length ? btn('Print', `openPaperFor('${k.uid}')`) : ''}${btn('View as', `viewAs('${k.uid}')`)}</div>
     </div>`;
@@ -907,8 +914,7 @@ function renderChildren() {
     const sessions = child.sessions || [];
     const quizCount = sessions.length;
     const avgScore  = quizCount ? Math.round(sessions.reduce((a,s) => a + (s.pct||0), 0) / quizCount) : null;
-    const streak    = currentStreak(child);
-    const stInfo    = streakStatus(child);
+    const wgc       = weekInfo(child);
     const secsOf = x => typeof x.secondsSpent === 'number' ? x.secondsSpent : (x.minutesSpent || 0) * 60;
     const now = new Date();
     const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -937,15 +943,14 @@ function renderChildren() {
         <div class="child-stats">
           <div class="child-stat"><div class="child-stat-val">${quizCount}</div><div class="child-stat-label">Quizzes</div></div>
           <div class="child-stat"><div class="child-stat-val">${avgScore !== null ? avgScore+'%' : '—'}</div><div class="child-stat-label">Avg score · all time</div></div>
-          <div class="child-stat"${stInfo.lapsed ? ` title="Streak ended. Best was ${stInfo.best} days in a row."` : ''}><div class="child-stat-val">${streak}</div><div class="child-stat-label">${stInfo.lapsed ? `Streak · best ${stInfo.best}` : (stInfo.current >= 2 && stInfo.current >= stInfo.best ? 'Streak · 🏆 best!' : `Streak · best ${stInfo.best}`)}</div></div>
+          <div class="child-stat" title="Days revised this week against their weekly goal"><div class="child-stat-val">${wgc.done}/${wgc.target}</div><div class="child-stat-label">${wgc.met ? 'Weekly goal ✓' : 'This week'}${wgc.weekStreak ? ` · ${wgc.weekStreak}-wk streak` : ''}</div></div>
         </div>
         <div class="child-week">
           <span><i data-icon="clock"></i> Today <strong>${fmtTime(todaySecs)}</strong></span>
           <span>This week <strong>${fmtTime(weekSecs)}</strong></span>
           <span>Last active <strong>${lastLabel}</strong></span>
           ${scheduledCount(child) ? `<span><i data-icon="repeat"></i> Review due <strong>${dueEntries(child).length}</strong></span>` : ''}
-          ${(() => { const r = repairOffer(child); if (!r) return child.shields ? `<span>🛡️ Streak shields <strong>${Math.min(child.shields, 2)}</strong></span>` : '';
-            return (r.done || r.progress.done) ? `<span>🦸 <strong>Streak won back today</strong></span>` : `<span>🔥 Winning back streak <strong>${r.progress.mins}/${REPAIR.MINUTES} min</strong></span>`; })()}
+          <span>🗓️ Weekly goal <strong>${wgc.pending ? `${wgc.target} → ${wgc.pending.days}` : wgc.target} day${(wgc.pending ? wgc.pending.days : wgc.target) === 1 ? '' : 's'}</strong></span>
         </div>
       </div>
       <div class="child-card-actions">
@@ -1223,6 +1228,22 @@ function renderPlanEditor() {
   sel.onchange = hint; hint();
   document.getElementById('manage-plan-reviews').checked = !managePlan.reviewsOff;
   document.getElementById('manage-reminders').checked = childrenData[managingChildId]?.remindersAllowed === true;
+  // Weekly goal: a parent's goal for an under 16 is also their minimum
+  {
+    const stu = childrenData[managingChildId] || {};
+    const wgm = weekInfo(stu);
+    const shown = wgm.pending ? wgm.pending.days : wgm.target;
+    const wsel = document.getElementById('manage-weekly');
+    wsel.innerHTML = [1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}"${n === shown ? ' selected' : ''}>${n} day${n === 1 ? '' : 's'} a week${n === WEEKLY_DEFAULT ? ' (a good start)' : n === 5 ? ' (exam season)' : ''}</option>`).join('');
+    wsel.dataset.was = String(shown);
+    const first = String(stu.name || 'They').split(' ')[0];
+    const notes = [isOlder(stu)
+      ? `${first} is 16 or over, so they can change it too. You'll see here and in the Sunday email if they do.`
+      : `This is also the minimum: ${first} can aim higher but not lower. You'll see here and in the Sunday email if they change it.`];
+    notes.push('A change starts this week if they haven\'t revised yet this week, otherwise next Monday.');
+    if (wgm.pending) notes.unshift(`Changing from ${wgm.target} to ${wgm.pending.days} days on Monday${wgm.pending.by === 'student' ? ` (${first} chose this)` : ''}.`);
+    document.getElementById('manage-weekly-hint').textContent = notes.join(' ');
+  }
   const box = document.getElementById('manage-exams');
   // Which revision pack the exams are on (sets the subjects in the day-by-day plan)
   const stu = childrenData[managingChildId] || {};
@@ -1374,6 +1395,13 @@ window._saveChild = async function() {
       name, theme: manageTheme, groupIds, packIds, cardLength, plan, remindersAllowed, ...yearUpd,
       groupId: groupIds[0] || null
     });
+    // Weekly goal (saved separately so it's logged with who set it)
+    const wsel = document.getElementById('manage-weekly');
+    if (wsel.value && wsel.value !== wsel.dataset.was) {
+      const me = shellProfile?.name || '';
+      await saveWeeklyGoal(managingChildId, childrenData[managingChildId], Number(wsel.value), { as: 'parent', byName: me, studentName: name });
+      liveStats[managingChildId] = { ...(liveStats[managingChildId] || {}), weeklyGoal: childrenData[managingChildId].weeklyGoal, weeklyGoalMin: childrenData[managingChildId].weeklyGoalMin };
+    }
     Object.assign(childrenData[managingChildId] || {}, yearUpd);
     if ((was.remindersAllowed === true) !== remindersAllowed) logEvent('student.edit', { target: name, targetId: managingChildId, detail: remindersAllowed ? 'Allowed reminders' : 'Turned off reminders' });
     const planText = p => `${p?.mode || 'auto'}${p?.reviewsOff ? ' · reviews optional' : ''}${(p?.exams || []).length ? ' · ' + p.exams.map(e => `${e.name} ${e.start}${e.end ? '–' + e.end : ''}`).join('; ') : ''}`;
@@ -1531,13 +1559,9 @@ window._openProgressModal = async function(uid) {
   document.getElementById('stat-level').textContent   = `${current.icon} ${current.level}`;
   document.getElementById('stat-quizzes').textContent = quizCount;
   document.getElementById('stat-avg').textContent     = avgScore !== null ? avgScore+'%' : '—';
-  const liveStreak = currentStreak(profile);
-  document.getElementById('stat-streak').textContent  = liveStreak + (liveStreak === 1 ? ' day' : ' days');
-  const stp = streakStatus(profile);
-  document.getElementById('stat-streak-label').textContent = stp.lapsed
-    ? `Streak ended · best was ${stp.best} day${stp.best === 1 ? '' : 's'}`
-    : (stp.current >= 2 && stp.current >= stp.best ? 'Streak · 🏆 personal best!'
-    : stp.best ? `Streak · best ${stp.best} day${stp.best === 1 ? '' : 's'}` : 'Streak');
+  const wgp = weekInfo(profile);
+  document.getElementById('stat-streak').textContent  = `${wgp.done} of ${wgp.target}`;
+  document.getElementById('stat-streak-label').textContent = `Days this week${wgp.met ? ' · goal hit ✓' : ''} · ${wgp.weekStreak}-week streak (best ${wgp.bestWeekStreak}) · ${wgp.termDays} days ${wgp.termName}`;
   document.getElementById('progress-xp').innerHTML =
     `<strong>${current.name} · ${profile.xp || 0} XP</strong>${next ? `${xpIntoLevel} / ${xpNeeded} to ${next.name}` : 'Top level'}`;
 
@@ -1655,6 +1679,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261130i"></script>
+<script src="site.js?v=20261130j"></script>
 </body>
 </html>

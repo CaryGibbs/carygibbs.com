@@ -124,7 +124,7 @@
 // Cron Trigger "0 17,18 * * SUN" (exactly this): the weekly parent and teacher
 //   summaries, Sundays at 6pm UK time (17:00 UTC in summer, 18:00 UTC in winter).
 // Cron Trigger "0,30 15-19 * * *": student reminders on their phones (push),
-//   4:30pm (reviews waiting) and 7pm (streak at risk) UK time, at most one a day.
+//   4:30pm (reviews waiting) and 7pm (weekly goal at risk) UK time, at most one a day.
 // Cron Trigger "30 9 * * *": getting-started emails to parents with no
 //   students yet (day 2 and day 7 after sign-up), every morning. The same
 //   trigger deletes accounts for good once their 14 days in Recently deleted
@@ -2579,7 +2579,7 @@ async function passwordEmail(env, request, body, origin) {
 const WEEKLY_CRON = '0 17,18 * * SUN';
 const WORKER_URL = 'https://curly-recipe-8b84.clasp-hub-app.workers.dev';
 const WEEKLY_FIELDS = ['name', 'email', 'role', 'roles', 'parentUid', 'guardianIds', 'sessions', 'study', 'streak',
-  'lastRevisionDate', 'shields', 'srs', 'plan', 'planGoals', 'emailPrefs', 'createdAt', 'teacherIds', 'deleted'];
+  'lastRevisionDate', 'shields', 'srs', 'plan', 'planGoals', 'emailPrefs', 'createdAt', 'teacherIds', 'deleted', 'weeklyGoal', 'weeklyGoalMin'];
 
 const dayAdd = (day, n) => { const [y, m, d] = day.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 const dayGap = (a, b) => { const t = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((t(b) - t(a)) / 86400000); };
@@ -2601,6 +2601,37 @@ async function usersForWeekly(tok) {
   } while (page);
   return out.filter(u => !u.deleted);   // accounts in Recently deleted get no emails
 }
+
+/* ── Weekly goal (same sums as hub/weekly.js: keep in step) ──
+   Goal = days a week (default 3), from weeklyGoal.log entries
+   { from: Monday, days, by, prev, at }. A week counts when the goal is
+   hit; the weekly streak is weeks in a row that counted. */
+const WEEKLY_DEFAULT = 3;
+const mondayOfDay = day => { const [y, m, d] = day.split('-').map(Number); const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return dayAdd(day, -((wd + 6) % 7)); };
+function weeklyFor(st, today) {
+  const days = new Set();
+  (st.sessions || []).forEach(s => { if (s && s.date) days.add(londonDay(new Date(s.date))); });
+  Object.entries(st.study || {}).forEach(([day, subs]) => { if (/^\d{4}-\d{2}-\d{2}$/.test(day) && Object.values(subs || {}).some(v => v > 0)) days.add(day); });
+  if (st.lastRevisionDate) days.add(londonDay(new Date(st.lastRevisionDate)));
+  const log = ((st.weeklyGoal && st.weeklyGoal.log) || []).filter(e => e && e.from && e.days).sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : (a.at || 0) - (b.at || 0)));
+  const clamp = n => Math.max(1, Math.min(7, Math.round(Number(n) || WEEKLY_DEFAULT)));
+  const targetFor = mon => { let t = WEEKLY_DEFAULT; log.forEach(e => { if (e.from <= mon) t = clamp(e.days); }); return t; };
+  const countWeek = (mon, upto = '9999') => { let n = 0; for (let i = 0; i < 7; i++) { const d = dayAdd(mon, i); if (d <= upto && days.has(d)) n++; } return n; };
+  const monday = mondayOfDay(today);
+  const target = targetFor(monday), done = countWeek(monday, today), met = done >= target;
+  const first = [...days].sort()[0];
+  const firstMon = first ? mondayOfDay(first) : monday;
+  let weekStreak = 0;
+  for (let m = dayAdd(monday, -7); m >= firstMon; m = dayAdd(m, -7)) { if (countWeek(m) < targetFor(m)) break; weekStreak++; }
+  if (met) weekStreak++;
+  const daysLeft = dayGap(today, dayAdd(monday, 6)) + 1;
+  // The student's own change in the last 7 days (their parent hears about it)
+  const DAYMS = 86400000;
+  const ch = log.filter(e => e.by === 'student' && e.at && Date.now() - Number(e.at) <= 7 * DAYMS).sort((a, b) => a.at - b.at).pop() || null;
+  const change = ch ? { days: clamp(ch.days), prev: ch.prev ? clamp(ch.prev) : null, from: ch.from, startsThisWeek: ch.from <= monday } : null;
+  return { target, done, met, needed: Math.max(0, target - done), daysLeft, revisedToday: days.has(today), weekStreak, change };
+}
+const goalChangeText = (name, c) => `${name} changed their weekly goal ${c.prev ? `from ${c.prev} to ${c.days}` : `to ${c.days}`} day${c.days === 1 ? '' : 's'} a week${c.startsThisWeek ? '' : `, starting ${dayLabel(c.from, { weekday: 'long', day: 'numeric', month: 'long' })}`}.`;
 
 // One student's week, ending on `today` (a London day)
 function studentWeek(st, today) {
@@ -2646,7 +2677,8 @@ function studentWeek(st, today) {
   const exams = (st.plan?.exams || []).filter(e => e && e.start && (e.end || e.start) >= today).sort((a, b) => (a.start < b.start ? -1 : 1));
   const exam = exams[0] && dayGap(today, exams[0].start) <= 60 ? exams[0] : null;
   const goals = st.plan && typeof st.plan === 'object' ? Object.keys(st.planGoals || {}).filter(d => inRange(d, start, today)).length : null;
-  return { mins, prevMins, days: days.size, quizzes: quizzes.length, reviews, avg, good, weak, topics, streak, waiting,
+  const goal = weeklyFor(st, today);
+  return { mins, prevMins, days: days.size, quizzes: quizzes.length, reviews, avg, good, weak, topics, streak, waiting, goal,
     lastDay, lastSubject: lastSession?.subject || '', exam, goals, recent: !!lastDay && dayGap(lastDay, today) <= 28 };
 }
 
@@ -2706,9 +2738,10 @@ function studentCard(st, w, today) {
   const diff = w.mins - w.prevMins;
   const change = w.prevMins || w.mins ? (diff > 0 ? `<span style="color:#1d7a4f;">▲ ${fmtMins(diff)}</span>` : diff < 0 ? `<span style="color:#b4502f;">▼ ${fmtMins(-diff)}</span>` : 'same as last week') : '&nbsp;';
   const tile = (val, label, colour = '#123a4a') => `<td width="25%" align="center" style="background:#fff;border-radius:10px;padding:10px 4px;"><div style="font-size:20px;font-weight:800;color:${colour};">${val}</div><div style="font-size:12px;color:#5d7c89;">${label}</div></td>`;
-  const fourth = w.streak >= 2 ? tile(`${w.streak} days`, 'streak<br>&nbsp;', '#e8603e')
-    : w.waiting ? tile(String(w.waiting), 'reviews<br>waiting') : tile(String(w.reviews), `review${w.reviews === 1 ? '' : 's'}<br>done`);
+  const g = w.goal;
+  const fourth = tile(`${g.done} of ${g.target}`, `weekly goal<br>${g.met ? (g.weekStreak >= 2 ? `✓ ${g.weekStreak} weeks running` : '✓ hit') : g.weekStreak ? `${g.weekStreak}-week streak` : '&nbsp;'}`, g.met ? '#1d7a4f' : '#123a4a');
   const lines = [];
+  if (g.change) lines.push(`<strong style="color:#123a4a;">Weekly goal:</strong> ${escH(goalChangeText(firstName(st.name) || 'Your student', g.change))}`);
   if (w.good.length) lines.push(`<strong style="color:#1d7a4f;">Going well:</strong> ${w.good.map(t => `${escH(t.name)} (${t.pct}%)`).join(', ')}`);
   if (w.weak.length) lines.push(`<strong style="color:#b4502f;">Worth another look:</strong> ${w.weak.map(t => `${escH(t.name)} (${t.pct}%)`).join(', ')}`);
   (w.gaps || []).forEach(g => lines.push(`<strong style="color:#8a6d1f;">Not quizzed in 3 weeks or more (${escH(g.subject)}):</strong> ${escH(g.names.join(', '))}${g.more ? ` and ${g.more} more` : ''}.`));
@@ -2735,7 +2768,8 @@ ${tip ? `<tr><td style="padding:${lines.length ? 0 : 10}px 18px 18px;"><table ro
 </table></td></tr>`;
 }
 function studentText(st, w) {
-  const out = [`${firstName(st.name) || 'Your student'}: ${fmtMins(w.mins)} revising on ${w.days} of 7 days, ${w.quizzes} quiz${w.quizzes === 1 ? '' : 'zes'}${w.avg !== null ? ` (${w.avg}% average)` : ''}${w.streak >= 2 ? `, ${w.streak}-day streak` : ''}${w.waiting ? `, ${w.waiting} reviews waiting` : ''}.`];
+  const out = [`${firstName(st.name) || 'Your student'}: ${fmtMins(w.mins)} revising on ${w.days} of 7 days, ${w.quizzes} quiz${w.quizzes === 1 ? '' : 'zes'}${w.avg !== null ? ` (${w.avg}% average)` : ''}, weekly goal ${w.goal.done} of ${w.goal.target} days${w.goal.met ? ' (hit)' : ''}${w.goal.weekStreak >= 2 ? `, ${w.goal.weekStreak} weeks in a row` : ''}${w.waiting ? `, ${w.waiting} reviews waiting` : ''}.`];
+  if (w.goal.change) out.push(goalChangeText(firstName(st.name) || 'Your student', w.goal.change));
   if (w.good.length) out.push(`Going well: ${w.good.map(t => `${t.name} (${t.pct}%)`).join(', ')}`);
   if (w.weak.length) out.push(`Worth another look: ${w.weak.map(t => `${t.name} (${t.pct}%)`).join(', ')}`);
   (w.gaps || []).forEach(g => out.push(`Not quizzed in 3 weeks or more (${g.subject}): ${g.names.join(', ')}${g.more ? ` and ${g.more} more` : ''}.`));
@@ -3763,7 +3797,9 @@ async function emailChangeLink(env, request, body) {
    Subscriptions: users/{uid}/push/{id} { endpoint, p256dh, auth }.
    At most one a day (pushSent/{uid}_{day}):
      4:30pm  reviews waiting and nothing revised yet today
-     7pm     a streak of 2+ that ends tonight if they don't revise
+     7pm     weekly goal at risk: they need to revise today (and every
+             day left this week) to hit it, and they've revised this
+             week or hit last week's goal
    Encryption is RFC 8291 (aes128gcm) with a VAPID (RFC 8292) signature.
    ============================================================ */
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -3862,7 +3898,7 @@ async function pushAction(env, user, body) {
   const tok = await serviceToken(env);
   if (body.action === 'pushKey') return { publicKey: (await vapidKeys(env, tok)).publicKey };
   const me = await fsGet(tok, `users/${user.uid}`);
-  const sent = await pushToUser(env, tok, user.uid, { title: 'Lobe Limpet', body: "Reminders are on. We'll nudge you when reviews are waiting or your streak needs you.", url: 'hub.html', tag: 'test' });
+  const sent = await pushToUser(env, tok, user.uid, { title: 'Lobe Limpet', body: "Reminders are on. We'll nudge you when reviews are waiting or your weekly goal needs you.", url: 'hub.html', tag: 'test' });
   if (!sent) throw oops(404, "Couldn't reach this device. Try turning reminders off and on again.");
   return { ok: true, sent, allowed: remindersOn(me || {}) };
 }
@@ -3888,8 +3924,10 @@ async function studentReminders(env, { force = '' } = {}) {
     let msg = null;
     if (kind === 'review' && w.waiting > 0) {
       msg = { title: `${w.waiting} review${w.waiting === 1 ? '' : 's'} waiting`, body: 'A quick review now keeps them stuck. Lobey believes in you!', url: 'hub.html', tag: 'review' };
-    } else if (kind === 'streak' && w.streak >= 2) {
-      msg = { title: `Keep your ${w.streak}-day streak going 🔥`, body: 'One quick quiz before bed keeps it alive.', url: 'hub.html', tag: 'streak' };
+    } else if (kind === 'streak' && !w.goal.met && w.goal.needed > 0 && w.goal.needed === w.goal.daysLeft && (w.goal.done > 0 || w.goal.weekStreak > 0)) {
+      const g = w.goal;
+      msg = { title: g.needed === 1 ? 'One more day for your weekly goal' : 'Your weekly goal needs today',
+        body: g.needed === 1 ? 'A quick quiz today and this week\'s goal is done.' : `${g.done} of ${g.target} days so far. A quick quiz today keeps it on track.`, url: 'hub.html', tag: 'streak' };
     }
     if (!msg) continue;
     if (await pushToUser(env, tok, uid, msg)) {
