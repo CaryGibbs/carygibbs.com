@@ -34,10 +34,10 @@
 
 <div class="grid3 two price-cards">
   <div class="card plan-card"><h3>Free</h3><p class="price">£0</p><p>Revise for free, with no time limit, including free marks for written answers every week. Parents and teachers can write their own notes and questions by hand, and <strong>turn their first 2 revision lists into revision, free</strong>.</p><div class="plan-action" id="free-action"></div></div>
-  <div class="card plan-card plan-plus" id="plus-card"><h3><span id="plus-name">Family Plus</span> <span class="plus-mark">✨</span></h3><p class="price" id="plus-price">£39.99 <small>a year</small></p><p>Keep turning revision lists, class notes, worksheets and documents into notes and quiz questions, plus every topic in the ready-made packs and unlimited, examiner-style marking of written answers. One Family Plus covers your children, and their other parent, too.</p><div class="plan-action">
+  <div class="card plan-card plan-plus" id="plus-card"><h3><span id="plus-name">Family Plus</span> <span class="plus-mark">✨</span></h3><p class="price" id="plus-price">£39.99 <small>a year</small></p><p id="plus-desc">Keep turning revision lists, class notes, worksheets and documents into notes and quiz questions, plus every topic in the ready-made packs and unlimited, examiner-style marking of written answers. One Family Plus covers your children, and their other parent, too.</p><div class="plan-action">
   <p id="plus-intro">Plus is in early access. Sign in, then ask here and we'll switch it on for your account.</p>
   <div id="plus-ask" hidden>
-    <label for="plus-note" style="display:block;font-weight:600;margin:6px 0;">Anything we should know? (optional)</label>
+    <label for="plus-note" id="plus-note-label" style="display:block;font-weight:600;margin:6px 0;">Anything we should know? (optional)</label>
     <textarea id="plus-note" maxlength="500" rows="3" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #ddd;font:inherit;" placeholder="e.g. I'm a teacher with two Year 11 classes"></textarea>
     <button class="btn btn-coral" id="plus-go" style="color:#fff;margin-top:10px;border:none;cursor:pointer;">Ask for Plus</button>
   </div>
@@ -54,7 +54,7 @@
 </div></div>
 </div>
 
-<p class="schools-note" id="schools-note" style="text-align:center;margin:18px auto 0;max-width:640px;font-size:0.95rem;color:#5a6b73;"><strong>Teachers and schools:</strong> Family Plus is for families. Plans for teachers and schools are on the way. For now, <a href="login.html?signup=teacher">start a free teacher account</a> and ask for Plus from this page, or <a data-email="hello" data-subject="Lobe Limpet for our school">email us</a> about your school.</p>
+<p class="schools-note" id="schools-note" style="text-align:center;margin:18px auto 0;max-width:640px;font-size:0.95rem;color:#5a6b73;"><strong>Teacher or school?</strong> <a href="login.html?signup=teacher">Start free as a teacher</a>, then ask for Plus here. For a whole school, <a data-email="hello" data-subject="Lobe Limpet for our school">email us</a>.</p>
 
 <div class="compare-wrap">
 <table class="compare">
@@ -257,15 +257,17 @@ onAuthStateChanged(auth, async user => {
   const teacherOnly = roles.has('teacher') && !roles.has('parent');
   if (teacherOnly) {
     $('plus-name').textContent = 'Plus for teachers';
-    $('plus-price').innerHTML = '<small>Coming soon</small>';
+    $('plus-price').hidden = true;
+    $('plus-desc').textContent = 'Turn your schemes of work, slides and class notes into notes and quiz questions for your classes, unlock every topic in the ready-made packs, and get unlimited, examiner-style marking of written answers.';
     $('schools-note').hidden = true;
-    if (req?.status === 'pending') { $('plus-intro').textContent = "Thanks, you've asked about Plus for your classes. We'll be in touch soon."; $('plus-email').hidden = true; return; }
-    $('plus-intro').textContent = "Family Plus is for families. Plans for teachers and schools are on the way. Tell us about your classes and we'll be in touch to set you up.";
+    if (req?.status === 'pending') { $('plus-intro').textContent = "Thanks for asking. We'll be in touch soon to get you started."; $('plus-email').hidden = true; return; }
+    $('plus-intro').textContent = "We're setting up Plus for teachers. Tell us about your classes and we'll get you started.";
+    $('plus-note-label').textContent = 'About your classes (optional)';
     $('plus-note').placeholder = 'e.g. Science teacher, two Year 11 classes, about 60 students';
-    $('plus-go').textContent = 'Ask about Plus for teachers';
+    $('plus-go').textContent = 'Ask for Plus';
     $('plus-email').innerHTML = 'Asking for your whole school? <a data-email="hello" data-subject="Lobe Limpet for our school">Email us</a>.';
     window.llEmailLinks?.();
-    askForPlus("Thanks! We'll be in touch about Plus for your classes.");
+    askForPlus("Thanks! We'll be in touch soon to get you started.");
     return;
   }
   // Payments open: adults buy, students ask a parent
