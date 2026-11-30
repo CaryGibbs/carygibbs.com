@@ -8,12 +8,12 @@
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261130n';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261130n';
-import { themeColour } from './themes.js?v=20261130n';
+import { db } from './firebase-config.js?v=20261130o';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261130o';
+import { themeColour } from './themes.js?v=20261130o';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings } from './account-settings.js?v=20261130n';
-import { plusPillHtml } from './plus.js?v=20261130n';
+import { openAccountSettings } from './account-settings.js?v=20261130o';
+import { plusPillHtml } from './plus.js?v=20261130o';
 
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -103,7 +103,7 @@ export function mountShell(user, profile, { view, active } = {}) {
       <div class="nav-section-label">People</div>
       ${adminLink('users', 'user', 'Users & roles')}
       ${adminLink('students', 'graduation-cap', 'All students')}
-      <div class="nav-section-label">Inbox</div>
+      <div class="nav-section-label">Messages</div>
       ${adminLink('feedback', 'lightbulb', 'Feedback board')}
       ${adminLink('support', 'inbox', 'Support<span class="nav-count" id="nav-support-count" hidden></span>')}
       ${adminLink('news', 'send', 'News email')}
@@ -196,11 +196,11 @@ async function loadChildShortcuts(user) {
   const kids = [];
   snap?.forEach(d => kids.push({ id: d.id, ...d.data() }));
   kids.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-  wrap.innerHTML = kids.map(k => {
+  wrap.innerHTML = (kids.length ? '<div class="nav-section-label">View as a student</div>' : '') + kids.map(k => {
     const c = themeColour(k.theme);
     return `<button class="nav-item nav-sub" data-view-as="${esc(k.id)}" title="Open ${esc(k.name)}'s hub in a new window">
       <span class="nav-icon"><span class="nav-dot" style="background:${c}22;color:${c}">${esc((k.name || '?')[0])}</span></span>
-      <span>View as ${esc((k.name || '').split(' ')[0])}</span><i data-icon="external-link" class="nav-trail"></i>
+      <span>${esc(k.name || 'Student')}</span><i data-icon="external-link" class="nav-trail"></i>
     </button>`;
   }).join('');
   wrap.querySelectorAll('[data-view-as]').forEach(b => b.onclick = () => openViewAs(b.dataset.viewAs));

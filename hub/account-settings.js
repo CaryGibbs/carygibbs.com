@@ -5,16 +5,16 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261130n';
+import { auth, db } from './firebase-config.js?v=20261130o';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261130n';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261130n';
-import { openDeleteAccount } from './account.js?v=20261130n';
-import { formatAccountNo } from './account-no.js?v=20261130n';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261130n';
-import { sendPasswordEmail } from './mail.js?v=20261130n';
-import { openEmailChange } from './email-change.js?v=20261130n';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261130n';
+import { workerAction } from './ai.js?v=20261130o';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261130o';
+import { openDeleteAccount } from './account.js?v=20261130o';
+import { formatAccountNo } from './account-no.js?v=20261130o';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261130o';
+import { sendPasswordEmail } from './mail.js?v=20261130o';
+import { openEmailChange } from './email-change.js?v=20261130o';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261130o';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -52,6 +52,7 @@ export function openAccountSettings({ user, profile = {} } = {}) {
           <button class="as-x" aria-label="Close">✕</button>
         </div>
 
+        <div class="as-group">You</div>
         <section class="as-sec">
           <h3>Your details</h3>
           <dl class="as-dl">
@@ -77,8 +78,9 @@ export function openAccountSettings({ user, profile = {} } = {}) {
           <div id="as-ai"></div>
         </section>
 
-        <section class="as-sec" id="as-emails">
-          <h3>Emails</h3>
+        <div class="as-group">Emails${profile.betaTester || isAdmin ? ' and beta testing' : ''}</div>
+        <details class="as-sec as-fold" id="as-emails">
+          <summary><span><strong>Emails</strong><small id="as-email-sum"></small></span></summary>
           <label class="as-check"><input type="checkbox" id="as-news" ${profile.emailPrefs?.news ? 'checked' : ''}>
             <span>Occasional news and ${isTeacher && !isParent ? 'tips' : 'revision tips'}<small>About once a month at most. Account emails, like password links, always come.</small></span></label>
           <span class="as-msg" id="as-news-msg" role="status"></span>
@@ -97,13 +99,14 @@ export function openAccountSettings({ user, profile = {} } = {}) {
           <p class="as-hint" style="margin-top:10px;">The two getting-started emails new parents get if they haven't added a student (days 2 and 7).</p>
           <button class="btn btn-secondary" id="as-start-preview">Email me the getting-started emails</button>
           <span class="as-msg" id="as-start-msg" role="status"></span>` : ''}
-        </section>
-        ${profile.betaTester || isAdmin ? `<section class="as-sec" id="as-beta">
-          <h3>Beta testing</h3>
+        </details>
+        ${profile.betaTester || isAdmin ? `<details class="as-sec as-fold" id="as-beta">
+          <summary><span><strong>Beta testing</strong><small>The 🧪 Beta feedback tab</small></span></summary>
           <p class="as-hint">${isAdmin && !profile.betaTester ? 'You see the 🧪 Beta feedback tab as an admin.' : "You're a beta tester, so you see the 🧪 Beta feedback tab on the right of every page."}</p>
           <button class="btn btn-secondary" id="as-beta-welcome">Show the beta feedback welcome again</button>
-        </section>` : ''}
+        </details>` : ''}
 
+        <div class="as-group">Privacy and account</div>
         <section class="as-sec">
           <h3>Signing out</h3>
           <button class="btn btn-secondary" id="as-signout">Sign out</button>
@@ -130,6 +133,16 @@ export function openAccountSettings({ user, profile = {} } = {}) {
     </div>`);
 
   const box = document.getElementById('acct-set');
+  // Emails: a one-line summary of what's on, kept up to date as boxes are ticked
+  const emailSum = () => {
+    const on = id => document.getElementById(id)?.checked;
+    const parts = [`News ${on('as-news') ? 'on' : 'off'}`];
+    if (document.getElementById('as-weekly')) parts.push(`Sunday summary ${on('as-weekly') ? 'on' : 'off'}`);
+    if (document.getElementById('as-class')) parts.push(`Class summary ${on('as-class') ? 'on' : 'off'}`);
+    document.getElementById('as-email-sum').textContent = parts.join(' · ');
+  };
+  emailSum();
+  document.getElementById('as-emails').addEventListener('change', emailSum);
   const close = () => { box.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
@@ -253,6 +266,16 @@ function injectStyle() {
   .as-head h2 { font-family: var(--font-heading, system-ui); font-size: 1.25rem; margin: 0; }
   .as-x { background: none; border: 0; font-size: 1.1rem; cursor: pointer; color: var(--color-text-muted); padding: 4px 8px; }
   .as-sec { border-top: 1px solid var(--color-border); padding: 14px 0; }
+  .as-group { font-family: var(--font-ui, system-ui); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--color-primary); margin: 18px 0 2px; }
+  .as-head + .as-group { margin-top: 4px; }
+  .as-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+  .as-fold > summary::-webkit-details-marker { display: none; }
+  .as-fold > summary > span { flex: 1; }
+  .as-fold > summary strong { display: block; font-size: 0.95rem; }
+  .as-fold > summary small { display: block; font-size: 0.8rem; color: var(--color-text-muted); margin-top: 2px; }
+  .as-fold > summary::after { content: '▾'; color: var(--color-text-muted); transition: transform .15s; }
+  .as-fold[open] > summary::after { transform: rotate(180deg); }
+  .as-fold[open] > summary { margin-bottom: 10px; }
   .as-sec h3 { font-family: var(--font-ui, system-ui); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); margin: 0 0 8px; }
   .as-sec p { font-size: 0.9rem; line-height: 1.5; margin: 0 0 8px; }
   .as-sec a { color: var(--color-primary); }

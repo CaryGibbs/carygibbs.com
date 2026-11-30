@@ -1,12 +1,12 @@
 // Admin → Settings: set marks on the written questions in official packs (or people's own) in one go.
 // Scan finds the written questions, AI (or the estimate) suggests a mark value for each,
 // the admin checks and changes any, then Save writes them.
-import { db } from './firebase-config.js?v=20261130n';
+import { db } from './firebase-config.js?v=20261130o';
 import { collection, getDocs, doc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261130n';
-import { isOfficialPack } from './packs.js?v=20261130n';
-import { logEvent } from './log.js?v=20261130n';
-import { MARK_OPTIONS, estimateMarks, marksLabel } from './question-marks.js?v=20261130n';
+import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261130o';
+import { isOfficialPack } from './packs.js?v=20261130o';
+import { logEvent } from './log.js?v=20261130o';
+import { MARK_OPTIONS, estimateMarks, marksLabel } from './question-marks.js?v=20261130o';
 
 const BATCH = 40;   // questions per AI request
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,7 +18,7 @@ export function mountMarksTool(root, { showToast = () => {} } = {}) {
   root.innerHTML = `
     <div class="ai-settings-head"><div>
       <h3>Marks on written questions</h3>
-      <p>Each written question shows its marks, and the AI marks out of them. This sets marks on a pack's written questions in one go (official packs, or people's own packs if you tick them): AI suggests a value from the question and mark scheme, you check them, then save. Marks someone set by hand in the question editor are never changed.</p>
+      <p>Set marks on a pack's written questions in one go. AI suggests a mark for each from its question and mark scheme; you check them, then save. Marks set by hand in the question editor are never changed.</p>
     </div></div>
     <div id="mt-packs" class="mt-packs"><span class="ai-status">Loading packs…</span></div>
     <div class="mt-opts">
@@ -48,13 +48,25 @@ export function mountMarksTool(root, { showToast = () => {} } = {}) {
     const names = {}; us?.forEach(d => { names[d.id] = d.data().name || d.data().email || 'Someone'; });
     s.forEach(d => { const p = { id: d.id, ...d.data() }; if (p.visibility === 'library') return; p.official = isOfficialPack(p); p.owner = p.official ? '' : (names[p.ownerUid] || 'Someone'); packs.push(p); });
     packs.sort((a, b) => (b.official - a.official) || a.owner.localeCompare(b.owner) || String(a.name).localeCompare(String(b.name)));
-    const box = p => `<label class="mt-pack"><input type="checkbox" value="${esc(p.id)}"${p.official ? ' checked' : ''}> ${esc(p.name || 'Untitled pack')}</label>`;
+    const box = p => `<label class="mt-pack" data-name="${esc(String(p.name || '').toLowerCase())}"><input type="checkbox" value="${esc(p.id)}"${p.official ? ' checked' : ''}> ${esc(p.name || 'Untitled pack')}</label>`;
+    // Official packs by level (from the name), folded away with a search box
+    const level = p => /^A level/i.test(p.name || '') ? 'A level' : /^GCSE/i.test(p.name || '') ? 'GCSE' : /^KS3|^Year [789]\b/i.test(p.name || '') ? 'KS3' : 'Other';
+    const LEVELS = ['KS3', 'GCSE', 'A level', 'Other'];
     const official = packs.filter(p => p.official), own = packs.filter(p => !p.official);
     const owners = [...new Set(own.map(p => p.owner))];
     $('mt-packs').innerHTML = !packs.length ? '<span class="ai-status">No packs.</span>' : `
-      ${official.length ? `<div class="mt-group"><strong>Official packs</strong><div>${official.map(box).join('')}</div></div>` : ''}
+      ${official.length ? `<details class="mt-group mt-official"><summary><strong>Official packs</strong> (<span class="mt-count">${official.length} of ${official.length}</span> ticked)</summary>
+        <div class="mt-tools"><input type="search" class="mt-find" placeholder="Find a pack" aria-label="Find a pack"><button type="button" class="mt-all" data-mt-all="1">Tick all</button><button type="button" class="mt-all" data-mt-all="0">Untick all</button></div>
+        ${LEVELS.map(l => { const list = official.filter(p => level(p) === l); return list.length ? `<div class="mt-owner"><small>${l}</small><div>${list.map(box).join('')}</div></div>` : ''; }).join('')}</details>` : ''}
       ${own.length ? `<details class="mt-group"${official.length ? '' : ' open'}><summary><strong>People's own packs</strong> (${own.length}; tick any to include)</summary>
         ${owners.map(o => `<div class="mt-owner"><small>${esc(o)}</small><div>${own.filter(p => p.owner === o).map(box).join('')}</div></div>`).join('')}</details>` : ''}`;
+    const off = root.querySelector('.mt-official');
+    if (off) {
+      const count = () => { const b = [...off.querySelectorAll('input[type=checkbox]')]; off.querySelector('.mt-count').textContent = `${b.filter(x => x.checked).length} of ${b.length}`; };
+      off.addEventListener('change', count);
+      off.querySelector('.mt-find').addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); off.querySelectorAll('.mt-pack').forEach(l => { l.hidden = !!q && !l.dataset.name.includes(q); }); });
+      off.querySelectorAll('[data-mt-all]').forEach(b => b.onclick = () => { off.querySelectorAll('.mt-pack:not([hidden]) input').forEach(i => { i.checked = b.dataset.mtAll === '1'; }); count(); off.dispatchEvent(new Event('change', { bubbles: true })); });
+    }
   }).catch(e => { $('mt-packs').innerHTML = `<span class="ai-status">Couldn't load packs (${esc(e.message)}).</span>`; });
   root.addEventListener('change', e => { if (e.target.name === 'mt-scope' || e.target.closest?.('#mt-packs')) { $('mt-suggest').hidden = true; $('mt-review').hidden = true; status(''); } });
 

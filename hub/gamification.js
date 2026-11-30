@@ -3,10 +3,10 @@
 // XP, levels, badges, streaks
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261130n';
-import { logEvent } from './log.js?v=20261130n';
-import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261130n';
-import { weekInfo } from './weekly.js?v=20261130n';
+import { db } from './firebase-config.js?v=20261130o';
+import { logEvent } from './log.js?v=20261130o';
+import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261130o';
+import { weekInfo, loadWeeklySettings } from './weekly.js?v=20261130o';
 import {
   doc, getDoc, updateDoc, arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -83,19 +83,23 @@ export function currentStreak(profile) {
    review scoring 60%+ counts as 10 minutes. Once a fortnight at most. */
 // Defaults; an admin can change them in Admin → Settings → Streaks
 // (saved at settings/streaks and loaded by loadStreakSettings()).
-export const REPAIR_DEFAULTS  = { ENABLED: true, MINUTES: 60, QUIZ_MINUTES: 10, QUIZ_PASS: 60, MAX_MISSED: 2, MIN_STREAK: 2, COOLDOWN_DAYS: 14, BONUS_XP: 20 };
-export const SHIELD_DEFAULTS  = { ENABLED: true, EVERY: 7, MAX: 2 };
+// Retired 30 Nov 2026: the weekly goal replaced the daily streak as the
+// headline, so win-back and shields are off (forced off in loadStreakSettings).
+export const REPAIR_DEFAULTS  = { ENABLED: false, MINUTES: 60, QUIZ_MINUTES: 10, QUIZ_PASS: 60, MAX_MISSED: 2, MIN_STREAK: 2, COOLDOWN_DAYS: 14, BONUS_XP: 20 };
+export const SHIELD_DEFAULTS  = { ENABLED: false, EVERY: 7, MAX: 2 };
 export const REPAIR  = { ...REPAIR_DEFAULTS };
 export const SHIELDS = { ...SHIELD_DEFAULTS };
 
 let streakSettingsPromise = null;
 export function loadStreakSettings(force = false) {
+  loadWeeklySettings(force);
   if (!streakSettingsPromise || force) {
     streakSettingsPromise = getDoc(doc(db, 'settings', 'streaks'))
       .then(s => {
         const d = s.exists() ? s.data() : {};
         Object.assign(REPAIR, REPAIR_DEFAULTS, d.repair || {});
         Object.assign(SHIELDS, SHIELD_DEFAULTS, d.shields || {});
+        REPAIR.ENABLED = false; SHIELDS.ENABLED = false;   // retired (see above)
         return d;
       })
       .catch(() => ({}));

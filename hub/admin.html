@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261130n"></script>
+  <script src="dev-flag.js?v=20261130o"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130n">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130n">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130n">
-  <link rel="manifest" href="manifest.webmanifest?v=20261130n">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130o">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130o">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130o">
+  <link rel="manifest" href="manifest.webmanifest?v=20261130o">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261130n">
-  <script src="icons.js?v=20261130n"></script>
+  <link rel="stylesheet" href="theme.css?v=20261130o">
+  <script src="icons.js?v=20261130o"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -414,6 +414,8 @@
     .set-badge[hidden] { display: none; }
     .set-arrow { color: var(--color-text-muted); transition: transform var(--transition-fast); }
     .set-card.open .set-arrow { transform: rotate(180deg); }
+    .set-group { max-width: 640px; font: 700 0.72rem var(--font-ui); text-transform: uppercase; letter-spacing: 0.07em; color: var(--color-text-muted); margin: 18px 0 8px; }
+    .set-group[hidden] { display: none; }
     .set-body { padding: 4px 18px 18px; border-top: 1px solid var(--color-border); }
     .set-body[hidden] { display: none; }
     .set-body .ai-settings-head h3 { display: none; }
@@ -433,6 +435,10 @@
     .mt-owner small { color: var(--color-text-muted); }
     .mt-pack { display: inline-flex; align-items: center; gap: 6px; }
     .mt-pack input { width: auto; margin: 0; }
+    .mt-pack[hidden] { display: none; }
+    .mt-tools { display: flex; gap: 12px; align-items: center; margin: 8px 0 2px; flex-wrap: wrap; }
+    .mt-tools .mt-find { max-width: 260px; padding: 7px 10px; font-size: 0.85rem; }
+    .mt-all { background: none; border: 0; padding: 0; color: var(--color-primary); font: 600 0.8rem var(--font-ui); cursor: pointer; }
     .mt-filter select { width: auto; display: inline-block; margin-left: 6px; }
     .mt-opts { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-size: 0.88rem; }
     .mt-counts { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.86rem; margin: 12px 0 6px; }
@@ -781,8 +787,8 @@
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261130n">
-  <link rel="stylesheet" href="stats.css?v=20261130n">
+  <link rel="stylesheet" href="ui.css?v=20261130o">
+  <link rel="stylesheet" href="stats.css?v=20261130o">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1324,14 +1330,8 @@
         </div>
       </div>
 
-      <div class="card" style="max-width:640px;">
-        <div class="form-group">
-          <label>Firestore rules status</label>
-          <p style="font-size:0.88rem;color:var(--color-text-muted);">Content path is <code>content/{groupId}/subjects/{subjectId}/topics/{topicId}/questions/{questionId}</code></p>
-        </div>
-      </div>
 
-      <div class="card ai-settings" style="max-width:640px;margin-top:16px;">
+      <div id="set-ai-models" class="card ai-settings" style="max-width:640px;margin-top:16px;">
         <div class="ai-settings-head">
           <div>
             <h3>AI models</h3>
@@ -1347,9 +1347,9 @@
         <div class="ai-test" id="ai-test" hidden></div>
       </div>
 
-      <div class="card ai-settings" style="max-width:640px;margin-top:16px;" id="marks-tool"></div>
+      <div class="card ai-settings" style="max-width:640px;margin-top:16px;" id="marks-tool" data-summary="Set marks on a pack's written questions in one go"></div>
 
-      <div class="card ai-settings" style="max-width:640px;margin-top:16px;">
+      <div id="set-ai-usage" class="card ai-settings" style="max-width:640px;margin-top:16px;">
         <div class="ai-settings-head">
           <div>
             <h3>AI usage and daily limits</h3>
@@ -1391,7 +1391,7 @@
         <div id="ai-usage"></div>
       </div>
 
-      <div class="card ai-settings" style="max-width:640px;margin-top:16px;">
+      <div id="set-signups" class="card ai-settings" style="max-width:640px;margin-top:16px;">
         <div class="ai-settings-head">
           <div>
             <h3>Sign-ups</h3>
@@ -1402,7 +1402,7 @@
         <p class="ai-status" id="signup-status" style="margin-top:8px;"></p>
       </div>
 
-      <div class="card ai-settings" style="max-width:640px;margin-top:16px;">
+      <div id="set-pictures" data-summary="Deletes pictures nothing uses any more" class="card ai-settings" style="max-width:640px;margin-top:16px;">
         <div class="ai-settings-head">
           <div>
             <h3>Picture clean-up</h3>
@@ -1416,7 +1416,7 @@
         </div>
       </div>
 
-      <div class="card ai-settings" style="max-width:640px;margin-top:16px;">
+      <div id="set-plans" class="card ai-settings" style="max-width:640px;margin-top:16px;">
         <div class="ai-settings-head">
           <div>
             <h3>Study plans</h3>
@@ -1431,30 +1431,31 @@
         </div>
       </div>
 
-      <div class="card ai-settings" style="max-width:640px;margin-top:16px;">
+      <div id="set-weekly" class="card ai-settings" style="max-width:640px;margin-top:16px;">
         <div class="ai-settings-head">
           <div>
-            <h3>Days in a row: win-back and shields</h3>
-            <p>How students can protect a streak, or win one back after missing a day. Changes apply straight away for everyone.</p>
+            <h3>Weekly goals</h3>
+            <p>The starting weekly goal for students who haven't set their own (they or a parent can change it in Profile or Manage student). A change applies from next Monday, so nobody's past weeks or weekly streak change. The old day-streak win-back and shields are switched off.</p>
           </div>
         </div>
-        <div id="streak-fields"></div>
+        <label for="weekly-default" style="display:block;font-weight:600;font-size:0.9rem;margin-bottom:6px;">Starting goal</label>
+        <select id="weekly-default" style="max-width:320px"></select>
         <div class="ai-settings-actions">
-          <button class="btn btn-primary" id="btn-save-streaks"><i data-icon="save"></i> Save</button>
-          <button class="btn btn-secondary" id="btn-reset-streaks"><i data-icon="rotate-ccw"></i> Back to defaults</button>
-          <span class="ai-status" id="streak-status"></span>
+          <button class="btn btn-primary" id="btn-save-weekly"><i data-icon="save"></i> Save</button>
+          <span class="ai-status" id="weekly-status"></span>
         </div>
       </div>
 
-      <div class="card ai-settings" style="max-width:640px;margin-top:16px;">
+      <div id="set-maint" data-summary="Rebuild the email look-up and teacher links" class="card ai-settings" style="max-width:640px;margin-top:16px;">
         <div class="ai-settings-head">
           <div>
-            <h3>Security set-up</h3>
-            <p>Run this once before switching on the new security rules, and again if accounts were added while the old rules were in place. It records which teachers can see which students, and builds the exact-email look-up used to share students. Safe to run more than once.</p>
+            <h3>Rebuild account links</h3>
+            <p>Rebuilds the email look-up (used to share a student by email) and the teacher links on every account. New accounts get these as they're made, so this is only needed if sharing a student by email stops finding someone, or a teacher can't see a student in their class. Safe to run more than once.</p>
+            <p style="font-size:0.8rem;color:var(--color-text-muted);">For reference: content is stored at <code>content/{packId}/subjects/{subjectId}/topics/{topicId}/questions/{questionId}</code>.</p>
           </div>
         </div>
         <div class="ai-settings-actions">
-          <button class="btn btn-primary" id="btn-prepare-security"><i data-icon="shield"></i> Prepare accounts</button>
+          <button class="btn btn-primary" id="btn-prepare-security"><i data-icon="refresh-cw"></i> Rebuild</button>
           <span class="ai-status" id="security-status"></span>
         </div>
       </div>
@@ -1857,53 +1858,53 @@
 </script>
 
 <script type="module">
-import { auth, db, storage } from './firebase-config.js?v=20261130n';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261130n';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261130n';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261130n';
-import { syncFamilyPlus } from './family-plus.js?v=20261130n';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261130n';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261130n';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261130n';
-import { openPasswordHelp } from './password-help.js?v=20261130n';
-import { addDocumentButton } from './doc-text.js?v=20261130n';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261130n';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261130n';
-import { mountMarksTool } from './marks-tool.js?v=20261130n';
-import { showPlusUpsell } from './plus.js?v=20261130n';
-import { offerGivePack } from './first-steps.js?v=20261130n';
-import { openSplitTopic } from './split-topic.js?v=20261130n';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261130n';
-import { openSubjectMove } from './subject-move.js?v=20261130n';
-import { topicNameHint, packNameHint } from './names.js?v=20261130n';
+import { auth, db, storage } from './firebase-config.js?v=20261130o';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261130o';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261130o';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261130o';
+import { syncFamilyPlus } from './family-plus.js?v=20261130o';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261130o';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261130o';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261130o';
+import { openPasswordHelp } from './password-help.js?v=20261130o';
+import { addDocumentButton } from './doc-text.js?v=20261130o';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261130o';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261130o';
+import { mountMarksTool } from './marks-tool.js?v=20261130o';
+import { showPlusUpsell } from './plus.js?v=20261130o';
+import { offerGivePack } from './first-steps.js?v=20261130o';
+import { openSplitTopic } from './split-topic.js?v=20261130o';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261130o';
+import { openSubjectMove } from './subject-move.js?v=20261130o';
+import { topicNameHint, packNameHint } from './names.js?v=20261130o';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261130n';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261130n';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261130n';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261130n';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261130n';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261130o';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261130o';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261130o';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261130o';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261130o';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261130n';
-import { mountShell } from './shell.js?v=20261130n';
-import { openInviteDialog, signupLink } from './invite.js?v=20261130n';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261130n';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261130n';
-import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261130n';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261130n';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261130n';
-import { weekInfo } from './weekly.js?v=20261130n';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130n';
-import { freshenNames } from './fresh-names.js?v=20261130n';
-import { dueEntries } from './srs.js?v=20261130n';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261130n';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261130n';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261130o';
+import { mountShell } from './shell.js?v=20261130o';
+import { openInviteDialog, signupLink } from './invite.js?v=20261130o';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261130o';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261130o';
+import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261130o';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261130o';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261130o';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261130o';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130o';
+import { freshenNames } from './fresh-names.js?v=20261130o';
+import { dueEntries } from './srs.js?v=20261130o';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261130o';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261130o';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -1919,9 +1920,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261130n';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261130n';
-import { inOrder } from './order.js?v=20261130n';
+import { saveEmailIndex } from './email-index.js?v=20261130o';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261130o';
+import { inOrder } from './order.js?v=20261130o';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -2227,7 +2228,7 @@ function collapsibleSettings() {
     const it = { c, id, head, body, title };
     const summary = () => {
       const st = [...body.querySelectorAll('.ai-status, [id$="-status"]')].map(x => x.textContent.trim()).find(Boolean);
-      const desc = (body.querySelector('.ai-settings-head p, p')?.textContent || '').trim().split(/(?<=\.)\s/)[0];
+      const desc = c.dataset.summary || (body.querySelector('.ai-settings-head p, p')?.textContent || '').trim().split(/(?<=\.)\s/)[0];
       head.querySelector('.set-sum').textContent = (st || desc || '').slice(0, 140);
       const badge = body.querySelector('h3 .badge');
       head.querySelector('.set-badge').textContent = badge?.textContent.trim() || '';
@@ -2245,6 +2246,20 @@ function collapsibleSettings() {
     new MutationObserver(summary).observe(body, { childList: true, subtree: true, characterData: true });
     return it;
   });
+  // Group the cards under headings, in this order
+  const GROUPS = [['Money', ['pay-card']], ['AI', ['set-ai-models', 'set-ai-usage']], ['Students', ['set-signups', 'set-plans', 'set-weekly']],
+    ['Content tools', ['marks-tool']], ['Maintenance', ['set-pictures', 'set-maint']]];
+  let after = tools;
+  const groupEls = [];
+  GROUPS.forEach(([name, ids]) => {
+    const h = document.createElement('div'); h.className = 'set-group'; h.textContent = name;
+    after.after(h); after = h;
+    const g = { h, cards: [] };
+    ids.forEach(id => { const it = items.find(x => x.c.id === id); if (it) { after.after(it.c); after = it.c; g.cards.push(it.c); } });
+    groupEls.push(g);
+  });
+  items.filter(it => !GROUPS.some(([, ids]) => ids.includes(it.c.id))).forEach(it => { after.after(it.c); after = it.c; });
+  const syncGroups = () => groupEls.forEach(g => { g.h.hidden = !g.cards.some(c => !c.hidden); });
   document.getElementById('set-open-all').onclick = () => items.forEach(it => it.setOpen(true));
   document.getElementById('set-close-all').onclick = () => items.forEach(it => it.setOpen(false));
   document.getElementById('set-find').addEventListener('input', e => {
@@ -2254,62 +2269,32 @@ function collapsibleSettings() {
       it.c.hidden = !hit;
       if (q) it.setOpen(hit, false); else it.setOpen(open.includes(it.id), false);
     });
+    syncGroups();
   });
 }
 
-/* ── Streak settings (repair challenge and shields) ────────── */
-const STREAK_FIELDS = [
-  { group: 'repair', key: 'ENABLED', label: 'Win back a lost streak', help: 'After a missed day, students can win their streak back with extra revision that day.',
-    options: [[true, 'On'], [false, 'Off']] },
-  { group: 'repair', key: 'MINUTES', label: 'Extra revision needed', help: 'How much revision wins a streak back. Study time counts minute for minute.',
-    options: [[30, '30 minutes'], [45, '45 minutes'], [60, '1 hour'], [90, '1½ hours'], [120, '2 hours']] },
-  { group: 'repair', key: 'QUIZ_MINUTES', label: 'Each passed quiz or review counts as', help: 'Lets quizzes count towards the time: e.g. 1 hour at 10 minutes each = 6 quizzes.',
-    options: [[5, '5 minutes'], [10, '10 minutes'], [15, '15 minutes'], [20, '20 minutes']] },
-  { group: 'repair', key: 'QUIZ_PASS', label: 'Pass mark for a quiz to count', help: 'Quizzes below this score don\'t count towards the challenge.',
-    options: [[50, '50%'], [60, '60%'], [70, '70%'], [80, '80%']] },
-  { group: 'repair', key: 'MAX_MISSED', label: 'Missed days that can be won back', help: 'After a longer gap the streak starts again from 1.',
-    options: [[1, '1 day'], [2, '2 days'], [3, '3 days']] },
-  { group: 'repair', key: 'COOLDOWN_DAYS', label: 'How often', help: 'The most often a student can win a streak back.',
-    options: [[7, 'Once a week'], [14, 'Once a fortnight'], [30, 'Once a month']] },
-  { group: 'repair', key: 'BONUS_XP', label: 'Bonus XP for winning it back',
-    options: [[0, 'None'], [10, '10 XP'], [20, '20 XP'], [50, '50 XP']] },
-  { group: 'shields', key: 'ENABLED', label: 'Streak shields', help: 'Earned by revising days in a row; a missed day uses one and the streak carries on.',
-    options: [[true, 'On'], [false, 'Off']] },
-  { group: 'shields', key: 'EVERY', label: 'Earn a shield every', options: [[5, '5 days in a row'], [7, '7 days in a row'], [10, '10 days in a row'], [14, '14 days in a row']] },
-  { group: 'shields', key: 'MAX', label: 'Most shields held at once', options: [[1, '1'], [2, '2'], [3, '3']] },
-];
-async function renderStreakSettings(force = true) {
-  const saved = await loadStreakSettings(force);
-  const cur = { repair: REPAIR, shields: SHIELDS };
-  document.getElementById('streak-fields').innerHTML = STREAK_FIELDS.map(f => {
-    const id = `st-${f.group}-${f.key}`;
-    const v = cur[f.group][f.key];
-    // keep a custom value that isn't in the list
-    const opts = f.options.some(([o]) => o === v) ? f.options : [...f.options, [v, String(v)]];
-    return `<div class="ai-field">
-      <label for="${id}">${f.label}</label>${f.help ? `<p>${f.help}</p>` : ''}
-      <select id="${id}" data-group="${f.group}" data-key="${f.key}">
-        ${opts.map(([o, l]) => `<option value="${o}"${o === v ? ' selected' : ''}>${l}</option>`).join('')}
-      </select></div>`;
-  }).join('');
-  const sum = REPAIR.ENABLED
-    ? `Now: ${REPAIR.MINUTES} minutes (or ${Math.ceil(REPAIR.MINUTES / REPAIR.QUIZ_MINUTES)} quizzes at ${REPAIR.QUIZ_PASS}%+) wins back a streak`
-    : 'Winning streaks back is off';
-  document.getElementById('streak-status').textContent = sum + (saved.updatedAt ? ` · saved ${new Date(saved.updatedAt).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}` : ' · using defaults');
+/* ── Weekly goals: the starting goal (settings/weekly.log, dated by Monday) ── */
+async function renderWeeklySettings() {
+  const log = (await loadWeeklySettings(true)) || [];
+  const cur = WEEKLY_DEFAULT;
+  const next = log.filter(e => e.from > mondayOf()).pop();
+  const sel = document.getElementById('weekly-default');
+  sel.innerHTML = [1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}"${n === (next ? next.days : cur) ? ' selected' : ''}>${n} day${n === 1 ? '' : 's'} a week</option>`).join('');
+  document.getElementById('weekly-status').textContent = `Now: ${cur} day${cur === 1 ? '' : 's'} a week${next ? `, ${next.days} from Monday ${next.from}` : ''}`;
 }
-document.getElementById('btn-save-streaks').onclick = async () => {
-  const data = { repair: {}, shields: {}, updatedAt: Date.now() };
-  document.querySelectorAll('#streak-fields select').forEach(sel => {
-    const raw = sel.value;
-    data[sel.dataset.group][sel.dataset.key] = raw === 'true' ? true : raw === 'false' ? false : Number(raw);
-  });
+document.getElementById('btn-save-weekly').onclick = async () => {
+  const days = Number(document.getElementById('weekly-default').value);
+  const from = addDays(mondayOf(), 7);
   try {
-    await setDoc(doc(db, 'settings', 'streaks'), data);
-    logEvent('admin.settings', { target: 'Streaks', detail: `Repair ${data.repair?.enabled === false ? 'off' : 'on'}, shields ${data.shields?.enabled === false ? 'off' : 'on'}` });
-    await renderStreakSettings();
-    showToast('Streak settings saved', 'success');
+    const log = (await loadWeeklySettings(true)).filter(e => e.from < from);
+    log.push({ from, days, at: Date.now() });
+    await setDoc(doc(db, 'settings', 'weekly'), { log: log.slice(-30), updatedAt: Date.now() });
+    logEvent('admin.settings', { target: 'Weekly goals', detail: `Starting goal ${days} days a week from ${from}` });
+    await renderWeeklySettings();
+    showToast('Saved: applies from next Monday', 'success');
   } catch (e) { showToast('Could not save: ' + e.message, 'error'); }
 };
+
 // ── Security set-up: email look-up + teacher links for existing accounts ──
 document.getElementById('btn-prepare-security').onclick = async () => {
   const btn = document.getElementById('btn-prepare-security');
@@ -2333,20 +2318,11 @@ document.getElementById('btn-prepare-security').onclick = async () => {
       }
     }
     status.textContent = `Done: ${indexed} accounts indexed, ${linked} teacher–student links${failed ? `, ${failed} failed (see console)` : ''}.`;
-    logEvent('admin.settings', { target: 'Security set-up', detail: `${indexed} indexed, ${linked} links` });
+    logEvent('admin.settings', { target: 'Maintenance', detail: `${indexed} indexed, ${linked} links` });
   } catch (e) { status.textContent = 'Stopped: ' + e.message; }
   btn.disabled = false; btn.classList.remove('loading');
 };
 
-document.getElementById('btn-reset-streaks').onclick = async () => {
-  if (!confirm('Put the streak settings back to the defaults (1 hour, 10 minutes per quiz, shields every 7 days)?')) return;
-  try {
-    await setDoc(doc(db, 'settings', 'streaks'), { repair: { ...REPAIR_DEFAULTS }, shields: { ...SHIELD_DEFAULTS }, updatedAt: Date.now() });
-    logEvent('admin.settings', { target: 'Streaks', detail: 'Reset to defaults' });
-    await renderStreakSettings();
-    showToast('Streak settings reset', 'success');
-  } catch (e) { showToast('Could not save: ' + e.message, 'error'); }
-};
 
 async function renderAiSettings() {
   const s = await loadAiSettings(true);
@@ -2732,7 +2708,7 @@ function showPanel(name) {
   if (name === 'news') { document.getElementById('preview-actions').style.display = 'none'; loadNews(); }
   if (name === 'home') { document.getElementById('preview-actions').style.display = 'none'; renderAdminHome(); }
   if (name === 'logs') { document.getElementById('preview-actions').style.display = 'none'; initLogPanel(); loadLogs(true); }
-  if (name === 'settings') { renderAiSettings(); renderStreakSettings(); renderPlanSettings(); renderAiLimits(); renderSignupSettings(); renderPaySettings(); const mt = document.getElementById('marks-tool'); if (!mt.dataset.on) { mt.dataset.on = '1'; mountMarksTool(mt, { showToast }); } setTimeout(collapsibleSettings, 0); }
+  if (name === 'settings') { renderAiSettings(); renderWeeklySettings(); renderPlanSettings(); renderAiLimits(); renderSignupSettings(); renderPaySettings(); const mt = document.getElementById('marks-tool'); if (!mt.dataset.on) { mt.dataset.on = '1'; mountMarksTool(mt, { showToast }); } setTimeout(collapsibleSettings, 0); }
   if (name === 'groups') { document.getElementById('preview-actions').style.display = 'none'; }
 }
 
@@ -2744,9 +2720,9 @@ function updateBreadcrumb() {
   if (currentPanel === 'users')    { bc.innerHTML = `<span>People</span>${sep}<span class="breadcrumb-current">Users</span>`; return; }
   if (currentPanel === 'sharedcards') { bc.innerHTML = `<span>Content</span>${sep}<span class="breadcrumb-current">Shared flashcards</span>`; return; }
   if (currentPanel === 'library')  { bc.innerHTML = `<span>Content</span>${sep}<span class="breadcrumb-current">Community library</span>`; return; }
-  if (currentPanel === 'feedback') { bc.innerHTML = `<span>Inbox</span>${sep}<span class="breadcrumb-current">Feedback board</span>`; return; }
-  if (currentPanel === 'support')  { bc.innerHTML = `<span>Inbox</span>${sep}<span class="breadcrumb-current">Support</span>`; return; }
-  if (currentPanel === 'news')     { bc.innerHTML = `<span>Inbox</span>${sep}<span class="breadcrumb-current">News email</span>`; return; }
+  if (currentPanel === 'feedback') { bc.innerHTML = `<span>Messages</span>${sep}<span class="breadcrumb-current">Feedback board</span>`; return; }
+  if (currentPanel === 'support')  { bc.innerHTML = `<span>Messages</span>${sep}<span class="breadcrumb-current">Support</span>`; return; }
+  if (currentPanel === 'news')     { bc.innerHTML = `<span>Messages</span>${sep}<span class="breadcrumb-current">News email</span>`; return; }
   if (currentPanel === 'students') { bc.innerHTML = `<span>People</span>${sep}<span class="breadcrumb-current">All students</span>`; return; }
   if (currentPanel === 'logs')     { bc.innerHTML = `<span>Settings</span>${sep}<span class="breadcrumb-current">Activity log</span>`; return; }
   if (currentPanel === 'settings') { bc.innerHTML = `<span>Settings</span>${sep}<span class="breadcrumb-current">Settings</span>`; return; }
@@ -6913,6 +6889,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261130n"></script>
+<script src="site.js?v=20261130o"></script>
 </body>
 </html>

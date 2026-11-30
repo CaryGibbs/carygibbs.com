@@ -20,11 +20,32 @@
 // for the Sunday email and reminders: keep the two in step.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261130n';
-import { logEvent } from './log.js?v=20261130n';
-import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { db } from './firebase-config.js?v=20261130o';
+import { logEvent } from './log.js?v=20261130o';
+import { doc, updateDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-export const WEEKLY_DEFAULT = 3;
+export let WEEKLY_DEFAULT = 3;
+// The starting goal for anyone who hasn't set one, from Admin → Settings →
+// Weekly goals (settings/weekly.log: [{ from: Monday, days, at }]). Dated, so
+// changing it only affects weeks from then on.
+let defaultLog = [];
+let weeklyPromise = null;
+export function loadWeeklySettings(force = false) {
+  if (!weeklyPromise || force) {
+    weeklyPromise = getDoc(doc(db, 'settings', 'weekly')).then(s => {
+      defaultLog = ((s.exists() ? s.data().log : null) || []).filter(e => e && e.from && e.days).sort((a, b) => (a.from < b.from ? -1 : 1));
+      WEEKLY_DEFAULT = defaultFor(mondayOf());
+      return defaultLog;
+    }).catch(() => defaultLog);
+  }
+  return weeklyPromise;
+}
+export function weeklyDefaultLog() { return defaultLog.slice(); }
+function defaultFor(monday) {
+  let t = 3;
+  defaultLog.forEach(e => { if (e.from <= monday) t = Math.max(1, Math.min(7, Math.round(Number(e.days) || 3))); });
+  return t;
+}
 export const WEEKLY_MILESTONES = [2, 4, 8, 12, 20, 30, 52];
 const DAY = 86400000;
 
@@ -57,7 +78,7 @@ export function goalLog(profile) {
 }
 // The goal for the week starting `monday`
 export function targetFor(profile, monday) {
-  let t = WEEKLY_DEFAULT;
+  let t = defaultFor(monday);
   goalLog(profile).forEach(e => { if (e.from <= monday) t = clampDays(e.days); });
   return t;
 }
@@ -171,7 +192,7 @@ export function planGoalChange(profile, days, { by, byName = '' } = {}) {
   const prev = info.pending ? info.pending.days : info.target;
   const log = goalLog(profile).filter(e => e.from < from);
   // Same as what's already in force from then: nothing to add
-  const inForce = log.length ? clampDays(log[log.length - 1].days) : WEEKLY_DEFAULT;
+  const inForce = log.length ? clampDays(log[log.length - 1].days) : defaultFor(from);
   if (inForce !== days || log.length === 0) log.push({ from, days, by, byName: String(byName).slice(0, 60), prev, at: Date.now() });
   return { weeklyGoal: { log: log.slice(-30) }, from, prev, startsNow: from === monday };
 }

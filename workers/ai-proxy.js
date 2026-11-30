@@ -2606,6 +2606,15 @@ async function usersForWeekly(tok) {
    Goal = days a week (default 3), from weeklyGoal.log entries
    { from: Monday, days, by, prev, at }. A week counts when the goal is
    hit; the weekly streak is weeks in a row that counted. */
+// Starting goal: settings/weekly.log [{ from: Monday, days }] (Admin → Settings → Weekly goals)
+let weeklyDefaults = null;
+async function loadWeeklyDefaults(tok) {
+  if (weeklyDefaults) return weeklyDefaults;
+  const s = await fsGet(tok, 'settings/weekly').catch(() => null);
+  weeklyDefaults = ((s && s.log) || []).filter(e => e && e.from && e.days).sort((a, b) => (a.from < b.from ? -1 : 1));
+  return weeklyDefaults;
+}
+const weeklyDefaultFor = mon => { let t = 3; (weeklyDefaults || []).forEach(e => { if (e.from <= mon) t = Math.max(1, Math.min(7, Math.round(Number(e.days) || 3))); }); return t; };
 const WEEKLY_DEFAULT = 3;
 const mondayOfDay = day => { const [y, m, d] = day.split('-').map(Number); const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return dayAdd(day, -((wd + 6) % 7)); };
 function weeklyFor(st, today) {
@@ -2615,7 +2624,7 @@ function weeklyFor(st, today) {
   if (st.lastRevisionDate) days.add(londonDay(new Date(st.lastRevisionDate)));
   const log = ((st.weeklyGoal && st.weeklyGoal.log) || []).filter(e => e && e.from && e.days).sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : (a.at || 0) - (b.at || 0)));
   const clamp = n => Math.max(1, Math.min(7, Math.round(Number(n) || WEEKLY_DEFAULT)));
-  const targetFor = mon => { let t = WEEKLY_DEFAULT; log.forEach(e => { if (e.from <= mon) t = clamp(e.days); }); return t; };
+  const targetFor = mon => { let t = weeklyDefaultFor(mon); log.forEach(e => { if (e.from <= mon) t = clamp(e.days); }); return t; };
   const countWeek = (mon, upto = '9999') => { let n = 0; for (let i = 0; i < 7; i++) { const d = dayAdd(mon, i); if (d <= upto && days.has(d)) n++; } return n; };
   const monday = mondayOfDay(today);
   const target = targetFor(monday), done = countWeek(monday, today), met = done >= target;
@@ -2850,6 +2859,7 @@ async function weeklySummaries(env, { force = false, users = null } = {}) {
   if (!env.RESEND_API_KEY || !env.FIREBASE_SERVICE_ACCOUNT) return { sent: 0, skipped: 'not set up' };
   if (!force && (londonHour() !== 18 || new Date().toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'long' }) !== 'Sunday')) return { sent: 0, skipped: 'not 6pm Sunday' };
   const tok = await serviceToken(env);
+  await loadWeeklyDefaults(tok);
   const today = londonDay();
   const plan = weeklyPlan(users || await usersForWeekly(tok), today);
   // Already sent this week? (one marker per parent per week)
@@ -2881,6 +2891,7 @@ async function weeklySummaries(env, { force = false, users = null } = {}) {
 async function weeklyPreview(env, user, body) {
   if (!env.RESEND_API_KEY) throw oops(503, 'Email is not set up yet');
   const tok = await serviceToken(env);
+  await loadWeeklyDefaults(tok);
   const me = await fsGet(tok, `users/${user.uid}`);
   if (!(user.uid === OWNER_UID || rolesOf(me).has('admin'))) throw oops(403, 'Admins only');
   const pid = String(body.parentUid || user.uid);
@@ -3076,6 +3087,7 @@ async function fsDocs(tok, path) {
 
 // A teacher's classes, each with the ids of its students
 async function teacherClasses(tok, tid) {
+  await loadWeeklyDefaults(tok);
   const classes = await fsDocs(tok, `users/${tid}/classes`);
   await Promise.all(classes.map(async c => { c.studentIds = await fsList(tok, `users/${tid}/classes/${c.id}/students`); }));
   return classes.filter(c => c.studentIds.length).sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
@@ -3910,6 +3922,7 @@ async function studentReminders(env, { force = '' } = {}) {
   const kind = force || (hm === '16:30' ? 'review' : hm === '19:00' ? 'streak' : '');
   if (!kind) return { sent: 0, skipped: hm };
   const tok = await serviceToken(env);
+  await loadWeeklyDefaults(tok);
   const today = londonDay();
   const uids = await usersWithPush(tok);
   if (!uids.length) return { sent: 0 };
