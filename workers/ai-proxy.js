@@ -264,6 +264,13 @@ export default {
       catch (e) { return reply(200, { ok: false, reason: 'error', error: e.message }); }
     }
 
+    // ── Enquiry form (website and app, signed in or out): a Support message
+    //    plus an email to admin@ ──
+    if (body.action === 'enquiry') {
+      try { return reply(200, await enquiry(env, request, body, origin)); }
+      catch (e) { return fail(e.status || 500, e.message || "That didn't send"); }
+    }
+
     // ── Who is asking? ──
     const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     let user = null;
@@ -1931,6 +1938,91 @@ async function plusRequested(env, user, origin) {
   return { ok: true };
 }
 
+/* ── Enquiries: the short form behind "Talk to us" and the Pricing page's
+   cross-over links. Signed in or out. Saved as a Support message (kind
+   'enquiry') and emailed to admin@ with Reply-To set to the person, so a
+   reply goes straight to them. Limits: signed out, 5 a day per internet
+   address and 3 per email; signed in, 10 a day per account. A hidden
+   "website" box catches most bots (filled in = quietly dropped). ── */
+const ENQUIRY_TOPICS = {
+  school: 'Whole school or department',
+  'add-teacher': 'Add a teacher side to my account',
+  'add-parent': 'Add a parent side to my account',
+  'teacher-plus': 'Plus for my classes',
+};
+async function enquiry(env, request, body, origin) {
+  if (!env.FIREBASE_SERVICE_ACCOUNT) throw oops(503, 'Messages are not set up yet');
+  const topic = String(body.topic || '');
+  if (!ENQUIRY_TOPICS[topic]) throw oops(400, 'Bad request');
+  if (String(body.website || '').trim()) return { ok: true };          // bot
+  const clip = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const tok = await serviceToken(env);
+  const day = londonDay();
+
+  // Signed in? Use the account's own name and email
+  let user = null, me = {};
+  const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (token) {
+    try { user = await verifyFirebaseToken(token); } catch (e) { throw oops(401, 'Please sign in again'); }
+    me = await fsGet(tok, `users/${user.uid}`) || {};
+  }
+  const name = clip(me.name || body.name, 120);
+  const email = clip(me.email || user?.email || body.email, 200).toLowerCase();
+  if (!name) throw oops(400, 'Please add your name.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw oops(400, 'Please enter a valid email address.');
+  const school = clip(body.school || me.school, 160);
+  if (topic === 'school' && !school) throw oops(400, 'Please add your school.');
+
+  if (user) {
+    if ((await bumpCounter(tok, `rateLimits/enq_u_${user.uid}_${day}`)) >= 10) throw oops(429, "You've sent a lot of messages today. Please try again tomorrow.");
+  } else {
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    if ((await bumpCounter(tok, `rateLimits/enq_ip_${await sha(ip + PROJECT_ID)}_${day}`)) >= 5
+      || (await bumpCounter(tok, `rateLimits/enq_em_${await sha(email + PROJECT_ID)}_${day}`)) >= 3)
+      throw oops(429, "You've sent a lot of messages today. Please try again tomorrow.");
+  }
+
+  const fields = [
+    ['School', school], ['Role', clip(body.role, 120)], ['Size', clip(body.size, 160)], ['Subjects', clip(body.subjects, 200)],
+    ['Phone', clip(body.phone, 30).replace(/[^0-9+()\s-]/g, '')], ['Best time', clip(body.bestTime, 80)],
+  ].filter(([, v]) => v);
+  const note = String(body.message || '').trim().slice(0, 1500);
+  const roles = [...rolesOf(me)];
+  const live = LIVE_ORIGINS.includes(origin);
+  const page = clip(body.page, 120) || 'Website';
+  const sv = v => ({ stringValue: String(v ?? '') });
+  const now = new Date();
+  const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+  await fsCommit(tok, [{ update: { name: `${DOCS}/supportRequests/${id}`, fields: {
+    uid: sv(user?.uid || 'signed-out'), at: tsv(now), expireAt: tsv(new Date(now.getTime() + 365 * 86400000)),
+    status: sv('new'), kind: sv('enquiry'), category: sv(topic),
+    message: sv([fields.map(([k, v]) => `${k}: ${v}`).join('\n'), note].filter(Boolean).join('\n\n')),
+    name: sv(name), email: sv(email), accountNo: sv(me.accountNo || ''),
+    roles: { arrayValue: { values: roles.slice(0, 5).map(sv) } },
+    ctx: { mapValue: { fields: { page: sv(page), site: sv(origin || '') } } },
+  } } }]);
+
+  if (env.RESEND_API_KEY) {
+    const phone = fields.find(([k]) => k === 'Phone')?.[1] || '';
+    const who = roles.filter(r => r !== 'admin').join(' and ') || (user ? 'user' : 'not signed in');
+    const parts = {
+      heading: `${ENQUIRY_TOPICS[topic]}: ${name}`,
+      paras: [
+        `<strong>${escH(name)}</strong> (${escH(who)}) sent this from the ${escH(page)} page on ${live ? 'lobelimpet.com' : 'the dev site'}.`,
+        `Email: ${escH(email)}${me.accountNo ? `<br>Account: ${escH(me.accountNo)}` : ''}`
+          + fields.map(([k, v]) => `<br>${escH(k)}: ${k === 'Phone' ? `<a href="tel:${escH(phone.replace(/[^0-9+]/g, ''))}">${escH(v)}</a>` : escH(v)}`).join(''),
+        note ? `<strong>Their message:</strong> ${escH(note).replace(/\n/g, '<br>')}` : "They didn't add a message.",
+      ],
+      button: { label: 'Open Support in Admin', url: `${siteFor(origin)}/admin.html#support` },
+      after: ['Reply to this email to answer them directly, or reply from Admin → Support messages.'],
+      footer: "You get one of these for each enquiry. It's also in Admin → Support messages.",
+    };
+    await resendSend(env, { to: ALERT_TO, replyTo: email, subject: `📮 ${ENQUIRY_TOPICS[topic]}: ${name}`, html: emailHtml(parts), text: emailText(parts), kind: 'alert' })
+      .catch(e => console.warn('Enquiry email not sent', e.message));
+  }
+  return { ok: true };
+}
+
 /* ============================================================
    Emails (sent through Resend, from lobelimpet.com)
    Account emails only: welcome, choose-your-password, forgot password.
@@ -1953,12 +2045,12 @@ function siteFor(origin) {
 const escH = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const firstName = n => String(n || '').trim().split(/\s+/)[0] || '';
 
-async function resendSend(env, { to, subject, html, text, kind }) {
+async function resendSend(env, { to, subject, html, text, kind, replyTo }) {
   if (!env.RESEND_API_KEY) throw oops(503, 'Email is not set up yet');
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: env.EMAIL_FROM || EMAIL_FROM_DEFAULT, to: [to], reply_to: EMAIL_REPLY_TO,
+    body: JSON.stringify({ from: env.EMAIL_FROM || EMAIL_FROM_DEFAULT, to: [to], reply_to: replyTo || EMAIL_REPLY_TO,
       subject, html, text, tags: [{ name: 'kind', value: kind }] }),
   });
   if (!r.ok) {

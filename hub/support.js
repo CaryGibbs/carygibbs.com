@@ -10,7 +10,7 @@
 // checked by the database rules).
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261129e';
+import { auth, db } from './firebase-config.js?v=20261130a';
 import { doc, getDoc, collection, writeBatch, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const SUPPORT_EMAIL = 'support@lobelimpet.com';
@@ -232,4 +232,105 @@ async function saveRequest({ user, profile, roles, kind, category, message, ques
     ...(q ? { question: q } : {}),
   });
   await b.commit();
+}
+
+// ============================================================
+// Enquiry form: "Talk to us" (schools) and the Pricing page's cross-over
+// links. Works signed in or out. The Worker saves it as a Support message
+// (kind 'enquiry') and emails admin@, so nobody has to write an email.
+// Anything with data-enquiry="school|add-teacher|add-parent|teacher-plus"
+// opens it (site.js).
+// ============================================================
+export const ENQUIRY = {
+  school: { title: 'Lobe Limpet for your school', intro: "Tell us a little about your school and we'll get back to you, usually within two working days.",
+    fields: ['school', 'role', 'size', 'phone', 'bestTime'], msg: 'Anything else? (optional)', ph: 'For example, which subjects or year groups you have in mind' },
+  'add-teacher': { title: 'Add a teacher side to your account', intro: "We'll add teaching to your account, so you can set up classes alongside your students at home.",
+    fields: ['school', 'subjects'], msg: 'Anything else? (optional)', ph: 'For example, how many classes you teach' },
+  'add-parent': { title: 'Add a parent side to your account', intro: "We'll add the parent side to your account, so you can add your own students and use Family Plus.",
+    fields: [], msg: 'Anything we should know? (optional)', ph: 'For example, how many students and which school years' },
+  'teacher-plus': { title: 'Plus for your classes', intro: "Tell us about your classes and we'll get you started.",
+    fields: ['school', 'phone', 'bestTime'], msg: 'About your classes (optional)', ph: 'e.g. Science teacher, two Year 11 classes, about 60 students' },
+};
+Object.assign(TOPIC_LABEL, { school: 'Whole school or department', 'add-teacher': 'Add a teacher side to my account', 'add-parent': 'Add a parent side to my account', 'teacher-plus': 'Plus for my classes' });
+const FIELD = {
+  name:     ['Your name', 'text', 120, '', 'name'],
+  email:    ['Your email', 'email', 200, '', 'email'],
+  school:   ['School', 'text', 160, '', 'organization'],
+  role:     ['Your role (optional)', 'text', 120, 'e.g. Head of Science', 'organization-title'],
+  size:     ['Roughly how many teachers or students? (optional)', 'text', 160, 'e.g. 6 science teachers, about 400 GCSE students', 'off'],
+  subjects: ['Subjects you teach (optional)', 'text', 200, 'e.g. Chemistry and Biology', 'off'],
+  phone:    ['Phone (optional)', 'tel', 30, 'A school number is fine', 'tel'],
+  bestTime: ['Best time to reach you (optional)', 'text', 80, 'e.g. lunchtime, or after 3:30pm', 'off'],
+};
+
+export async function openEnquiry(topic) {
+  const cfg = ENQUIRY[topic];
+  if (!cfg) return openSupport();
+  close();
+  addStyles();
+  try { if (auth.authStateReady) await auth.authStateReady(); } catch (e) {}
+  const user = auth.currentUser;
+  let profile = {};
+  if (user) { try { profile = (await getDoc(doc(db, 'users', user.uid))).data() || {}; } catch (e) {} }
+  const scrim = document.createElement('div'); scrim.className = 'sp-scrim';
+  const panel = document.createElement('div'); panel.className = 'sp-panel';
+  panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-labelledby', 'sp-title');
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  open = { scrim, panel, onKey };
+  scrim.onclick = close;
+  document.addEventListener('keydown', onKey);
+
+  const keys = [...(user ? [] : ['name', 'email']), ...cfg.fields];
+  const input = k => {
+    const [label, type, max, ph, ac] = FIELD[k];
+    const val = k === 'school' ? (profile.school || '') : '';
+    return `<label class="sp-label" for="en-${k}">${label}</label><input class="sp-in" id="en-${k}" type="${type}" maxlength="${max}" autocomplete="${ac}" placeholder="${esc(ph)}" value="${esc(val)}">`;
+  };
+  panel.innerHTML = `<div class="sp-head"><h2 id="sp-title">${esc(cfg.title)}</h2><button class="sp-close" aria-label="Close">×</button></div>
+    <div class="sp-body"><p>${esc(cfg.intro)}</p>
+    ${keys.map(input).join('')}
+    <label class="sp-label" for="en-msg">${cfg.msg}</label>
+    <textarea id="en-msg" maxlength="1500" placeholder="${esc(cfg.ph)}" style="min-height:90px"></textarea>
+    <input type="text" id="en-website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+    <div class="sp-note">${user ? `We'll reply to ${esc(user.email || 'the email on your account')}.` : "We'll reply to the email you give."} Only used to reply to you. See our <a href="privacy.html">privacy notice</a>.</div>
+    <div class="sp-err" id="sp-err" hidden></div></div>
+    <div class="sp-foot"><button class="sp-btn no" data-sp-close>Cancel</button><button class="sp-btn go" id="sp-send">Send</button></div>`;
+  if (!document.getElementById('en-style')) {
+    const st = document.createElement('style'); st.id = 'en-style';
+    st.textContent = `.sp-body .sp-in{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:#1d2b33;background:#fff;border:1.5px solid #cfdadd;border-radius:10px;padding:10px 12px;}
+      .sp-body .sp-in:focus{outline:none;border-color:#1f8a8a;box-shadow:0 0 0 3px rgba(31,138,138,.15);}`;
+    document.head.appendChild(st);
+  }
+  document.body.append(scrim, panel);
+  const wire = () => panel.querySelectorAll('.sp-close,[data-sp-close]').forEach(b => b.onclick = close);
+  wire();
+  requestAnimationFrame(() => { scrim.classList.add('on'); panel.classList.add('on'); });
+  setTimeout(() => panel.querySelector('.sp-in, textarea')?.focus(), 250);
+
+  panel.querySelector('#sp-send').onclick = async () => {
+    const btn = panel.querySelector('#sp-send');
+    const err = panel.querySelector('#sp-err');
+    const val = k => (panel.querySelector('#en-' + k)?.value || '').trim();
+    const need = (ok, text, k) => { if (ok) return true; err.textContent = text; err.hidden = false; panel.querySelector('#en-' + k)?.focus(); return false; };
+    err.hidden = true;
+    if (!user && !need(val('name'), 'Please add your name.', 'name')) return;
+    if (!user && !need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email')), 'Please enter a valid email address.', 'email')) return;
+    if (topic === 'school' && !need(val('school'), 'Please add your school.', 'school')) return;
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const { workerAction } = await import('./ai.js?v=20261130a');
+      const payload = { topic, message: val('msg'), website: val('website'), page: document.title.replace(/^DEV · /, '').replace(/ · Lobe Limpet$/, '').slice(0, 120) };
+      ['name', 'email', ...Object.keys(FIELD)].forEach(k => { if (panel.querySelector('#en-' + k)) payload[k] = val(k); });
+      await workerAction('enquiry', payload);
+      const to = user?.email || val('email');
+      panel.querySelector('.sp-body').innerHTML = `<div class="sp-done"><img src="assets/images/brand/mascot/limpet-mail.svg?v=${VERSION}" alt="">
+        <h3>Message sent</h3><p>Thanks. We'll reply to ${esc(to)}, usually within two working days.</p></div>`;
+      panel.querySelector('.sp-foot').innerHTML = `<button class="sp-btn go sp-sent-btn" data-sp-close>Done</button>`;
+      wire();
+    } catch (e) {
+      btn.disabled = false; btn.textContent = 'Send';
+      err.innerHTML = `That didn't send (${esc(e?.message || 'no connection')}). Please try again, or email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.`;
+      err.hidden = false;
+    }
+  };
 }
