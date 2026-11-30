@@ -1120,6 +1120,7 @@
           <option value="all">Everything</option>
           <option value="help">Get help messages</option>
           <option value="question">Question reports</option>
+          <option value="plus">Plus requests</option>
         </select></label>
         <label class="log-f">Search<input type="search" id="sp-search" placeholder="Name, email, account no., words"></label>
       </div>
@@ -5018,7 +5019,7 @@ function renderSupport() {
       return `<div class="sp-item${s.status === 'new' ? ' is-new' : ''}">
         <div class="sp-top">
           <span class="sp-chip ${esc(s.status)}">${s.status === 'new' ? 'New' : s.status === 'replied' ? 'Replied' : 'Done'}</span>
-          ${s.kind === 'question' ? '<span class="sp-chip q">Question report</span>' : ''}
+          ${s.kind === 'question' ? '<span class="sp-chip q">Question report</span>' : s.kind === 'plus' ? '<span class="sp-chip q">✨ Plus request</span>' : ''}
           <strong>${esc(SUPPORT_TOPICS[s.category] || s.category || '')}</strong>
           <span class="sp-when">${esc(when(s.at))}</span>
         </div>
@@ -5027,9 +5028,10 @@ function renderSupport() {
         ${qq ? `<div class="sp-qbox"><b>${esc(qq.text || '')}</b><br>
           ${qq.right ? `Answer given: ${esc(qq.right)}<br>` : ''}${qq.yours ? `They answered: ${esc(qq.yours)}${qq.marks ? ` (${esc(qq.marks)})` : ''}<br>` : ''}
           <small>${esc(spPackNames[qq.packId] || '')}${qq.subjectName ? ` › ${esc(qq.subjectName)}` : ''}${qq.topicName ? ` › ${esc(qq.topicName)}` : ''} · ${esc(qq.type || '')} · question ${esc(qq.questionId || '')}</small></div>` : ''}
-        <div class="sp-ctx">${esc(c.page || '')} · ${esc(c.device || '')} · ${esc(c.screen || '')}${c.site ? ` · ${/carygibbs/.test(c.site) ? 'dev site' : 'live site'}` : ''}${c.viewingAs ? ' · while using "View as"' : ''}${s.repliedAt ? ` · replied ${esc(when(s.repliedAt))}` : ''}${s.doneAt ? ` · done ${esc(when(s.doneAt))}` : ''}</div>
+        <div class="sp-ctx">${[c.page, c.device, c.screen].filter(Boolean).map(esc).join(' · ')}${c.site ? ` · ${/carygibbs/.test(c.site) ? 'dev site' : 'live site'}` : ''}${c.viewingAs ? ' · while using "View as"' : ''}${s.repliedAt ? ` · replied ${esc(when(s.repliedAt))}` : ''}${s.doneAt ? ` · done ${esc(when(s.doneAt))}` : ''}</div>
         <div class="sp-acts">
           ${s.email ? `<a class="btn btn-primary btn-sm" href="${esc(spMailto(s))}" data-action="sp-reply" data-id="${esc(s.id)}"><i data-icon="mail"></i> Reply by email</a>` : ''}
+          ${s.kind === 'plus' ? `<button class="btn btn-secondary btn-sm" onclick="location.hash='users'"><i data-icon="user"></i> Open Users</button>` : ''}
           ${qq?.packId ? `<button class="btn btn-secondary btn-sm" data-action="sp-open-q" data-id="${esc(s.id)}"><i data-icon="pencil"></i> Open the topic</button>` : ''}
           ${s.status === 'done' ? `<button class="btn btn-secondary btn-sm" data-action="sp-status" data-st="new" data-id="${esc(s.id)}">Reopen</button>`
             : `<button class="btn btn-secondary btn-sm" data-action="sp-status" data-st="done" data-id="${esc(s.id)}"><i data-icon="check"></i> Mark done</button>`}
@@ -5043,7 +5045,7 @@ function spMailto(s) {
   const first = (s.name || '').split(' ')[0] || 'there';
   const date = spMs(s.at) ? new Date(spMs(s.at)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : '';
   const qq = s.question;
-  const subject = s.kind === 'question' ? `Your Lobe Limpet question report${qq?.subjectName ? ` (${qq.subjectName})` : ''}` : 'Re: your message to Lobe Limpet';
+  const subject = s.kind === 'question' ? `Your Lobe Limpet question report${qq?.subjectName ? ` (${qq.subjectName})` : ''}` : s.kind === 'plus' ? 'Lobe Limpet Plus' : 'Re: your message to Lobe Limpet';
   const quoted = [qq ? `Question: ${qq.text || ''}` : '', s.message || ''].filter(Boolean).join('\n').split('\n').map(l => '> ' + l).join('\n');
   const body = `Hi ${first},\n\n\n\nBest wishes,\nLobe Limpet support\n\n\nYour message${date ? ` on ${date}` : ''}:\n${quoted}\n${s.accountNo ? `Account: ${s.accountNo}\n` : ''}`;
   return `mailto:${encodeURIComponent(s.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;

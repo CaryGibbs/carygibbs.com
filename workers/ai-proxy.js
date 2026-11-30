@@ -307,6 +307,13 @@ export default {
       catch (e) { return fail(e.status || 500, e.message || "The email couldn't be changed"); }
     }
 
+    // ── Someone asked for Plus: email admin@ and add it to Support messages ──
+    if (body.action === 'plusRequested') {
+      if (!user) return fail(401, 'Please sign in to use this');
+      try { return reply(200, await plusRequested(env, user, origin)); }
+      catch (e) { return fail(e.status || 500, e.message || 'Something went wrong'); }
+    }
+
     // ── Emails: welcome after sign-up, choose-a-password for a new student ──
     if (body.action === 'sendEmail') {
       if (!user) return fail(401, 'Please sign in to use this');
@@ -1872,6 +1879,53 @@ async function aiPausedAlert(env, svc, day, status, detail, origin) {
     footer: "You'll get at most one of these a day. It's also in Admin → Activity log (\"AI paused\").",
   };
   await resendSend(env, { to: ALERT_TO, subject: "⚠️ Lobe Limpet's AI is paused", html: emailHtml(parts), text: emailText(parts), kind: 'alert' });
+}
+
+/* ── Plus requests: the person's request (plusRequests/{uid}, saved by the
+   Pricing page) becomes a Support message and an email to admin@. Once per
+   request (marker emailSent/plusreq_{uid}_{at}), only for a fresh one. ── */
+async function plusRequested(env, user, origin) {
+  const tok = await serviceToken(env);
+  const req = await fsGet(tok, `plusRequests/${user.uid}`);
+  if (!req || req.status !== 'pending') throw oops(404, 'No Plus request found');
+  const at = Number(req.at) || 0;
+  if (Date.now() - at > 15 * 60000) return { ok: true, skipped: true };
+  const now = new Date();
+  try {
+    await fsCommit(tok, [{ update: { name: `${DOCS}/emailSent/plusreq_${user.uid}_${at}`, fields: {
+      at: tsv(now), expireAt: tsv(new Date(now.getTime() + 90 * 86400000)) } }, currentDocument: { exists: false } }]);
+  } catch (e) { return { ok: true, already: true }; }
+  const me = await fsGet(tok, `users/${user.uid}`) || {};
+  const roles = [...rolesOf(me)];
+  const name = String(me.name || req.name || '').slice(0, 120);
+  const email = String(me.email || req.email || user.email || '').slice(0, 200);
+  const note = String(req.note || '').slice(0, 500);
+  const live = LIVE_ORIGINS.includes(origin);
+  const sv = v => ({ stringValue: String(v ?? '') });
+  const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+  await fsCommit(tok, [{ update: { name: `${DOCS}/supportRequests/${id}`, fields: {
+    uid: sv(user.uid), at: tsv(now), expireAt: tsv(new Date(now.getTime() + 365 * 86400000)),
+    status: sv('new'), kind: sv('plus'), category: sv('plus-request'), message: sv(note),
+    name: sv(name), email: sv(email), accountNo: sv(me.accountNo || ''),
+    roles: { arrayValue: { values: roles.slice(0, 5).map(sv) } },
+    ctx: { mapValue: { fields: { page: sv('Pricing'), site: sv(origin || '') } } },
+  } } }]).catch(e => console.warn('Plus request not added to Support', e.message));
+  if (!env.RESEND_API_KEY) return { ok: true };
+  const who = roles.filter(r => r !== 'admin').join(' and ') || 'user';
+  const parts = {
+    heading: `${name || email || 'Someone'} asked for Plus`,
+    paras: [
+      `<strong>${escH(name || 'No name')}</strong> (${escH(who)}) asked for Plus on ${live ? 'lobelimpet.com' : 'the dev site'}.`,
+      `Email: ${escH(email || 'none')}${me.accountNo ? `<br>Account: ${escH(me.accountNo)}` : ''}${me.school ? `<br>School: ${escH(me.school)}` : ''}`,
+      note ? `<strong>Their note:</strong> ${escH(note)}` : 'They didn\'t add a note.',
+    ],
+    button: { label: 'Open Users in Admin', url: `${siteFor(origin)}/admin.html#users` },
+    after: ['To give them Plus, find them in Admin → Users and switch Plus on (free for a set time, or with no end). Reply to them from Admin → Support messages.'],
+    footer: "You get one of these for each Plus request. It's also in Admin → Support messages.",
+  };
+  await resendSend(env, { to: ALERT_TO, subject: `✨ ${name || email || 'Someone'} (${who}) asked for Plus`, html: emailHtml(parts), text: emailText(parts), kind: 'alert' })
+    .catch(e => console.warn('Plus request email not sent', e.message));
+  return { ok: true };
 }
 
 /* ============================================================

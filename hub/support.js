@@ -33,7 +33,7 @@ export const QUESTION_TOPICS = [
   ['marking', 'My answer was marked unfairly'],
   ['other', 'Something else'],
 ];
-export const TOPIC_LABEL = Object.fromEntries([...HELP_TOPICS, ...QUESTION_TOPICS.map(([k, v]) => ['q-' + k, v])]);
+export const TOPIC_LABEL = Object.fromEntries([...HELP_TOPICS, ...QUESTION_TOPICS.map(([k, v]) => ['q-' + k, v]), ['plus-request', 'Asked for Plus']]);
 
 function addStyles() {
   if (document.getElementById('sp-style')) return;

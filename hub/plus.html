@@ -299,6 +299,8 @@ onAuthStateChanged(auth, async user => {
         roles: [...roles], note: $('plus-note').value.trim().slice(0, 500), status: 'pending', at: Date.now(),
       });
       logEvent('account.plus_request', { as: { uid: user.uid, name: me.name || user.email || '', role: [...roles][0] || 'student' }, detail: $('plus-note').value.trim().slice(0, 150) });
+      // Tell Cary: an email to admin@ and a Support message (never blocks the thanks)
+      import('./ai.js?v=20261129e').then(m => m.workerAction('plusRequested')).catch(e => console.warn('Plus request alert not sent', e.message));
       $('plus-ask').hidden = true; $('plus-email').hidden = true;
       $('plus-msg').textContent = thanks;
     } catch (e) { $('plus-msg').textContent = 'Something went wrong: ' + e.message; $('plus-go').disabled = false; }
