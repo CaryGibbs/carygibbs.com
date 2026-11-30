@@ -54,6 +54,8 @@
 </div></div>
 </div>
 
+<p class="schools-note" id="schools-note" style="text-align:center;margin:18px auto 0;max-width:640px;font-size:0.95rem;color:#5a6b73;"><strong>Teachers and schools:</strong> Family Plus is for families. Plans for teachers and schools are on the way. For now, <a href="login.html?signup=teacher">start a free teacher account</a> and ask for Plus from this page, or <a data-email="hello" data-subject="Lobe Limpet for our school">email us</a> about your school.</p>
+
 <div class="compare-wrap">
 <table class="compare">
   <thead><tr><th>Feature</th><th class="c">Free</th><th class="c us">Plus ✨</th></tr></thead>
@@ -250,6 +252,22 @@ onAuthStateChanged(auth, async user => {
 
   // On Free: say so on the Free card
   freeAction('<p style="color:#5a6b73;font-weight:600;">✓ Your current plan</p>');
+  // Teachers (not also a parent): Family Plus is for families, and teacher and
+  // school plans aren't built yet, so they ask and we set them up by hand.
+  const teacherOnly = roles.has('teacher') && !roles.has('parent');
+  if (teacherOnly) {
+    $('plus-name').textContent = 'Plus for teachers';
+    $('plus-price').innerHTML = '<small>Coming soon</small>';
+    $('schools-note').hidden = true;
+    if (req?.status === 'pending') { $('plus-intro').textContent = "Thanks, you've asked about Plus for your classes. We'll be in touch soon."; $('plus-email').hidden = true; return; }
+    $('plus-intro').textContent = "Family Plus is for families. Plans for teachers and schools are on the way. Tell us about your classes and we'll be in touch to set you up.";
+    $('plus-note').placeholder = 'e.g. Science teacher, two Year 11 classes, about 60 students';
+    $('plus-go').textContent = 'Ask about Plus for teachers';
+    $('plus-email').innerHTML = 'Asking for your whole school? <a data-email="hello" data-subject="Lobe Limpet for our school">Email us</a>.';
+    window.llEmailLinks?.();
+    askForPlus("Thanks! We'll be in touch about Plus for your classes.");
+    return;
+  }
   // Payments open: adults buy, students ask a parent
   if (paymentsOpenFor(mode, me)) {
     if (canPay) {
@@ -267,6 +285,9 @@ onAuthStateChanged(auth, async user => {
   // Payments not open yet: ask, and an admin switches Plus on
   if (req?.status === 'pending') { $('plus-intro').textContent = "Thanks, you've asked for Plus. We'll switch it on soon."; $('plus-email').hidden = true; return; }
   $('plus-intro').textContent = "Plus is in early access. Ask here and we'll switch it on for your account.";
+  askForPlus("Thanks! We'll switch Plus on for you soon.");
+
+  function askForPlus(thanks) {
   $('plus-ask').hidden = false;
   $('plus-go').onclick = async () => {
     $('plus-go').disabled = true;
@@ -277,9 +298,10 @@ onAuthStateChanged(auth, async user => {
       });
       logEvent('account.plus_request', { as: { uid: user.uid, name: me.name || user.email || '', role: [...roles][0] || 'student' }, detail: $('plus-note').value.trim().slice(0, 150) });
       $('plus-ask').hidden = true; $('plus-email').hidden = true;
-      $('plus-msg').textContent = "Thanks! We'll switch Plus on for you soon.";
+      $('plus-msg').textContent = thanks;
     } catch (e) { $('plus-msg').textContent = 'Something went wrong: ' + e.message; $('plus-go').disabled = false; }
   };
+  }
 });
 </script>
 </body>

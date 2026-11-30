@@ -122,6 +122,7 @@
       if (!a.textContent.trim()) a.textContent = addr;
     });
   };
+  window.llEmailLinks = fill;   // for email links added later by a page's own script
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fill) : fill();
 
   // ── Signed in? Sign-in links go straight to their home ──
