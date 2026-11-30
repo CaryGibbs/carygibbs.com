@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261130s"></script>
+  <script src="dev-flag.js?v=20261130t"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Teacher Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130s">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130s">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130s">
-  <link rel="manifest" href="manifest.webmanifest?v=20261130s">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130t">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130t">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130t">
+  <link rel="manifest" href="manifest.webmanifest?v=20261130t">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261130s">
-  <script src="icons.js?v=20261130s"></script>
+  <link rel="stylesheet" href="theme.css?v=20261130t">
+  <script src="icons.js?v=20261130t"></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav {
@@ -174,6 +174,12 @@
     .pack-option input { margin-top:3px; accent-color: var(--color-primary); width:16px; height:16px; }
     .pack-option small { display:block; color: var(--color-text-muted); font-size:0.78rem; margin-top:2px; }
     .pack-section-head { font-family: var(--font-ui); font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color: var(--color-text-muted); margin: 10px 0 6px; }
+    .pack-missing { background: var(--color-surface-2); border: 1px dashed var(--color-border); border-radius: var(--radius-button); padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
+    .pack-missing-text { font-size: 0.82rem; color: var(--color-text-muted); flex: 1 1 220px; }
+    .pack-missing-text strong { color: var(--color-text); font-family: var(--font-ui); }
+    .pack-missing-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pack-missing-btns .btn { padding: 6px 12px; font-size: 0.82rem; }
+    @media (max-width: 480px) { .pack-missing-btns { width: 100%; } .pack-missing-btns .btn { flex: 1; justify-content: center; } }
     .pack-make { display:inline-flex; gap:6px; align-items:center; margin-top:10px; font-family: var(--font-ui); font-size:0.85rem; font-weight:600; color: var(--color-primary); text-decoration:none; }
     .modal-note { font-family: var(--font-ui); font-size:0.85rem; color: var(--color-text-muted); margin-bottom: var(--space-md); }
     .student-row-actions { margin-left:auto; display:flex; gap:6px; }
@@ -290,7 +296,7 @@
       .nav-user { display: none; }
     }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261130s">
+  <link rel="stylesheet" href="ui.css?v=20261130t">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -491,28 +497,28 @@
 </script>
 
 <script type="module">
-  import { auth, db } from './firebase-config.js?v=20261130s';
-  import { requireRole, handleSignOut, generatePassword, showToast, openViewAs, isStudent, hasPlus, onAiTrial, trialSheetsText } from './auth.js?v=20261130s';
-  import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261130s';
-  import { showPlusUpsell } from './plus.js?v=20261130s';
-  import { lastActive, lastActiveText } from './gamification.js?v=20261130s';
-  import { freshenNames } from './fresh-names.js?v=20261130s';
-  import { mountShell } from './shell.js?v=20261130s';
-  import { byOrder } from './order.js?v=20261130s';
-  import { listPacks, packSections, updateStudentPacks } from './packs.js?v=20261130s';
-  import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261130s';
-  import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261130s';
-  import { logEvent } from './log.js?v=20261130s';
-  import { openPasswordHelp } from './password-help.js?v=20261130s';
-  import { lobeyImg } from './lobey.js?v=20261130s';
-  import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, startOfDay } from './home-kit.js?v=20261130s';
-  import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261130s';
-  import { app as firebaseApp } from './firebase-config.js?v=20261130s';
+  import { auth, db } from './firebase-config.js?v=20261130t';
+  import { requireRole, handleSignOut, generatePassword, showToast, openViewAs, isStudent, hasPlus, onAiTrial, trialSheetsText } from './auth.js?v=20261130t';
+  import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261130t';
+  import { showPlusUpsell } from './plus.js?v=20261130t';
+  import { lastActive, lastActiveText } from './gamification.js?v=20261130t';
+  import { freshenNames } from './fresh-names.js?v=20261130t';
+  import { mountShell } from './shell.js?v=20261130t';
+  import { byOrder } from './order.js?v=20261130t';
+  import { listPacks, packSections, updateStudentPacks } from './packs.js?v=20261130t';
+  import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261130t';
+  import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261130t';
+  import { logEvent } from './log.js?v=20261130t';
+  import { openPasswordHelp } from './password-help.js?v=20261130t';
+  import { lobeyImg } from './lobey.js?v=20261130t';
+  import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, startOfDay } from './home-kit.js?v=20261130t';
+  import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261130t';
+  import { app as firebaseApp } from './firebase-config.js?v=20261130t';
   import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { createUserWithEmailAndPassword, updateProfile, getAuth, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-  import { sendStudentSetup } from './mail.js?v=20261130s';
+  import { sendStudentSetup } from './mail.js?v=20261130t';
   import { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, onSnapshot, getDocs, query, where, deleteField, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-  import { saveEmailIndex, checkAccount } from './email-index.js?v=20261130s';
+  import { saveEmailIndex, checkAccount } from './email-index.js?v=20261130t';
 
   // Is this student still in another of my classes? (If not, I stop being
   // one of their teachers, so I no longer see their progress.)
@@ -559,7 +565,7 @@
   requireRole('teacher', (user, profile) => {
     teacherUid = user.uid;
     teacherProfile = profile;
-    import('./confirm-note.js?v=20261130s').then(m => m.showConfirmNote(document.getElementById('teacher-home'), profile)).catch(() => {});
+    import('./confirm-note.js?v=20261130t').then(m => m.showConfirmNote(document.getElementById('teacher-home'), profile)).catch(() => {});
     mountShell(user, profile, { view: 'teacher', active: currentSection() === 'classes' ? 'classes' : 'home' });
     showSection();
     if (profile.school) document.getElementById('school-name').textContent = profile.school;
@@ -1091,11 +1097,17 @@
     // Grouped by level and subject, with a filter bar when the list is long (pack-picker.js)
     const all = Object.values(packs);
     const list = document.getElementById('packs-list');
-    list.innerHTML = (all.length
+    // "Can't find it?" above the list, so it's seen before scrolling through every ready-made pack
+    const missing = `<div class="pack-missing">
+        <div class="pack-missing-text"><strong>Can't find your exam board or subject?</strong> Make your own pack from your own material, or tell us and we'll add it.</div>
+        <div class="pack-missing-btns">
+          <a class="btn btn-primary" href="admin.html?mine=teacher&start=newpack&for=${encodeURIComponent(classId)}"><i data-icon="plus"></i> Make your own pack</a>
+          <a class="btn btn-secondary" href="contact.html">Tell us what's missing</a>
+        </div>
+      </div>`;
+    list.innerHTML = missing + (all.length
       ? pickerHtml({ mine: all.filter(p => p.mine), official: all.filter(p => !p.mine), item: option })
-      : '<div class="empty-students">No revision packs exist yet.</div>')
-      + `<p class="form-hint" style="margin-top:10px;">Can't find your exam board or subject? <a href="contact.html">Tell us</a> and we'll add it, or make your own pack.</p>`
-      + `<a class="pack-make" href="admin.html?mine=teacher"><i data-icon="plus"></i> Make your own pack</a>`;
+      : '<div class="empty-students">No revision packs exist yet.</div>');
     wirePicker(list);
     openModal('modal-packs');
   };
@@ -1353,6 +1365,6 @@
     c.appendChild(t); setTimeout(()=>t.remove(),3500);
   };
 </script>
-<script src="site.js?v=20261130s"></script>
+<script src="site.js?v=20261130t"></script>
 </body>
 </html>

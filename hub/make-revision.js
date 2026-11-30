@@ -19,15 +19,15 @@
 // (a student's flashcard pack).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261130s';
-import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261130s';
-import { packMeta } from './pack-picker.js?v=20261130s';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261130s';
-import { isLanguageSubject } from './spelling.js?v=20261130s';
-import { yearPackName } from './school-year.js?v=20261130s';
-import { packNameHint, topicNameHint } from './names.js?v=20261130s';
-import { logEvent } from './log.js?v=20261130s';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261130s';
+import { db } from './firebase-config.js?v=20261130t';
+import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261130t';
+import { packMeta } from './pack-picker.js?v=20261130t';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261130t';
+import { isLanguageSubject } from './spelling.js?v=20261130t';
+import { yearPackName } from './school-year.js?v=20261130t';
+import { packNameHint, topicNameHint } from './names.js?v=20261130t';
+import { logEvent } from './log.js?v=20261130t';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261130t';
 import {
   doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -59,11 +59,13 @@ export function matchingPacks(packs, { name, level, board }) {
     .slice(0, 2).map(({ p }) => p);
 }
 
-// opts: { role: 'parent'|'teacher', uid, canAI, onLocked(feature), presetPack: {id, name} | null,
+// presetWho: a student (parent) or class (teacher) id to choose for them, e.g. from
+// "Make your own pack" in Manage student; ignored if it isn't one of theirs.
+// opts: { role: 'parent'|'teacher', uid, presetWho, canAI, onLocked(feature), presetPack: {id, name} | null,
 //         toast(msg, kind), openBuilder({ pack, subject, mode, prepare, onBack, onClose }), openSubject(pack, subject), onChanged() }
 // From a sheet / Build it for me: this dialog is hidden while the builder is open, its Back comes
 // back here, and the pack and subject are only made (prepare) when topics start being made.
-export async function openMakeRevision({ role, uid, skipPackIds = [], canAI = false, onLocked = () => {}, presetPack = null, toast = () => {}, openBuilder, openSubject, onChanged = () => {} }) {
+export async function openMakeRevision({ role, uid, presetWho = '', skipPackIds = [], canAI = false, onLocked = () => {}, presetPack = null, toast = () => {}, openBuilder, openSubject, onChanged = () => {} }) {
   injectWizardStyle(); injectStyle();
   document.getElementById('mr')?.remove();
   const isParent = role === 'parent';
@@ -99,6 +101,7 @@ export async function openMakeRevision({ role, uid, skipPackIds = [], canAI = fa
     listPacks(uid).catch(() => []),
   ]);
   if ((!presetPack || isStudent) && people.length === 1) st.who = people[0].id;
+  if (!presetPack && !isStudent && presetWho && people.some(p => p.id === presetWho)) st.who = presetWho;
   const person = () => people.find(p => p.id === st.who) || null;
   // The pack it goes in: the student's own pack from me, else a new one named for them
   const defaultPack = () => {
