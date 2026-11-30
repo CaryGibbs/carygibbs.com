@@ -320,6 +320,13 @@ export default {
       catch (e) { return fail(e.status || 500, e.message || "The email couldn't be changed"); }
     }
 
+    // ── Feedback replies (admin) and a tester's own feedback list ──
+    if (body.action === 'feedbackReply' || body.action === 'myFeedback') {
+      if (!user) return fail(401, 'Please sign in to use this');
+      try { return reply(200, body.action === 'myFeedback' ? await myFeedback(env, user) : await feedbackReply(env, user, body, origin)); }
+      catch (e) { return fail(e.status || 500, e.message || 'Something went wrong'); }
+    }
+
     // ── Beta feedback tab: a Support message plus an email to admin@ ──
     if (body.action === 'betaFeedback') {
       if (!user) return fail(401, 'Please sign in to use this');
@@ -2033,6 +2040,77 @@ async function betaFeedback(env, user, body, origin) {
       .catch(e => console.warn('Beta feedback email not sent', e.message));
   }
   return { ok: true };
+}
+
+/* ── Feedback replies: an admin replies to a tester's beta feedback from the
+   Feedback board. Emailed from Lobe Limpet (Reply-To support@) with their
+   feedback quoted, added to the item's `replies` ([{at ms, text, by}]), and
+   the tester's users.feedbackReplyAt set so the 🧪 tab shows a dot. ── */
+const FB_TYPE_WORD = { bug: 'what you spotted', wording: 'the wording you spotted', idea: 'your idea', question: 'your question', like: 'your kind words', enhancement: 'your note' };
+async function feedbackReply(env, user, body, origin) {
+  const tok = await serviceToken(env);
+  const me = await fsGet(tok, `users/${user.uid}`) || {};
+  if (!rolesOf(me).has('admin')) throw oops(403, 'Admins only');
+  const id = String(body.id || '');
+  if (!/^[A-Za-z0-9]{10,40}$/.test(id)) throw oops(400, 'Bad request');
+  const text = String(body.message || '').trim().slice(0, 3000);
+  if (text.length < 2) throw oops(400, 'Please write a reply first.');
+  const raw = await fsGetRaw(tok, `supportRequests/${id}`);
+  if (!raw) throw oops(404, 'Feedback not found');
+  const s = fields(raw);
+  if (s.kind !== 'beta') throw oops(400, 'Replies here are for beta feedback');
+  if (!s.email || s.uid === user.uid) throw oops(400, 'There is no one to reply to');
+  const tester = await fsGet(tok, `users/${s.uid}`) || {};
+  const now = Date.now();
+  const replies = Array.isArray(s.replies) ? s.replies : [];
+  const reply = { at: now, text, by: firstName(me.name) || 'Lobe Limpet' };
+  const sv = v => ({ stringValue: String(v ?? '') });
+  const rv = r => ({ mapValue: { fields: { at: { integerValue: String(r.at || 0) }, text: sv(r.text), by: sv(r.by) } } });
+  await fsCommit(tok, [
+    { update: { name: `${DOCS}/supportRequests/${id}`, fields: {
+        replies: { arrayValue: { values: [...replies, reply].slice(-20).map(rv) } },
+        repliedAt: tsv(new Date(now)), ...(s.status === 'done' ? {} : { status: sv('replied') }) } },
+      updateMask: { fieldPaths: ['replies', 'repliedAt', ...(s.status === 'done' ? [] : ['status'])] } },
+    { update: { name: `${DOCS}/users/${s.uid}`, fields: { feedbackReplyAt: { integerValue: String(now) } } },
+      updateMask: { fieldPaths: ['feedbackReplyAt'] } },
+  ]);
+  if (env.RESEND_API_KEY) {
+    const type = String(s.category || '').replace(/^beta-/, '');
+    const quoted = String(s.message || '').slice(0, 800);
+    const page = s.ctx?.title || '';
+    const parts = {
+      heading: 'About your feedback',
+      paras: [
+        `Hi ${escH(firstName(tester.name || s.name) || 'there')},`,
+        ...text.split(/\n{2,}/).map(p => escH(p).replace(/\n/g, '<br>')),
+        `<span style="color:#5d7c89;font-size:14px;">You sent us ${escH(FB_TYPE_WORD[type] || 'this')}${page ? ` on the ${escH(page)} page` : ''}:<br>“${escH(quoted).replace(/\n/g, '<br>')}”</span>`,
+      ],
+      after: ['You can see all your feedback and our replies behind the 🧪 Beta feedback tab. Thank you for helping make Lobe Limpet better.'],
+      footer: "You're getting this because you sent us beta feedback. Just reply if you'd like to add anything.",
+    };
+    await resendSend(env, { to: s.email, subject: 'About your Lobe Limpet feedback', html: emailHtml(parts), text: emailText(parts), kind: 'feedback_reply' });
+  }
+  return { ok: true, reply };
+}
+
+/* ── A beta tester's own feedback and our replies (the "Your feedback" list
+   behind the 🧪 tab). Read by the Worker, so no database rule change. ── */
+async function myFeedback(env, user) {
+  const tok = await serviceToken(env);
+  const r = await fetch(`${FS}:runQuery`, {
+    method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'supportRequests' }],
+      where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: user.uid } } }, limit: 200 } }),
+  });
+  if (!r.ok) throw oops(500, "Couldn't load your feedback");
+  const items = (await r.json()).filter(x => x.document).map(x => {
+    const f = x.document.fields || {};
+    const d = fields(f);
+    return { id: x.document.name.split('/').pop(), at: Date.parse(f.at?.timestampValue || '') || 0, kind: d.kind, type: String(d.category || '').replace(/^beta-/, ''),
+      message: String(d.message || '').slice(0, 2000), page: d.ctx?.title || '', stage: d.stage || (d.status === 'done' ? 'done' : 'new'),
+      replies: (Array.isArray(d.replies) ? d.replies : []).map(x => ({ at: Number(x.at) || 0, text: String(x.text || ''), by: String(x.by || '') })) };
+  }).filter(x => x.kind === 'beta').sort((a, b) => b.at - a.at).slice(0, 60);
+  return { ok: true, items };
 }
 
 /* ── Support emails: a signed-in "Get help" message or quiz question report

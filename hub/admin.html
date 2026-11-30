@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261130h"></script>
+  <script src="dev-flag.js?v=20261130i"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130h">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130h">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130h">
-  <link rel="manifest" href="manifest.webmanifest?v=20261130h">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130i">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130i">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130i">
+  <link rel="manifest" href="manifest.webmanifest?v=20261130i">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261130h">
-  <script src="icons.js?v=20261130h"></script>
+  <link rel="stylesheet" href="theme.css?v=20261130i">
+  <script src="icons.js?v=20261130i"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -659,6 +659,8 @@
   .fb-all, .fb-mark { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; }
   .fb-item.sel { outline: 2px solid var(--color-accent, #ff7a59); }
   .fb-item .sp-top input[type=checkbox] { width: 18px; height: 18px; }
+  .fb-reply { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: #eef6f3; font-size: 0.86rem; line-height: 1.45; }
+  .fbr-quote { margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--color-border); color: var(--color-text-muted); font-size: 0.86rem; white-space: pre-wrap; max-height: 120px; overflow: auto; }
   .fb-shot { max-width: 220px; max-height: 160px; border-radius: 8px; border: 1px solid #dfe7e9; margin-top: 8px; display: block; }
   .sp-item.is-new { border-left: 4px solid var(--color-accent, #ff7a59); }
   .sp-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
@@ -755,8 +757,8 @@
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261130h">
-  <link rel="stylesheet" href="stats.css?v=20261130h">
+  <link rel="stylesheet" href="ui.css?v=20261130i">
+  <link rel="stylesheet" href="stats.css?v=20261130i">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1443,6 +1445,22 @@
 ════════════════════════════════════════════════════════════ -->
 
 <!-- Group modal -->
+<div class="modal-overlay" id="modal-fbreply">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <div class="modal-title" id="fbr-title">Reply</div>
+      <button class="modal-close" data-close="modal-fbreply" aria-label="Close"><i data-icon="x"></i></button>
+    </div>
+    <p style="margin:0 0 10px;font-size:0.88rem;color:var(--color-text-muted);" id="fbr-intro"></p>
+    <div class="fbr-quote" id="fbr-quote"></div>
+    <textarea id="fbr-text" rows="7" maxlength="3000" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1.5px solid var(--color-border);font:inherit;font-size:0.95rem;"></textarea>
+    <p style="margin:8px 0 0;font-size:0.8rem;color:var(--color-text-muted);">Emailed from Lobe Limpet (replies come to support@), with their feedback quoted underneath. They'll also see it behind their 🧪 tab.</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">
+      <button class="btn btn-ghost" id="fbr-skip" data-close="modal-fbreply">Cancel</button>
+      <button class="btn btn-primary" id="fbr-send"><i data-icon="send"></i> Send reply</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="modal-gift">
   <div class="modal gift-modal">
     <div class="modal-header">
@@ -1816,52 +1834,52 @@
 </script>
 
 <script type="module">
-import { auth, db, storage } from './firebase-config.js?v=20261130h';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261130h';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261130h';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261130h';
-import { syncFamilyPlus } from './family-plus.js?v=20261130h';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261130h';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261130h';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261130h';
-import { openPasswordHelp } from './password-help.js?v=20261130h';
-import { addDocumentButton } from './doc-text.js?v=20261130h';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261130h';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261130h';
-import { mountMarksTool } from './marks-tool.js?v=20261130h';
-import { showPlusUpsell } from './plus.js?v=20261130h';
-import { offerGivePack } from './first-steps.js?v=20261130h';
-import { openSplitTopic } from './split-topic.js?v=20261130h';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261130h';
-import { openSubjectMove } from './subject-move.js?v=20261130h';
-import { topicNameHint, packNameHint } from './names.js?v=20261130h';
+import { auth, db, storage } from './firebase-config.js?v=20261130i';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261130i';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261130i';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261130i';
+import { syncFamilyPlus } from './family-plus.js?v=20261130i';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261130i';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261130i';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261130i';
+import { openPasswordHelp } from './password-help.js?v=20261130i';
+import { addDocumentButton } from './doc-text.js?v=20261130i';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261130i';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261130i';
+import { mountMarksTool } from './marks-tool.js?v=20261130i';
+import { showPlusUpsell } from './plus.js?v=20261130i';
+import { offerGivePack } from './first-steps.js?v=20261130i';
+import { openSplitTopic } from './split-topic.js?v=20261130i';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261130i';
+import { openSubjectMove } from './subject-move.js?v=20261130i';
+import { topicNameHint, packNameHint } from './names.js?v=20261130i';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261130h';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261130h';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261130h';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261130h';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261130h';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261130i';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261130i';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261130i';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261130i';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261130i';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261130h';
-import { mountShell } from './shell.js?v=20261130h';
-import { openInviteDialog, signupLink } from './invite.js?v=20261130h';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261130h';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261130h';
-import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261130h';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261130h';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261130h';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130h';
-import { freshenNames } from './fresh-names.js?v=20261130h';
-import { dueEntries } from './srs.js?v=20261130h';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261130h';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261130h';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261130i';
+import { mountShell } from './shell.js?v=20261130i';
+import { openInviteDialog, signupLink } from './invite.js?v=20261130i';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261130i';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261130i';
+import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261130i';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261130i';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261130i';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130i';
+import { freshenNames } from './fresh-names.js?v=20261130i';
+import { dueEntries } from './srs.js?v=20261130i';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261130i';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261130i';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -1877,9 +1895,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261130h';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261130h';
-import { inOrder } from './order.js?v=20261130h';
+import { saveEmailIndex } from './email-index.js?v=20261130i';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261130i';
+import { inOrder } from './order.js?v=20261130i';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -5140,8 +5158,17 @@ function wireFeedback() {
     const box = e.target.closest('[data-fb-sel]');
     if (box) { box.checked ? fbSel.add(box.dataset.fbSel) : fbSel.delete(box.dataset.fbSel); fbSelInfo(); return; }
     const st = e.target.closest('[data-fb-stage]');
-    if (st) await fbSetStage([st.dataset.fbStage], st.value);
+    if (st) {
+      const id = st.dataset.fbStage, stage = st.value;
+      await fbSetStage([id], stage);
+      const it = fbItems.find(x => x.id === id);
+      if (it && (stage === 'done' || stage === 'wont') && it.uid !== currentAdminUid && it.email) fbOpenReply(id, stage);
+    }
   });
+  document.getElementById('fb-list').addEventListener('click', e => {
+    const b = e.target.closest('[data-fb-reply]'); if (b) fbOpenReply(b.dataset.fbReply, '');
+  });
+  document.getElementById('fbr-send').onclick = fbSendReply;
   document.getElementById('fb-stages').addEventListener('click', e => {
     const b = e.target.closest('[data-stage]'); if (!b) return;
     fbStage = b.dataset.stage; fbSel.clear(); renderFeedback();
@@ -5184,13 +5211,61 @@ function renderFeedback() {
       <div class="sp-who">${mine ? 'Your note' : `${esc(s.name || 'Someone')} · ${esc((s.roles || []).filter(r => r !== 'admin').join(', ') || 'user')}`}${c.device ? ` · ${esc(c.device)}` : ''}${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">open page</a>` : ''}</div>
       ${s.message ? `<div class="sp-msg">${esc(s.message)}</div>` : ''}
       ${s.shotUrl ? `<a href="${esc(s.shotUrl)}" target="_blank" rel="noopener"><img src="${esc(s.shotUrl)}" alt="Screenshot" class="fb-shot"></a>` : ''}
+      ${(s.replies || []).map(r => `<div class="fb-reply"><strong>You replied${r.at ? ' ' + esc(new Date(r.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : ''}:</strong> ${esc(r.text)}</div>`).join('')}
       <div class="sp-acts">
         <label class="log-f">Stage<select data-fb-stage="${esc(s.id)}">${FB_STAGES.map(([k, t]) => `<option value="${k}"${k === fbStageOf(s) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-        ${!mine && s.email ? `<a class="btn btn-secondary btn-sm" href="${esc(spMailto(s))}"><i data-icon="mail"></i> Reply</a>` : ''}
+        ${!mine && s.email ? `<button class="btn btn-secondary btn-sm" data-fb-reply="${esc(s.id)}"><i data-icon="mail"></i> ${(s.replies || []).length ? 'Reply again' : 'Reply'}</button>` : ''}
         <button class="btn btn-ghost btn-sm" data-action="sp-delete" data-id="${esc(s.id)}"><i data-icon="trash-2"></i> Delete</button>
       </div>
     </div>`;
   }).join('');
+}
+// Reply to a tester: a ready-made start for Done / Won't do, otherwise blank
+let fbReplyId = '';
+function fbOpenReply(id, stage) {
+  const s = fbItems.find(x => x.id === id); if (!s) return;
+  fbReplyId = id;
+  const first = (s.name || '').trim().split(/\s+/)[0] || 'there';
+  const type = fbTypeOf(s), page = s.ctx?.title ? ` on the ${s.ctx.title} page` : '';
+  const starts = {
+    done: {
+      bug: `Thanks for spotting that${page}. It's fixed now, so it should work properly next time you try.`,
+      wording: `Thanks for flagging the wording${page}. We've changed it, so you'll see the new version next time.`,
+      idea: `Thanks for the idea. We've built it, so you'll find it in Lobe Limpet next time. Do tell us what you think.`,
+      question: `Thanks for asking.`,
+      like: `Thank you, that's lovely to hear.`,
+    },
+    wont: {
+      bug: `Thanks for flagging this${page}. We've looked into it and are leaving it as it is for now, because `,
+      wording: `Thanks for flagging the wording${page}. We've thought about it and are keeping it as it is for now, because `,
+      idea: `Thanks for the idea. We've thought about it and it isn't one we'll do for now, because `,
+      question: `Thanks for asking.`,
+      like: `Thank you, that's lovely to hear.`,
+    },
+  };
+  document.getElementById('fbr-title').textContent = stage ? 'Let them know?' : `Reply to ${first}`;
+  document.getElementById('fbr-intro').textContent = stage
+    ? `You've moved this to ${stage === 'done' ? 'Done' : "Won't do"}. Send ${first} a quick note? You can change the words, or Cancel to skip.`
+    : `Your reply to ${s.name || 'them'} (${s.email}).`;
+  document.getElementById('fbr-quote').textContent = s.message || '';
+  document.getElementById('fbr-text').value = stage ? ((starts[stage] || {})[type] || '') : '';
+  document.getElementById('fbr-send').disabled = false;
+  openModal('modal-fbreply');
+  setTimeout(() => { const t = document.getElementById('fbr-text'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }, 100);
+}
+async function fbSendReply() {
+  const s = fbItems.find(x => x.id === fbReplyId); if (!s) return;
+  const text = document.getElementById('fbr-text').value.trim();
+  if (text.length < 2) { showToast('Write a reply first.', 'error'); return; }
+  const b = document.getElementById('fbr-send'); b.disabled = true;
+  try {
+    const r = await workerAction('feedbackReply', { id: s.id, message: text });
+    s.replies = [...(s.replies || []), r.reply];
+    closeModal('modal-fbreply');
+    logEvent('admin.support', { target: s.name || s.email || '', targetId: s.uid, detail: 'Replied to beta feedback' });
+    showToast(`Reply sent to ${s.name || s.email}.`, 'success');
+    renderFeedback();
+  } catch (e) { b.disabled = false; showToast("The reply didn't send: " + e.message, 'error'); }
 }
 async function fbSetStage(ids, stage) {
   try {
@@ -6720,6 +6795,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261130h"></script>
+<script src="site.js?v=20261130i"></script>
 </body>
 </html>

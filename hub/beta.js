@@ -8,12 +8,14 @@
 // site.js loads this file on every page; it does nothing for other accounts.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261130h';
+import { auth, db } from './firebase-config.js?v=20261130i';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const VERSION = '20261130h';
+const VERSION = '20261130i';
 const SEEN_KEY = 'll_beta_intro_seen';
+const REPLY_KEY = 'll_fb_replies_seen';   // when they last opened "Your feedback"
+const STAGE_WORDS = { new: 'Received', shortlist: 'On our list', sent: 'Being looked at', done: 'Done', wont: 'Not for now' };
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TYPES = [
   ['enhancement', '📝', 'Enhancement', 'admin'],
@@ -43,17 +45,22 @@ onAuthStateChanged(auth, async user => {
   addStyles();
   const tab = document.createElement('button');
   tab.id = 'bf-tab'; tab.type = 'button';
-  tab.innerHTML = '<span>🧪 Beta feedback</span>';
+  tab.innerHTML = '<span>🧪 Beta feedback</span><i class="bf-dot" hidden></i>';
   tab.setAttribute('aria-label', 'Send beta feedback');
   tab.onclick = () => openFeedback();
   document.body.appendChild(tab);
   meCache = me;
+  // A new reply from us? A dot on the tab until they open "Your feedback"
+  let lastSeen = 0; try { lastSeen = Number(localStorage.getItem(REPLY_KEY)) || 0; } catch (e) {}
+  newReply = Number(me.feedbackReplyAt) > lastSeen;
+  tab.querySelector('.bf-dot').hidden = !newReply;
+  if (newReply) tab.setAttribute('aria-label', 'Send beta feedback (new reply from us)');
   window.llBetaWelcome = () => showIntro(me, true);   // Account settings: "Show the welcome again"
   let seen = false; try { seen = !!localStorage.getItem(SEEN_KEY); } catch (e) {}
   const ask = /[?&]beta-welcome\b/.test(location.search);
   if (ask || (!seen && !isAdmin)) setTimeout(() => showIntro(me), 1200);
 });
-let amAdmin = false, meCache = {};
+let amAdmin = false, meCache = {}, newReply = false;
 
 function addStyles() {
   if (document.getElementById('bf-style')) return;
@@ -63,6 +70,16 @@ function addStyles() {
     font:600 .85rem Inter,system-ui,sans-serif;padding:14px 8px;border-radius:12px 0 0 12px;box-shadow:0 6px 18px rgba(18,58,74,.25);writing-mode:vertical-rl;}
   #bf-tab span{display:inline-block;transform:rotate(180deg);}
   #bf-tab:hover,#bf-tab:focus-visible{background:#ff7a59;}
+  #bf-tab .bf-dot{position:absolute;top:-5px;left:-5px;width:14px;height:14px;border-radius:50%;background:#ff7a59;border:2px solid #fff;}
+  .bf-mine{border:0;background:#eef6f3;color:#1f6f6a;border-radius:999px;padding:6px 12px;font:600 .82rem Inter,sans-serif;cursor:pointer;margin-left:auto;margin-right:8px;white-space:nowrap;}
+  .bf-mine b{display:inline-block;background:#ff7a59;color:#fff;border-radius:999px;padding:0 6px;margin-left:4px;font-size:.72rem;}
+  .bf-item{border:1px solid #e3ecee;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:.9rem;}
+  .bf-item-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.8rem;color:#5d7c89;margin-bottom:4px;}
+  .bf-stage{background:#f1f4f5;border-radius:999px;padding:1px 8px;font-weight:600;color:#123a4a;}
+  .bf-stage.done{background:#e8f4f1;color:#1f6f6a;}
+  .bf-item p{margin:0;white-space:pre-wrap;}
+  .bf-ans{margin-top:8px;background:#fff6f2;border-radius:10px;padding:8px 10px;}
+  .bf-ans b{color:#b8431f;font-size:.8rem;display:block;margin-bottom:2px;}
   .bf-scrim{position:fixed;inset:0;background:rgba(18,58,74,.45);z-index:10000;opacity:0;transition:opacity .2s;}
   .bf-scrim.on{opacity:1;}
   .bf-panel{position:fixed;z-index:10001;left:50%;top:50%;transform:translate(-50%,-46%);opacity:0;transition:opacity .2s,transform .2s;
@@ -149,7 +166,7 @@ function showIntro(me, force = false) {
         <li><strong>Wording</strong> that's unclear, clunky or wrong. Tip: highlight the words first, then tap the tab, and we'll know exactly which bit you mean</li>
         <li><strong>Ideas</strong>, <strong>questions</strong>, or things you <strong>liked</strong></li>
       </ul>
-      <p>You can add a screenshot too. We see which page you were on, so you don't need to explain where you were.</p>
+      <p>You can add a screenshot too. We see which page you were on, so you don't need to explain where you were. When we reply, you'll get an email and a dot on the tab, and you can see everything you've sent under <strong>Your feedback</strong>.</p>
     </div>
     <div class="bf-foot"><button class="bf-btn no" data-bf-close>Got it</button><button class="bf-btn go" id="bf-now">Send feedback now</button></div>`);
   markSeen();
@@ -162,7 +179,7 @@ function openFeedback() {
   const quoted = lastSel.text && Date.now() - lastSel.at < 3 * 60000 ? lastSel.text : '';
   let type = quoted ? 'wording' : amAdmin ? 'enhancement' : '';
   let shot = '';
-  const panel = openPanel(`<div class="bf-head"><div style="flex:1"><span class="bf-badge">${amAdmin ? 'Your notes and feedback' : 'Beta tester feedback'}</span><h2 id="bf-title">${amAdmin ? 'What needs doing?' : 'What have you spotted?'}</h2></div><button class="bf-close" aria-label="Close">×</button></div>
+  const panel = openPanel(`<div class="bf-head"><div style="flex:1"><span class="bf-badge">${amAdmin ? 'Your notes and feedback' : 'Beta tester feedback'}</span><h2 id="bf-title">${amAdmin ? 'What needs doing?' : 'What have you spotted?'}</h2></div>${amAdmin ? '' : `<button type="button" class="bf-mine" id="bf-mine">Your feedback${newReply ? '<b>New reply</b>' : ''}</button>`}<button class="bf-close" aria-label="Close">×</button></div>
     <div class="bf-body">
       <div class="bf-types" role="group" aria-label="Type of feedback">${TYPES.filter(([, , , who]) => !who || amAdmin).map(([k, i, t]) => `<button type="button" data-type="${k}" aria-pressed="${k === type}">${i} ${t}</button>`).join('')}</div>
       <div id="bf-q-wrap"${quoted ? '' : ' hidden'}><label class="bf-label">About this wording</label><div class="bf-quote"><q id="bf-q">${esc(quoted)}</q><button type="button" id="bf-q-x" aria-label="Remove">×</button></div></div>
@@ -176,6 +193,7 @@ function openFeedback() {
     <div class="bf-foot"><a href="#" id="bf-how" style="margin-right:auto;font-size:.85rem;color:#5d7c89;">How does this work?</a><button class="bf-btn no" data-bf-close>Cancel</button><button class="bf-btn go" id="bf-send">Send</button></div>`);
 
   panel.querySelector('#bf-how').onclick = e => { e.preventDefault(); showIntro(meCache, true); };
+  panel.querySelector('#bf-mine')?.addEventListener('click', openMine);
   panel.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
     type = b.dataset.type;
     panel.querySelectorAll('[data-type]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
@@ -213,6 +231,33 @@ function openFeedback() {
       err.hidden = false;
     }
   };
+}
+
+// "Your feedback": what they've sent, where it's got to, and our replies
+async function openMine() {
+  const panel = openPanel(`<div class="bf-head"><div style="flex:1"><span class="bf-badge">Beta tester feedback</span><h2 id="bf-title">Your feedback</h2></div><button class="bf-close" aria-label="Close">×</button></div>
+    <div class="bf-body" id="bf-mine-body"><p>Loading…</p></div>
+    <div class="bf-foot"><button class="bf-btn no" id="bf-back">← Send feedback</button><button class="bf-btn go" data-bf-close>Done</button></div>`);
+  panel.querySelector('#bf-back').onclick = () => openFeedback();
+  const body = panel.querySelector('#bf-mine-body');
+  try {
+    const { workerAction } = await import(`./ai.js?v=${VERSION}`);
+    const { items = [] } = await workerAction('myFeedback');
+    try { localStorage.setItem(REPLY_KEY, String(Date.now())); } catch (e) {}
+    newReply = false; const dot = document.querySelector('#bf-tab .bf-dot'); if (dot) dot.hidden = true;
+    const day = ms => ms ? new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+    const typeWord = Object.fromEntries(TYPES.map(([k, i, t]) => [k, `${i} ${t}`]));
+    body.innerHTML = items.length
+      ? `<p style="font-size:.88rem;color:#5d7c89;">Thank you for all of these. Here's where each one has got to.</p>` + items.map(it => `<div class="bf-item">
+          <div class="bf-item-top"><span>${esc(typeWord[it.type] || 'Feedback')}</span>${it.page ? `<span>· ${esc(it.page)}</span>` : ''}<span>· ${esc(day(it.at))}</span>
+            <span class="bf-stage${it.stage === 'done' ? ' done' : ''}" style="margin-left:auto">${esc(STAGE_WORDS[it.stage] || 'Received')}</span></div>
+          <p>${esc(it.message || '(a screenshot)')}</p>
+          ${it.replies.map(r => `<div class="bf-ans"><b>Lobe Limpet replied${r.at ? ', ' + esc(day(r.at)) : ''}</b>${esc(r.text)}</div>`).join('')}
+        </div>`).join('')
+      : `<p>Nothing yet. When you send feedback, it shows here with any reply from us.</p>`;
+  } catch (e) {
+    body.innerHTML = `<p>Your feedback couldn't load just now (${esc(e.message || 'no connection')}). Please try again later.</p>`;
+  }
 }
 
 function pageName() {
