@@ -320,6 +320,13 @@ export default {
       catch (e) { return fail(e.status || 500, e.message || "The email couldn't be changed"); }
     }
 
+    // ── Beta feedback tab: a Support message plus an email to admin@ ──
+    if (body.action === 'betaFeedback') {
+      if (!user) return fail(401, 'Please sign in to use this');
+      try { return reply(200, await betaFeedback(env, user, body, origin)); }
+      catch (e) { return fail(e.status || 500, e.message || "That didn't send"); }
+    }
+
     // ── Someone asked for Plus: email admin@ and add it to Support messages ──
     if (body.action === 'plusRequested') {
       if (!user) return fail(401, 'Please sign in to use this');
@@ -1087,6 +1094,8 @@ async function purgeCore(env, tok, uid, target) {
   new Set([...logsBy, ...logsAbout].map(x => x.id)).forEach(id => writes.push(del(`logs/${id}`)));
   invites.forEach(x => writes.push(del(`invites/${x.id}`)));
   support.forEach(x => writes.push(del(`supportRequests/${x.id}`)));   // messages they sent us
+  await Promise.all(support.filter(x => /^feedback\/[A-Za-z0-9]+\.jpg$/.test(x.shotPath || ''))
+    .map(x => fetch(`${GCS}/${encodeURIComponent(x.shotPath)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${tok}` } }).catch(() => {})));
   writes.push(del(`supportLimits/${uid}`), del(`authBackup/${uid}`));
 
   // One delete per document (the same document can come up twice)
@@ -1944,6 +1953,86 @@ async function plusRequested(env, user, origin) {
   return { ok: true };
 }
 
+/* ── Beta feedback: the "Beta feedback" tab, for accounts marked betaTester
+   (or admins). Saved as a Support message (kind 'beta', category = type),
+   with an optional screenshot stored at feedback/{id}.jpg (download link in
+   shotUrl) and attached to the email to admin@. 40 a day per account. ── */
+const BETA_TYPES = { bug: 'Bug', wording: 'Wording', idea: 'Idea', question: 'Question', like: 'Liked this' };
+async function betaFeedback(env, user, body, origin) {
+  if (!env.FIREBASE_SERVICE_ACCOUNT) throw oops(503, 'Feedback is not set up yet');
+  const tok = await serviceToken(env);
+  const me = await fsGet(tok, `users/${user.uid}`) || {};
+  if (!me.betaTester && !rolesOf(me).has('admin')) throw oops(403, 'Beta feedback is for beta testers');
+  const type = BETA_TYPES[body.type] ? String(body.type) : 'idea';
+  const message = String(body.message || '').trim().slice(0, 2000);
+  const wording = String(body.wording || '').replace(/\s+/g, ' ').trim().slice(0, 500);
+  if (message.length < 3 && !wording && !body.shot) throw oops(400, 'Please tell us a little first.');
+  if ((await bumpCounter(tok, `rateLimits/beta_${user.uid}_${londonDay()}`)) >= 40) throw oops(429, "That's a lot of feedback today. Thank you! Please try again tomorrow.");
+  const c = body.ctx && typeof body.ctx === 'object' ? body.ctx : {};
+  const clip = (v, n) => String(v ?? '').slice(0, n);
+  const ctx = { page: clip(c.page, 200), url: clip(c.url, 500), title: clip(c.title, 160), device: clip(c.device, 80), screen: clip(c.screen, 20), site: clip(origin, 80), area: c.area === 'website' ? 'website' : 'app' };
+  const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+
+  // Screenshot (JPEG, made smaller in the browser): store it with a private download link
+  let shotUrl = '', shotB64 = '';
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.shot || ''));
+  if (m && m[1].length < 2_000_000) {
+    try {
+      shotB64 = m[1];
+      const bytes = Uint8Array.from(atob(shotB64), ch => ch.charCodeAt(0));
+      const dl = crypto.randomUUID();
+      const name = `feedback/${id}.jpg`;
+      const boundary = 'llb' + crypto.randomUUID().replace(/-/g, '');
+      const enc = new TextEncoder();
+      const head = enc.encode(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, contentType: 'image/jpeg', metadata: { firebaseStorageDownloadTokens: dl } })}\r\n--${boundary}\r\nContent-Type: image/jpeg\r\n\r\n`);
+      const tail = enc.encode(`\r\n--${boundary}--`);
+      const all = new Uint8Array(head.length + bytes.length + tail.length);
+      all.set(head, 0); all.set(bytes, head.length); all.set(tail, head.length + bytes.length);
+      const r = await fetch(`https://storage.googleapis.com/upload/storage/v1/b/${BUCKET}/o?uploadType=multipart`, {
+        method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': `multipart/related; boundary=${boundary}` }, body: all });
+      if (r.ok) shotUrl = `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(name)}?alt=media&token=${dl}`;
+      else console.warn('Feedback screenshot not stored', r.status);
+    } catch (e) { console.warn('Feedback screenshot failed', e.message); shotB64 = ''; }
+  }
+
+  const roles = [...rolesOf(me)];
+  const sv = v => ({ stringValue: String(v ?? '') });
+  const now = new Date();
+  await fsCommit(tok, [{ update: { name: `${DOCS}/supportRequests/${id}`, fields: {
+    uid: sv(user.uid), at: tsv(now), expireAt: tsv(new Date(now.getTime() + 365 * 86400000)),
+    status: sv('new'), kind: sv('beta'), category: sv('beta-' + type),
+    message: sv([wording ? `About this wording: “${wording}”` : '', message].filter(Boolean).join('\n\n')),
+    name: sv(me.name || ''), email: sv(me.email || user.email || ''), accountNo: sv(me.accountNo || ''),
+    roles: { arrayValue: { values: roles.slice(0, 5).map(sv) } },
+    ctx: { mapValue: { fields: Object.fromEntries(Object.entries(ctx).map(([k, v]) => [k, sv(v)])) } },
+    ...(shotUrl ? { shotUrl: sv(shotUrl), shotPath: sv(`feedback/${id}.jpg`) } : {}),
+  } } }]);
+
+  if (env.RESEND_API_KEY) {
+    const name = me.name || me.email || 'A beta tester';
+    const who = roles.filter(r => r !== 'admin').join(' and ') || 'user';
+    const parts = {
+      heading: `Beta feedback (${BETA_TYPES[type]}): ${name}`,
+      paras: [
+        `<strong>${escH(name)}</strong> (${escH(who)}) on ${escH(ctx.title || ctx.page || 'a page')} (${ctx.area}, ${LIVE_ORIGINS.includes(origin) ? 'lobelimpet.com' : 'dev site'}).`,
+        `Email: ${escH(me.email || user.email || '')}${me.accountNo ? `<br>Account: ${escH(me.accountNo)}` : ''}${ctx.device ? `<br>Device: ${escH(ctx.device)} · ${escH(ctx.screen)}` : ''}${ctx.url ? `<br>Page: <a href="${escH(ctx.url)}">${escH(ctx.page)}</a>` : ''}`,
+        wording ? `<strong>About this wording:</strong> “${escH(wording)}”` : '',
+        message ? `<strong>Their feedback:</strong> ${escH(message).replace(/\n/g, '<br>')}` : '',
+        shotB64 ? 'Screenshot attached.' : '',
+      ].filter(Boolean),
+      button: { label: 'Open Support in Admin', url: `${siteFor(origin)}/admin.html#support` },
+      after: ['Reply to this email to answer them directly, or reply from Admin → Support messages.'],
+      footer: "You get one of these for each piece of beta feedback. It's also in Admin → Support messages.",
+    };
+    await resendSend(env, { to: ALERT_TO, replyTo: me.email || user.email || undefined,
+      subject: `🧪 Beta ${BETA_TYPES[type].toLowerCase()}: ${name}${ctx.title ? ` · ${ctx.title}` : ''}`,
+      html: emailHtml(parts), text: emailText(parts), kind: 'alert',
+      attachments: shotB64 ? [{ filename: `screenshot-${id}.jpg`, content: shotB64 }] : undefined })
+      .catch(e => console.warn('Beta feedback email not sent', e.message));
+  }
+  return { ok: true };
+}
+
 /* ── Support emails: a signed-in "Get help" message or quiz question report
    (saved straight to supportRequests by the app) is emailed to admin@, with
    Reply-To set to the person. Only the sender can ask, once per message
@@ -2103,13 +2192,13 @@ function siteFor(origin) {
 const escH = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const firstName = n => String(n || '').trim().split(/\s+/)[0] || '';
 
-async function resendSend(env, { to, subject, html, text, kind, replyTo }) {
+async function resendSend(env, { to, subject, html, text, kind, replyTo, attachments }) {
   if (!env.RESEND_API_KEY) throw oops(503, 'Email is not set up yet');
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: env.EMAIL_FROM || EMAIL_FROM_DEFAULT, to: [to], reply_to: replyTo || EMAIL_REPLY_TO,
-      subject, html, text, tags: [{ name: 'kind', value: kind }] }),
+      subject, html, text, tags: [{ name: 'kind', value: kind }], ...(attachments ? { attachments } : {}) }),
   });
   if (!r.ok) {
     console.warn('Resend failed', r.status, (await r.text()).slice(0, 300));
