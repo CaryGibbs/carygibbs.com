@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261130m"></script>
+  <script src="dev-flag.js?v=20261130n"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130m">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130m">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130m">
-  <link rel="manifest" href="manifest.webmanifest?v=20261130m">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130n">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130n">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130n">
+  <link rel="manifest" href="manifest.webmanifest?v=20261130n">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261130m">
-  <script src="icons.js?v=20261130m"></script>
-  <link rel="stylesheet" href="stats.css?v=20261130m">
+  <link rel="stylesheet" href="theme.css?v=20261130n">
+  <script src="icons.js?v=20261130n"></script>
+  <link rel="stylesheet" href="stats.css?v=20261130n">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -71,7 +71,7 @@
     .family-heading { font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; color: var(--color-text); margin: 4px 0 4px; }
     .children-count { font-family: var(--font-ui); font-size: 0.82rem; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
     .children-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-lg); }
-    .child-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); overflow: hidden; box-shadow: var(--shadow-card); transition: transform var(--transition-base), box-shadow var(--transition-base); }
+    .child-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); overflow: visible; box-shadow: var(--shadow-card); transition: transform var(--transition-base), box-shadow var(--transition-base); }
     .child-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card), 0 8px 24px rgba(0,0,0,0.08); }
     .child-card-header { padding: var(--space-lg); display: flex; align-items: center; gap: var(--space-md); }
     .child-avatar { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; flex-shrink: 0; }
@@ -90,8 +90,20 @@
     .child-stat-label { font-family: var(--font-ui); font-size: 0.68rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
 
     /* Buttons share the row; they wrap onto a second row when the card is narrow (1px gaps draw the lines) */
-    .child-card-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--color-border); border-top: 1px solid var(--color-border); }
+    .child-card-actions { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 1px; background: var(--color-border); border-top: 1px solid var(--color-border); }
     .child-action-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; padding: 11px 6px; background: var(--color-surface); border: none; font-family: var(--font-ui); font-size: 0.8rem; font-weight: 600; color: var(--color-text-muted); cursor: pointer; transition: all var(--transition-fast); }
+    .child-card-actions { border-radius: 0 0 var(--radius-card) var(--radius-card); }
+    .child-card-actions > .child-action-btn:first-child { border-bottom-left-radius: var(--radius-card); }
+    .child-card-actions .more-wrap > .child-action-btn { border-bottom-right-radius: var(--radius-card); }
+    .child-card-header { border-radius: var(--radius-card) var(--radius-card) 0 0; }
+    /* More ▾ menus (student cards, Home rows) */
+    .more-wrap { position: relative; display: inline-flex; }
+    .child-card-actions .more-wrap > .child-action-btn { height: 100%; padding: 11px 14px; }
+    .more-menu { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 50; min-width: 240px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.16); padding: 6px; display: flex; flex-direction: column; }
+    .more-menu[hidden] { display: none; }
+    .more-menu.down { bottom: auto; top: calc(100% + 6px); }
+    .more-menu button { text-align: left; padding: 10px 12px; border: 0; background: none; border-radius: 6px; font: 500 0.88rem var(--font-ui); color: var(--color-text); cursor: pointer; white-space: nowrap; }
+    .more-menu button:hover, .more-menu button:focus-visible { background: var(--color-surface-2); outline: none; }
     .child-action-btn .icon { width: 15px; height: 15px; flex-shrink: 0; }
     .child-action-btn:hover { background: var(--color-surface-2); color: var(--color-primary); }
 
@@ -106,6 +118,22 @@
     .modal-overlay.open { opacity: 1; pointer-events: all; }
     .modal { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: var(--space-xl); width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); transform: translateY(16px); transition: transform var(--transition-base); }
     .modal-overlay.open .modal { transform: translateY(0); }
+    /* Manage student: tabs */
+    .manage-modal { max-width: 640px; display: flex; flex-direction: column; padding-bottom: 0; }
+    .manage-modal .modal-header { margin-bottom: var(--space-sm); }
+    .mtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--color-border); margin: 0 calc(-1 * var(--space-xl)) var(--space-lg); padding: 0 var(--space-lg); overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+    .mtabs::-webkit-scrollbar { display: none; }
+    .mtabs button { flex-shrink: 0; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 11px 12px; font: 600 0.88rem var(--font-ui); color: var(--color-text-muted); cursor: pointer; white-space: nowrap; }
+    .mtabs button:hover { color: var(--color-text); }
+    .mtabs button[aria-selected="true"] { color: var(--color-primary); border-bottom-color: var(--color-primary); }
+    .mpanel { min-height: 300px; }
+    .mpanel[hidden] { display: none; }
+    .form-group label.check-row { text-transform: none; letter-spacing: 0; color: var(--color-text); display: flex; }
+    .manage-foot { position: sticky; bottom: 0; background: var(--color-surface); margin: var(--space-md) calc(-1 * var(--space-xl)) 0; padding: var(--space-md) var(--space-xl); border-top: 1px solid var(--color-border); align-items: center; }
+    .manage-modal .manage-foot .btn { flex: 0 0 auto; padding: 11px 18px; }
+    .manage-foot-note { flex: 1; font-size: 0.82rem; color: var(--color-text-muted); }
+    @media (max-width: 520px) { .manage-foot-note { display: none; } }
+    .manage-modal .share-zone { margin-top: 0; border-top: 0; padding-top: 0; }
     .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-lg); }
     .modal-header h2 { font-size: 1.2rem; font-weight: 700; }
     .modal-close { background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--radius-sm); width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; color: var(--color-text-muted); transition: all var(--transition-fast); }
@@ -204,7 +232,7 @@
     .pending-link div { flex: 1; }
     .pending-link small { display: block; color: var(--color-text-muted); font-size: 0.82rem; margin-top: 2px; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261130m">
+  <link rel="stylesheet" href="ui.css?v=20261130n">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -315,12 +343,60 @@
 
 <!-- ── MANAGE CHILD MODAL ───────────────────────────────── -->
 <div class="modal-overlay" id="modal-manage">
-  <div class="modal">
+  <div class="modal manage-modal">
     <div class="modal-header">
-      <h2 id="manage-title">Manage student</h2>
+      <h2 id="manage-title">Student</h2>
       <button class="modal-close" onclick="closeModal('modal-manage')" aria-label="Close"><i data-icon="x"></i></button>
     </div>
+    <div class="mtabs" role="tablist" aria-label="Manage sections">
+      <button type="button" role="tab" id="mtab-packs" data-mtab="packs" aria-controls="mpanel-packs">Revision packs</button>
+      <button type="button" role="tab" id="mtab-goals" data-mtab="goals" aria-controls="mpanel-goals">Goals and plan</button>
+      <button type="button" role="tab" id="mtab-exams" data-mtab="exams" aria-controls="mpanel-exams">Exams and tests</button>
+      <button type="button" role="tab" id="mtab-account" data-mtab="account" aria-controls="mpanel-account">Account</button>
+      <button type="button" role="tab" id="mtab-family" data-mtab="family" aria-controls="mpanel-family">Family</button>
+    </div>
     <div class="error-msg" id="manage-error"></div>
+    <div class="mpanel" role="tabpanel" id="mpanel-packs" aria-labelledby="mtab-packs">
+    <div class="form-group">
+      <label>Revision packs</label>
+      <div class="group-check-list" id="manage-group-list">
+        <div style="color:var(--color-text-muted);font-size:0.85rem;">Loading packs…</div>
+      </div>
+    </div>
+    </div>
+    <div class="mpanel" role="tabpanel" id="mpanel-goals" aria-labelledby="mtab-goals">
+      <div class="form-group plan-edit">
+      <label for="manage-weekly" style="display:block;margin-top:0;font-weight:600;font-size:0.9rem;">Weekly goal</label>
+      <select id="manage-weekly" class="field" style="max-width:320px"></select>
+      <div class="form-hint" id="manage-weekly-hint"></div>
+      <label class="check-row" style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-weight:600;font-size:0.9rem;cursor:pointer;">
+        <input type="checkbox" id="manage-reminders" style="margin-top:3px;">
+        <span>Allow reminders on their phone<br><span class="form-hint" style="font-weight:400;">At most one a day: 4:30pm if reviews are waiting, or 7pm if they need to revise that day to hit their weekly goal. They still choose to turn them on, in their Profile.</span></span>
+      </label>
+      </div>
+      <div class="form-group plan-edit">
+      <label for="manage-plan-mode">Study plan</label>
+      <select id="manage-plan-mode"></select>
+      <div class="form-hint" id="manage-plan-hint"></div>
+      <label class="check-row" style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-weight:600;font-size:0.9rem;cursor:pointer;">
+        <input type="checkbox" id="manage-plan-reviews" checked style="margin-top:3px;">
+        <span>Daily goal includes clearing due reviews<br><span class="form-hint" style="font-weight:400;">On Steady, Exam push and Final days. Untick to make reviews optional: they still show up, they just don't block the goal.</span></span>
+      </label>
+      </div>
+    </div>
+    <div class="mpanel" role="tabpanel" id="mpanel-exams" aria-labelledby="mtab-exams">
+      <div class="form-group plan-edit">
+        <label>Exams and tests</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 6px">
+          <button type="button" class="btn btn-primary" id="btn-manage-add-test" style="padding:7px 12px;font-size:0.82rem">📝 Add a test with its topics</button>
+          <button type="button" class="btn btn-secondary" id="btn-add-exam" style="padding:7px 12px;font-size:0.82rem"><i data-icon="plus"></i> Add exam dates</button>
+          <button type="button" class="btn btn-secondary" id="btn-day-plan" style="padding:7px 12px;font-size:0.82rem"><i data-icon="calendar"></i> Day-by-day plan</button>
+        </div>
+      <div class="plan-exams" id="manage-exams"></div>
+      <div class="form-hint">Don't know the dates of each paper yet? Add one row for the week with All subjects. Once you do, add a row per paper with its subject, and the plan revises each one in the days before it.</div>
+      </div>
+    </div>
+    <div class="mpanel" role="tabpanel" id="mpanel-account" aria-labelledby="mtab-account">
     <div class="form-group"><label>Name</label><input type="text" id="manage-name"></div>
     <div class="form-group"><label for="manage-year">School year</label><select id="manage-year"></select></div>
     <div class="form-group">
@@ -344,39 +420,8 @@
       </select>
       <div class="form-hint">They can also change this themselves on the Cards screen.</div>
     </div>
-    <div class="form-group plan-edit">
-      <label for="manage-plan-mode">Study plan</label>
-      <select id="manage-plan-mode"></select>
-      <div class="form-hint" id="manage-plan-hint"></div>
-      <label class="check-row" style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-weight:600;font-size:0.9rem;cursor:pointer;">
-        <input type="checkbox" id="manage-plan-reviews" checked style="margin-top:3px;">
-        <span>Daily goal includes clearing due reviews<br><span class="form-hint" style="font-weight:400;">On Steady, Exam push and Final days. Untick to make reviews optional: they still show up, they just don't block the goal.</span></span>
-      </label>
-      <label for="manage-weekly" style="display:block;margin-top:14px;font-weight:600;font-size:0.9rem;">Weekly goal</label>
-      <select id="manage-weekly" class="field" style="max-width:320px"></select>
-      <div class="form-hint" id="manage-weekly-hint"></div>
-      <label class="check-row" style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-weight:600;font-size:0.9rem;cursor:pointer;">
-        <input type="checkbox" id="manage-reminders" style="margin-top:3px;">
-        <span>Allow reminders on their phone<br><span class="form-hint" style="font-weight:400;">At most one a day: 4:30pm if reviews are waiting, or 7pm if they need to revise that day to hit their weekly goal. They still choose to turn them on, in their Profile.</span></span>
-      </label>
-      <div class="plan-exams" id="manage-exams"></div>
-      <div class="form-hint">Don't know the dates of each paper yet? Add one row for the week with All subjects. Once you do, add a row per paper with its subject, and the plan revises each one in the days before it.</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-        <button type="button" class="btn btn-primary" id="btn-manage-add-test" style="padding:7px 12px;font-size:0.82rem">📝 Add a test with its topics</button>
-        <button type="button" class="btn btn-secondary" id="btn-add-exam" style="padding:7px 12px;font-size:0.82rem"><i data-icon="plus"></i> Add exam dates</button>
-        <button type="button" class="btn btn-secondary" id="btn-day-plan" style="padding:7px 12px;font-size:0.82rem"><i data-icon="calendar"></i> Day-by-day plan</button>
-      </div>
     </div>
-    <div class="form-group">
-      <label>Revision packs</label>
-      <div class="group-check-list" id="manage-group-list">
-        <div style="color:var(--color-text-muted);font-size:0.85rem;">Loading packs…</div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('modal-manage')">Cancel</button>
-      <button class="btn btn-primary" id="btn-save-child" onclick="saveChild()">Save changes</button>
-    </div>
+    <div class="mpanel" role="tabpanel" id="mpanel-family" aria-labelledby="mtab-family">
     <div class="share-zone">
       <label>Parents and guardians</label>
       <p class="form-hint" style="margin:2px 0 8px;">Everyone listed can see progress, send messages and manage this student.</p>
@@ -392,6 +437,11 @@
       <button class="btn btn-danger" id="btn-reset-progress" style="width:100%;padding:10px;margin-bottom:var(--space-md);" onclick="resetProgress()">Reset progress</button>
       <p id="remove-note">Removing a student will delete their account data. This cannot be undone.</p>
       <button class="btn btn-danger" id="btn-remove-student" style="width:100%;padding:10px;" onclick="confirmRemoveChild()">Remove student</button>
+    </div>
+    </div>
+    <div class="modal-footer manage-foot"><span class="manage-foot-note">Changes on any tab save together.</span>
+      <button class="btn btn-ghost" onclick="closeModal('modal-manage')">Cancel</button>
+      <button class="btn btn-primary" id="btn-save-child" onclick="saveChild()">Save changes</button>
     </div>
   </div>
 </div>
@@ -480,35 +530,35 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261130m';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261130m';
-import { openAddTest } from './add-test.js?v=20261130m';
-import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261130m';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261130m';
-import { showPlusUpsell } from './plus.js?v=20261130m';
-import { marksFullThisWeek } from './marks.js?v=20261130m';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261130m';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261130m';
-import { sendStudentSetup } from './mail.js?v=20261130m';
-import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261130m';
-import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT } from './weekly.js?v=20261130m';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261130m';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261130m';
-import { logEvent } from './log.js?v=20261130m';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261130m';
-import { openInviteDialog } from './invite.js?v=20261130m';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130m';
-import { freshenNames } from './fresh-names.js?v=20261130m';
-import { dueEntries, scheduledCount } from './srs.js?v=20261130m';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261130m';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261130m';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261130m';
-import { openPaper } from './paper.js?v=20261130m';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261130m';
-import { openDeleteAccount } from './account.js?v=20261130m';
-import { openPasswordHelp } from './password-help.js?v=20261130m';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261130m';
-import { workerAction } from './ai.js?v=20261130m';
+import { auth, db } from './firebase-config.js?v=20261130n';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261130n';
+import { openAddTest } from './add-test.js?v=20261130n';
+import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261130n';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261130n';
+import { showPlusUpsell } from './plus.js?v=20261130n';
+import { marksFullThisWeek } from './marks.js?v=20261130n';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261130n';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261130n';
+import { sendStudentSetup } from './mail.js?v=20261130n';
+import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261130n';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT } from './weekly.js?v=20261130n';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261130n';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261130n';
+import { logEvent } from './log.js?v=20261130n';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261130n';
+import { openInviteDialog } from './invite.js?v=20261130n';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130n';
+import { freshenNames } from './fresh-names.js?v=20261130n';
+import { dueEntries, scheduledCount } from './srs.js?v=20261130n';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261130n';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261130n';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261130n';
+import { openPaper } from './paper.js?v=20261130n';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261130n';
+import { openDeleteAccount } from './account.js?v=20261130n';
+import { openPasswordHelp } from './password-help.js?v=20261130n';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261130n';
+import { workerAction } from './ai.js?v=20261130n';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -544,7 +594,7 @@ requireAuth((user, profile) => {
     window.location.href = 'login.html'; return;
   }
   parentUid = user.uid;
-  import('./confirm-note.js?v=20261130m').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261130n').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
   // Streak repair / shield rules set by the admin; redraw cards once known
   Promise.all([loadStreakSettings(), loadPlanSettings()]).then(() => { if (Object.keys(childrenData || {}).length) renderChildren(); });
   mountShell(user, profile, { view: 'parent', active: currentSection() === 'students' ? 'children' : 'home' });
@@ -600,14 +650,43 @@ window.goPack = (packId, start) => {
   if (start) q.set('start', start);
   location.href = 'admin.html?' + q.toString();
 };
-// Manage student, scrolled to the packs or the exam dates
+// Manage student, opened on a tab: packs · goals · exams · account · family
+// ('exams' also starts a new exam row, as before)
 window.openManageAt = (uid, where) => {
-  window._openManageModal(uid);
-  setTimeout(() => {
-    if (where === 'exams') { document.getElementById('btn-add-exam')?.click(); document.getElementById('manage-exams')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-    if (where === 'packs') document.getElementById('manage-group-list')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, 80);
+  window._openManageModal(uid, where === 'exams' ? 'exams' : where);
+  if (where === 'exams') setTimeout(() => { document.getElementById('btn-add-exam')?.click(); manageDirty = false; }, 80);
 };
+/* ── Manage student: tabs, and a check before closing with unsaved changes ── */
+const MTABS = ['packs', 'goals', 'exams', 'account', 'family'];
+let manageDirty = false;
+function showManageTab(tab, focus = false) {
+  if (!MTABS.includes(tab)) tab = 'packs';
+  MTABS.forEach(t => {
+    const b = document.getElementById('mtab-' + t), on = t === tab;
+    b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
+    document.getElementById('mpanel-' + t).hidden = !on;
+  });
+  const b = document.getElementById('mtab-' + tab);
+  b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (focus) b.focus();
+  document.querySelector('#modal-manage .modal').scrollTop = 0;
+}
+{
+  const bar = document.querySelector('#modal-manage .mtabs');
+  bar.addEventListener('click', e => { const b = e.target.closest('[data-mtab]'); if (b) showManageTab(b.dataset.mtab); });
+  bar.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const cur = MTABS.indexOf(document.activeElement?.dataset?.mtab); if (cur < 0) return;
+    e.preventDefault();
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? MTABS.length - 1 : (cur + (e.key === 'ArrowRight' ? 1 : -1) + MTABS.length) % MTABS.length;
+    showManageTab(MTABS[next], true);
+  });
+  // Anything a person changes (not the separate Share box) counts as unsaved
+  const m = document.getElementById('modal-manage');
+  const mark = e => { if (e.isTrusted && !e.target.closest('#mpanel-family')) manageDirty = true; };
+  m.addEventListener('input', mark); m.addEventListener('change', mark);
+  m.addEventListener('click', e => { if (e.isTrusted && e.target.closest('#manage-theme-grid, #manage-exams button, #btn-add-exam')) manageDirty = true; });
+}
 const packsOf = k => k.groupIds || (k.groupId ? [k.groupId] : []);
 // A pack the child can actually revise from: a Lobe Limpet pack, another
 // parent's pack, or my own once it has questions
@@ -841,7 +920,7 @@ function renderHome() {
     }
     // The student changed their weekly goal in the last 7 days
     const gc = studentGoalChange(k);
-    if (gc) items.push({ p: 2, emoji: '🗓️', text: esc(gc.text), sub: wg.min ? `Your minimum is ${wg.min} day${wg.min === 1 ? '' : 's'} a week. You can change the goal in Manage.` : 'You can change it in Manage.', act: btn('Manage', `openManageModal('${k.uid}')`) });
+    if (gc) items.push({ p: 2, emoji: '🗓️', text: esc(gc.text), sub: wg.min ? `Your minimum is ${wg.min} day${wg.min === 1 ? '' : 's'} a week. You can change the goal in Manage.` : 'You can change it in Manage.', act: btn('Manage', `openManageAt('${k.uid}','goals')`) });
     // Free AI marks used up this week (no Plus): Plus gives unlimited marking
     if (marksFullThisWeek(k) && !hasPlus(shellProfile || {})) items.push({ p: 2.8, emoji: '✍️', text: `${esc(k.first)} has used this week's free marks`, sub: 'Written answers are self-checked until Monday. Plus gives unlimited, examiner-style marking.', act: btn('See Plus', `location.href='plus.html'`) });
     if (due >= 10) items.push({ p: 3, emoji: '🔁', text: `${esc(k.first)} has ${due} reviews due`, sub: 'Reviews make what they learnt stick.', act: btn('View as', `viewAs('${k.uid}')`) });
@@ -899,11 +978,30 @@ function renderHome() {
       <div class="wk-stat"><b>${w.quizzes}${w.avg !== null ? ` <small style="font-size:0.75rem;color:var(--color-text-muted)">· ${w.avg}%</small>` : ''}</b><span>quizzes</span></div>
       <div class="wk-stat" title="${goalDots(wg)}"><b>${wg.done} of ${wg.target}</b><span>${streakSub}</span></div>
       <div class="wk-stat"><b>${due}</b><span>reviews due</span></div>
-      <div class="wk-actions">${btn('📝 Add a test', `openAddTestFor('${k.uid}')`)}${packsOf(k).length ? btn('Manage', `openManageModal('${k.uid}')`) : btn('Choose packs', `openManageAt('${k.uid}','packs')`, true)}${btn('Plan', `openPlanFor('${k.uid}')`)}${btn('Progress', `openProgressModal('${k.uid}')`)}${packsOf(k).length ? btn('Print', `openPaperFor('${k.uid}')`) : ''}${btn('View as', `viewAs('${k.uid}')`)}</div>
+      <div class="wk-actions">${btn('Progress', `openProgressModal('${k.uid}')`)}${packsOf(k).length ? btn('Manage', `openManageModal('${k.uid}')`) : btn('Choose packs', `openManageAt('${k.uid}','packs')`, true)}${moreMenu([
+        ['📝 Add a test', `openAddTestFor('${k.uid}')`], ['🗓️ Study plan, day by day', `openPlanFor('${k.uid}')`],
+        ...(packsOf(k).length ? [['🖨️ Print notes, cards or a quiz', `openPaperFor('${k.uid}')`]] : []), ['👁️ View as ' + esc(k.first), `viewAs('${k.uid}')`]], 'btn btn-secondary')}</div>
     </div>`;
   }).join('');
 }
 
+// A "More ▾" button with a small menu. items: [[label, onclick JS], …]
+function moreMenu(items, cls) {
+  return `<div class="more-wrap"><button type="button" class="${cls}" aria-haspopup="menu" aria-expanded="false" onclick="toggleMore(this)">More ▾</button>
+    <div class="more-menu" role="menu" hidden>${items.map(([l, js]) => `<button type="button" role="menuitem" onclick="closeMores();${js}">${l}</button>`).join('')}</div></div>`;
+}
+window.closeMores = () => document.querySelectorAll('.more-menu:not([hidden])').forEach(m => { m.hidden = true; m.previousElementSibling?.setAttribute('aria-expanded', 'false'); });
+window.toggleMore = btn => {
+  const menu = btn.nextElementSibling, open = menu.hidden;
+  closeMores();
+  if (!open) return;
+  menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+  // Open downwards if there isn't room above
+  menu.classList.toggle('down', btn.getBoundingClientRect().top < menu.offsetHeight + 20);
+  menu.querySelector('button')?.focus();
+};
+document.addEventListener('click', e => { if (!e.target.closest('.more-wrap')) closeMores(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMores(); });
 function renderChildren() {
   renderHome();
   const grid  = document.getElementById('children-grid');
@@ -969,11 +1067,9 @@ function renderChildren() {
       </div>
       <div class="child-card-actions">
         <button class="child-action-btn" onclick="openProgressModal('${uid}')"><i data-icon="chart-column"></i> Progress</button>
-        <button class="child-action-btn" onclick="openPaperFor('${uid}')" title="Print notes, flashcards or a quiz to do on paper"><i data-icon="printer"></i> Print</button>
-        <a class="child-action-btn" style="text-decoration:none;" href="paper-results.html?for=${encodeURIComponent(uid)}" title="Log the results of a printed quiz, or mark it from a photo"><i data-icon="list-checks"></i> Paper results</a>
-        <button class="child-action-btn" onclick="viewAs('${uid}')" title="Open ${esc(child.name.split(' ')[0])}'s hub in a new window"><i data-icon="eye"></i> View as</button>
         <button class="child-action-btn" onclick="openNotifyModal('${uid}')"><i data-icon="message-square"></i> Message</button>
         <button class="child-action-btn" onclick="openManageModal('${uid}')"><i data-icon="settings"></i> Manage</button>
+        ${moreMenu([['🖨️ Print notes, cards or a quiz', `openPaperFor('${uid}')`], ['📝 Log paper quiz results', `location.href='paper-results.html?for=${encodeURIComponent(uid)}'`], [`👁️ View as ${esc(child.name.split(' ')[0])}`, `viewAs('${uid}')`]], 'child-action-btn')}
       </div>`;
     grid.appendChild(card);
   });
@@ -1394,10 +1490,12 @@ window.answerYear = async (uid, yes) => {
 };
 
 /* ── Manage child ────────────────────────────────────────── */
-window._openManageModal = function(uid) {
+window._openManageModal = function(uid, tab = 'packs') {
   managingChildId = uid;
   const child = childrenData[uid];
-  document.getElementById('manage-title').textContent = `Manage ${child.name}`;
+  document.getElementById('manage-title').textContent = child.name || 'Student';
+  showManageTab(tab);
+  manageDirty = false;
   document.getElementById('manage-name').value = child.name;
   document.getElementById('manage-year').innerHTML = schoolYearOptions(child.schoolYear || '');
   document.getElementById('manage-email').textContent = child.email || 'No email on this account';
@@ -1715,13 +1813,17 @@ window._sendNotification = async function() {
 };
 
 /* ── Utils ───────────────────────────────────────────────── */
-window._closeModal = id => document.getElementById(id).classList.remove('open');
+window._closeModal = id => {
+  if (id === 'modal-manage' && manageDirty && !confirm('You have changes that aren\'t saved. Close without saving?')) return;
+  if (id === 'modal-manage') manageDirty = false;
+  document.getElementById(id).classList.remove('open');
+};
 
 document.querySelectorAll('.modal-overlay').forEach(o => {
-  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+  o.addEventListener('click', e => { if (e.target === o) window._closeModal(o.id); });
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+  if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.open').forEach(m => window._closeModal(m.id));
 });
 
 function showErr(id, msg) { const el = document.getElementById(id); el.textContent = msg; el.classList.add('visible'); }
@@ -1747,6 +1849,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261130m"></script>
+<script src="site.js?v=20261130n"></script>
 </body>
 </html>
