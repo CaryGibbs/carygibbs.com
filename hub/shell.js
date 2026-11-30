@@ -3,17 +3,17 @@
 // One navigation, same sections and labels everywhere:
 //   My Family · My students, then "View as <student>" shortcuts (parent view)
 //   Content  · Groups & questions, Users          (admin only)
-//   Settings                                       (admin only)
+//   Site     · Site settings, Activity log        (admin only)
 //   Account  · name, role, Sign out
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261130o';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261130o';
-import { themeColour } from './themes.js?v=20261130o';
+import { db } from './firebase-config.js?v=20261130p';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261130p';
+import { themeColour } from './themes.js?v=20261130p';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings } from './account-settings.js?v=20261130o';
-import { plusPillHtml } from './plus.js?v=20261130o';
+import { openAccountSettings } from './account-settings.js?v=20261130p';
+import { plusPillHtml } from './plus.js?v=20261130p';
 
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -107,8 +107,8 @@ export function mountShell(user, profile, { view, active } = {}) {
       ${adminLink('feedback', 'lightbulb', 'Feedback board')}
       ${adminLink('support', 'inbox', 'Support<span class="nav-count" id="nav-support-count" hidden></span>')}
       ${adminLink('news', 'send', 'News email')}
-      <div class="nav-section-label">Settings</div>
-      ${adminLink('settings', 'settings', 'Settings')}
+      <div class="nav-section-label">Site</div>
+      ${adminLink('settings', 'settings', 'Site settings')}
       ${adminLink('logs', 'clipboard-list', 'Activity log')}`,
   };
   const navHtml = sections[view] || '';
@@ -133,7 +133,7 @@ export function mountShell(user, profile, { view, active } = {}) {
       <button class="sidebar-account" id="shell-account" title="Account settings" aria-label="Account settings for ${esc(profile.name || 'you')}">
         <span class="sidebar-avatar">${esc(initials)}</span>
         <span class="sidebar-account-text"><strong>${esc(profile.name || 'Account')}</strong><small>${esc(accountRole)} · ${esc(profile.email || '')}</small></span>
-        <span class="sidebar-account-cog" aria-hidden="true"><i data-icon="settings"></i></span>
+        <span class="sidebar-account-cog" aria-hidden="true"><i data-icon="user-cog"></i></span>
       </button>
       <button class="nav-item" id="shell-signout"><span class="nav-icon"><i data-icon="log-out"></i></span><span>Sign out</span></button>
     </div>`;
@@ -165,7 +165,7 @@ export function mountShell(user, profile, { view, active } = {}) {
   sidebar.querySelector('.sidebar-close').onclick = close;
   sidebar.addEventListener('click', e => { if (e.target.closest('a.nav-item, button.nav-item')) close(); });
   document.getElementById('shell-signout').onclick = () => handleSignOut();
-  document.getElementById('shell-account').onclick = () => { close(); openAccountSettings({ user, profile }); };
+  document.getElementById('shell-account').onclick = () => { close(); openAccountSettings({ user, profile, view }); };
   if (!document.getElementById('shell-account-style')) document.head.insertAdjacentHTML('beforeend', `<style id="shell-account-style">
     button.sidebar-account { width: 100%; background: none; border: 0; border-radius: 10px; font: inherit; text-align: left; cursor: pointer; color: inherit; }
     button.sidebar-account:hover, button.sidebar-account:focus-visible { background: var(--color-surface-2); }

@@ -5,16 +5,16 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261130o';
+import { auth, db } from './firebase-config.js?v=20261130p';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261130o';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261130o';
-import { openDeleteAccount } from './account.js?v=20261130o';
-import { formatAccountNo } from './account-no.js?v=20261130o';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261130o';
-import { sendPasswordEmail } from './mail.js?v=20261130o';
-import { openEmailChange } from './email-change.js?v=20261130o';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261130o';
+import { workerAction } from './ai.js?v=20261130p';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261130p';
+import { openDeleteAccount } from './account.js?v=20261130p';
+import { formatAccountNo } from './account-no.js?v=20261130p';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261130p';
+import { sendPasswordEmail } from './mail.js?v=20261130p';
+import { openEmailChange } from './email-change.js?v=20261130p';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261130p';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -22,7 +22,7 @@ const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'S
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';
 const dateText = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
-export function openAccountSettings({ user, profile = {} } = {}) {
+export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
   if (!user) return;
   document.getElementById('acct-set')?.remove();
   injectStyle();
@@ -35,6 +35,24 @@ export function openAccountSettings({ user, profile = {} } = {}) {
   const isTeacher = viewsOf(profile).includes('teacher');
   const weeklyOn = profile.emailPrefs?.weekly !== false;
   const classOn = profile.emailPrefs?.teacherWeekly !== false;
+  // The Sunday summary emails, one per role that gets one. The view you
+  // opened this from comes first; your other roles' ones are grouped
+  // below and labelled, so a teacher's class email doesn't look like a
+  // parent setting (beta feedback d3ec9ee69d4c4f59bc6e).
+  const views = viewsOf(profile);
+  const SUMMARY = {
+    parent: other => `<label class="as-check" style="margin-top:10px;"><input type="checkbox" id="as-weekly" ${weeklyOn ? 'checked' : ''}>
+            <span>${other ? '<em class="as-role">Parent</em> ' : ''}Weekly summary of your students' revision<small>Sundays at 6pm: time spent, quiz scores, topics to revisit.</small></span></label>
+          <span class="as-msg" id="as-weekly-msg" role="status"></span>`,
+    teacher: other => `<label class="as-check" style="margin-top:10px;"><input type="checkbox" id="as-class" ${classOn ? 'checked' : ''}>
+            <span>${other ? '<em class="as-role">Teacher</em> ' : ''}Weekly summary of your classes<small>Sundays at 6pm: who's revising, who's gone quiet, topics the class found hardest.</small></span></label>
+          <span class="as-msg" id="as-class-msg" role="status"></span>`,
+  };
+  const summaryRoles = ['parent', 'teacher'].filter(k => k === 'parent' ? isParent : isTeacher);
+  // Opened outside an adult view (no view given): no "other roles" split
+  const known = ['parent', 'teacher', 'admin'].includes(view);
+  const hereSummaries = summaryRoles.filter(k => !known || k === view);
+  const otherSummaries = summaryRoles.filter(k => known && k !== view);
   const plus = hasPlus(profile);
   const trial = aiTrialLeft(profile);
   const plan = plus
@@ -84,21 +102,13 @@ export function openAccountSettings({ user, profile = {} } = {}) {
           <label class="as-check"><input type="checkbox" id="as-news" ${profile.emailPrefs?.news ? 'checked' : ''}>
             <span>Occasional news and ${isTeacher && !isParent ? 'tips' : 'revision tips'}<small>About once a month at most. Account emails, like password links, always come.</small></span></label>
           <span class="as-msg" id="as-news-msg" role="status"></span>
-          ${isParent ? `<label class="as-check" style="margin-top:10px;"><input type="checkbox" id="as-weekly" ${weeklyOn ? 'checked' : ''}>
-            <span>Weekly summary of your students' revision<small>Sundays at 6pm: time spent, quiz scores, topics to revisit.</small></span></label>
-          <span class="as-msg" id="as-weekly-msg" role="status"></span>` : ''}
-          ${isTeacher ? `<label class="as-check" style="margin-top:10px;"><input type="checkbox" id="as-class" ${classOn ? 'checked' : ''}>
-            <span>Weekly summary of your classes<small>Sundays at 6pm: who's revising, who's gone quiet, topics the class found hardest.</small></span></label>
-          <span class="as-msg" id="as-class-msg" role="status"></span>` : ''}
-          ${isAdmin ? `<p class="as-hint" style="margin-top:10px;">Admin: send yourself this week's summary for your own students, as it would look on Sunday.</p>
-          <button class="btn btn-secondary" id="as-weekly-preview">Email me a preview</button>
-          <span class="as-msg" id="as-preview-msg" role="status"></span>
-          <p class="as-hint" style="margin-top:10px;">The teachers' Sunday class summary, for your own classes.</p>
-          <button class="btn btn-secondary" id="as-class-preview">Email me a class summary preview</button>
-          <span class="as-msg" id="as-class-prev-msg" role="status"></span>
-          <p class="as-hint" style="margin-top:10px;">The two getting-started emails new parents get if they haven't added a student (days 2 and 7).</p>
-          <button class="btn btn-secondary" id="as-start-preview">Email me the getting-started emails</button>
-          <span class="as-msg" id="as-start-msg" role="status"></span>` : ''}
+          ${hereSummaries.map(k => SUMMARY[k](false)).join('')}
+          ${otherSummaries.length ? `<div class="as-other">
+            <div class="as-other-head">From your other ${otherSummaries.length > 1 ? 'roles' : 'role'}</div>
+            ${otherSummaries.map(k => SUMMARY[k](true)).join('')}
+          </div>` : ''}
+          ${views.length > 1 ? '<p class="as-hint" style="margin-top:10px;">These are for your whole account, so they\'re the same in every view.</p>' : ''}
+          ${isAdmin ? '<p class="as-hint" style="margin-top:6px;">Email previews for checking how these look are in Admin → Site settings → Email previews.</p>' : ''}
         </details>
         ${profile.betaTester || isAdmin ? `<details class="as-sec as-fold" id="as-beta">
           <summary><span><strong>Beta testing</strong><small>The 🧪 Beta feedback tab</small></span></summary>
@@ -182,13 +192,6 @@ export function openAccountSettings({ user, profile = {} } = {}) {
       wmsg.textContent = on ? "On. You'll get it on Sunday evenings." : "Off. You won't get the weekly summary.";
     } catch (e) { weekly.checked = !on; wmsg.textContent = `Couldn't save: ${e.message}`; }
   };
-  const prev = document.getElementById('as-weekly-preview'), pmsg = document.getElementById('as-preview-msg');
-  if (prev) prev.onclick = async () => {
-    prev.disabled = true; pmsg.textContent = 'Sending…';
-    try { const r = await workerAction('weeklyPreview'); pmsg.textContent = `Sent to ${r.to}.`; }
-    catch (e) { pmsg.textContent = e.message; }
-    finally { prev.disabled = false; }
-  };
   const bw = document.getElementById('as-beta-welcome');
   if (bw) bw.onclick = () => { if (window.llBetaWelcome) window.llBetaWelcome(); else location.search = '?beta-welcome'; };
   const cls = document.getElementById('as-class'), cmsg = document.getElementById('as-class-msg');
@@ -200,20 +203,6 @@ export function openAccountSettings({ user, profile = {} } = {}) {
       profile.emailPrefs = { ...(profile.emailPrefs || {}), teacherWeekly: on };
       cmsg.textContent = on ? "On. You'll get it on Sunday evenings." : "Off. You won't get the class summary.";
     } catch (e) { cls.checked = !on; cmsg.textContent = `Couldn't save: ${e.message}`; }
-  };
-  const cprev = document.getElementById('as-class-preview'), cpmsg = document.getElementById('as-class-prev-msg');
-  if (cprev) cprev.onclick = async () => {
-    cprev.disabled = true; cpmsg.textContent = 'Sending…';
-    try { const r = await workerAction('teacherPreview'); cpmsg.textContent = `Sent to ${r.to}.`; }
-    catch (e) { cpmsg.textContent = e.message; }
-    finally { cprev.disabled = false; }
-  };
-  const sprev = document.getElementById('as-start-preview'), smsg2 = document.getElementById('as-start-msg');
-  if (sprev) sprev.onclick = async () => {
-    sprev.disabled = true; smsg2.textContent = 'Sending…';
-    try { const r = await workerAction('startPreview'); smsg2.textContent = `Sent both to ${r.to}.`; }
-    catch (e) { smsg2.textContent = e.message; }
-    finally { sprev.disabled = false; }
   };
   fillPlan(user, profile).catch(e => console.warn('Plan details not loaded', e.message));
   fillAllowance(user, profile).catch(e => console.warn('AI allowance not loaded', e.message));
@@ -288,6 +277,9 @@ function injectStyle() {
   .as-check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: 0.92rem; }
   .as-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--color-primary); flex-shrink: 0; }
   .as-check small { display: block; color: var(--color-text-muted); font-size: 0.8rem; margin-top: 2px; }
+  .as-other { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--color-border, #d9e2e5); }
+  .as-other-head { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-muted); }
+  .as-role { font-style: normal; font-size: 0.72rem; font-weight: 700; padding: 1px 7px; border-radius: 99px; margin-right: 4px; background: color-mix(in srgb, var(--color-text-muted) 14%, transparent); }
   .as-danger { border: 1px solid color-mix(in srgb, var(--color-danger, #c0392b) 45%, transparent); border-radius: 12px; padding: 14px; margin-top: 10px; }
   .as-danger h3 { color: var(--color-danger, #c0392b); }
   .as-del { background: none; border: 1px solid var(--color-danger, #c0392b); color: var(--color-danger, #c0392b); border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 600; font-size: 0.88rem; cursor: pointer; }

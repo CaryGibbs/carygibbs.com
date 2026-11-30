@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261130o"></script>
+  <script src="dev-flag.js?v=20261130p"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130o">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130o">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130o">
-  <link rel="manifest" href="manifest.webmanifest?v=20261130o">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130p">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130p">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130p">
+  <link rel="manifest" href="manifest.webmanifest?v=20261130p">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261130o">
-  <script src="icons.js?v=20261130o"></script>
+  <link rel="stylesheet" href="theme.css?v=20261130p">
+  <script src="icons.js?v=20261130p"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -787,8 +787,8 @@
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261130o">
-  <link rel="stylesheet" href="stats.css?v=20261130o">
+  <link rel="stylesheet" href="ui.css?v=20261130p">
+  <link rel="stylesheet" href="stats.css?v=20261130p">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1293,8 +1293,8 @@
     <div class="panel" id="panel-settings">
       <div class="panel-header">
         <div>
-          <div class="panel-title">Settings</div>
-          <div class="panel-subtitle">Platform configuration</div>
+          <div class="panel-title">Site settings</div>
+          <div class="panel-subtitle">Changes here apply to everyone using Lobe Limpet. Your own account settings are under your name at the bottom of the menu.</div>
         </div>
       </div>
       <div class="card ai-settings" style="max-width:640px;margin-bottom:16px;" id="pay-card">
@@ -1444,6 +1444,21 @@
           <button class="btn btn-primary" id="btn-save-weekly"><i data-icon="save"></i> Save</button>
           <span class="ai-status" id="weekly-status"></span>
         </div>
+      </div>
+
+      <div id="set-email-previews" class="card ai-settings" style="max-width:640px;margin-top:16px;" data-summary="Send yourself the automatic emails to check how they look.">
+        <div class="ai-settings-head">
+          <div>
+            <h3>Email previews</h3>
+            <p>Send yourself the automatic emails to check how they look. They go to your own address, built from your own students and classes, and nobody else gets anything.</p>
+          </div>
+        </div>
+        <p style="margin:0 0 6px;font-size:0.88rem;color:var(--color-text-muted);">Parents' Sunday summary, for your own students, as it would look this Sunday.</p>
+        <button class="btn btn-secondary" id="prev-weekly">Email me a preview</button> <span class="ai-status" id="prev-weekly-msg"></span>
+        <p style="margin:14px 0 6px;font-size:0.88rem;color:var(--color-text-muted);">Teachers' Sunday class summary, for your own classes.</p>
+        <button class="btn btn-secondary" id="prev-class">Email me a class summary preview</button> <span class="ai-status" id="prev-class-msg"></span>
+        <p style="margin:14px 0 6px;font-size:0.88rem;color:var(--color-text-muted);">The two getting-started emails new parents get if they haven't added a student (days 2 and 7).</p>
+        <button class="btn btn-secondary" id="prev-start">Email me the getting-started emails</button> <span class="ai-status" id="prev-start-msg"></span>
       </div>
 
       <div id="set-maint" data-summary="Rebuild the email look-up and teacher links" class="card ai-settings" style="max-width:640px;margin-top:16px;">
@@ -1858,53 +1873,53 @@
 </script>
 
 <script type="module">
-import { auth, db, storage } from './firebase-config.js?v=20261130o';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261130o';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261130o';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261130o';
-import { syncFamilyPlus } from './family-plus.js?v=20261130o';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261130o';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261130o';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261130o';
-import { openPasswordHelp } from './password-help.js?v=20261130o';
-import { addDocumentButton } from './doc-text.js?v=20261130o';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261130o';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261130o';
-import { mountMarksTool } from './marks-tool.js?v=20261130o';
-import { showPlusUpsell } from './plus.js?v=20261130o';
-import { offerGivePack } from './first-steps.js?v=20261130o';
-import { openSplitTopic } from './split-topic.js?v=20261130o';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261130o';
-import { openSubjectMove } from './subject-move.js?v=20261130o';
-import { topicNameHint, packNameHint } from './names.js?v=20261130o';
+import { auth, db, storage } from './firebase-config.js?v=20261130p';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261130p';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261130p';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261130p';
+import { syncFamilyPlus } from './family-plus.js?v=20261130p';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261130p';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261130p';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261130p';
+import { openPasswordHelp } from './password-help.js?v=20261130p';
+import { addDocumentButton } from './doc-text.js?v=20261130p';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261130p';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261130p';
+import { mountMarksTool } from './marks-tool.js?v=20261130p';
+import { showPlusUpsell } from './plus.js?v=20261130p';
+import { offerGivePack } from './first-steps.js?v=20261130p';
+import { openSplitTopic } from './split-topic.js?v=20261130p';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261130p';
+import { openSubjectMove } from './subject-move.js?v=20261130p';
+import { topicNameHint, packNameHint } from './names.js?v=20261130p';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261130o';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261130o';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261130o';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261130o';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261130o';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261130p';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261130p';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261130p';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261130p';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261130p';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261130o';
-import { mountShell } from './shell.js?v=20261130o';
-import { openInviteDialog, signupLink } from './invite.js?v=20261130o';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261130o';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261130o';
-import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261130o';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261130o';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261130o';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261130o';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130o';
-import { freshenNames } from './fresh-names.js?v=20261130o';
-import { dueEntries } from './srs.js?v=20261130o';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261130o';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261130o';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261130p';
+import { mountShell } from './shell.js?v=20261130p';
+import { openInviteDialog, signupLink } from './invite.js?v=20261130p';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261130p';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261130p';
+import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261130p';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261130p';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261130p';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261130p';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130p';
+import { freshenNames } from './fresh-names.js?v=20261130p';
+import { dueEntries } from './srs.js?v=20261130p';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261130p';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261130p';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -1920,9 +1935,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261130o';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261130o';
-import { inOrder } from './order.js?v=20261130o';
+import { saveEmailIndex } from './email-index.js?v=20261130p';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261130p';
+import { inOrder } from './order.js?v=20261130p';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -2200,6 +2215,18 @@ document.getElementById('btn-reset-plans').onclick = async () => {
 /* ── Settings page: each card folds away to its title and a one-line
    summary of how it's set now (its status line, or its description),
    with a Find box. Which cards are open is remembered in this browser. ── */
+// Site settings → Email previews (moved here from Account settings, 30 Nov 2026)
+[['prev-weekly', 'weeklyPreview', r => `Sent to ${r.to}.`], ['prev-class', 'teacherPreview', r => `Sent to ${r.to}.`], ['prev-start', 'startPreview', r => `Sent both to ${r.to}.`]].forEach(([id, action, done]) => {
+  const btn = document.getElementById(id), msg = document.getElementById(id + '-msg');
+  if (!btn) return;
+  btn.onclick = async () => {
+    btn.disabled = true; msg.textContent = 'Sending…';
+    try { msg.textContent = done(await workerAction(action)); }
+    catch (e) { msg.textContent = e.message; }
+    finally { btn.disabled = false; }
+  };
+});
+
 function collapsibleSettings() {
   const panel = document.getElementById('panel-settings');
   if (panel.dataset.folded) return;
@@ -2248,7 +2275,7 @@ function collapsibleSettings() {
   });
   // Group the cards under headings, in this order
   const GROUPS = [['Money', ['pay-card']], ['AI', ['set-ai-models', 'set-ai-usage']], ['Students', ['set-signups', 'set-plans', 'set-weekly']],
-    ['Content tools', ['marks-tool']], ['Maintenance', ['set-pictures', 'set-maint']]];
+    ['Emails', ['set-email-previews']], ['Content tools', ['marks-tool']], ['Maintenance', ['set-pictures', 'set-maint']]];
   let after = tools;
   const groupEls = [];
   GROUPS.forEach(([name, ids]) => {
@@ -2724,8 +2751,8 @@ function updateBreadcrumb() {
   if (currentPanel === 'support')  { bc.innerHTML = `<span>Messages</span>${sep}<span class="breadcrumb-current">Support</span>`; return; }
   if (currentPanel === 'news')     { bc.innerHTML = `<span>Messages</span>${sep}<span class="breadcrumb-current">News email</span>`; return; }
   if (currentPanel === 'students') { bc.innerHTML = `<span>People</span>${sep}<span class="breadcrumb-current">All students</span>`; return; }
-  if (currentPanel === 'logs')     { bc.innerHTML = `<span>Settings</span>${sep}<span class="breadcrumb-current">Activity log</span>`; return; }
-  if (currentPanel === 'settings') { bc.innerHTML = `<span>Settings</span>${sep}<span class="breadcrumb-current">Settings</span>`; return; }
+  if (currentPanel === 'logs')     { bc.innerHTML = `<span>Site</span>${sep}<span class="breadcrumb-current">Activity log</span>`; return; }
+  if (currentPanel === 'settings') { bc.innerHTML = `<span>Site</span>${sep}<span class="breadcrumb-current">Site settings</span>`; return; }
   // Content: Content › Groups › group › subject › topic (last one is the current page)
   const crumbs = [`<span style="cursor:pointer;" data-bc="groups">${MINE ? 'My packs' : 'Revision packs'}</span>`];
   if (selectedGroup)   crumbs.push(`<span style="cursor:pointer;" data-bc="group">${esc(selectedGroup.name)}</span>`);
@@ -6889,6 +6916,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261130o"></script>
+<script src="site.js?v=20261130p"></script>
 </body>
 </html>
