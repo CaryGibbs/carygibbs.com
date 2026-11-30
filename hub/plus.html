@@ -39,6 +39,13 @@
   <div id="plus-ask" hidden>
     <label for="plus-note" id="plus-note-label" style="display:block;font-weight:600;margin:6px 0;">Anything we should know? (optional)</label>
     <textarea id="plus-note" maxlength="500" rows="3" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #ddd;font:inherit;" placeholder="e.g. I'm a teacher with two Year 11 classes"></textarea>
+    <div id="plus-contact" hidden>
+      <label for="plus-phone" style="display:block;font-weight:600;margin:12px 0 6px;">Phone (optional)</label>
+      <input type="tel" id="plus-phone" maxlength="30" autocomplete="tel" placeholder="A school number is fine" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #ddd;font:inherit;">
+      <label for="plus-time" style="display:block;font-weight:600;margin:12px 0 6px;">Best time to reach you (optional)</label>
+      <input type="text" id="plus-time" maxlength="80" placeholder="e.g. lunchtime, or after 3:30pm" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #ddd;font:inherit;">
+      <p style="margin:8px 0 0;font-size:0.82rem;color:#5a6b73;">Only used to reply about Plus. See our <a href="privacy.html">privacy notice</a>.</p>
+    </div>
     <button class="btn btn-coral" id="plus-go" style="color:#fff;margin-top:10px;border:none;cursor:pointer;">Ask for Plus</button>
   </div>
   <div id="plus-buy" hidden>
@@ -265,6 +272,7 @@ onAuthStateChanged(auth, async user => {
     $('plus-note-label').textContent = 'About your classes (optional)';
     $('plus-note').placeholder = 'e.g. Science teacher, two Year 11 classes, about 60 students';
     $('plus-go').textContent = 'Ask for Plus';
+    $('plus-contact').hidden = false;
     $('plus-email').innerHTML = 'Asking for your whole school? <a data-email="hello" data-subject="Lobe Limpet for our school">Email us</a>.';
     window.llEmailLinks?.();
     askForPlus("Thanks! We'll be in touch soon to get you started.");
@@ -297,6 +305,7 @@ onAuthStateChanged(auth, async user => {
       await setDoc(doc(db, 'plusRequests', user.uid), {
         uid: user.uid, name: me.name || user.displayName || '', email: me.email || user.email || '',
         roles: [...roles], note: $('plus-note').value.trim().slice(0, 500), status: 'pending', at: Date.now(),
+        ...(!$('plus-contact').hidden ? { phone: $('plus-phone').value.trim().slice(0, 30), bestTime: $('plus-time').value.trim().slice(0, 80) } : {}),
       });
       logEvent('account.plus_request', { as: { uid: user.uid, name: me.name || user.email || '', role: [...roles][0] || 'student' }, detail: $('plus-note').value.trim().slice(0, 150) });
       // Tell Cary: an email to admin@ and a Support message (never blocks the thanks)

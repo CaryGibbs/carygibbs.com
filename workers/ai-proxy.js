@@ -1900,12 +1900,15 @@ async function plusRequested(env, user, origin) {
   const name = String(me.name || req.name || '').slice(0, 120);
   const email = String(me.email || req.email || user.email || '').slice(0, 200);
   const note = String(req.note || '').slice(0, 500);
+  const phone = String(req.phone || '').replace(/[^0-9+()\s-]/g, '').trim().slice(0, 30);
+  const bestTime = String(req.bestTime || '').slice(0, 80);
+  const contact = [phone ? `Phone: ${phone}` : '', bestTime ? `Best time: ${bestTime}` : ''].filter(Boolean).join(' · ');
   const live = LIVE_ORIGINS.includes(origin);
   const sv = v => ({ stringValue: String(v ?? '') });
   const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
   await fsCommit(tok, [{ update: { name: `${DOCS}/supportRequests/${id}`, fields: {
     uid: sv(user.uid), at: tsv(now), expireAt: tsv(new Date(now.getTime() + 365 * 86400000)),
-    status: sv('new'), kind: sv('plus'), category: sv('plus-request'), message: sv(note),
+    status: sv('new'), kind: sv('plus'), category: sv('plus-request'), message: sv([note, contact].filter(Boolean).join('\n\n')),
     name: sv(name), email: sv(email), accountNo: sv(me.accountNo || ''),
     roles: { arrayValue: { values: roles.slice(0, 5).map(sv) } },
     ctx: { mapValue: { fields: { page: sv('Pricing'), site: sv(origin || '') } } },
@@ -1916,7 +1919,7 @@ async function plusRequested(env, user, origin) {
     heading: `${name || email || 'Someone'} asked for Plus`,
     paras: [
       `<strong>${escH(name || 'No name')}</strong> (${escH(who)}) asked for Plus on ${live ? 'lobelimpet.com' : 'the dev site'}.`,
-      `Email: ${escH(email || 'none')}${me.accountNo ? `<br>Account: ${escH(me.accountNo)}` : ''}${me.school ? `<br>School: ${escH(me.school)}` : ''}`,
+      `Email: ${escH(email || 'none')}${phone ? `<br>Phone: <a href="tel:${escH(phone.replace(/[^0-9+]/g, ''))}">${escH(phone)}</a>` : ''}${bestTime ? `<br>Best time: ${escH(bestTime)}` : ''}${me.accountNo ? `<br>Account: ${escH(me.accountNo)}` : ''}${me.school ? `<br>School: ${escH(me.school)}` : ''}`,
       note ? `<strong>Their note:</strong> ${escH(note)}` : 'They didn\'t add a note.',
     ],
     button: { label: 'Open Users in Admin', url: `${siteFor(origin)}/admin.html#users` },
