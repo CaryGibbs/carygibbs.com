@@ -24,6 +24,16 @@
     .plan-action textarea { margin-top: 2px; }
     .plan-action:empty { display: none; }
     .plus-bottom { text-align: center; margin-top: 28px; }
+    .plan-card { position: relative; }
+    .for-you { position: absolute; top: -12px; left: 20px; background: var(--coral, #ff7a59); color: #fff; border-radius: 999px; padding: 3px 12px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.02em; }
+    .price.soft { font-size: 1.35rem; }
+    .plan-form label { display: block; font-weight: 600; margin: 10px 0 6px; }
+    .plan-form textarea, .plan-form input { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 10px; border: 1px solid #ddd; font: inherit; }
+    .schools-strip { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 28px; padding: 16px 22px; }
+    .schools-strip p { margin: 0; flex: 1 1 360px; }
+    .schools-strip .btn { white-space: nowrap; flex: 0 0 auto; }
+    .card.schools-strip { padding: 16px 22px; }
+    @media (min-width: 861px) and (max-width: 1000px) { .price-cards { gap: 14px; } }
   </style>
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -32,20 +42,13 @@
 <div class="page-hero has-mascot"><div class="wrap"><h1>Pricing</h1><p>Everything students need to revise is free. Plus turns revision lists and your own notes into revision, and unlimited, examiner-style marking.</p><img class="page-mascot wide" src="assets/images/brand/mascot/limpet-price.svg?v=20261129e" alt="" width="140" height="114"></div></div>
 <main class="wrap"><div class="prose" style="max-width:860px;">
 
-<div class="grid3 two price-cards">
+<div class="grid3 price-cards">
   <div class="card plan-card"><h3>Free</h3><p class="price">£0</p><p>Revise for free, with no time limit, including free marks for written answers every week. Parents and teachers can write their own notes and questions by hand, and <strong>turn their first 2 revision lists into revision, free</strong>.</p><div class="plan-action" id="free-action"></div></div>
-  <div class="card plan-card plan-plus" id="plus-card"><h3><span id="plus-name">Family Plus</span> <span class="plus-mark">✨</span></h3><p class="price" id="plus-price">£39.99 <small>a year</small></p><p id="plus-desc">Keep turning revision lists, class notes, worksheets and documents into notes and quiz questions, plus every topic in the ready-made packs and unlimited, examiner-style marking of written answers. One Family Plus covers your children, and their other parent, too.</p><div class="plan-action">
+  <div class="card plan-card plan-plus" id="plus-card"><span class="for-you" id="plus-for-you" hidden>For you</span><h3><span id="plus-name">Family Plus</span> <span class="plus-mark">✨</span></h3><p class="price" id="plus-price">£39.99 <small>a year</small></p><p id="plus-desc">Keep turning revision lists, class notes, worksheets and documents into notes and quiz questions, plus every topic in the ready-made packs and unlimited, examiner-style marking of written answers. One Family Plus covers your children, and their other parent, too.</p><div class="plan-action">
   <p id="plus-intro">Plus is in early access. Sign in, then ask here and we'll switch it on for your account.</p>
   <div id="plus-ask" hidden>
     <label for="plus-note" id="plus-note-label" style="display:block;font-weight:600;margin:6px 0;">Anything we should know? (optional)</label>
     <textarea id="plus-note" maxlength="500" rows="3" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #ddd;font:inherit;" placeholder="e.g. Two students, in Year 9 and Year 11"></textarea>
-    <div id="plus-contact" hidden>
-      <label for="plus-phone" style="display:block;font-weight:600;margin:12px 0 6px;">Phone (optional)</label>
-      <input type="tel" id="plus-phone" maxlength="30" autocomplete="tel" placeholder="A school number is fine" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #ddd;font:inherit;">
-      <label for="plus-time" style="display:block;font-weight:600;margin:12px 0 6px;">Best time to reach you (optional)</label>
-      <input type="text" id="plus-time" maxlength="80" placeholder="e.g. lunchtime, or after 3:30pm" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #ddd;font:inherit;">
-      <p style="margin:8px 0 0;font-size:0.82rem;color:#5a6b73;">Only used to reply about Plus. See our <a href="privacy.html">privacy notice</a>.</p>
-    </div>
     <button class="btn btn-coral" id="plus-go" style="color:#fff;margin-top:10px;border:none;cursor:pointer;">Ask for Plus</button>
   </div>
   <div id="plus-buy" hidden>
@@ -59,9 +62,23 @@
   <p id="plus-msg" style="margin-top:12px;font-weight:600;"></p>
   <p id="plus-email" style="margin-top:14px;font-size:0.92rem">Or <a data-email="billing" data-subject="Lobe Limpet Plus">email us</a> from the address you sign in with.</p>
 </div></div>
+  <div class="card plan-card" id="teach-card"><span class="for-you" id="teach-for-you" hidden>For you</span><h3>Plus for teachers <span class="plus-mark">✨</span></h3><p class="price soft" style="color:var(--muted,#5a6b73);">Early access</p><p>Turn your schemes of work, slides and class notes into notes and quiz questions for your classes, unlock every topic in the ready-made packs, and get unlimited, examiner-style marking of written answers.</p><div class="plan-action">
+    <p id="t-intro"><a href="login.html?signup=teacher">Start free as a teacher</a>, then ask for Plus for your classes here.</p>
+    <div id="t-ask" class="plan-form" hidden>
+      <label for="t-note">About your classes (optional)</label>
+      <textarea id="t-note" maxlength="500" rows="3" placeholder="e.g. Science teacher, two Year 11 classes, about 60 students"></textarea>
+      <label for="t-phone">Phone (optional)</label>
+      <input type="tel" id="t-phone" maxlength="30" autocomplete="tel" placeholder="A school number is fine">
+      <label for="t-time">Best time to reach you (optional)</label>
+      <input type="text" id="t-time" maxlength="80" placeholder="e.g. lunchtime, or after 3:30pm">
+      <p style="margin:8px 0 0;font-size:0.82rem;color:#5a6b73;">Only used to reply about Plus. See our <a href="privacy.html">privacy notice</a>.</p>
+      <button class="btn btn-coral" id="t-go" style="color:#fff;margin-top:10px;border:none;cursor:pointer;">Ask for Plus</button>
+    </div>
+    <p id="t-msg" style="margin-top:12px;font-weight:600;"></p>
+  </div></div>
 </div>
 
-<p class="schools-note" id="schools-note" style="text-align:center;margin:18px auto 0;max-width:640px;font-size:0.95rem;color:#5a6b73;"><strong>Teacher or school?</strong> <a href="login.html?signup=teacher">Start free as a teacher</a>, then ask for Plus here. For a whole school, <a data-email="hello" data-subject="Lobe Limpet for our school">email us</a>.</p>
+<div class="card schools-strip" id="schools-note"><p><strong>Whole school or department?</strong> We'll help you get several teachers and their classes set up together.</p><a class="btn btn-secondary" data-email="hello" data-subject="Lobe Limpet for our school">Talk to us</a></div>
 
 <div class="compare-wrap">
 <table class="compare">
@@ -211,6 +228,9 @@ onAuthStateChanged(auth, async user => {
   const canPay = paymentsOpenFor(mode, me) && canBuy(me);
 
   let billing = await getBilling(user.uid);
+  await withFamilyPlus(me, user.uid);
+  const teacherOnly = roles.has('teacher') && !roles.has('parent');
+  setupTeachCard(paidPlus(billing) || me._familyPlus || !!giftOf(me) || roles.has('admin') || isPlusTier(me));
   if (paidParam === '1' && !paidPlus(billing)) {
     billing = await waitForPayment(user.uid);
     if (!billing) {
@@ -237,7 +257,6 @@ onAuthStateChanged(auth, async user => {
     return;
   }
   // A student covered by a parent's Plus (plusFrom, checked like the rules do)
-  await withFamilyPlus(me, user.uid);
   if (me._familyPlus) { $('plus-intro').textContent = roles.has('student') ? "You've got Plus through your parent. Enjoy!" : "You've got Plus through your family's plan. Enjoy!"; $('plus-email').hidden = true; return; }
   // Plus given free by Lobe Limpet
   const gift = giftOf(me);
@@ -259,23 +278,12 @@ onAuthStateChanged(auth, async user => {
 
   // On Free: say so on the Free card
   freeAction('<p style="color:#5a6b73;font-weight:600;">✓ Your current plan</p>');
-  // Teachers (not also a parent): Family Plus is for families, and teacher and
-  // school plans aren't built yet, so they ask and we set them up by hand.
-  const teacherOnly = roles.has('teacher') && !roles.has('parent');
+  // Teachers (not also a parent): Family Plus is for families. Their own
+  // card is "Plus for teachers"; this one just says how to add the parent side.
   if (teacherOnly) {
-    $('plus-name').textContent = 'Plus for teachers';
-    $('plus-price').hidden = true;
-    $('plus-desc').textContent = 'Turn your schemes of work, slides and class notes into notes and quiz questions for your classes, unlock every topic in the ready-made packs, and get unlimited, examiner-style marking of written answers.';
-    $('schools-note').hidden = true;
-    if (req?.status === 'pending') { $('plus-intro').textContent = "Thanks for asking. We'll be in touch soon to get you started."; $('plus-email').hidden = true; return; }
-    $('plus-intro').textContent = "We're setting up Plus for teachers. Tell us about your classes and we'll get you started.";
-    $('plus-note-label').textContent = 'About your classes (optional)';
-    $('plus-note').placeholder = 'e.g. Science teacher, two Year 11 classes, about 60 students';
-    $('plus-go').textContent = 'Ask for Plus';
-    $('plus-contact').hidden = false;
-    $('plus-email').innerHTML = 'Asking for your whole school? <a data-email="hello" data-subject="Lobe Limpet for our school">Email us</a>.';
+    $('plus-intro').innerHTML = 'Family Plus is for parents and carers. A parent too? <a data-email="hello" data-subject="Adding a parent account to my Lobe Limpet account">Email us</a> and we\'ll add the parent side to your account.';
+    $('plus-email').hidden = true;
     window.llEmailLinks?.();
-    askForPlus("Thanks! We'll be in touch soon to get you started.");
     return;
   }
   // Payments open: adults buy, students ask a parent
@@ -295,24 +303,51 @@ onAuthStateChanged(auth, async user => {
   // Payments not open yet: ask, and an admin switches Plus on
   if (req?.status === 'pending') { $('plus-intro').textContent = "Thanks, you've asked for Plus. We'll switch it on soon."; $('plus-email').hidden = true; return; }
   $('plus-intro').textContent = "Plus is in early access. Ask here and we'll switch it on for your account.";
-  askForPlus("Thanks! We'll switch Plus on for you soon.");
+  askForPlus("Thanks! We'll switch Plus on for you soon.", { ask: 'plus-ask', note: 'plus-note', go: 'plus-go', msg: 'plus-msg', hide: ['plus-email'] });
 
-  function askForPlus(thanks) {
-  $('plus-ask').hidden = false;
-  $('plus-go').onclick = async () => {
-    $('plus-go').disabled = true;
+  // Plus for teachers card: everyone sees it; teachers (not also parents) can
+  // ask for it here, and it's highlighted for them instead of Family Plus.
+  function setupTeachCard(hasPlus) {
+    const tIntro = $('t-intro');
+    if (teacherOnly) {
+      $('plus-card').classList.remove('plan-plus');
+      $('teach-card').classList.add('plan-plus');
+      $('teach-for-you').hidden = false;
+      if (hasPlus) tIntro.textContent = "You've got Plus. Enjoy!";
+      else if (req?.status === 'pending') tIntro.textContent = "Thanks for asking. We'll be in touch soon to get you started.";
+      else {
+        tIntro.textContent = "We're setting up Plus for teachers. Tell us about your classes and we'll get you started.";
+        askForPlus("Thanks! We'll be in touch soon to get you started.", { ask: 't-ask', note: 't-note', go: 't-go', msg: 't-msg', phone: 't-phone', time: 't-time', hide: [] });
+      }
+    } else if (roles.has('teacher')) {
+      tIntro.innerHTML = 'Want Plus for your classes too? <a data-email="hello" data-subject="Plus for my classes">Email us</a> and we\'ll get you set up.';
+    } else if (roles.has('parent')) {
+      $('plus-for-you').hidden = false;
+      tIntro.innerHTML = 'Teach as well? <a data-email="hello" data-subject="Adding a teacher account to my Lobe Limpet account">Email us</a> and we\'ll add your classes to your account.';
+    } else if (roles.has('admin')) {
+      tIntro.textContent = 'Teachers ask for it here from their own account.';
+    } else {
+      tIntro.textContent = 'For teachers and their classes. Your teacher can ask for it from their account.';
+    }
+    window.llEmailLinks?.();
+  }
+
+  function askForPlus(thanks, k) {
+  $(k.ask).hidden = false;
+  $(k.go).onclick = async () => {
+    $(k.go).disabled = true;
     try {
       await setDoc(doc(db, 'plusRequests', user.uid), {
         uid: user.uid, name: me.name || user.displayName || '', email: me.email || user.email || '',
-        roles: [...roles], note: $('plus-note').value.trim().slice(0, 500), status: 'pending', at: Date.now(),
-        ...(!$('plus-contact').hidden ? { phone: $('plus-phone').value.trim().slice(0, 30), bestTime: $('plus-time').value.trim().slice(0, 80) } : {}),
+        roles: [...roles], note: $(k.note).value.trim().slice(0, 500), status: 'pending', at: Date.now(),
+        ...(k.phone ? { phone: $(k.phone).value.trim().slice(0, 30), bestTime: $(k.time).value.trim().slice(0, 80) } : {}),
       });
-      logEvent('account.plus_request', { as: { uid: user.uid, name: me.name || user.email || '', role: [...roles][0] || 'student' }, detail: $('plus-note').value.trim().slice(0, 150) });
+      logEvent('account.plus_request', { as: { uid: user.uid, name: me.name || user.email || '', role: [...roles][0] || 'student' }, detail: $(k.note).value.trim().slice(0, 150) });
       // Tell Cary: an email to admin@ and a Support message (never blocks the thanks)
       import('./ai.js?v=20261129e').then(m => m.workerAction('plusRequested')).catch(e => console.warn('Plus request alert not sent', e.message));
-      $('plus-ask').hidden = true; $('plus-email').hidden = true;
-      $('plus-msg').textContent = thanks;
-    } catch (e) { $('plus-msg').textContent = 'Something went wrong: ' + e.message; $('plus-go').disabled = false; }
+      $(k.ask).hidden = true; k.hide.forEach(id => { $(id).hidden = true; });
+      $(k.msg).textContent = thanks;
+    } catch (e) { $(k.msg).textContent = 'Something went wrong: ' + e.message; $(k.go).disabled = false; }
   };
   }
 });
