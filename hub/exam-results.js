@@ -1,0 +1,161 @@
+// ============================================================
+// LOBE LIMPET: students see their past exams and add how they went
+// Past exams are plan.exams rows whose last day has gone. A result is up to
+// 30 characters ("68%", "Grade 6"), saved with resultBy (who added it) and
+// resultAt. A student can add a result where there isn't one, and change
+// their own; one a parent added shows as theirs. Parents see "added by …"
+// in Manage student → Study plan. Hub: a "How did it go?" card for an exam
+// that finished in the last 3 weeks with no result yet (Not now hides it on
+// this device), and a "Past exams" link on the plan card.
+// ============================================================
+
+import { db } from './firebase-config.js?v=20261130s';
+import { logEvent } from './log.js?v=20261130s';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261130s';
+import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const lastDay = e => e.end || e.start;
+const NUDGE_DAYS = 21;
+const SKIP_KEY = 'll_result_skip';
+
+export const examIsPast = (e, today = londonDay()) => !!(e && e.start && lastDay(e) < today);
+
+// Past exams, latest first, with their index in plan.exams
+export function pastExams(profile) {
+  return (profile?.plan?.exams || []).map((e, i) => ({ e, i })).filter(x => examIsPast(x.e))
+    .sort((a, b) => (lastDay(b.e) > lastDay(a.e) ? 1 : -1));
+}
+
+// Who a result is from, as the student sees it
+function resultFrom(e, uid) {
+  if (!e.result) return '';
+  if (e.resultBy === uid) return 'you';
+  return 'your parent';   // parents' results (older ones have no resultBy)
+}
+const canEdit = (e, uid) => !e.result || e.resultBy === uid;
+
+function dateText(e) {
+  const f = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return e.end && e.end !== e.start ? `${f(e.start)} to ${f(e.end)}` : f(e.start);
+}
+
+function skipped() { try { return JSON.parse(localStorage.getItem(SKIP_KEY) || '[]'); } catch { return []; } }
+function skip(key) { try { localStorage.setItem(SKIP_KEY, JSON.stringify([...skipped(), key].slice(-50))); } catch {} }
+const examKey = e => e.id || `${e.name || ''}|${e.start}`;
+
+// The exam a nudge is for: finished in the last NUDGE_DAYS days, no result, not skipped here
+export function resultToAsk(profile) {
+  const today = londonDay(), from = londonDay(new Date(Date.now() - NUDGE_DAYS * 86400000));
+  const sk = skipped();
+  return pastExams(profile).map(x => x.e).find(e => !e.result && lastDay(e) >= from && lastDay(e) < today && !sk.includes(examKey(e))) || null;
+}
+
+// Save one result: re-read the plan first, so a parent's recent changes aren't lost
+async function saveResult(uid, target, value) {
+  const ref = doc(db, 'users', uid);
+  const snap = await getDoc(ref);
+  const plan = { ...(snap.data()?.plan || {}) };
+  const exams = [...(plan.exams || [])];
+  const i = exams.findIndex(e => e && examKey(e) === examKey(target));
+  if (i < 0) throw new Error('That exam is no longer in your plan.');
+  const cur = exams[i];
+  if (!canEdit(cur, uid)) throw new Error('Your parent has already added a result for this one.');
+  const v = String(value || '').trim().slice(0, 30);
+  exams[i] = { ...cur, result: v || null, resultBy: v ? uid : null, resultAt: v ? Date.now() : null };
+  plan.exams = exams;
+  await updateDoc(ref, { plan });
+  logEvent('plan.result', { target: cur.name || 'Exams', targetId: uid, detail: v ? `Result: ${v} (student)` : 'Result removed (student)' });
+  return plan;
+}
+
+// Hub card (or nothing)
+export function mountResultNudge(el, profile, { uid, preview = false, toast = () => {}, onSaved = () => {} } = {}) {
+  if (!el) return;
+  const e = resultToAsk(profile);
+  if (!e) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="next-card" id="result-nudge">
+    <div class="nc-e">📝</div>
+    <div class="nc-t"><div class="nc-k">Exam done</div><div class="nc-h">How did ${esc(e.name || 'your exams')} go?</div>
+      <div class="nc-s">Add your mark or grade if you have it, so you can see how you're getting on. You can add it later too.</div></div>
+    <button class="btn btn-primary" data-rn="add">Add result</button><button class="btn btn-secondary" data-rn="skip">Not now</button>
+  </div>`;
+  el.querySelector('[data-rn="skip"]').onclick = () => { skip(examKey(e)); el.innerHTML = ''; };
+  el.querySelector('[data-rn="add"]').onclick = () => openPastExams({ uid, profile, preview, toast, focus: examKey(e),
+    onSaved: p => { profile.plan = p; mountResultNudge(el, profile, { uid, preview, toast, onSaved }); onSaved(p); } });
+}
+
+// The Past exams window
+export function openPastExams({ uid, profile, preview = false, toast = () => {}, focus = '', onSaved = () => {} }) {
+  injectWizardStyle(); addCss();
+  document.getElementById('px')?.remove();
+  let showAll = false;
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="tw-overlay" id="px" role="dialog" aria-modal="true" aria-labelledby="px-title">
+      <div class="tw-box" style="max-width:560px">
+        <div class="tw-head"><div><div class="tw-kicker">📝 Your exams</div><h2 id="px-title">Past exams</h2></div><button class="tw-x" aria-label="Close">✕</button></div>
+        <div class="tw-body" id="px-body"></div>
+      </div>
+    </div>`);
+  const box = document.getElementById('px');
+  const close = () => box.remove();
+  box.querySelector('.tw-x').onclick = close;
+  box.addEventListener('click', ev => { if (ev.target === box) close(); });
+  const render = () => {
+    const past = pastExams(profile);
+    const shown = showAll || focus ? past : past.slice(0, 5);
+    box.querySelector('#px-body').innerHTML = !past.length
+      ? `<p class="px-empty">No past exams yet. Once an exam in your plan has been, it shows here so you can add how it went.</p>`
+      : `<p class="px-intro">Add how each one went, as a mark or a grade. It helps you see how you're getting on${profile.parentUid || (profile.guardianIds || []).length ? ', and your parent sees it too' : ''}.</p>
+        ${shown.map(({ e }) => {
+          const k = examKey(e), from = resultFrom(e, uid);
+          return `<div class="px-row${k === focus ? ' px-focus' : ''}" data-k="${esc(k)}">
+            <div class="px-main"><span class="px-done">Done</span> <strong>${esc(e.name || 'Exams')}</strong><small>${esc(dateText(e))}</small></div>
+            ${canEdit(e, uid)
+              ? `<div class="px-edit"><input maxlength="30" value="${esc(e.result || '')}" placeholder="e.g. 68% or Grade 6" aria-label="How did ${esc(e.name || 'it')} go?"><button class="btn btn-primary btn-sm" data-save>${e.result ? 'Update' : 'Save'}</button></div>`
+              : `<div class="px-res"><b>${esc(e.result)}</b> <span>added by ${esc(from)}</span></div>`}
+          </div>`;
+        }).join('')}
+        ${past.length > shown.length ? `<button class="px-more" data-all>Show all ${past.length}</button>` : ''}`;
+    box.querySelectorAll('[data-save]').forEach(b => b.onclick = async () => {
+      const row = b.closest('.px-row'), k = row.dataset.k;
+      const e = past.find(x => examKey(x.e) === k)?.e;
+      if (!e) return;
+      if (preview) { toast('Not available while previewing.', 'info'); return; }
+      const v = row.querySelector('input').value.trim();
+      if (!v && !e.result) { row.querySelector('input').focus(); return; }
+      b.disabled = true;
+      try {
+        profile.plan = await saveResult(uid, e, v);
+        toast(v ? 'Result saved.' : 'Result removed.', 'success');
+        focus = ''; render(); onSaved(profile.plan);
+      } catch (err) { toast('Could not save: ' + err.message, 'error'); b.disabled = false; }
+    });
+    box.querySelectorAll('.px-edit input').forEach(inp => inp.onkeydown = ev => { if (ev.key === 'Enter') inp.nextElementSibling.click(); });
+    box.querySelector('[data-all]')?.addEventListener('click', () => { showAll = true; render(); });
+    const f = box.querySelector('.px-focus input');
+    if (f) { f.focus(); f.scrollIntoView({ block: 'center' }); }
+  };
+  render();
+}
+
+function addCss() {
+  if (document.getElementById('px-css')) return;
+  const s = document.createElement('style');
+  s.id = 'px-css';
+  s.textContent = `
+  .px-intro, .px-empty { font-size: 0.9rem; color: var(--color-text-muted); margin: 0 0 12px; }
+  .px-row { border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .px-row.px-focus { border-color: var(--color-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 20%, transparent); }
+  .px-main { flex: 1 1 220px; min-width: 0; }
+  .px-main small { display: block; color: var(--color-text-muted); font-size: 0.8rem; margin-top: 2px; }
+  .px-done { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; background: var(--color-surface-2, rgba(0,0,0,0.06)); color: var(--color-text-muted); border-radius: 6px; padding: 2px 6px; }
+  .px-edit { display: flex; gap: 6px; flex: 1 1 220px; }
+  .px-edit input { flex: 1; min-width: 0; padding: 7px 10px; font-size: 0.9rem; }
+  .px-res { font-size: 0.9rem; }
+  .px-res span { color: var(--color-text-muted); font-size: 0.8rem; margin-left: 4px; }
+  .px-more { background: none; border: none; color: var(--color-primary); font-weight: 600; cursor: pointer; padding: 4px 0; font-size: 0.88rem; }
+  `;
+  document.head.appendChild(s);
+}

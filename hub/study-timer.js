@@ -7,10 +7,10 @@
 // copy), and every 5 minutes earns XP and updates the streak.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261130r';
-import { isPreview, isStudent } from './auth.js?v=20261130r';
-import { logEvent } from './log.js?v=20261130r';
-import { awardXp, repairOffer, loadStreakSettings } from './gamification.js?v=20261130r';
+import { db } from './firebase-config.js?v=20261130s';
+import { isPreview, isStudent } from './auth.js?v=20261130s';
+import { logEvent } from './log.js?v=20261130s';
+import { awardXp, repairOffer, loadStreakSettings } from './gamification.js?v=20261130s';
 import { doc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const IDLE_MS  = 2 * 60 * 1000;   // no activity for this long = paused
