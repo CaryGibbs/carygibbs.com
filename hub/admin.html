@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261130q"></script>
+  <script src="dev-flag.js?v=20261130r"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130q">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130q">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130q">
-  <link rel="manifest" href="manifest.webmanifest?v=20261130q">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130r">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130r">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130r">
+  <link rel="manifest" href="manifest.webmanifest?v=20261130r">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261130q">
-  <script src="icons.js?v=20261130q"></script>
+  <link rel="stylesheet" href="theme.css?v=20261130r">
+  <script src="icons.js?v=20261130r"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -688,6 +688,18 @@
   .fb-bar .fb-gap { flex: 1 1 auto; }
   .fb-all, .fb-mark { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; }
   .fb-plan { border-left: 4px solid #3f8f86; }
+  .fb-pchip { display: inline-block; font: 700 0.7rem var(--font-ui); padding: 2px 8px; border-radius: 999px; }
+  .fb-pchip.next { background: #c94a28; color: #fff; }
+  .fb-pchip.high { background: rgba(255,122,89,0.18); color: #b8431f; }
+  .fb-pchip.medium { background: rgba(245,159,0,0.16); color: #8a5800; }
+  .fb-pchip.low { background: var(--color-surface-2); color: var(--color-text-muted); }
+  .fb-pchip.none { background: transparent; border: 1px dashed var(--color-border); color: var(--color-text-muted); font-weight: 600; }
+  .fb-prio-help { margin: -4px 0 12px; font-size: 0.82rem; color: var(--color-text-muted); line-height: 1.45; }
+  .fb-sum { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: #eef6f3; font-size: 0.88rem; line-height: 1.5; }
+  .fb-sum summary { cursor: pointer; font-weight: 700; color: #2f6f68; }
+  .fb-sum-text { margin: 6px 0 8px; white-space: pre-wrap; }
+  .fb-sum textarea { width: 100%; box-sizing: border-box; margin: 6px 0; padding: 8px 10px; border-radius: 8px; border: 1.5px solid var(--color-border); font: inherit; font-size: 0.9rem; }
+  .fb-sum-acts { display: flex; gap: 8px; }
   .fb-item.sel { outline: 2px solid var(--color-accent, #ff7a59); }
   .fb-item .sp-top input[type=checkbox] { width: 18px; height: 18px; }
   .fb-reply { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: #eef6f3; font-size: 0.86rem; line-height: 1.45; }
@@ -788,8 +800,8 @@
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261130q">
-  <link rel="stylesheet" href="stats.css?v=20261130q">
+  <link rel="stylesheet" href="ui.css?v=20261130r">
+  <link rel="stylesheet" href="stats.css?v=20261130r">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1171,8 +1183,11 @@
         <label class="log-f">Type<select id="fb-type"><option value="">All types</option></select></label>
         <label class="log-f">From<select id="fb-from"><option value="">Everyone</option><option value="me">My own notes</option><option value="plan">The plan</option><option value="testers">Testers</option></select></label>
         <label class="log-f">Where<select id="fb-area"><option value="">App and website</option><option value="app">App</option><option value="website">Website</option></select></label>
+        <label class="log-f">Priority<select id="fb-prio"><option value="">Any</option><option value="next">Do next</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="none">Not rated</option></select></label>
+        <label class="log-f">Sort<select id="fb-sort"><option value="prio">Priority</option><option value="new">Newest first</option><option value="old">Oldest first</option></select></label>
         <label class="log-f">Search<input type="search" id="fb-search" placeholder="Words, page, name"></label>
       </div>
+      <p class="fb-prio-help">Rate each card's <strong>importance</strong> (how much it matters to students, parents or the business) and <strong>urgency</strong> (how soon it's needed). Importance counts double, so the bands are: <strong>Do next</strong> (high and now or soon), <strong>High</strong>, <strong>Medium</strong>, <strong>Low</strong>. Size is optional; among equals, smaller jobs come first.</p>
       <div class="fb-bar" id="fb-bar">
         <label class="fb-all"><input type="checkbox" id="fb-all"> Select all shown</label>
         <span id="fb-sel-n" class="muted">None selected</span>
@@ -1895,53 +1910,53 @@
 </script>
 
 <script type="module">
-import { auth, db, storage } from './firebase-config.js?v=20261130q';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261130q';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261130q';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261130q';
-import { syncFamilyPlus } from './family-plus.js?v=20261130q';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261130q';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261130q';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261130q';
-import { openPasswordHelp } from './password-help.js?v=20261130q';
-import { addDocumentButton } from './doc-text.js?v=20261130q';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261130q';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261130q';
-import { mountMarksTool } from './marks-tool.js?v=20261130q';
-import { showPlusUpsell } from './plus.js?v=20261130q';
-import { offerGivePack } from './first-steps.js?v=20261130q';
-import { openSplitTopic } from './split-topic.js?v=20261130q';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261130q';
-import { openSubjectMove } from './subject-move.js?v=20261130q';
-import { topicNameHint, packNameHint } from './names.js?v=20261130q';
+import { auth, db, storage } from './firebase-config.js?v=20261130r';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261130r';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261130r';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261130r';
+import { syncFamilyPlus } from './family-plus.js?v=20261130r';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261130r';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261130r';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261130r';
+import { openPasswordHelp } from './password-help.js?v=20261130r';
+import { addDocumentButton } from './doc-text.js?v=20261130r';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261130r';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261130r';
+import { mountMarksTool } from './marks-tool.js?v=20261130r';
+import { showPlusUpsell } from './plus.js?v=20261130r';
+import { offerGivePack } from './first-steps.js?v=20261130r';
+import { openSplitTopic } from './split-topic.js?v=20261130r';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261130r';
+import { openSubjectMove } from './subject-move.js?v=20261130r';
+import { topicNameHint, packNameHint } from './names.js?v=20261130r';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261130q';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261130q';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261130q';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261130q';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261130q';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261130r';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261130r';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261130r';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261130r';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261130r';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261130q';
-import { mountShell } from './shell.js?v=20261130q';
-import { openInviteDialog, signupLink } from './invite.js?v=20261130q';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261130q';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261130q';
-import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261130q';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261130q';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261130q';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261130q';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130q';
-import { freshenNames } from './fresh-names.js?v=20261130q';
-import { dueEntries } from './srs.js?v=20261130q';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261130q';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261130q';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261130r';
+import { mountShell } from './shell.js?v=20261130r';
+import { openInviteDialog, signupLink } from './invite.js?v=20261130r';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261130r';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261130r';
+import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261130r';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261130r';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261130r';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261130r';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130r';
+import { freshenNames } from './fresh-names.js?v=20261130r';
+import { dueEntries } from './srs.js?v=20261130r';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261130r';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261130r';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -1957,9 +1972,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261130q';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261130q';
-import { inOrder } from './order.js?v=20261130q';
+import { saveEmailIndex } from './email-index.js?v=20261130r';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261130r';
+import { inOrder } from './order.js?v=20261130r';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -5244,11 +5259,24 @@ function spMailto(s) {
    a Claude chat; it can move them to "Sent to Claude". ── */
 const FB_STAGES = [['new', 'New'], ['shortlist', 'Shortlisted'], ['later', 'Later'], ['sent', 'Sent to Claude'], ['done', 'Done'], ['wont', "Won't do"]];
 const FB_TYPES = { planned: ['📋', 'Planned'], enhancement: ['📝', 'Enhancement'], bug: ['🐞', 'Something broke'], wording: ['✏️', 'Wording'], look: ['🎨', 'Look and feel'], idea: ['💡', 'Idea'], question: ['❓', 'Question'], like: ['💚', 'Liked this'] };
-let fbItems = [], fbStage = 'new';
+let fbItems = [], fbStage = 'new', fbEditSum = '';
+const fbOpenSum = new Set();   // "What's planned" folds left open, kept across re-renders
 const fbSel = new Set();
 const fbStageOf = s => s.stage || (s.status === 'done' ? 'done' : 'new');
 const fbTypeOf = s => String(s.category || '').replace(/^beta-/, '') || 'idea';
-const fbPlanned = s => s.category === 'beta-planned';   // from the business/project plan (Add planned items)
+const fbPlanned = s => s.category === 'beta-planned';
+/* Priority: importance (3 high, 2 medium, 1 low) weighted over urgency (3 now, 2 soon, 1 can wait),
+   score = 2 × importance + urgency, in four bands. Size (s/m/l) is a tie-breaker: smaller first. */
+const FB_IMP = [[3, 'High'], [2, 'Medium'], [1, 'Low']];
+const FB_URG = [[3, 'Now'], [2, 'Soon'], [1, 'Can wait']];
+const FB_SIZE = [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']];
+const FB_BANDS = [['next', 'Do next', 8], ['high', 'High', 6], ['medium', 'Medium', 4], ['low', 'Low', 0]];
+function fbPrio(s) {
+  const imp = s.prio?.imp, urg = s.prio?.urg;
+  if (!imp || !urg) return { band: '', label: 'Not rated', score: -1 };
+  const score = 2 * imp + urg, [band, label] = FB_BANDS.find(b => score >= b[2]);
+  return { band, label, score };
+}   // from the business/project plan (Add planned items)
 async function loadFeedback() {
   const box = document.getElementById('fb-list');
   box.innerHTML = `<div class="empty-state"><div class="spinner" style="margin:0 auto;"></div></div>`;
@@ -5266,17 +5294,19 @@ function wireFeedback() {
     const b = e.target.closest('[data-fb-type]'); if (!b) return;
     document.getElementById('fb-type').value = b.dataset.fbType; fbSel.clear(); renderFeedback();
   });
-  ['fb-type', 'fb-from', 'fb-area', 'fb-search'].forEach(id => document.getElementById(id).addEventListener('input', () => { fbSel.clear(); renderFeedback(); }));
+  ['fb-type', 'fb-from', 'fb-area', 'fb-search', 'fb-prio', 'fb-sort'].forEach(id => document.getElementById(id).addEventListener('input', () => { fbSel.clear(); renderFeedback(); }));
   document.getElementById('fb-all').onchange = e => { fbShown().forEach(s => e.target.checked ? fbSel.add(s.id) : fbSel.delete(s.id)); renderFeedback(); };
   document.getElementById('fb-copy').onclick = () => fbExport('copy');
   document.getElementById('fb-plan-add').onclick = fbOpenPlan;
-  document.getElementById('fbp-starter').onclick = () => { const t = document.getElementById('fbp-text'); t.value = (t.value.trim() ? t.value.trim() + '\n' : '') + FB_STARTER.join('\n'); fbPlanInfo(); };
+  document.getElementById('fbp-starter').onclick = () => { const t = document.getElementById('fbp-text'); t.value = (t.value.trim() ? t.value.trim() + '\n' : '') + FB_STARTER.map(([ti, d]) => `${ti} | ${d}`).join('\n'); fbPlanInfo(); };
   document.getElementById('fbp-text').addEventListener('input', fbPlanInfo);
   document.getElementById('fbp-add').onclick = fbAddPlan;
   document.getElementById('fb-dl').onclick = () => fbExport('download');
   document.getElementById('fb-list').addEventListener('change', async e => {
     const box = e.target.closest('[data-fb-sel]');
     if (box) { box.checked ? fbSel.add(box.dataset.fbSel) : fbSel.delete(box.dataset.fbSel); fbSelInfo(); return; }
+    const pr = e.target.closest('[data-fb-prio]');
+    if (pr) { await fbSetPrio(pr.dataset.id, pr.dataset.fbPrio, pr.value); return; }
     const ty = e.target.closest('[data-fb-cat]');
     if (ty) { await fbSetType(ty.dataset.fbCat, ty.value); return; }
     const st = e.target.closest('[data-fb-stage]');
@@ -5288,9 +5318,16 @@ function wireFeedback() {
     }
   });
   document.getElementById('fb-list').addEventListener('click', e => {
-    const b = e.target.closest('[data-fb-reply]'); if (b) fbOpenReply(b.dataset.fbReply, '');
+    const b = e.target.closest('[data-fb-reply]'); if (b) { fbOpenReply(b.dataset.fbReply, ''); return; }
+    const ed = e.target.closest('[data-fb-sumedit]'); if (ed) { e.preventDefault(); fbEditSum = ed.dataset.fbSumedit; fbOpenSum.add(fbEditSum); renderFeedback(); setTimeout(() => document.getElementById('fbs-text')?.focus(), 50); return; }
+    if (e.target.closest('[data-fb-sumcancel]')) { e.preventDefault(); fbEditSum = ''; renderFeedback(); return; }
+    const sv = e.target.closest('[data-fb-sumsave]'); if (sv) { e.preventDefault(); fbSaveSum(sv.dataset.fbSumsave); }
   });
   document.getElementById('fbr-send').onclick = fbSendReply;
+  document.getElementById('fb-list').addEventListener('toggle', e => {
+    const d = e.target.closest?.('[data-fb-sumbox]'); if (!d) return;
+    d.open ? fbOpenSum.add(d.dataset.fbSumbox) : fbOpenSum.delete(d.dataset.fbSumbox);
+  }, true);
   document.getElementById('fb-stages').addEventListener('click', e => {
     const b = e.target.closest('[data-stage]'); if (!b) return;
     fbStage = b.dataset.stage; fbSel.clear(); renderFeedback();
@@ -5299,12 +5336,17 @@ function wireFeedback() {
 function fbShown() {
   const type = document.getElementById('fb-type').value, from = document.getElementById('fb-from').value;
   const area = document.getElementById('fb-area').value, q = document.getElementById('fb-search').value.trim().toLowerCase();
+  const pf = document.getElementById('fb-prio').value, sort = document.getElementById('fb-sort').value;
   const list = fbItems.filter(s => fbStageOf(s) === fbStage
     && (!type || fbTypeOf(s) === type)
     && (!from || (from === 'plan' ? fbPlanned(s) : from === 'me' ? s.uid === currentAdminUid && !fbPlanned(s) : s.uid !== currentAdminUid))
     && (!area || (s.ctx?.area || 'app') === area)
-    && (!q || [s.name, s.message, s.ctx?.title, s.ctx?.page, s.ctx?.doc].join(' ').toLowerCase().includes(q)));
-  return from === 'plan' ? list.sort((a, b) => spMs(a.at) - spMs(b.at)) : list;   // the plan in the order it was added
+    && (!pf || (pf === 'none' ? !fbPrio(s).band : fbPrio(s).band === pf))
+    && (!q || [s.name, s.message, s.ctx?.title, s.ctx?.page, s.ctx?.doc, fbSummaryOf(s)].join(' ').toLowerCase().includes(q)));
+  // Newest first, except the plan on its own, which keeps the order it was added; Priority sorts by score, then size
+  const byTime = (a, b) => (sort === 'old' || (sort === 'prio' && from === 'plan') ? 1 : -1) * (spMs(a.at) - spMs(b.at));
+  const sz = s => ({ s: 0, m: 1, l: 2 })[s.prio?.size] ?? 1;
+  return list.sort((a, b) => sort === 'prio' ? (fbPrio(b).score - fbPrio(a).score) || (sz(a) - sz(b)) || byTime(a, b) : byTime(a, b));
 }
 function fbSelInfo() {
   const n = fbSel.size;
@@ -5334,16 +5376,27 @@ function renderFeedback() {
       <div class="sp-top">
         <input type="checkbox" data-fb-sel="${esc(s.id)}"${fbSel.has(s.id) ? ' checked' : ''} aria-label="Select">
         <span class="sp-chip q">${ic} ${tl}</span>${plan ? '' : `<span class="sp-chip">${c.area === 'website' ? 'Website' : 'App'}</span>`}
+        ${(() => { const p = fbPrio(s); return `<span class="fb-pchip ${p.band || 'none'}">${p.band ? p.label : 'Not rated'}</span>`; })()}
         <strong>${esc(plan ? s.message : (c.title || c.page || ''))}</strong>
         <span class="sp-when">${esc(when(s.at))}</span>
       </div>
       <div class="sp-who">${plan ? `From the plan${c.doc ? ` · 📄 ${esc(c.doc)}` : ''}` : mine ? 'Your note' : `${esc(s.name || 'Someone')} · ${esc((s.roles || []).filter(r => r !== 'admin').join(', ') || 'user')}`}${c.device ? ` · ${esc(c.device)}` : ''}${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">open page</a>` : ''}</div>
       ${s.message && !plan ? `<div class="sp-msg">${esc(s.message)}</div>` : ''}
+      ${plan ? `<details class="fb-sum"${fbOpenSum.has(s.id) ? ' open' : ''} data-fb-sumbox="${esc(s.id)}"><summary>What's planned</summary>
+        ${fbEditSum === s.id
+          ? `<textarea id="fbs-text" rows="5" maxlength="1000">${esc(fbSummaryOf(s))}</textarea>
+             <div class="fb-sum-acts"><button class="btn btn-primary btn-sm" data-fb-sumsave="${esc(s.id)}">Save</button><button class="btn btn-ghost btn-sm" data-fb-sumcancel="1">Cancel</button></div>`
+          : `<div class="fb-sum-text">${fbSummaryOf(s) ? esc(fbSummaryOf(s)) : '<span class="muted">No summary yet.</span>'}</div>
+             <button class="btn btn-ghost btn-sm" data-fb-sumedit="${esc(s.id)}"><i data-icon="pencil"></i> ${fbSummaryOf(s) ? 'Edit' : 'Add a summary'}</button>`}
+      </details>` : ''}
       ${s.shotUrl ? `<a href="${esc(s.shotUrl)}" target="_blank" rel="noopener"><img src="${esc(s.shotUrl)}" alt="Screenshot" class="fb-shot"></a>` : ''}
       ${(s.replies || []).map(r => `<div class="fb-reply"><strong>You replied${r.at ? ' ' + esc(new Date(r.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : ''}:</strong> ${esc(r.text)}</div>`).join('')}
       <div class="sp-acts">
         <label class="log-f">Type<select data-fb-cat="${esc(s.id)}">${Object.entries(FB_TYPES).map(([k, [tic, tt]]) => `<option value="${k}"${k === fbTypeOf(s) ? ' selected' : ''}>${tic} ${tt}</option>`).join('')}</select></label>
         <label class="log-f">Stage<select data-fb-stage="${esc(s.id)}">${FB_STAGES.map(([k, t]) => `<option value="${k}"${k === fbStageOf(s) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label class="log-f">Importance<select data-fb-prio="imp" data-id="${esc(s.id)}"><option value="">Not set</option>${FB_IMP.map(([v, t]) => `<option value="${v}"${s.prio?.imp === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label class="log-f">Urgency<select data-fb-prio="urg" data-id="${esc(s.id)}"><option value="">Not set</option>${FB_URG.map(([v, t]) => `<option value="${v}"${s.prio?.urg === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label class="log-f">Size<select data-fb-prio="size" data-id="${esc(s.id)}"><option value="">Not set</option>${FB_SIZE.map(([v, t]) => `<option value="${v}"${s.prio?.size === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         ${!mine && s.email ? `<button class="btn btn-secondary btn-sm" data-fb-reply="${esc(s.id)}"><i data-icon="mail"></i> ${(s.replies || []).length ? 'Reply again' : 'Reply'}</button>` : ''}
         <button class="btn btn-ghost btn-sm" data-action="sp-delete" data-id="${esc(s.id)}"><i data-icon="trash-2"></i> Delete</button>
       </div>
@@ -5399,6 +5452,33 @@ async function fbSendReply() {
     renderFeedback();
   } catch (e) { b.disabled = false; showToast("The reply didn't send: " + e.message, 'error'); }
 }
+// Importance, urgency and size, saved as prio { imp, urg, size }
+async function fbSetPrio(id, key, val) {
+  const s = fbItems.find(x => x.id === id); if (!s) return;
+  const prio = { ...(s.prio || {}) };
+  if (!val) delete prio[key]; else prio[key] = key === 'size' ? val : Number(val);
+  try {
+    await updateDoc(doc(db, 'supportRequests', id), { prio });
+    s.prio = prio;
+    renderFeedback();
+  } catch (e) {
+    showToast(/permission/i.test(e.message) ? 'Could not save the rating: publish the new database rules first (Firestore → Rules).' : 'Could not save the rating: ' + e.message, 'error');
+    renderFeedback();
+  }
+}
+async function fbSaveSum(id) {
+  const s = fbItems.find(x => x.id === id); if (!s) return;
+  const text = (document.getElementById('fbs-text')?.value || '').trim().slice(0, 1000);
+  try {
+    await updateDoc(doc(db, 'supportRequests', id), { summary: text });
+    s.summary = text; fbEditSum = '';
+    logEvent('admin.support', { detail: `Feedback board: summary for "${String(s.message).slice(0, 60)}"` });
+    showToast('Saved.', 'success');
+    renderFeedback();
+  } catch (e) {
+    showToast(/permission/i.test(e.message) ? 'Could not save it: publish the new database rules first (Firestore → Rules).' : 'Could not save it: ' + e.message, 'error');
+  }
+}
 // Recategorise one item (the tester isn't told; replies use the new type's wording)
 async function fbSetType(id, type) {
   const s = fbItems.find(x => x.id === id); if (!s || !FB_TYPES[type]) return;
@@ -5432,6 +5512,11 @@ async function fbSetStage(ids, stage) {
     renderFeedback();
   }
 }
+function fbPrioLine(s) {
+  const p = fbPrio(s), t = (list, v) => (list.find(([k]) => k === v) || [, ''])[1];
+  if (!p.band && !s.prio?.size) return '- Priority: not rated';
+  return `- Priority: ${p.label} (importance ${t(FB_IMP, s.prio?.imp) || 'not set'}, urgency ${t(FB_URG, s.prio?.urg) || 'not set'}${s.prio?.size ? `, size ${t(FB_SIZE, s.prio.size)}` : ''})`;
+}
 // The brief for Claude: what to do, then each item with everything known about it
 function fbBrief(items) {
   const ask = document.getElementById('fb-ask').value;
@@ -5447,7 +5532,9 @@ function fbBrief(items) {
     if (fbPlanned(s)) {
       lines.push(`## ${i + 1}. Planned: ${s.message || 'untitled'}`);
       lines.push(`- From: the business / project plan (next development items)`);
+      if (fbSummaryOf(s)) lines.push(`- What's planned: ${fbSummaryOf(s)}`);
       if (c.doc) lines.push(`- Project doc: ${c.doc} (read it first for the full spec)`);
+      lines.push(fbPrioLine(s));
       lines.push(`- Ref: ${s.id}`, '');
       return;
     }
@@ -5458,12 +5545,13 @@ function fbBrief(items) {
     if (c.device) lines.push(`- Device: ${c.device}${c.screen ? `, ${c.screen}` : ''}`);
     (s.message || '').split('\n').filter(Boolean).forEach((l, j) => lines.push(j === 0 ? `- Feedback: ${l}` : `  ${l}`));
     if (s.shotUrl) lines.push(`- Screenshot: ${s.shotUrl}`);
+    lines.push(fbPrioLine(s));
     lines.push(`- Ref: ${s.id}`, '');
   });
   return lines.join('\n');
 }
 async function fbExport(how) {
-  const items = fbItems.filter(s => fbSel.has(s.id));
+  const shown = fbShown(), items = [...shown.filter(s => fbSel.has(s.id)), ...fbItems.filter(s => fbSel.has(s.id) && !shown.includes(s))];
   if (!items.length) return;
   const text = fbBrief(items);
   if (how === 'copy') {
@@ -5484,29 +5572,38 @@ async function fbExport(how) {
    they stay off the Support inbox and testers' "Your feedback", and with no
    expireAt so they never expire. Needs the planned-items database rule. ── */
 const FB_STARTER = [
-  'Teacher and school sign-up (signing up as a teacher currently goes to Family Plus) | claude/teacher-school-signup.md',
-  'Rock-pool gamification: Tide Tasks, Rock Pool, Pearls, Shoreline, Buddy Dives, Tide Leagues, term recap | claude/rock-pool-gamification.md',
-  'Live class quiz (like Quizlet Live, but deeper) | claude/live-class-quiz.md',
-  'Differentiating features still to do (examiner-style marking, spec checklist, Teach the Limpet, quote memoriser, diagram labelling, past paper tracker, accessibility mode, out-of-app nudges) | claude/differentiating-features.md',
-  "Running right and wrong count during a quiz (Milly's idea)",
-  'Flashcard share codes: shared sets in the library, and an admin view of shared sets | claude/flashcard-share-codes.md',
-  'Exam results on the Progress page and in the Sunday email | claude/past-exams.md',
-  'Students can see and add their own exam results | claude/past-exams.md',
-  'Weekly goal freezes | claude/tidier-menus.md',
-  'Weekly goal on the teacher dashboard | claude/tidier-menus.md',
-  '"Focus today" picks the right subject when a student has several packs | claude/parent-onboarding-build.md',
-  'Website line: Lobe Limpet is as well as school revision, not instead of it | claude/parent-onboarding-build.md',
-  'Study plan: parents choose minutes per day for each mode | claude/parent-onboarding-build.md',
-  'Parent setting: mix a few questions from other topics into every quiz | claude/topic-choice-coverage.md',
-  'Teacher class summary email | claude/weekly-parent-email.md',
-  'Move existing subscribers to a new price at renewal',
-  'Two-parent and separated-parent policy line | claude/change-email.md',
-  'Native iOS and Android apps, with Plus available in the stores',
-  'Separate development database | claude/domain-move-plan.md',
-  'Feedback board: link tester feedback to planned items ("3 testers asked for this") | claude/beta-feedback.md',
-  'Feedback board: "Mark done from Claude\'s reply" paste box | claude/beta-feedback.md',
-  'Tutor referral fees (parked commercial idea) | claude/tutor-referrals.md',
+  ['Teacher and school sign-up (signing up as a teacher currently goes to Family Plus)', 'claude/teacher-school-signup.md', "The quick fix is live (a Plus for teachers card and enquiry forms). Still to design: what teachers get free and in a teacher Plus, the sign-up screen (school, subjects, classes), a school account with several teachers and invoice billing, and a self-service way to add a parent or teacher side to an account."],
+  ['Rock-pool gamification: Tide Tasks, Rock Pool, Pearls, Shoreline, Buddy Dives, Tide Leagues, term recap', 'claude/rock-pool-gamification.md', "Seven parts, in build order: Tide Tasks (daily quests, small), Rock Pool creatures for mastered topics (medium, mostly art), Pearls and a cosmetic shell shop, the Shoreline path, Buddy Dives (shared goals with a friend), Tide Leagues (large, needs safeguarding) and an end-of-term recap. Anything social is opt-in, and there are no hearts or lives. To decide: what's free and what's Plus."],
+  ['Live class quiz (like Quizlet Live, but deeper)', 'claude/live-class-quiz.md', "A teacher runs a live quiz on the board; students join with the class code on their own accounts, so results feed the class grid and smart review. Modes: Fill the Rock Pool (whole class together), Tide Teams (on a timer) and a quiet Checkpoint. Optional AI-marked written round. Medium to large (needs real-time sync). Free or Plus split to decide."],
+  ['Examiner-style marking and model answers (Plus)', 'claude/differentiating-features.md', "Decided 20 Nov: AI marking is free to try with a weekly limit and unlimited with Plus. Plus adds marking against levels and marking points (\"what would get this to 6/6\") and a grade 9 model answer beside the student's own. Still to set: the free weekly number (about 10 to 20). Update the website copy at the same time. Medium."],
+  ['Spec checklist with confidence ratings', 'claude/differentiating-features.md', "Students rate each spec point red, amber or green, shown beside their actual scores, so over-confidence (\"green, but 45%\") and under-confidence stand out. Parent and teacher views too. Small to medium; one of the suggested quick wins against competitors."],
+  ['Mini mocks', 'claude/differentiating-features.md', "Timed, mixed-topic papers built from a pack's questions, including 4 and 6-mark written ones, AI-marked with the mark scheme shown at the end. Closes a gap with Seneca and Save My Exams. Medium."],
+  ['Other differentiating features (Teach the Limpet, quote memoriser, diagram labelling, past paper tracker, accessibility mode, nudges and more)', 'claude/differentiating-features.md', "The rest of the list: Teach the Limpet, quote memoriser, diagram labelling, past paper tracker, accessibility mode, calendar sync and out-of-app nudges, Ask the Limpet, maths method marks, homework with due dates, focus timer and language audio. Add any you want to rank on its own as a separate planned item."],
+  ['Exam results on the Progress page and in the Sunday email', 'claude/past-exams.md', "Past exams can now have a \"How did it go?\" result. Next: show those results on the Progress page and in the parent Sunday email. Small."],
+  ['Students can see and add their own exam results', 'claude/past-exams.md', "Today only parents record results (Manage student → Study plan). Let students see them and add their own. Small."],
+  ['Weekly goal freezes', 'claude/tidier-menus.md', "Offered alongside the weekly goal and weekly streak but not picked: a way to pause the weekly goal (holidays, illness) without losing the streak. Small."],
+  ['Weekly goal on the teacher dashboard', 'claude/tidier-menus.md', "Show each student's weekly goal and whether they're on track on the teacher dashboard, as parents already see it. Small."],
+  ['"Focus today" picks the right subject when a student has several packs', 'claude/parent-onboarding-build.md', "Seen in Catrin's session: with two packs, the hub's \"Focus today\" picked the wrong subject. Check how it chooses and fix it. Small."],
+  ['Website line: Lobe Limpet is as well as school revision, not instead of it', 'claude/parent-onboarding-build.md', "Add a line on the website saying Lobe Limpet is for use as well as school revision, not instead of it. Help already says this. Tiny."],
+  ['Study plan: parents choose minutes per day for each mode', 'claude/parent-onboarding-build.md', "Parents want more control of the study plan: minutes per day for each mode (quiz, review, learn). Small to medium."],
+  ['Parent setting: mix a few questions from other topics into every quiz', 'claude/topic-choice-coverage.md', "Parked until someone asks for it: when a student picks topics for a quiz, a parent setting adds a couple of questions from other topics. Small."],
+  ['Move existing subscribers to a new price at renewal', 'claude/payments-build.md', "An admin button to move everyone on one price to a new price at their next renewal, with a list of who needs notice and by when (at least 30 days, as the Terms promise). Until then, a new price applies to new buyers only. Medium; only matters when you change the price."],
+  ['Two-parent and separated-parent policy line', 'claude/safeguarding.md', "Paused 27 Nov: a short written line for the safeguarding and privacy page and Help. For example: each parent or carer can ask to link to a student, the student approves, existing parents are told, and we don't add parents by hand. Tiny."],
+  ['Native iOS and Android apps, with Plus available in the stores', 'claude/differentiating-features.md', "After beta: wrap the app with Capacitor and add native push and home-screen widgets, with Plus on sale in the stores from the start. Costs: Apple about £79 a year, Google $25 once, plus store commission on Plus; Apple expects real native features. Large."],
+  ['Separate development database', 'claude/domain-move-plan.md', "Dev and live share one database today, so testing on dev touches real data. Plan: a new, empty Firebase project for dev with the demo pack and test accounts, chosen by the site address. Medium; reduces risk before more people join."],
+  ['Feedback board: link tester feedback to planned items ("3 testers asked for this")', 'claude/beta-feedback.md', "Attach a tester's card to a planned item, so the planned card shows how many people asked for it. Small."],
+  ["Feedback board: \"Mark done from Claude's reply\" paste box", 'claude/beta-feedback.md', "Paste Claude's reply and the board moves the cards listed after \"Done:\" to Done. Small."],
+  ['Tutor referral fees (parked commercial idea)', 'claude/tutor-referrals.md', "Parked 24 Nov: earn referral fees by suggesting a vetted tutoring partner to parents when a topic stays weak for weeks. Risks: safeguarding, trust and advertising rules. Only worth it with a few hundred active families."],
 ];
+// Summaries by title: the starter list, plus items from the first starter list that turned out to be done already
+const FB_SUMMARY = Object.fromEntries([
+  ...FB_STARTER.map(([t, , sum]) => [t, sum]),
+  ["Running right and wrong count during a quiz (Milly's idea)", 'Already built: live since 14 Nov (the ✓ and ✗ tally in the quiz top bar). You can delete this card.'],
+  ['Flashcard share codes: shared sets in the library, and an admin view of shared sets', 'Share codes and Admin → Shared flashcards have been live since 14 Nov, and you chose then to keep shared sets out of the community library. You can delete this card.'],
+  ['Teacher class summary email', 'Already built: the Sunday class summary for teachers has been live since 23 Nov. You can delete this card.'],
+  ['Differentiating features still to do (examiner-style marking, spec checklist, Teach the Limpet, quote memoriser, diagram labelling, past paper tracker, accessibility mode, out-of-app nudges) | claude/differentiating-features.md'.split(' | ')[0], 'The new starter list splits this into Examiner-style marking and model answers, Spec checklist, Mini mocks and Other differentiating features, so they can be ranked separately. Add those and delete this card.'],
+].map(([t, sum]) => [t.toLowerCase(), sum]));
+const fbSummaryOf = s => s.summary ?? FB_SUMMARY[String(s.message || '').trim().toLowerCase()] ?? '';
 function fbParsePlan() {
   const have = new Set(fbItems.filter(fbPlanned).map(s => String(s.message || '').trim().toLowerCase()));
   const seen = new Set(), add = [], dup = [];
@@ -5543,7 +5640,8 @@ async function fbAddPlan() {
   try {
     for (const it of add) {
       const data = { uid: currentAdminUid, at: serverTimestamp(), status: 'note', kind: 'beta', category: 'beta-planned',
-        message: it.title, name: 'The plan', email: '', ctx: { area: 'app', ...(it.doc ? { doc: it.doc } : {}) }, stage, stageAt: serverTimestamp() };
+        message: it.title, name: 'The plan', email: '', ctx: { area: 'app', ...(it.doc ? { doc: it.doc } : {}) }, stage, stageAt: serverTimestamp(),
+        ...(FB_SUMMARY[it.title.toLowerCase()] ? { summary: FB_SUMMARY[it.title.toLowerCase()] } : {}) };
       const ref = await addDoc(collection(db, 'supportRequests'), data);
       fbItems.unshift({ id: ref.id, ...data, at: Date.now() + n }); n++;
     }
@@ -7031,6 +7129,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261130q"></script>
+<script src="site.js?v=20261130r"></script>
 </body>
 </html>

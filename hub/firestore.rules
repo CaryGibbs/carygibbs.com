@@ -626,16 +626,19 @@ service cloud.firestore {
       // Planned items on the Feedback board (Admin → Add planned items): admins only, never expire
       allow create: if isAdmin()
         && request.resource.data.uid == me()
-        && request.resource.data.keys().hasOnly(['uid', 'at', 'status', 'kind', 'category', 'message', 'name', 'email', 'ctx', 'stage', 'stageAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'at', 'status', 'kind', 'category', 'message', 'name', 'email', 'ctx', 'stage', 'stageAt', 'summary'])
         && request.resource.data.at == request.time
         && request.resource.data.status == 'note'
         && request.resource.data.kind == 'beta'
         && request.resource.data.category == 'beta-planned'
         && request.resource.data.stage in ['new', 'shortlist', 'later']
         && request.resource.data.message is string && request.resource.data.message.size() <= 300
-        && request.resource.data.ctx is map && request.resource.data.ctx.size() <= 4;
+        && request.resource.data.ctx is map && request.resource.data.ctx.size() <= 4
+        && (!('summary' in request.resource.data) || (request.resource.data.summary is string && request.resource.data.summary.size() <= 1000));
       allow get, list: if isAdmin();
-      allow update: if isAdmin() && changedKeys().hasOnly(['status', 'note', 'doneAt', 'doneBy', 'repliedAt', 'stage', 'stageAt', 'category']);   // category: recategorise on the Feedback board
+      allow update: if isAdmin() && changedKeys().hasOnly(['status', 'note', 'doneAt', 'doneBy', 'repliedAt', 'stage', 'stageAt', 'category', 'prio', 'summary'])   // category: recategorise; prio, summary: Feedback board ratings and planned summaries
+        && (!('prio' in request.resource.data) || (request.resource.data.prio is map && request.resource.data.prio.size() <= 3))
+        && (!('summary' in request.resource.data) || (request.resource.data.summary is string && request.resource.data.summary.size() <= 1000));
       allow delete: if isAdmin();
     }
 
