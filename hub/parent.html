@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261130j"></script>
+  <script src="dev-flag.js?v=20261130k"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130j">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130j">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130j">
-  <link rel="manifest" href="manifest.webmanifest?v=20261130j">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130k">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130k">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130k">
+  <link rel="manifest" href="manifest.webmanifest?v=20261130k">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261130j">
-  <script src="icons.js?v=20261130j"></script>
-  <link rel="stylesheet" href="stats.css?v=20261130j">
+  <link rel="stylesheet" href="theme.css?v=20261130k">
+  <script src="icons.js?v=20261130k"></script>
+  <link rel="stylesheet" href="stats.css?v=20261130k">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -36,6 +36,20 @@
     .plan-exam-row > div:first-child, .plan-exam-row > .plan-exam-pack { grid-column: 1 / -1; }
     .plan-exam-row select { width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 0.9rem; }
     .plan-exam-row.bad { border-color: var(--color-danger); }
+    .plan-past { margin-top: 4px; border: 1px solid var(--color-border); border-radius: 10px; padding: 8px 10px; background: var(--color-surface-2); }
+    .plan-past summary { cursor: pointer; font-weight: 700; font-size: 0.88rem; color: var(--color-text-muted); }
+    .plan-exam-past { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: end; padding: 8px 0; border-top: 1px solid var(--color-border); }
+    .plan-exam-past .pep-main { grid-column: 1 / -1; font-size: 0.9rem; color: var(--color-text-muted); }
+    .plan-exam-past .pep-main strong { color: var(--color-text); }
+    .plan-exam-past .pep-main small { display: block; font-size: 0.78rem; }
+    .pep-done { display: inline-block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--color-success) 16%, transparent); color: var(--color-success); }
+    .pep-sub { font-size: 0.8rem; }
+    .pep-result label { font-size: 0.72rem; color: var(--color-text-muted); font-weight: 600; display: block; margin-bottom: 2px; }
+    .pep-result input { width: 100%; box-sizing: border-box; padding: 7px 10px; font-size: 0.88rem; }
+    .pep-acts { display: flex; gap: 6px; }
+    .pep-acts .btn { padding: 7px 12px; font-size: 0.82rem; }
+    .pep-foot { display: flex; gap: 16px; justify-content: flex-end; padding-top: 6px; }
+    .pep-link { background: none; border: none; padding: 0; cursor: pointer; color: var(--color-primary); font-weight: 600; font-size: 0.82rem; }
     .plan-exam-topics { grid-column: 1 / -1; }
     .plan-exam-topics .pet-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
     .plan-exam-topics .pet { display: inline-flex !important; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--color-border); border-radius: 999px; font-size: 0.82rem !important; font-weight: 500 !important; color: var(--color-text) !important; margin: 0 !important; cursor: pointer; }
@@ -190,7 +204,7 @@
     .pending-link div { flex: 1; }
     .pending-link small { display: block; color: var(--color-text-muted); font-size: 0.82rem; margin-top: 2px; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261130j">
+  <link rel="stylesheet" href="ui.css?v=20261130k">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -466,35 +480,35 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261130j';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261130j';
-import { openAddTest } from './add-test.js?v=20261130j';
-import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261130j';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261130j';
-import { showPlusUpsell } from './plus.js?v=20261130j';
-import { marksFullThisWeek } from './marks.js?v=20261130j';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261130j';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261130j';
-import { sendStudentSetup } from './mail.js?v=20261130j';
-import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261130j';
-import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT } from './weekly.js?v=20261130j';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261130j';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261130j';
-import { logEvent } from './log.js?v=20261130j';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261130j';
-import { openInviteDialog } from './invite.js?v=20261130j';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130j';
-import { freshenNames } from './fresh-names.js?v=20261130j';
-import { dueEntries, scheduledCount } from './srs.js?v=20261130j';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261130j';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261130j';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261130j';
-import { openPaper } from './paper.js?v=20261130j';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261130j';
-import { openDeleteAccount } from './account.js?v=20261130j';
-import { openPasswordHelp } from './password-help.js?v=20261130j';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261130j';
-import { workerAction } from './ai.js?v=20261130j';
+import { auth, db } from './firebase-config.js?v=20261130k';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261130k';
+import { openAddTest } from './add-test.js?v=20261130k';
+import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261130k';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261130k';
+import { showPlusUpsell } from './plus.js?v=20261130k';
+import { marksFullThisWeek } from './marks.js?v=20261130k';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261130k';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261130k';
+import { sendStudentSetup } from './mail.js?v=20261130k';
+import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261130k';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT } from './weekly.js?v=20261130k';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261130k';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261130k';
+import { logEvent } from './log.js?v=20261130k';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261130k';
+import { openInviteDialog } from './invite.js?v=20261130k';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130k';
+import { freshenNames } from './fresh-names.js?v=20261130k';
+import { dueEntries, scheduledCount } from './srs.js?v=20261130k';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261130k';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261130k';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261130k';
+import { openPaper } from './paper.js?v=20261130k';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261130k';
+import { openDeleteAccount } from './account.js?v=20261130k';
+import { openPasswordHelp } from './password-help.js?v=20261130k';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261130k';
+import { workerAction } from './ai.js?v=20261130k';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -530,7 +544,7 @@ requireAuth((user, profile) => {
     window.location.href = 'login.html'; return;
   }
   parentUid = user.uid;
-  import('./confirm-note.js?v=20261130j').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261130k').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
   // Streak repair / shield rules set by the admin; redraw cards once known
   Promise.all([loadStreakSettings(), loadPlanSettings()]).then(() => { if (Object.keys(childrenData || {}).length) renderChildren(); });
   mountShell(user, profile, { view: 'parent', active: currentSection() === 'students' ? 'children' : 'home' });
@@ -1195,13 +1209,21 @@ function renderPlanWeek(profile) {
 
 /* ── Study plan editor (in Manage student) ────────────────── */
 let managePlan = { mode: 'auto', exams: [] };
-let manageSubjectGroups = null;   // the student's subjects, by pack, for exam papers
+let manageSubjectGroups = null;
+let managePastAll = false;        // show every past exam, not just the latest 5
+let managePastOpen = false;       // the Past exams list is open   // the student's subjects, by pack, for exam papers
 // Read the exam rows straight from the screen (each row carries its exam's id)
 function readPlanEditor() {
   managePlan.mode = document.getElementById('manage-plan-mode').value;
   managePlan.reviewsOff = !document.getElementById('manage-plan-reviews').checked;
   const byId = Object.fromEntries((managePlan.exams || []).map(e => [e.id, e]));
-  managePlan.exams = [...document.querySelectorAll('#manage-exams .plan-exam-row')].map(row => ({
+  // Past exams (hidden ones included) keep everything but their result
+  const shownPast = new Set([...document.querySelectorAll('#manage-exams .plan-exam-past')].map(r => r.dataset.id));
+  const pastKept = (managePlan.exams || []).filter(e => examIsPast(e)).map(e => {
+    const row = shownPast.has(e.id) ? document.querySelector(`#manage-exams .plan-exam-past[data-id="${CSS.escape(e.id)}"]`) : null;
+    return row ? { ...e, result: row.querySelector('[data-f="result"]').value.trim().slice(0, 30) || null } : e;
+  });
+  managePlan.exams = [...pastKept, ...[...document.querySelectorAll('#manage-exams .plan-exam-row')].map(row => ({
     ...(byId[row.dataset.id] || {}),
     id: row.dataset.id || ('e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
     name: row.querySelector('[data-f="name"]').value.trim(),
@@ -1214,19 +1236,13 @@ function readPlanEditor() {
     topicIds: row.querySelector('.plan-exam-topics[data-loaded]')
       ? [...row.querySelectorAll('.plan-exam-topics input:checked')].map(i => i.value)
       : ((byId[row.dataset.id] || {}).topicIds || []),
-  }));
+  }))];
 }
-function renderPlanEditor() {
-  const sel = document.getElementById('manage-plan-mode');
-  sel.innerHTML = MODES.map(m => `<option value="${m.id}"${m.id === managePlan.mode ? ' selected' : ''}>${m.label}${LEVELS[m.id] ? ` · ${LEVELS[m.id].mins} min a day` : ''}</option>`).join('');
-  const hint = () => {
-    const mode = sel.value;
-    document.getElementById('manage-plan-hint').textContent = mode === 'auto'
-      ? `Steady most of the time, Exam push for the 2 weeks before an exam (${LEVELS.push.mins} min a day), Final days (${LEVELS.final.mins} min) in the last 3 days and through exam week while papers are still to come, then Relaxed once exams are over. To change a single day, use Day-by-day plan.`
-      : `${LEVELS[mode].emoji} ${LEVELS[mode].label}: ${targetText(LEVELS[mode])} a day, ${LEVELS[mode].days} days a week.`;
-  };
-  sel.onchange = hint; hint();
-  document.getElementById('manage-plan-reviews').checked = !managePlan.reviewsOff;
+// An exam is past from the day after its last date
+function examIsPast(e) { return !!(e && e.start && (e.end || e.start) < isoDay()); }
+const examDates = e => { const f = d => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); return e.end && e.end !== e.start ? `${f(e.start)} to ${f(e.end)}` : f(e.start); };
+// Reminders and the weekly goal: set once when Manage opens
+function initManageExtras() {
   document.getElementById('manage-reminders').checked = childrenData[managingChildId]?.remindersAllowed === true;
   // Weekly goal: a parent's goal for an under 16 is also their minimum
   {
@@ -1244,6 +1260,18 @@ function renderPlanEditor() {
     if (wgm.pending) notes.unshift(`Changing from ${wgm.target} to ${wgm.pending.days} days on Monday${wgm.pending.by === 'student' ? ` (${first} chose this)` : ''}.`);
     document.getElementById('manage-weekly-hint').textContent = notes.join(' ');
   }
+}
+function renderPlanEditor() {
+  const sel = document.getElementById('manage-plan-mode');
+  sel.innerHTML = MODES.map(m => `<option value="${m.id}"${m.id === managePlan.mode ? ' selected' : ''}>${m.label}${LEVELS[m.id] ? ` · ${LEVELS[m.id].mins} min a day` : ''}</option>`).join('');
+  const hint = () => {
+    const mode = sel.value;
+    document.getElementById('manage-plan-hint').textContent = mode === 'auto'
+      ? `Steady most of the time, Exam push for the 2 weeks before an exam (${LEVELS.push.mins} min a day), Final days (${LEVELS.final.mins} min) in the last 3 days and through exam week while papers are still to come, then Relaxed once exams are over. To change a single day, use Day-by-day plan.`
+      : `${LEVELS[mode].emoji} ${LEVELS[mode].label}: ${targetText(LEVELS[mode])} a day, ${LEVELS[mode].days} days a week.`;
+  };
+  sel.onchange = hint; hint();
+  document.getElementById('manage-plan-reviews').checked = !managePlan.reviewsOff;
   const box = document.getElementById('manage-exams');
   // Which revision pack the exams are on (sets the subjects in the day-by-day plan)
   const stu = childrenData[managingChildId] || {};
@@ -1261,7 +1289,21 @@ function renderPlanEditor() {
       ${e.subjectId && !known ? `<option value="${esc(e.subjectId)}" selected>${manageSubjectGroups ? 'A subject no longer in their packs' : 'Loading…'}</option>` : ''}
     </select></div>`;
   };
-  box.innerHTML = managePlan.exams.map((e, i) => `<div class="plan-exam-row" data-id="${esc(e.id || '')}">
+  const upcoming = managePlan.exams.map((e, i) => ({ e, i })).filter(x => !examIsPast(x.e));
+  const past = managePlan.exams.map((e, i) => ({ e, i })).filter(x => examIsPast(x.e)).sort((a, b) => ((b.e.end || b.e.start) > (a.e.end || a.e.start) ? 1 : -1));
+  const pastShown = managePastAll ? past : past.slice(0, 5);
+  const subjName = e => { for (const g of manageSubjectGroups || []) { const x = g.subjects.find(y => y.id === e.subjectId); if (x) return x.name; } return ''; };
+  const pastHtml = past.length ? `<details class="plan-past"${managePastOpen ? ' open' : ''}>
+      <summary>Past exams (${past.length})</summary>
+      <p class="form-hint" style="margin:6px 0 8px">These no longer affect the plan. Add how it went, or use one again for the next time.</p>
+      ${pastShown.map(({ e, i }) => `<div class="plan-exam-past" data-id="${esc(e.id || '')}">
+        <div class="pep-main"><span class="pep-done">Done</span> <strong>${esc(e.name || 'Exams')}</strong>${e.subjectId && subjName(e) && subjName(e) !== e.name ? ` <span class="pep-sub">${esc(subjName(e))}</span>` : ''}<small>${examDates(e)}${(e.topicIds || []).length ? ` · ${e.topicIds.length} topic${e.topicIds.length === 1 ? '' : 's'}` : ''}</small></div>
+        <div class="pep-result"><label>How did it go? <span class="muted" style="font-weight:400">(optional)</span></label><input data-f="result" maxlength="30" value="${esc(e.result || '')}" placeholder="e.g. 68% or Grade 6"></div>
+        <div class="pep-acts"><button type="button" class="btn btn-secondary" data-again-exam="${i}">Use again</button><button type="button" class="btn btn-ghost" data-del-exam="${i}" aria-label="Remove ${esc(e.name || 'these exams')}"><i data-icon="trash-2"></i></button></div>
+      </div>`).join('')}
+      <div class="pep-foot">${past.length > pastShown.length ? `<button type="button" class="pep-link" data-past-all>Show all ${past.length}</button>` : ''}<button type="button" class="pep-link" data-clear-past>Clear past exams</button></div>
+    </details>` : '';
+  box.innerHTML = (upcoming.length ? '' : `<div class="form-hint" style="margin:0 0 6px">No exams coming up.</div>`) + upcoming.map(({ e, i }) => `<div class="plan-exam-row" data-id="${esc(e.id || '')}">
       <div><label>Exams</label><input data-f="name" value="${esc(e.name || '')}" placeholder="e.g. November progress exams, or Geography paper 1"></div>
       ${subjSel(e)}
       <div class="plan-exam-topics" hidden></div>
@@ -1269,8 +1311,31 @@ function renderPlanEditor() {
       <div><label>First exam</label><input type="date" data-f="start" value="${esc(e.start || '')}"></div>
       <div><label>Last exam (optional)</label><input type="date" data-f="end" value="${esc(e.end || '')}"></div>
       <button type="button" class="btn btn-ghost" data-del-exam="${i}" aria-label="Remove these exams"><i data-icon="trash-2"></i></button>
-    </div>`).join('');
-  box.querySelectorAll('[data-del-exam]').forEach(b => b.onclick = () => { readPlanEditor(); managePlan.exams.splice(+b.dataset.delExam, 1); renderPlanEditor(); });
+    </div>`).join('') + pastHtml;
+  // Remove one exam (index into managePlan.exams, read before the screen is re-read)
+  box.querySelectorAll('[data-del-exam]').forEach(b => b.onclick = () => {
+    const id = managePlan.exams[+b.dataset.delExam]?.id;
+    readPlanEditor(); managePlan.exams = managePlan.exams.filter(x => x.id !== id);
+    renderPlanEditor();
+  });
+  // Use a past exam again: a new upcoming row with the same subject and topics, ready for new dates
+  box.querySelectorAll('[data-again-exam]').forEach(b => b.onclick = () => {
+    const src = managePlan.exams[+b.dataset.againExam]; if (!src) return;
+    readPlanEditor();
+    const copy = { id: 'e' + Date.now().toString(36), name: src.name || '', start: '', end: null, packId: src.packId || null,
+      subjectId: src.subjectId || null, subjectPackId: src.subjectPackId || null, topicIds: (src.topicIds || []).slice() };
+    managePlan.exams.push(copy);
+    renderPlanEditor();
+    const row = box.querySelector(`.plan-exam-row[data-id="${CSS.escape(copy.id)}"]`);
+    row?.scrollIntoView({ block: 'center' }); row?.querySelector('[data-f="start"]')?.focus();
+    showToast('Copied. Add the new dates, then Save.', 'info');
+  });
+  box.querySelector('[data-past-all]')?.addEventListener('click', () => { readPlanEditor(); managePastAll = true; renderPlanEditor(); });
+  box.querySelector('.plan-past')?.addEventListener('toggle', ev => { managePastOpen = ev.target.open; });
+  box.querySelector('[data-clear-past]')?.addEventListener('click', () => {
+    if (!confirm(`Remove all ${past.length} past exam${past.length === 1 ? '' : 's'} from the list?\n\nThey no longer affect the plan, so nothing else changes. Their results go too. Save to keep the change.`)) return;
+    readPlanEditor(); managePlan.exams = managePlan.exams.filter(x => !examIsPast(x)); renderPlanEditor();
+  });
   // A paper for one subject: fill in the name if it's blank. The pack choice
   // is only for All subjects (a paper's subject already says which pack).
   box.querySelectorAll('select[data-f="subjectId"]').forEach(sel => {
@@ -1350,6 +1415,8 @@ window._openManageModal = function(uid) {
   managePlan = JSON.parse(JSON.stringify(plan0));
   managePlan.exams = Array.isArray(managePlan.exams) ? managePlan.exams : [];
   manageSubjectGroups = null;
+  managePastAll = false; managePastOpen = false;
+  initManageExtras();
   renderPlanEditor();
   loadPlanSubjects(child).then(r => { if (managingChildId !== uid) return; manageSubjectGroups = r.groups; readPlanEditor(); renderPlanEditor(); }).catch(() => {});
   document.getElementById('btn-day-plan').onclick = () => openPlanFor(uid);
@@ -1380,11 +1447,12 @@ window._saveChild = async function() {
     rows.forEach(r => r.classList.remove('bad'));
     const badIdx = managePlan.exams.findIndex(e => !e.start && (e.name || e.end));
     if (badIdx >= 0) {
-      rows[badIdx]?.classList.add('bad'); rows[badIdx]?.scrollIntoView({ block: 'center' });
+      const badRow = rows.find(r => r.dataset.id === managePlan.exams[badIdx].id);
+      badRow?.classList.add('bad'); badRow?.scrollIntoView({ block: 'center' });
       showErr('manage-error', `Add the first exam date for "${managePlan.exams[badIdx].name || 'these exams'}", or remove that row.`);
       btn.classList.remove('loading'); return;
     }
-    const plan = { mode: managePlan.mode || 'auto', exams: managePlan.exams.filter(e => e.start).map(e => ({ id: e.id, name: (e.name || 'Exams').trim(), start: e.start, end: e.end && e.end >= e.start ? e.end : null, packId: e.packId || null, subjectId: e.subjectId || null, subjectPackId: e.subjectId ? e.subjectPackId || null : null, topicIds: e.subjectId && (e.topicIds || []).length ? e.topicIds : null })) };
+    const plan = { mode: managePlan.mode || 'auto', exams: managePlan.exams.filter(e => e.start).map(e => ({ id: e.id, name: (e.name || 'Exams').trim(), start: e.start, end: e.end && e.end >= e.start ? e.end : null, packId: e.packId || null, subjectId: e.subjectId || null, subjectPackId: e.subjectId ? e.subjectPackId || null : null, topicIds: e.subjectId && (e.topicIds || []).length ? e.topicIds : null, result: examIsPast(e) && e.result ? String(e.result).slice(0, 30) : null })) };
     if (managePlan.overrides) plan.overrides = managePlan.overrides;   // keep day-by-day changes
     if (managePlan.reviewsOff) plan.reviewsOff = true;                 // reviews optional (default: required)
     const was = { ...(childrenData[managingChildId] || {}) };
@@ -1679,6 +1747,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261130j"></script>
+<script src="site.js?v=20261130k"></script>
 </body>
 </html>

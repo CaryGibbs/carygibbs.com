@@ -20,8 +20,8 @@
 // for the Sunday email and reminders: keep the two in step.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261130j';
-import { logEvent } from './log.js?v=20261130j';
+import { db } from './firebase-config.js?v=20261130k';
+import { logEvent } from './log.js?v=20261130k';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const WEEKLY_DEFAULT = 3;
