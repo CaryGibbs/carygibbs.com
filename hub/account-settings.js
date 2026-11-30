@@ -5,16 +5,16 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261130e';
+import { auth, db } from './firebase-config.js?v=20261130f';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261130e';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261130e';
-import { openDeleteAccount } from './account.js?v=20261130e';
-import { formatAccountNo } from './account-no.js?v=20261130e';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261130e';
-import { sendPasswordEmail } from './mail.js?v=20261130e';
-import { openEmailChange } from './email-change.js?v=20261130e';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261130e';
+import { workerAction } from './ai.js?v=20261130f';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261130f';
+import { openDeleteAccount } from './account.js?v=20261130f';
+import { formatAccountNo } from './account-no.js?v=20261130f';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261130f';
+import { sendPasswordEmail } from './mail.js?v=20261130f';
+import { openEmailChange } from './email-change.js?v=20261130f';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261130f';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -98,6 +98,11 @@ export function openAccountSettings({ user, profile = {} } = {}) {
           <button class="btn btn-secondary" id="as-start-preview">Email me the getting-started emails</button>
           <span class="as-msg" id="as-start-msg" role="status"></span>` : ''}
         </section>
+        ${profile.betaTester || isAdmin ? `<section class="as-sec" id="as-beta">
+          <h3>Beta testing</h3>
+          <p class="as-hint">${isAdmin && !profile.betaTester ? 'You see the 🧪 Beta feedback tab as an admin.' : "You're a beta tester, so you see the 🧪 Beta feedback tab on the right of every page."}</p>
+          <button class="btn btn-secondary" id="as-beta-welcome">Show the beta feedback welcome again</button>
+        </section>` : ''}
 
         <section class="as-sec">
           <h3>Signing out</h3>
@@ -171,6 +176,8 @@ export function openAccountSettings({ user, profile = {} } = {}) {
     catch (e) { pmsg.textContent = e.message; }
     finally { prev.disabled = false; }
   };
+  const bw = document.getElementById('as-beta-welcome');
+  if (bw) bw.onclick = () => { if (window.llBetaWelcome) window.llBetaWelcome(); else location.search = '?beta-welcome'; };
   const cls = document.getElementById('as-class'), cmsg = document.getElementById('as-class-msg');
   if (cls) cls.onchange = async () => {
     const on = cls.checked;

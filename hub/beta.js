@@ -8,14 +8,15 @@
 // site.js loads this file on every page; it does nothing for other accounts.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261130e';
+import { auth, db } from './firebase-config.js?v=20261130f';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const VERSION = '20261130e';
+const VERSION = '20261130f';
 const SEEN_KEY = 'll_beta_intro_seen';
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TYPES = [
+  ['enhancement', '📝', 'Enhancement', 'admin'],
   ['bug', '🐞', 'Something broke'],
   ['wording', '✏️', 'Wording'],
   ['idea', '💡', 'Idea'],
@@ -36,7 +37,9 @@ onAuthStateChanged(auth, async user => {
   if (!user) return;
   let me = {};
   try { me = (await getDoc(doc(db, 'users', user.uid))).data() || {}; } catch (e) { return; }
-  if (!me.betaTester) return;
+  const isAdmin = (Array.isArray(me.roles) ? me.roles : []).includes('admin') || me.role === 'admin';
+  if (!me.betaTester && !isAdmin) return;
+  amAdmin = isAdmin;
   addStyles();
   const tab = document.createElement('button');
   tab.id = 'bf-tab'; tab.type = 'button';
@@ -44,9 +47,13 @@ onAuthStateChanged(auth, async user => {
   tab.setAttribute('aria-label', 'Send beta feedback');
   tab.onclick = () => openFeedback();
   document.body.appendChild(tab);
+  meCache = me;
+  window.llBetaWelcome = () => showIntro(me, true);   // Account settings: "Show the welcome again"
   let seen = false; try { seen = !!localStorage.getItem(SEEN_KEY); } catch (e) {}
-  if (!seen) setTimeout(() => showIntro(me), 1200);
+  const ask = /[?&]beta-welcome\b/.test(location.search);
+  if (ask || (!seen && !isAdmin)) setTimeout(() => showIntro(me), 1200);
 });
+let amAdmin = false, meCache = {};
 
 function addStyles() {
   if (document.getElementById('bf-style')) return;
@@ -129,8 +136,8 @@ const wireClose = panel => panel.querySelectorAll('.bf-close,[data-bf-close]').f
 const markSeen = () => { try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {} };
 
 // First time: what this is and how to use it
-function showIntro(me) {
-  if (current) return;
+function showIntro(me, force = false) {
+  if (current && !force) return;
   const first = String(me.name || '').trim().split(/\s+/)[0];
   const panel = openPanel(`<div class="bf-head"><div style="flex:1"><span class="bf-badge">For beta testers</span><h2 id="bf-title">Thanks for testing Lobe Limpet${first ? `, ${esc(first)}` : ''}!</h2></div><button class="bf-close" aria-label="Close">×</button></div>
     <div class="bf-body">
@@ -153,11 +160,11 @@ function showIntro(me) {
 function openFeedback() {
   markSeen();
   const quoted = lastSel.text && Date.now() - lastSel.at < 3 * 60000 ? lastSel.text : '';
-  let type = quoted ? 'wording' : '';
+  let type = quoted ? 'wording' : amAdmin ? 'enhancement' : '';
   let shot = '';
-  const panel = openPanel(`<div class="bf-head"><div style="flex:1"><span class="bf-badge">Beta tester feedback</span><h2 id="bf-title">What have you spotted?</h2></div><button class="bf-close" aria-label="Close">×</button></div>
+  const panel = openPanel(`<div class="bf-head"><div style="flex:1"><span class="bf-badge">${amAdmin ? 'Your notes and feedback' : 'Beta tester feedback'}</span><h2 id="bf-title">${amAdmin ? 'What needs doing?' : 'What have you spotted?'}</h2></div><button class="bf-close" aria-label="Close">×</button></div>
     <div class="bf-body">
-      <div class="bf-types" role="group" aria-label="Type of feedback">${TYPES.map(([k, i, t]) => `<button type="button" data-type="${k}" aria-pressed="${k === type}">${i} ${t}</button>`).join('')}</div>
+      <div class="bf-types" role="group" aria-label="Type of feedback">${TYPES.filter(([, , , who]) => !who || amAdmin).map(([k, i, t]) => `<button type="button" data-type="${k}" aria-pressed="${k === type}">${i} ${t}</button>`).join('')}</div>
       <div id="bf-q-wrap"${quoted ? '' : ' hidden'}><label class="bf-label">About this wording</label><div class="bf-quote"><q id="bf-q">${esc(quoted)}</q><button type="button" id="bf-q-x" aria-label="Remove">×</button></div></div>
       <label class="bf-label" for="bf-msg">Tell us more</label>
       <textarea id="bf-msg" maxlength="2000" placeholder="${quoted ? 'What would read better?' : 'What happened, or what would make it better?'}"></textarea>
@@ -166,8 +173,9 @@ function openFeedback() {
       <div class="bf-tip">${quoted ? "We've added the words you highlighted." : 'Tip: to comment on some wording, close this, highlight the words, then tap Beta feedback again.'} We'll see which page you're on (${esc(pageName())}) and your device.</div>
       <div class="bf-err" id="bf-err" hidden></div>
     </div>
-    <div class="bf-foot"><button class="bf-btn no" data-bf-close>Cancel</button><button class="bf-btn go" id="bf-send">Send</button></div>`);
+    <div class="bf-foot"><a href="#" id="bf-how" style="margin-right:auto;font-size:.85rem;color:#5d7c89;">How does this work?</a><button class="bf-btn no" data-bf-close>Cancel</button><button class="bf-btn go" id="bf-send">Send</button></div>`);
 
+  panel.querySelector('#bf-how').onclick = e => { e.preventDefault(); showIntro(meCache, true); };
   panel.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
     type = b.dataset.type;
     panel.querySelectorAll('[data-type]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
@@ -196,7 +204,7 @@ function openFeedback() {
       await workerAction('betaFeedback', { type, message, wording, shot, ctx: context() });
       lastSel = { text: '', at: 0 };
       panel.querySelector('.bf-body').innerHTML = `<div class="bf-done"><img src="assets/images/brand/mascot/limpet-mail.svg?v=${VERSION}" alt="">
-        <h3>Thank you!</h3><p>Got it. Every bit of feedback helps make Lobe Limpet better.</p></div>`;
+        <h3>${amAdmin ? 'Noted' : 'Thank you!'}</h3><p>${amAdmin ? "It's on your Feedback board in Admin." : 'Got it. Every bit of feedback helps make Lobe Limpet better.'}</p></div>`;
       panel.querySelector('.bf-foot').innerHTML = `<button class="bf-btn go" data-bf-close>Done</button>`;
       wireClose(panel);
     } catch (e) {

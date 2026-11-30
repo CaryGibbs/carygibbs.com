@@ -10,7 +10,7 @@
 // checked by the database rules).
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261130e';
+import { auth, db } from './firebase-config.js?v=20261130f';
 import { doc, getDoc, collection, writeBatch, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const SUPPORT_EMAIL = 'support@lobelimpet.com';
@@ -234,7 +234,7 @@ async function saveRequest({ user, profile, roles, kind, category, message, ques
   });
   await b.commit();
   // Tell Cary by email too (never blocks or fails the send)
-  import('./ai.js?v=20261130e').then(m => m.workerAction('supportNotify', { id: ref.id }))
+  import('./ai.js?v=20261130f').then(m => m.workerAction('supportNotify', { id: ref.id }))
     .catch(e => console.warn('Support email not sent', e.message));
 }
 
@@ -257,7 +257,7 @@ export const ENQUIRY = {
   'teacher-plus': { title: 'Plus for your classes', intro: "Tell us about your classes and we'll get you started.",
     fields: ['school', 'phone', 'bestTime'], msg: 'About your classes (optional)', ph: 'e.g. Science teacher, two Year 11 classes, about 60 students' },
 };
-Object.assign(TOPIC_LABEL, { general: 'Message (not signed in)', school: 'Whole school or department', 'add-teacher': 'Add a teacher side to my account', 'add-parent': 'Add a parent side to my account', 'teacher-plus': 'Plus for my classes' });
+Object.assign(TOPIC_LABEL, { 'beta-enhancement': 'Enhancement note', 'beta-bug': 'Something broke', 'beta-wording': 'Wording', 'beta-idea': 'Idea', 'beta-question': 'Question', 'beta-like': 'Liked this', general: 'Message (not signed in)', school: 'Whole school or department', 'add-teacher': 'Add a teacher side to my account', 'add-parent': 'Add a parent side to my account', 'teacher-plus': 'Plus for my classes' });
 const FIELD = {
   name:     ['Your name', 'text', 120, '', 'name'],
   email:    ['Your email', 'email', 200, '', 'email'],
@@ -326,7 +326,7 @@ export async function openEnquiry(topic, about = '') {
     if (cfg.needMsg && !need(val('msg').length >= 5, 'Please tell us a little about it first.', 'msg')) return;
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
-      const { workerAction } = await import('./ai.js?v=20261130e');
+      const { workerAction } = await import('./ai.js?v=20261130f');
       const payload = { topic, message: val('msg'), website: val('website'), page: document.title.replace(/^DEV · /, '').replace(/ · Lobe Limpet$/, '').slice(0, 120) };
       ['name', 'email', 'about', ...Object.keys(FIELD)].forEach(k => { if (panel.querySelector('#en-' + k)) payload[k] = val(k); });
       await workerAction('enquiry', payload);

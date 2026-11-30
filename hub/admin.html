@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261130e"></script>
+  <script src="dev-flag.js?v=20261130f"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130e">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130e">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130e">
-  <link rel="manifest" href="manifest.webmanifest?v=20261130e">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130f">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130f">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130f">
+  <link rel="manifest" href="manifest.webmanifest?v=20261130f">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261130e">
-  <script src="icons.js?v=20261130e"></script>
+  <link rel="stylesheet" href="theme.css?v=20261130f">
+  <script src="icons.js?v=20261130f"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -642,6 +642,15 @@
   .lib-row small { display: block; color: var(--color-text-muted); font-size: 0.78rem; line-height: 1.45; }
   .lib-row .lib-actions { display: flex; gap: 6px; flex-wrap: wrap; }
   .sp-item { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-button); padding: 14px 16px; margin-bottom: 10px; }
+  .fb-stages { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .fb-stage { border: 1.5px solid var(--color-border); background: var(--color-surface); border-radius: 999px; padding: 6px 14px; font: 600 0.85rem var(--font-ui); cursor: pointer; color: var(--color-text); }
+  .fb-stage span { color: var(--color-text-muted); font-weight: 500; margin-left: 4px; }
+  .fb-stage.on { border-color: var(--color-accent, #ff7a59); background: #fff1ec; color: #b8431f; }
+  .fb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 14px; margin: 0 0 12px; border-radius: var(--radius-button); background: var(--color-surface-2); font-size: 0.88rem; }
+  .fb-all, .fb-mark { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .fb-item.sel { outline: 2px solid var(--color-accent, #ff7a59); }
+  .fb-item .sp-top input[type=checkbox] { width: 18px; height: 18px; }
+  .fb-shot { max-width: 220px; max-height: 160px; border-radius: 8px; border: 1px solid #dfe7e9; margin-top: 8px; display: block; }
   .sp-item.is-new { border-left: 4px solid var(--color-accent, #ff7a59); }
   .sp-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
   .sp-top strong { font-family: var(--font-ui); }
@@ -737,8 +746,8 @@
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261130e">
-  <link rel="stylesheet" href="stats.css?v=20261130e">
+  <link rel="stylesheet" href="ui.css?v=20261130f">
+  <link rel="stylesheet" href="stats.css?v=20261130f">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1103,6 +1112,38 @@
         </select></label>
       </div>
       <div id="as-list"><div class="empty-state"><div class="spinner" style="margin:0 auto;"></div></div></div>
+    </div>
+
+    <!-- ── FEEDBACK BOARD (beta feedback and Cary's own notes, from the 🧪 tab) ── -->
+    <div class="panel" id="panel-feedback">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Feedback board</div>
+          <div class="panel-subtitle">Everything sent with the 🧪 Beta feedback tab: testers' feedback and your own enhancement notes. Move each one along as you go. Tick some and "Copy for Claude" to paste them into a Claude chat as a ready-made brief.</div>
+        </div>
+      </div>
+      <div class="fb-stages" id="fb-stages"></div>
+      <div class="as-filters">
+        <label class="log-f">Type<select id="fb-type"><option value="">All types</option>
+          <option value="enhancement">📝 Enhancement</option><option value="bug">🐞 Something broke</option><option value="wording">✏️ Wording</option>
+          <option value="idea">💡 Idea</option><option value="question">❓ Question</option><option value="like">💚 Liked this</option></select></label>
+        <label class="log-f">From<select id="fb-from"><option value="">Everyone</option><option value="me">My own notes</option><option value="testers">Testers</option></select></label>
+        <label class="log-f">Where<select id="fb-area"><option value="">App and website</option><option value="app">App</option><option value="website">Website</option></select></label>
+        <label class="log-f">Search<input type="search" id="fb-search" placeholder="Words, page, name"></label>
+      </div>
+      <div class="fb-bar" id="fb-bar">
+        <label class="fb-all"><input type="checkbox" id="fb-all"> Select all shown</label>
+        <span id="fb-sel-n" class="muted">None selected</span>
+        <label class="log-f">Ask Claude to<select id="fb-ask">
+          <option value="opinion">Give an opinion on each first</option>
+          <option value="build">Build them on dev</option>
+          <option value="try">Try them out as quick prototypes on dev</option>
+        </select></label>
+        <button class="btn btn-primary btn-sm" id="fb-copy" disabled><i data-icon="clipboard-list"></i> Copy for Claude</button>
+        <button class="btn btn-secondary btn-sm" id="fb-dl" disabled>Download .md</button>
+        <label class="fb-mark"><input type="checkbox" id="fb-mark-sent" checked> Move them to "Sent to Claude"</label>
+      </div>
+      <div id="fb-list"><div class="empty-state"><div class="spinner" style="margin:0 auto;"></div></div></div>
     </div>
 
     <!-- ── SUPPORT PANEL (support.js messages and question reports) ── -->
@@ -1765,52 +1806,52 @@
 </script>
 
 <script type="module">
-import { auth, db, storage } from './firebase-config.js?v=20261130e';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261130e';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261130e';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261130e';
-import { syncFamilyPlus } from './family-plus.js?v=20261130e';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261130e';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261130e';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261130e';
-import { openPasswordHelp } from './password-help.js?v=20261130e';
-import { addDocumentButton } from './doc-text.js?v=20261130e';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261130e';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261130e';
-import { mountMarksTool } from './marks-tool.js?v=20261130e';
-import { showPlusUpsell } from './plus.js?v=20261130e';
-import { offerGivePack } from './first-steps.js?v=20261130e';
-import { openSplitTopic } from './split-topic.js?v=20261130e';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261130e';
-import { openSubjectMove } from './subject-move.js?v=20261130e';
-import { topicNameHint, packNameHint } from './names.js?v=20261130e';
+import { auth, db, storage } from './firebase-config.js?v=20261130f';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261130f';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261130f';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261130f';
+import { syncFamilyPlus } from './family-plus.js?v=20261130f';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261130f';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261130f';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261130f';
+import { openPasswordHelp } from './password-help.js?v=20261130f';
+import { addDocumentButton } from './doc-text.js?v=20261130f';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261130f';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261130f';
+import { mountMarksTool } from './marks-tool.js?v=20261130f';
+import { showPlusUpsell } from './plus.js?v=20261130f';
+import { offerGivePack } from './first-steps.js?v=20261130f';
+import { openSplitTopic } from './split-topic.js?v=20261130f';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261130f';
+import { openSubjectMove } from './subject-move.js?v=20261130f';
+import { topicNameHint, packNameHint } from './names.js?v=20261130f';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261130e';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261130e';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261130e';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261130e';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261130e';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261130f';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261130f';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261130f';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261130f';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261130f';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261130e';
-import { mountShell } from './shell.js?v=20261130e';
-import { openInviteDialog, signupLink } from './invite.js?v=20261130e';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261130e';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261130e';
-import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261130e';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261130e';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261130e';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130e';
-import { freshenNames } from './fresh-names.js?v=20261130e';
-import { dueEntries } from './srs.js?v=20261130e';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261130e';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261130e';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261130f';
+import { mountShell } from './shell.js?v=20261130f';
+import { openInviteDialog, signupLink } from './invite.js?v=20261130f';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261130f';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261130f';
+import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261130f';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261130f';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261130f';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130f';
+import { freshenNames } from './fresh-names.js?v=20261130f';
+import { dueEntries } from './srs.js?v=20261130f';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261130f';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261130f';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -1826,9 +1867,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261130e';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261130e';
-import { inOrder } from './order.js?v=20261130e';
+import { saveEmailIndex } from './email-index.js?v=20261130f';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261130f';
+import { inOrder } from './order.js?v=20261130f';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -1934,7 +1975,7 @@ else requireRole('admin', (user, profile) => {
   currentAdminName = profile.name || profile.email || '';
   iAmAdmin = true;
   // Open the panel named in the address (e.g. admin.html#users from the parent page)
-  const start = ['home', 'groups', 'library', 'sharedcards', 'users', 'students', 'support', 'news', 'settings', 'logs'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  const start = ['home', 'groups', 'library', 'sharedcards', 'users', 'students', 'feedback', 'support', 'news', 'settings', 'logs'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   adminFirstName = (profile.name || '').split(' ')[0];
   adminProfileName = profile.name || '';
   mountShell(user, profile, { view: 'admin', active: start });
@@ -1943,7 +1984,7 @@ else requireRole('admin', (user, profile) => {
   // Address changes (e.g. the sidebar's "View as another student") switch panels too
   window.addEventListener('hashchange', () => {
     const p = location.hash.slice(1);
-    if (['home', 'groups', 'library', 'sharedcards', 'users', 'students', 'support', 'news', 'settings', 'logs'].includes(p) && p !== currentPanel) showPanel(p);
+    if (['home', 'groups', 'library', 'sharedcards', 'users', 'students', 'feedback', 'support', 'news', 'settings', 'logs'].includes(p) && p !== currentPanel) showPanel(p);
   });
 });
 
@@ -2574,6 +2615,7 @@ function showPanel(name) {
   if (name === 'library')  { document.getElementById('preview-actions').style.display = 'none'; loadLibraryAdmin(); }
   if (name === 'sharedcards') { document.getElementById('preview-actions').style.display = 'none'; loadSharedCardsAdmin(); }
   if (name === 'support') { document.getElementById('preview-actions').style.display = 'none'; loadSupport(); }
+  if (name === 'feedback') { document.getElementById('preview-actions').style.display = 'none'; loadFeedback(); }
   if (name === 'news') { document.getElementById('preview-actions').style.display = 'none'; loadNews(); }
   if (name === 'home') { document.getElementById('preview-actions').style.display = 'none'; renderAdminHome(); }
   if (name === 'logs') { document.getElementById('preview-actions').style.display = 'none'; initLogPanel(); loadLogs(true); }
@@ -2589,6 +2631,7 @@ function updateBreadcrumb() {
   if (currentPanel === 'users')    { bc.innerHTML = `<span>People</span>${sep}<span class="breadcrumb-current">Users</span>`; return; }
   if (currentPanel === 'sharedcards') { bc.innerHTML = `<span>Content</span>${sep}<span class="breadcrumb-current">Shared flashcards</span>`; return; }
   if (currentPanel === 'library')  { bc.innerHTML = `<span>Content</span>${sep}<span class="breadcrumb-current">Community library</span>`; return; }
+  if (currentPanel === 'feedback') { bc.innerHTML = `<span>People</span>${sep}<span class="breadcrumb-current">Feedback board</span>`; return; }
   if (currentPanel === 'support')  { bc.innerHTML = `<span>People</span>${sep}<span class="breadcrumb-current">Support</span>`; return; }
   if (currentPanel === 'news')     { bc.innerHTML = `<span>People</span>${sep}<span class="breadcrumb-current">News email</span>`; return; }
   if (currentPanel === 'students') { bc.innerHTML = `<span>People</span>${sep}<span class="breadcrumb-current">All students</span>`; return; }
@@ -5011,10 +5054,10 @@ function renderSupport() {
   const show = document.getElementById('sp-show').value;
   const kind = document.getElementById('sp-kind').value;
   const q = document.getElementById('sp-search').value.trim().toLowerCase();
-  const list = supportItems.filter(s =>
+  const list = supportItems.filter(s => s.status !== 'note' && (   // your own notes live on the Feedback board
     (show === 'all' || (show === 'open' ? s.status !== 'done' : s.status === show))
     && (kind === 'all' || s.kind === kind)
-    && (!q || [s.name, s.email, s.accountNo, String(s.accountNo || '').replace('LL-', ''), s.message, s.question?.text, s.question?.subjectName].join(' ').toLowerCase().includes(q)));
+    && (!q || [s.name, s.email, s.accountNo, String(s.accountNo || '').replace('LL-', ''), s.message, s.question?.text, s.question?.subjectName].join(' ').toLowerCase().includes(q))));
   const nNew = supportItems.filter(s => s.status === 'new').length;
   if (!supportItems.length) { box.innerHTML = `<div class="empty-state"><p>No messages yet. When someone uses "Get help" or reports a quiz question, it appears here.</p></div>`; return; }
   const when = x => spMs(x) ? new Date(spMs(x)).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
@@ -5057,6 +5100,143 @@ function spMailto(s) {
   const body = `Hi ${first},\n\n\n\nBest wishes,\nLobe Limpet support\n\n\nYour message${date ? ` on ${date}` : ''}:\n${quoted}\n${s.accountNo ? `Account: ${s.accountNo}\n` : ''}`;
   return `mailto:${encodeURIComponent(s.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
+/* ── Feedback board: supportRequests with kind 'beta' (the 🧪 tab), in stages.
+   stage: new (default) · shortlist · sent (to Claude) · done · wont.
+   "Copy for Claude" makes a markdown brief of the ticked items to paste into
+   a Claude chat; it can move them to "Sent to Claude". ── */
+const FB_STAGES = [['new', 'New'], ['shortlist', 'Shortlisted'], ['sent', 'Sent to Claude'], ['done', 'Done'], ['wont', "Won't do"]];
+const FB_TYPES = { enhancement: ['📝', 'Enhancement'], bug: ['🐞', 'Something broke'], wording: ['✏️', 'Wording'], idea: ['💡', 'Idea'], question: ['❓', 'Question'], like: ['💚', 'Liked this'] };
+let fbItems = [], fbStage = 'new';
+const fbSel = new Set();
+const fbStageOf = s => s.stage || (s.status === 'done' ? 'done' : 'new');
+const fbTypeOf = s => String(s.category || '').replace(/^beta-/, '') || 'idea';
+async function loadFeedback() {
+  const box = document.getElementById('fb-list');
+  box.innerHTML = `<div class="empty-state"><div class="spinner" style="margin:0 auto;"></div></div>`;
+  try {
+    const snap = await getDocs(query(collection(db, 'supportRequests'), where('kind', '==', 'beta'), limit(500)));
+    fbItems = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => spMs(b.at) - spMs(a.at));
+    wireFeedback(); renderFeedback();
+  } catch (e) { box.innerHTML = `<div class="empty-state"><p>Could not load feedback: ${esc(e.message)}</p></div>`; }
+}
+function wireFeedback() {
+  const bar = document.getElementById('fb-bar');
+  if (bar.dataset.wired) return; bar.dataset.wired = '1';
+  ['fb-type', 'fb-from', 'fb-area', 'fb-search'].forEach(id => document.getElementById(id).addEventListener('input', () => { fbSel.clear(); renderFeedback(); }));
+  document.getElementById('fb-all').onchange = e => { fbShown().forEach(s => e.target.checked ? fbSel.add(s.id) : fbSel.delete(s.id)); renderFeedback(); };
+  document.getElementById('fb-copy').onclick = () => fbExport('copy');
+  document.getElementById('fb-dl').onclick = () => fbExport('download');
+  document.getElementById('fb-list').addEventListener('change', async e => {
+    const box = e.target.closest('[data-fb-sel]');
+    if (box) { box.checked ? fbSel.add(box.dataset.fbSel) : fbSel.delete(box.dataset.fbSel); fbSelInfo(); return; }
+    const st = e.target.closest('[data-fb-stage]');
+    if (st) await fbSetStage([st.dataset.fbStage], st.value);
+  });
+  document.getElementById('fb-stages').addEventListener('click', e => {
+    const b = e.target.closest('[data-stage]'); if (!b) return;
+    fbStage = b.dataset.stage; fbSel.clear(); renderFeedback();
+  });
+}
+function fbShown() {
+  const type = document.getElementById('fb-type').value, from = document.getElementById('fb-from').value;
+  const area = document.getElementById('fb-area').value, q = document.getElementById('fb-search').value.trim().toLowerCase();
+  return fbItems.filter(s => fbStageOf(s) === fbStage
+    && (!type || fbTypeOf(s) === type)
+    && (!from || (from === 'me' ? s.uid === currentAdminUid : s.uid !== currentAdminUid))
+    && (!area || (s.ctx?.area || 'app') === area)
+    && (!q || [s.name, s.message, s.ctx?.title, s.ctx?.page].join(' ').toLowerCase().includes(q)));
+}
+function fbSelInfo() {
+  const n = fbSel.size;
+  document.getElementById('fb-sel-n').textContent = n ? `${n} selected` : 'None selected';
+  document.getElementById('fb-copy').disabled = document.getElementById('fb-dl').disabled = !n;
+}
+function renderFeedback() {
+  const counts = Object.fromEntries(FB_STAGES.map(([k]) => [k, fbItems.filter(s => fbStageOf(s) === k).length]));
+  document.getElementById('fb-stages').innerHTML = FB_STAGES.map(([k, t]) => `<button class="fb-stage${k === fbStage ? ' on' : ''}" data-stage="${k}">${t} <span>${counts[k]}</span></button>`).join('');
+  const list = fbShown();
+  const box = document.getElementById('fb-list');
+  document.getElementById('fb-all').checked = list.length > 0 && list.every(s => fbSel.has(s.id));
+  fbSelInfo();
+  if (!fbItems.length) { box.innerHTML = `<div class="empty-state"><p>Nothing yet. Feedback from the 🧪 Beta feedback tab, and your own notes, appear here.</p></div>`; return; }
+  if (!list.length) { box.innerHTML = `<div class="empty-state"><p>Nothing here${fbStage === 'new' ? ' right now' : ''}.</p></div>`; return; }
+  const when = x => spMs(x) ? new Date(spMs(x)).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  box.innerHTML = list.map(s => {
+    const [ic, tl] = FB_TYPES[fbTypeOf(s)] || FB_TYPES.idea, c = s.ctx || {};
+    const mine = s.uid === currentAdminUid;
+    return `<div class="sp-item fb-item${fbSel.has(s.id) ? ' sel' : ''}">
+      <div class="sp-top">
+        <input type="checkbox" data-fb-sel="${esc(s.id)}"${fbSel.has(s.id) ? ' checked' : ''} aria-label="Select">
+        <span class="sp-chip q">${ic} ${tl}</span><span class="sp-chip">${c.area === 'website' ? 'Website' : 'App'}</span>
+        <strong>${esc(c.title || c.page || '')}</strong>
+        <span class="sp-when">${esc(when(s.at))}</span>
+      </div>
+      <div class="sp-who">${mine ? 'Your note' : `${esc(s.name || 'Someone')} · ${esc((s.roles || []).filter(r => r !== 'admin').join(', ') || 'user')}`}${c.device ? ` · ${esc(c.device)}` : ''}${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">open page</a>` : ''}</div>
+      ${s.message ? `<div class="sp-msg">${esc(s.message)}</div>` : ''}
+      ${s.shotUrl ? `<a href="${esc(s.shotUrl)}" target="_blank" rel="noopener"><img src="${esc(s.shotUrl)}" alt="Screenshot" class="fb-shot"></a>` : ''}
+      <div class="sp-acts">
+        <label class="log-f">Stage<select data-fb-stage="${esc(s.id)}">${FB_STAGES.map(([k, t]) => `<option value="${k}"${k === fbStageOf(s) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        ${!mine && s.email ? `<a class="btn btn-secondary btn-sm" href="${esc(spMailto(s))}"><i data-icon="mail"></i> Reply</a>` : ''}
+        <button class="btn btn-ghost btn-sm" data-action="sp-delete" data-id="${esc(s.id)}"><i data-icon="trash-2"></i> Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+async function fbSetStage(ids, stage) {
+  try {
+    for (const id of ids) {
+      const own = fbItems.find(x => x.id === id)?.status === 'note' || fbItems.find(x => x.id === id)?.uid === currentAdminUid;
+      const upd = { stage, stageAt: serverTimestamp(), ...(stage === 'done' || stage === 'wont' ? { status: 'done', doneAt: serverTimestamp(), doneBy: currentAdminUid } : { status: own ? 'note' : 'new' }) };
+      await updateDoc(doc(db, 'supportRequests', id), upd);
+      const s = fbItems.find(x => x.id === id); if (s) Object.assign(s, { stage, status: upd.status });
+      const t = supportItems.find(x => x.id === id); if (t) Object.assign(t, { stage, status: upd.status });
+    }
+    logEvent('admin.support', { detail: `Feedback board: ${ids.length} moved to ${(FB_STAGES.find(([k]) => k === stage) || [, stage])[1]}` });
+    renderFeedback(); refreshSupportBadge();
+  } catch (e) {
+    showToast(/permission/i.test(e.message) ? 'Could not move it: publish the new database rules first (Firestore → Rules).' : 'Could not move it: ' + e.message, 'error');
+    renderFeedback();
+  }
+}
+// The brief for Claude: what to do, then each item with everything known about it
+function fbBrief(items) {
+  const ask = document.getElementById('fb-ask').value;
+  const lead = {
+    opinion: "Please give me your opinion on each of these first: is it worth doing, how you'd do it, and anything to watch out for. Don't build anything yet; I'll tell you which to go ahead with.",
+    build: 'Please build these on dev (carygibbs.com/hub) as usual, pushing to GitHub and giving me the commit text. If any of them need a decision from me first, ask before building that one.',
+    try: "Please try these out as quick prototypes on dev (carygibbs.com/hub), so I can see how they'd feel before we decide. Keep them easy to undo, and tell me what you'd change if we keep them.",
+  }[ask];
+  const day = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const lines = [`# Lobe Limpet feedback for Claude (${day})`, '', lead, '', `${items.length} item${items.length === 1 ? '' : 's'}, from the 🧪 Beta feedback tab (Admin → Feedback board).`, ''];
+  items.forEach((s, i) => {
+    const [, tl] = FB_TYPES[fbTypeOf(s)] || FB_TYPES.idea, c = s.ctx || {};
+    const who = s.uid === currentAdminUid ? 'my own note' : `${s.name || 'a tester'} (${(s.roles || []).filter(r => r !== 'admin').join(', ') || 'user'})`;
+    lines.push(`## ${i + 1}. ${tl}: ${c.title || c.page || 'no page'} (${c.area === 'website' ? 'website' : 'app'})`);
+    lines.push(`- From: ${who}, ${spMs(s.at) ? new Date(spMs(s.at)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}`);
+    if (c.url) lines.push(`- Page: ${c.url}`);
+    if (c.device) lines.push(`- Device: ${c.device}${c.screen ? `, ${c.screen}` : ''}`);
+    (s.message || '').split('\n').filter(Boolean).forEach((l, j) => lines.push(j === 0 ? `- Feedback: ${l}` : `  ${l}`));
+    if (s.shotUrl) lines.push(`- Screenshot: ${s.shotUrl}`);
+    lines.push(`- Ref: ${s.id}`, '');
+  });
+  return lines.join('\n');
+}
+async function fbExport(how) {
+  const items = fbItems.filter(s => fbSel.has(s.id));
+  if (!items.length) return;
+  const text = fbBrief(items);
+  if (how === 'copy') {
+    try { await navigator.clipboard.writeText(text); showToast(`Copied ${items.length} for Claude. Paste it into a Claude chat in this project.`, 'success'); }
+    catch (e) { showToast("Couldn't copy (the browser blocked it). Try Download .md instead.", 'error'); return; }
+  } else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
+    a.download = `lobe-limpet-feedback-${new Date().toISOString().slice(0, 10)}.md`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  if (document.getElementById('fb-mark-sent').checked) { const ids = [...fbSel]; fbSel.clear(); await fbSetStage(ids, 'sent'); }
+}
+
 async function setSupportStatus(id, status, extra = {}) {
   const s = supportItems.find(x => x.id === id); if (!s) return;
   const upd = { status, ...extra };
@@ -5069,13 +5249,14 @@ async function setSupportStatus(id, status, extra = {}) {
   } catch (e) { showToast('Could not update it: ' + e.message, 'error'); }
 }
 async function deleteSupport(id) {
-  const s = supportItems.find(x => x.id === id); if (!s) return;
+  const s = supportItems.find(x => x.id === id) || fbItems.find(x => x.id === id); if (!s) return;
   if (!confirm(`Delete this message from ${s.name || s.email || 'someone'}? This can't be undone.`)) return;
   try {
     await deleteDoc(doc(db, 'supportRequests', id));
     supportItems = supportItems.filter(x => x.id !== id);
+    fbItems = fbItems.filter(x => x.id !== id); fbSel.delete(id);
     logEvent('admin.support', { target: s.name || s.email || '', targetId: s.uid, detail: `Deleted: ${SUPPORT_TOPICS[s.category] || s.category}` });
-    renderSupport(); refreshSupportBadge();
+    if (currentPanel === 'feedback') renderFeedback(); else { renderSupport(); refreshSupportBadge(); }
   } catch (e) { showToast('Could not delete it: ' + e.message, 'error'); }
 }
 function refreshSupportBadge() {
@@ -6486,6 +6667,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261130e"></script>
+<script src="site.js?v=20261130f"></script>
 </body>
 </html>

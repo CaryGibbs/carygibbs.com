@@ -1957,13 +1957,14 @@ async function plusRequested(env, user, origin) {
    (or admins). Saved as a Support message (kind 'beta', category = type),
    with an optional screenshot stored at feedback/{id}.jpg (download link in
    shotUrl) and attached to the email to admin@. 40 a day per account. ── */
-const BETA_TYPES = { bug: 'Bug', wording: 'Wording', idea: 'Idea', question: 'Question', like: 'Liked this' };
+const BETA_TYPES = { enhancement: 'Enhancement', bug: 'Bug', wording: 'Wording', idea: 'Idea', question: 'Question', like: 'Liked this' };
 async function betaFeedback(env, user, body, origin) {
   if (!env.FIREBASE_SERVICE_ACCOUNT) throw oops(503, 'Feedback is not set up yet');
   const tok = await serviceToken(env);
   const me = await fsGet(tok, `users/${user.uid}`) || {};
   if (!me.betaTester && !rolesOf(me).has('admin')) throw oops(403, 'Beta feedback is for beta testers');
-  const type = BETA_TYPES[body.type] ? String(body.type) : 'idea';
+  const senderIsAdmin = rolesOf(me).has('admin');
+  const type = BETA_TYPES[body.type] && (body.type !== 'enhancement' || senderIsAdmin) ? String(body.type) : 'idea';
   const message = String(body.message || '').trim().slice(0, 2000);
   const wording = String(body.wording || '').replace(/\s+/g, ' ').trim().slice(0, 500);
   if (message.length < 3 && !wording && !body.shot) throw oops(400, 'Please tell us a little first.');
@@ -2000,7 +2001,7 @@ async function betaFeedback(env, user, body, origin) {
   const now = new Date();
   await fsCommit(tok, [{ update: { name: `${DOCS}/supportRequests/${id}`, fields: {
     uid: sv(user.uid), at: tsv(now), expireAt: tsv(new Date(now.getTime() + 365 * 86400000)),
-    status: sv('new'), kind: sv('beta'), category: sv('beta-' + type),
+    status: sv(senderIsAdmin ? 'note' : 'new'), kind: sv('beta'), category: sv('beta-' + type),   // your own notes: Feedback board only
     message: sv([wording ? `About this wording: “${wording}”` : '', message].filter(Boolean).join('\n\n')),
     name: sv(me.name || ''), email: sv(me.email || user.email || ''), accountNo: sv(me.accountNo || ''),
     roles: { arrayValue: { values: roles.slice(0, 5).map(sv) } },
@@ -2008,7 +2009,8 @@ async function betaFeedback(env, user, body, origin) {
     ...(shotUrl ? { shotUrl: sv(shotUrl), shotPath: sv(`feedback/${id}.jpg`) } : {}),
   } } }]);
 
-  if (env.RESEND_API_KEY) {
+  // Your own notes (admins) go on the Feedback board without an email
+  if (env.RESEND_API_KEY && !senderIsAdmin) {
     const name = me.name || me.email || 'A beta tester';
     const who = roles.filter(r => r !== 'admin').join(' and ') || 'user';
     const parts = {
