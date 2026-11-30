@@ -8,11 +8,11 @@
 // site.js loads this file on every page; it does nothing for other accounts.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261130d';
+import { auth, db } from './firebase-config.js?v=20261130e';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const VERSION = '20261130d';
+const VERSION = '20261130e';
 const SEEN_KEY = 'll_beta_intro_seen';
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TYPES = [
@@ -89,6 +89,10 @@ function addStyles() {
   .bf-done{text-align:center;padding:10px 0 6px;} .bf-done img{width:96px;height:auto;}
   .bf-done h3{margin:6px 0;color:#123a4a;font:700 1.1rem "Plus Jakarta Sans",Inter,sans-serif;}
   .bf-steps{margin:0 0 12px;padding-left:1.2em;} .bf-steps li{margin-bottom:6px;}
+  .bf-where{display:block;width:100%;max-width:434px;height:auto;margin:2px auto 14px;border-radius:12px;}
+  #bf-tab.bf-show{z-index:10002;animation:bf-pulse 1.4s ease-in-out infinite;}
+  @keyframes bf-pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,122,89,.75),0 6px 18px rgba(18,58,74,.25);}50%{box-shadow:0 0 0 12px rgba(255,122,89,0),0 6px 18px rgba(18,58,74,.25);}}
+  @media (prefers-reduced-motion:reduce){#bf-tab.bf-show{animation:none;outline:3px solid #ff7a59;outline-offset:3px;}}
   @media (max-width:560px){
     .bf-panel{left:0;right:0;bottom:0;top:auto;width:100%;max-height:92vh;border-radius:18px 18px 0 0;transform:translateY(30px);}
     .bf-panel.on{transform:translateY(0);} .bf-foot{padding-bottom:calc(18px + env(safe-area-inset-bottom));}
@@ -101,6 +105,7 @@ let current = null;
 function close() {
   if (!current) return;
   const { scrim, panel, onKey } = current; current = null;
+  document.getElementById('bf-tab')?.classList.remove('bf-show');
   document.removeEventListener('keydown', onKey);
   scrim.classList.remove('on'); panel.classList.remove('on');
   setTimeout(() => { scrim.remove(); panel.remove(); }, 220);
@@ -129,7 +134,8 @@ function showIntro(me) {
   const first = String(me.name || '').trim().split(/\s+/)[0];
   const panel = openPanel(`<div class="bf-head"><div style="flex:1"><span class="bf-badge">For beta testers</span><h2 id="bf-title">Thanks for testing Lobe Limpet${first ? `, ${esc(first)}` : ''}!</h2></div><button class="bf-close" aria-label="Close">×</button></div>
     <div class="bf-body">
-      <p>Because you're one of our beta testers, you'll see a <strong>🧪 Beta feedback</strong> tab on the right of every page, in the app and on the website. Only beta testers see it.</p>
+      <p>Because you're one of our beta testers, you'll see a <strong>🧪 Beta feedback</strong> tab on the right edge of every page, in the app and on the website. Only beta testers see it.</p>
+      <img class="bf-where" src="assets/images/beta-feedback-tab.png?v=${VERSION}" alt="The Beta feedback tab, on the right edge of the page" width="434" height="274">
       <p>Use it for anything, big or small:</p>
       <ul class="bf-steps">
         <li><strong>Something broke</strong> or didn't do what you expected</li>
@@ -140,6 +146,7 @@ function showIntro(me) {
     </div>
     <div class="bf-foot"><button class="bf-btn no" data-bf-close>Got it</button><button class="bf-btn go" id="bf-now">Send feedback now</button></div>`);
   markSeen();
+  document.getElementById('bf-tab')?.classList.add('bf-show');   // the real tab, above the dimmed page
   panel.querySelector('#bf-now').onclick = () => openFeedback();
 }
 
