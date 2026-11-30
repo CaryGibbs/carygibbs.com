@@ -624,7 +624,7 @@ service cloud.firestore {
         && (!('question' in request.resource.data) || (request.resource.data.question is map && request.resource.data.question.size() <= 14))
         && getAfter(/databases/$(database)/documents/supportLimits/$(me())).data.at == request.time;
       allow get, list: if isAdmin();
-      allow update: if isAdmin() && changedKeys().hasOnly(['status', 'note', 'doneAt', 'doneBy', 'repliedAt', 'stage', 'stageAt']);
+      allow update: if isAdmin() && changedKeys().hasOnly(['status', 'note', 'doneAt', 'doneBy', 'repliedAt', 'stage', 'stageAt', 'category']);   // category: recategorise on the Feedback board
       allow delete: if isAdmin();
     }
 
