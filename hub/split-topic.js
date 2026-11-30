@@ -20,8 +20,8 @@
 //     whole old topic) and are made again when next opened.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261130k';
-import { logEvent } from './log.js?v=20261130k';
+import { db } from './firebase-config.js?v=20261130l';
+import { logEvent } from './log.js?v=20261130l';
 import {
   doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, collection, query, where, serverTimestamp, deleteField, writeBatch,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";

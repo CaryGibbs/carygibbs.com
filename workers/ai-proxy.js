@@ -1964,7 +1964,7 @@ async function plusRequested(env, user, origin) {
    (or admins). Saved as a Support message (kind 'beta', category = type),
    with an optional screenshot stored at feedback/{id}.jpg (download link in
    shotUrl) and attached to the email to admin@. 40 a day per account. ── */
-const BETA_TYPES = { enhancement: 'Enhancement', bug: 'Bug', wording: 'Wording', idea: 'Idea', question: 'Question', like: 'Liked this' };
+const BETA_TYPES = { enhancement: 'Enhancement', bug: 'Bug', wording: 'Wording', look: 'Look and feel', idea: 'Idea', question: 'Question', like: 'Liked this' };
 async function betaFeedback(env, user, body, origin) {
   if (!env.FIREBASE_SERVICE_ACCOUNT) throw oops(503, 'Feedback is not set up yet');
   const tok = await serviceToken(env);
@@ -2046,7 +2046,7 @@ async function betaFeedback(env, user, body, origin) {
    Feedback board. Emailed from Lobe Limpet (Reply-To support@) with their
    feedback quoted, added to the item's `replies` ([{at ms, text, by}]), and
    the tester's users.feedbackReplyAt set so the 🧪 tab shows a dot. ── */
-const FB_TYPE_WORD = { bug: 'what you spotted', wording: 'the wording you spotted', idea: 'your idea', question: 'your question', like: 'your kind words', enhancement: 'your note' };
+const FB_TYPE_WORD = { bug: 'what you spotted', wording: 'the wording you spotted', look: 'what you spotted', idea: 'your idea', question: 'your question', like: 'your kind words', enhancement: 'your note' };
 async function feedbackReply(env, user, body, origin) {
   const tok = await serviceToken(env);
   const me = await fsGet(tok, `users/${user.uid}`) || {};

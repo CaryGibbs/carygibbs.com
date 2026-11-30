@@ -8,11 +8,11 @@
 // site.js loads this file on every page; it does nothing for other accounts.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261130k';
+import { auth, db } from './firebase-config.js?v=20261130l';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const VERSION = '20261130k';
+const VERSION = '20261130l';
 const SEEN_KEY = 'll_beta_intro_seen';
 const REPLY_KEY = 'll_fb_replies_seen';   // when they last opened "Your feedback"
 const STAGE_WORDS = { new: 'Received', shortlist: 'On our list', sent: 'Being looked at', done: 'Done', wont: 'Not for now' };
@@ -21,6 +21,7 @@ const TYPES = [
   ['enhancement', '📝', 'Enhancement', 'admin'],
   ['bug', '🐞', 'Something broke'],
   ['wording', '✏️', 'Wording'],
+  ['look', '🎨', 'Look and feel'],
   ['idea', '💡', 'Idea'],
   ['question', '❓', 'Question'],
   ['like', '💚', 'I liked this'],
@@ -164,6 +165,7 @@ function showIntro(me, force = false) {
       <ul class="bf-steps">
         <li><strong>Something broke</strong> or didn't do what you expected</li>
         <li><strong>Wording</strong> that's unclear, clunky or wrong. Tip: highlight the words first, then tap the tab, and we'll know exactly which bit you mean</li>
+        <li><strong>Look and feel</strong>: anything that looks odd, cramped or out of line</li>
         <li><strong>Ideas</strong>, <strong>questions</strong>, or things you <strong>liked</strong></li>
       </ul>
       <p>You can add a screenshot too. We see which page you were on, so you don't need to explain where you were. When we reply, you'll get an email and a dot on the tab, and you can see everything you've sent under <strong>Your feedback</strong>.</p>
