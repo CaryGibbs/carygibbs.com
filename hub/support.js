@@ -10,7 +10,7 @@
 // checked by the database rules).
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261130u';
+import { auth, db } from './firebase-config.js?v=20261130v';
 import { doc, getDoc, collection, writeBatch, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const SUPPORT_EMAIL = 'support@lobelimpet.com';
@@ -234,7 +234,7 @@ async function saveRequest({ user, profile, roles, kind, category, message, ques
   });
   await b.commit();
   // Tell Cary by email too (never blocks or fails the send)
-  import('./ai.js?v=20261130u').then(m => m.workerAction('supportNotify', { id: ref.id }))
+  import('./ai.js?v=20261130v').then(m => m.workerAction('supportNotify', { id: ref.id }))
     .catch(e => console.warn('Support email not sent', e.message));
 }
 
@@ -326,7 +326,7 @@ export async function openEnquiry(topic, about = '') {
     if (cfg.needMsg && !need(val('msg').length >= 5, 'Please tell us a little about it first.', 'msg')) return;
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
-      const { workerAction } = await import('./ai.js?v=20261130u');
+      const { workerAction } = await import('./ai.js?v=20261130v');
       const payload = { topic, message: val('msg'), website: val('website'), page: document.title.replace(/^DEV · /, '').replace(/ · Lobe Limpet$/, '').slice(0, 120) };
       ['name', 'email', 'about', ...Object.keys(FIELD)].forEach(k => { if (panel.querySelector('#en-' + k)) payload[k] = val(k); });
       await workerAction('enquiry', payload);

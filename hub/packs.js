@@ -12,7 +12,7 @@
 // student's own flashcard pack, myPackId).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261130u';
+import { db } from './firebase-config.js?v=20261130v';
 import {
   collection, getDocs, getDoc, doc, query, where, updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -62,6 +62,18 @@ export async function packNames(ids = []) {
   const out = {};
   await Promise.all(ids.map(id => getDoc(doc(db, 'content', id))
     .then(s => { if (s.exists() && !s.data().binned) out[id] = s.data().name || 'Untitled pack'; })
+    .catch(() => {})));
+  return out;
+}
+
+// Name of each pack and whether it's a Lobe Limpet (official or library)
+// pack rather than one a parent, teacher or student made. Missing or binned
+// packs are left out.
+export async function packInfo(ids = []) {
+  const out = {};
+  await Promise.all(ids.map(id => getDoc(doc(db, 'content', id))
+    .then(s => { if (!s.exists() || s.data().binned) return; const d = s.data();
+      out[id] = { name: d.name || 'Untitled pack', official: isOfficialPack(d) || d.visibility === 'library' }; })
     .catch(() => {})));
   return out;
 }

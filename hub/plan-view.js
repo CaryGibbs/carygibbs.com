@@ -7,12 +7,14 @@
 // Parent changes are saved as plan.overrides.<day> on the student.
 // ============================================================
 
-import { byOrder } from './order.js?v=20261130u';
-import { db } from './firebase-config.js?v=20261130u';
-import { doc, updateDoc, deleteField, getDocs, collection } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent } from './log.js?v=20261130u';
-import { packNames } from './packs.js?v=20261130u';
-import { planSchedule, planSummary, planPack, planPacks, LEVELS, targetText, loadPlanSettings } from './plan.js?v=20261130u';
+import { byOrder } from './order.js?v=20261130v';
+import { db } from './firebase-config.js?v=20261130v';
+import { doc, updateDoc, deleteField, getDocs, collection, query, limit } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { logEvent } from './log.js?v=20261130v';
+import { packInfo } from './packs.js?v=20261130v';
+import { topicLocked } from './access.js?v=20261130v';
+import { hasPlus } from './auth.js?v=20261130v';
+import { planSchedule, planSummary, planPack, planPacks, examPackId, LEVELS, targetText, loadPlanSettings } from './plan.js?v=20261130v';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -41,6 +43,7 @@ const CSS = `
 .pv-status.met { color: var(--color-success); } .pv-status.missed { color: var(--color-danger); } .pv-status.part { color: var(--color-warning); }
 .pv-edit { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .pv-edit select { width: auto; max-width: 100%; padding: 5px 8px; font-size: 0.8rem; border-radius: 8px; }
+.pv-pack { font-weight: 400; color: var(--color-text-muted); }
 .pv-why { color: var(--color-text-muted); font-style: italic; }
 .pv-edited { font-size: 0.7rem; font-weight: 700; color: var(--color-primary); margin-left: 6px; }
 .pv-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; font-size: 0.82rem; color: var(--color-text-muted); align-items: center; }
@@ -64,21 +67,72 @@ function fmtDay(day) {
   return { wd: d.toLocaleDateString('en-GB', { weekday: 'short' }), dm: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) };
 }
 
-// Subjects from every pack the student has, grouped by pack. The plan's
-// pack (packId) drives the rotation (`subjects`); `all` lets a parent pick
-// from any pack and lets dated papers in other packs count.
-export async function loadPlanSubjects(profile) {
+// What a subject has to revise, for this student (topics locked to Plus
+// don't count): { quiz, notes }. Questions are checked one topic at a
+// time from the first, stopping at the first that has any (a read each).
+// Kept for 15 minutes on the device so the hub doesn't re-check every visit.
+const contentCache = {};
+const CONTENT_TTL = 15 * 60 * 1000;
+export async function subjectContent(packId, subjectId, profile) {
+  const key = `${packId}/${subjectId}/${hasPlus(profile) ? 'plus' : 'free'}`;
+  if (contentCache[key]) return contentCache[key];
+  try {
+    const kept = JSON.parse(sessionStorage.getItem('ll.subjectContent') || '{}')[key];
+    if (kept && Date.now() - kept.at < CONTENT_TTL) return (contentCache[key] = Promise.resolve({ quiz: kept.quiz, notes: kept.notes }));
+  } catch (e) {}
+  return (contentCache[key] = (async () => {
+    const base = `content/${packId}/subjects/${subjectId}/topics`;
+    const snap = await getDocs(collection(db, base)).catch(() => null);
+    const topics = [];
+    snap?.forEach(d => topics.push({ id: d.id, ...d.data() }));
+    const open = topics.filter(t => !topicLocked(t, profile)).sort(byOrder);
+    const notes = open.some(t => (t.keyPoints || []).length || (t.cards || []).length);
+    const hasQ = t => getDocs(query(collection(db, `${base}/${t.id}/questions`), limit(1))).then(q => !q.empty).catch(() => false);
+    let quiz = false;
+    if (open.length) quiz = await hasQ(open[0]) || (await Promise.all(open.slice(1).map(hasQ))).some(Boolean);
+    const out = { quiz, notes };
+    if (snap) try {
+      const all = JSON.parse(sessionStorage.getItem('ll.subjectContent') || '{}');
+      all[key] = { ...out, at: Date.now() };
+      sessionStorage.setItem('ll.subjectContent', JSON.stringify(all));
+    } catch (e) {}
+    return out;
+  })());
+}
+
+// Subjects from every pack the student has, grouped by pack (for pickers),
+// plus the rotation for Focus today and the plan calendar:
+//   subjects  every pack's subjects that have something to revise (or,
+//             during a run of whole-pack exams, that pack's), each tagged
+//             with packId, packName, official, and learnOnly (notes but no
+//             quiz questions yet)
+//   all       every subject, for a parent's choice or a dated paper
+//   multi     more than one pack, so show the pack beside the subject
+// Pass { content: false } when only the pickers are needed.
+export async function loadPlanSubjects(profile, { content = true } = {}) {
   const packId = planPack(profile);
   const ids = planPacks(profile);
-  const [lists, names] = await Promise.all([Promise.all(ids.map(packSubjects)), packNames(ids)]);
-  const groups = ids.map((id, i) => ({ id, name: names[id] || 'Revision pack', subjects: lists[i].map(s => ({ ...s, packId: id })) }))
-    .filter(g => g.subjects.length);
-  return { packId, groups, subjects: groups.find(g => g.id === packId)?.subjects || [], all: groups.flatMap(g => g.subjects) };
+  const [lists, info] = await Promise.all([Promise.all(ids.map(packSubjects)), packInfo(ids)]);
+  const groups = ids.map((id, i) => info[id] && ({ id, name: info[id].name, official: info[id].official,
+      subjects: lists[i].map(s => ({ ...s, packId: id, packName: info[id].name, official: info[id].official })) }))
+    .filter(g => g && g.subjects.length);
+  const all = groups.flatMap(g => g.subjects);
+  if (content) await Promise.all(all.map(async s => {
+    const c = await subjectContent(s.packId, s.id, profile);
+    s.empty = !c.quiz && !c.notes;
+    s.learnOnly = !c.quiz && c.notes;
+  }));
+  const ep = examPackId(profile);
+  const from = ep && groups.some(g => g.id === ep) ? groups.filter(g => g.id === ep) : groups;
+  const subjects = from.flatMap(g => g.subjects).filter(s => !s.empty);
+  return { packId, groups, subjects, all, multi: groups.length > 1 };
 }
 
 // <option>s for a subject picker, grouped by pack when there's more than one
-export function subjectOptionsHtml(groups, sel) {
-  const opt = s => `<option value="${esc(s.id)}" data-pack="${esc(s.packId)}"${sel === s.id ? ' selected' : ''}>${esc(s.name)}</option>`;
+export function subjectOptionsHtml(groups, sel, selPack) {
+  // (copied packs share subject IDs, so the pack picks the right one)
+  const pick = groups.flatMap(g => g.subjects).find(s => s.id === sel && (!selPack || s.packId === selPack));
+  const opt = s => `<option value="${esc(s.id)}" data-pack="${esc(s.packId)}"${pick && pick === s ? ' selected' : ''}>${esc(s.name)}</option>`;
   return groups.length > 1
     ? groups.map(g => `<optgroup label="${esc(g.name)}">${g.subjects.map(opt).join('')}</optgroup>`).join('')
     : groups.flatMap(g => g.subjects).map(opt).join('');
@@ -88,8 +142,9 @@ export function subjectOptionsHtml(groups, sel) {
 export async function openPlanCalendar(profile, opts = {}) {
   addCss();
   await loadPlanSettings();
-  const { packId, groups, subjects, all } = await loadPlanSubjects(profile);
-  const subjectOpts = sel => subjectOptionsHtml(groups, sel);
+  const { packId, groups, subjects, all, multi } = await loadPlanSubjects(profile);
+  const subjectOpts = (sel, pk) => subjectOptionsHtml(groups, sel, pk);
+  const subjName = x => esc(x.name) + (multi && x.packName ? ` <span class="pv-pack">(${esc(x.packName)})</span>` : '');
   const overlay = document.createElement('div');
   overlay.className = 'pv-overlay';
   document.body.appendChild(overlay);
@@ -104,7 +159,8 @@ export async function openPlanCalendar(profile, opts = {}) {
     const met = past.filter(d => d.status === 'met').length;
     const ahead = days.filter(d => !d.past && !d.rest);
     const mins = ahead.reduce((a, d) => a + (d.L.mins || 0), 0);
-    const covered = new Set(ahead.flatMap(d => (d.subjects || []).map(x => x.id)).filter(id => subjects.some(s => s.id === id)));
+    const key = x => `${x.packId}/${x.id}`;
+    const covered = new Set(ahead.flatMap(d => (d.subjects || []).map(key)).filter(k => subjects.some(s => key(s) === k)));
     const who = opts.name ? `${esc(opts.name)}'s` : 'Your';
     const levelOpts = [['', 'Auto'], ['rest', '😴 Rest day'], ...['relaxed', 'steady', 'push', 'final'].map(k => [k, `${LEVELS[k].emoji} ${LEVELS[k].label} · ${LEVELS[k].mins} min`])];
     overlay.innerHTML = `<div class="pv-modal" role="dialog" aria-modal="true" aria-label="Plan to exams">
@@ -122,25 +178,25 @@ export async function openPlanCalendar(profile, opts = {}) {
         const edited = d.override && (d.override.level || d.override.subjectId || d.override.subjectId2);
         const edit = opts.editable && !d.past ? `<div class="pv-edit">
             <select data-day="${d.day}" data-k="level" aria-label="Level for ${f.wd} ${f.dm}">${levelOpts.map(([v, l]) => `<option value="${v}"${(d.override.level || '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
-            ${d.rest ? '' : `<select data-day="${d.day}" data-k="subjectId" aria-label="Subject for ${f.wd} ${f.dm}"><option value="">Auto subject</option>${subjectOpts(d.override.subjectId)}</select>
-            <select data-day="${d.day}" data-k="subjectId2" aria-label="Second subject for ${f.wd} ${f.dm}"><option value="">Auto second</option><option value="-"${d.override.subjectId2 === '-' ? ' selected' : ''}>No second subject</option>${subjectOpts(d.override.subjectId2)}</select>`}
+            ${d.rest ? '' : `<select data-day="${d.day}" data-k="subjectId" aria-label="Subject for ${f.wd} ${f.dm}"><option value="">Auto subject</option>${subjectOpts(d.override.subjectId, d.override.packId)}</select>
+            <select data-day="${d.day}" data-k="subjectId2" aria-label="Second subject for ${f.wd} ${f.dm}"><option value="">Auto second</option><option value="-"${d.override.subjectId2 === '-' ? ' selected' : ''}>No second subject</option>${subjectOpts(d.override.subjectId2, d.override.packId2)}</select>`}
           </div>` : '';
         return `<div class="pv-day${d.past ? ' past' : ''}${d.today ? ' today' : ''}${d.exam ? ' exam' : ''}">
           <div class="pv-date"><b>${d.today ? 'Today' : f.wd}</b>${f.dm}</div>
           <div class="pv-main">${d.exams.length ? `📝 <strong>${d.exams.map(e => esc(e.name || 'Exam')).join(', ')}</strong> · ` : ''}${d.L.emoji} ${d.L.label}${edited ? '<span class="pv-edited">changed</span>' : ''}
-            <small>${d.rest ? 'Day off, no goal' : esc(targetText(d.L))}${d.subjects.length ? ` · ${d.past ? 'studied' : 'focus'}: <strong>${d.subjects.map(x => esc(x.name)).join(' + ')}</strong>` : ''}${d.reasons.some(Boolean) ? ` <span class="pv-why">(${esc(d.reasons.filter(Boolean).join(', '))})</span>` : ''}</small>${edit}</div>
+            <small>${d.rest ? 'Day off, no goal' : esc(targetText(d.L))}${d.subjects.length ? ` · ${d.past ? 'studied' : 'focus'}: <strong>${d.subjects.map(subjName).join(' + ')}</strong>` : ''}${d.reasons.some(Boolean) ? ` <span class="pv-why">(${esc(d.reasons.filter(Boolean).join(', '))})</span>` : ''}</small>${edit}</div>
           <div class="pv-status ${d.status}">${status}</div>
         </div>`;
       }).join('')}</div>
-      <div class="pv-foot"><span>Subjects rotate to give weaker ones more time. ${opts.editable ? 'Changes save straight away.' : ''}</span>
+      <div class="pv-foot"><span>Subjects rotate across ${multi ? 'all their packs' : 'the pack'}, giving weaker ones more time. ${opts.editable ? 'Changes save straight away.' : ''}</span>
         ${opts.editable && days.some(d => !d.past && (d.override.level || d.override.subjectId || d.override.subjectId2)) ? '<button class="btn btn-secondary" data-reset>Reset all changes</button>' : ''}</div>
     </div>`;
     overlay.querySelector('.pv-close').onclick = close;
-    overlay.querySelectorAll('select[data-day]').forEach(sel => sel.onchange = () => save(sel.dataset.day, sel.dataset.k, sel.value));
+    overlay.querySelectorAll('select[data-day]').forEach(sel => sel.onchange = () => save(sel.dataset.day, sel.dataset.k, sel.value, sel.selectedOptions[0]?.dataset.pack));
     overlay.querySelector('[data-reset]')?.addEventListener('click', resetAll);
   };
 
-  async function save(day, key, value) {
+  async function save(day, key, value, pack) {
     // A plan that isn't a proper object (e.g. an old Plus value) is replaced whole
     const wasObject = !!profile.plan && typeof profile.plan === 'object';
     const plan = profile.plan = wasObject ? profile.plan : { mode: 'auto', exams: [] };
@@ -149,7 +205,7 @@ export async function openPlanCalendar(profile, opts = {}) {
     // Remember which pack the subject is in, so the student's hub can open it
     if (key === 'subjectId' || key === 'subjectId2') {
       const pk = key === 'subjectId' ? 'packId' : 'packId2';
-      const p = all.find(x => x.id === value)?.packId; if (p) ov[pk] = p; else delete ov[pk];
+      const p = pack || all.find(x => x.id === value)?.packId; if (value && value !== '-' && p) ov[pk] = p; else delete ov[pk];
     }
     if (key === 'level' && value === 'rest') { delete ov.subjectId; delete ov.packId; delete ov.subjectId2; delete ov.packId2; }
     plan.overrides = { ...(plan.overrides || {}) };

@@ -19,9 +19,9 @@
 // Targets can be changed by an admin (settings/plans).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261130u';
+import { db } from './firebase-config.js?v=20261130v';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { dueEntries } from './srs.js?v=20261130u';
+import { dueEntries } from './srs.js?v=20261130v';
 
 export const LEVEL_DEFAULTS = {
   relaxed: { label: 'Relaxed',   emoji: '🌱', mins: 15, quizzes: 1, reviews: false, either: true,  days: 4, blurb: 'A little and often' },
@@ -180,24 +180,40 @@ export function planSummary(profile, today = isoDay()) {
 }
 
 // How much a subject needs attention: weak average, reviews due, time
-// since last revised. Returns { score, why: [reasons] }
+// since last revised. Returns { score, why: [reasons], started }.
+// Sessions match on subject ID and pack (copied packs share subject IDs);
+// older sessions saved only the subject's name, so those match by name.
+export function sessionIsFor(x, s) {
+  if (!x.subjectId) return x.subject === s.name;
+  return x.subjectId === s.id && (!x.groupId || !s.packId || x.groupId === s.packId);
+}
 export function subjectNeed(profile, s, packId, today = isoDay()) {
-  const ses = (profile?.sessions || []).filter(x => !x.review && (x.subjectId === s.id || x.subject === s.name));
+  const ses = (profile?.sessions || []).filter(x => !x.review && sessionIsFor(x, s));
   const recent = ses.slice(-6);
   const avg = recent.length ? recent.reduce((a, x) => a + (x.pct || 0), 0) / recent.length : null;
-  const dueN = dueEntries(profile, packId).filter(e => e.s === s.id).length;
+  const dueN = dueEntries(profile, s.packId || packId).filter(e => e.s === s.id).length;
   const lastQuiz = Math.max(0, ...ses.map(x => x.date || 0));
   const studyDays = Object.keys(profile?.study || {}).filter(d => (profile.study[d] || {})[s.id] > 0).sort();
   const last = Math.max(lastQuiz ? dayTime(isoDay(new Date(lastQuiz))) : 0, studyDays.length ? dayTime(studyDays[studyDays.length - 1]) : 0);
   const since = last ? daysBetween(isoDay(new Date(last)), today) : 30;
   const score = (avg === null ? 40 : 100 - avg) + dueN * 3 + Math.min(since, 14) * 4;
   const why = [];
+  if (s.learnOnly) why.push('notes ready, no quiz questions yet');
   if (avg !== null && avg < 65) why.push(`average ${Math.round(avg)}%`);
   if (dueN) why.push(`${dueN} review${dueN === 1 ? '' : 's'} due`);
   if (since >= 3) why.push(last ? `not revised for ${since} days` : 'not started yet');
   if (!why.length) why.push(avg !== null ? `keep it ticking over (${Math.round(avg)}% average)` : 'keep every subject ticking over');
-  return { score, why, avg, dueN, since };
+  return { score, why, avg, dueN, since, started: !!last };
 }
+
+// A subject is its pack + ID (copied packs share subject IDs)
+export const subjectKey = s => `${s?.packId || ''}/${s?.id}`;
+export function findSubject(list, id, packId) {
+  if (!id) return null;
+  return list.find(s => s.id === id && (!packId || s.packId === packId)) || list.find(s => s.id === id) || null;
+}
+// Is this exam paper for this subject?
+const paperIs = (p, s) => p.subjectId === s.id && (!p.subjectPackId || !s.packId || p.subjectPackId === s.packId);
 
 // Day-by-day plan from a few days ago up to the end of the next run of
 // exams (or two weeks ahead when there are none). Each future day gets one
@@ -205,38 +221,51 @@ export function subjectNeed(profile, s, packId, today = isoDay()) {
 // come up more often; a subject with a paper in the next few days gets a
 // boost, the day before its paper it comes first, and once its last paper
 // is done it drops out. A parent's choices (plan.overrides) win.
-// `subjects` are the rotation (the plan's pack); `extra` are subjects from
-// the student's other packs, used for a parent's choice or a dated paper.
+// `subjects` are the rotation (every pack the student has, or the exam's
+// pack during a run of whole-pack exams); `extra` are every subject the
+// student has, used for a parent's choice or a dated paper.
+// Subjects in Lobe Limpet (official) packs that haven't been started yet
+// count as less urgent than ones in progress, so a big ready-made pack
+// doesn't crowd out a subject the parent or student set up.
 export function planSchedule(profile, subjects = [], packId = null, { back = 3, extra = [] } = {}) {
   const today = isoDay();
   const ex = examRun(profile, today);
   const last = ex ? ex.end : addDays(today, 13);
   const first = addDays(today, -back);
-  const byId = Object.fromEntries([...extra, ...subjects].map(s => [s.id, s]));
+  const known = [...subjects, ...extra.filter(e => !subjects.some(s => subjectKey(s) === subjectKey(e)))];
+  const find = (id, pk) => findSubject(known, id, pk);
   const exams = (profile?.plan?.exams || []).filter(e => e && e.start);
   const papers = exams.filter(e => e.subjectId);
-  // The rotation: the plan's pack, plus any subject with a paper still to
-  // come. When the next exams are all single-subject papers (no week-long
-  // span), only the subjects being examined are revised.
+  // The rotation, plus any subject with a paper still to come. When the
+  // next exams are all single-subject papers (no week-long span), only the
+  // subjects being examined are revised.
   let pool = [...subjects];
-  papers.forEach(p => { if (p.start > today && byId[p.subjectId] && !pool.some(s => s.id === p.subjectId)) pool.push(byId[p.subjectId]); });
-  if (ex && ex.exams.every(e => e.subjectId)) pool = pool.filter(s => ex.exams.some(e => e.subjectId === s.id));
-  const need = Object.fromEntries(pool.map(s => [s.id, subjectNeed(profile, s, s.packId || packId, today)]));
-  const ranked = pool.map(s => ({ s, ...need[s.id] })).sort((a, b) => b.score - a.score);
-  const nextPaper = (sid, day) => papers.filter(p => p.subjectId === sid && p.start > day).sort((a, b) => (a.start < b.start ? -1 : 1))[0] || null;
-  const finished = (sid, day) => papers.some(p => p.subjectId === sid) && !nextPaper(sid, day);
+  papers.forEach(p => {
+    if (p.start <= today) return;
+    const s = find(p.subjectId, p.subjectPackId);
+    if (s && !pool.some(x => subjectKey(x) === subjectKey(s))) pool.push(s);
+  });
+  if (ex && ex.exams.every(e => e.subjectId)) pool = pool.filter(s => ex.exams.some(e => paperIs(e, s)));
+  const need = Object.fromEntries(pool.map(s => [subjectKey(s), subjectNeed(profile, s, s.packId || packId, today)]));
+  const ranked = pool.map(s => ({ s, ...need[subjectKey(s)] })).sort((a, b) => b.score - a.score);
+  const nextPaper = (s, day) => papers.filter(p => paperIs(p, s) && p.start > day).sort((a, b) => (a.start < b.start ? -1 : 1))[0] || null;
+  const finished = (s, day) => papers.some(p => paperIs(p, s)) && !nextPaper(s, day);
   const lastPick = {};
   const score = (s, day) => {
-    const n = need[s.id] || { avg: null, dueN: 0, since: 30 };
-    const gap = lastPick[s.id] ? daysBetween(lastPick[s.id], day) : n.since + daysBetween(today, day);
-    // weakness, reviews due, and days since it last came up (so every subject gets a turn)
-    let sc = (n.avg === null ? 40 : 100 - n.avg) + n.dueN * 3 + Math.min(gap, 10) * 15;
-    const p = nextPaper(s.id, day), to = p ? daysBetween(day, p.start) : null;
+    const k = subjectKey(s);
+    const n = need[k] || { avg: null, dueN: 0, since: 30 };
+    const gap = lastPick[k] ? daysBetween(lastPick[k], day) : n.since + daysBetween(today, day);
+    // weakness, reviews due, and days since it last came up (so every subject gets a turn);
+    // an official subject not started yet tops out lower
+    let sc = (s.official && !n.started)
+      ? 30 + Math.min(gap, 4) * 8
+      : (n.avg === null ? 40 : 100 - n.avg) + n.dueN * 3 + Math.min(gap, 10) * 15;
+    const p = nextPaper(s, day), to = p ? daysBetween(day, p.start) : null;
     if (to === 1) sc += 1000; else if (to !== null && to <= 5) sc += (6 - to) * 45;
     return sc;
   };
   const examWhy = (s, day) => {
-    const p = nextPaper(s.id, day), to = p ? daysBetween(day, p.start) : null;
+    const p = nextPaper(s, day), to = p ? daysBetween(day, p.start) : null;
     return to === 1 ? `${s.name} exam tomorrow` : to !== null && to <= 5 ? `${s.name} exam in ${to} days` : null;
   };
   const out = [];
@@ -248,19 +277,20 @@ export function planSchedule(profile, subjects = [], packId = null, { back = 3, 
     let picks = [];
     if (isPast) {
       // what they actually spent most time on that day (two if both had 10+ minutes)
-      const st = Object.entries(profile?.study?.[day] || {}).filter(([id]) => byId[id]).sort((a, b) => b[1] - a[1]);
-      picks = st.filter(([, secs], i) => i === 0 || (i === 1 && secs >= 600)).map(([id]) => byId[id]);
+      const st = Object.entries(profile?.study?.[day] || {}).filter(([id]) => find(id)).sort((a, b) => b[1] - a[1]);
+      picks = st.filter(([, secs], i) => i === 0 || (i === 1 && secs >= 600)).map(([id]) => find(id));
     } else if (g.level !== 'rest') {
-      const slots = ov.subjectId2 === '-' ? 1 : ov.subjectId2 && byId[ov.subjectId2] ? 2 : (g.level === 'push' || g.level === 'final') ? 2 : 1;
-      const cands = pool.filter(s => !finished(s.id, day)).map(s => ({ s, sc: score(s, day) })).sort((a, b) => b.sc - a.sc);
-      const best = (not) => cands.find(c => !not.includes(c.s.id))?.s || null;
-      const one = ov.subjectId && byId[ov.subjectId] ? byId[ov.subjectId] : best([]);
+      const ov1 = find(ov.subjectId, ov.packId), ov2 = ov.subjectId2 === '-' ? null : find(ov.subjectId2, ov.packId2);
+      const slots = ov.subjectId2 === '-' ? 1 : ov2 ? 2 : (g.level === 'push' || g.level === 'final') ? 2 : 1;
+      const cands = pool.filter(s => !finished(s, day)).map(s => ({ s, sc: score(s, day) })).sort((a, b) => b.sc - a.sc);
+      const best = (not) => cands.find(c => !not.includes(subjectKey(c.s)))?.s || null;
+      const one = ov1 || best([]);
       if (one) picks.push(one);
       if (slots === 2) {
-        const two = ov.subjectId2 && byId[ov.subjectId2] ? byId[ov.subjectId2] : best(picks.map(s => s.id));
-        if (two && !picks.some(s => s.id === two.id)) picks.push(two);
+        const two = ov2 || best(picks.map(subjectKey));
+        if (two && !picks.some(s => subjectKey(s) === subjectKey(two))) picks.push(two);
       }
-      picks.forEach(s => { lastPick[s.id] = day; });
+      picks.forEach(s => { lastPick[subjectKey(s)] = day; });
     }
     out.push({ day, ...g, past: isPast, today: day === today, exam: dayExams[0] || null, exams: dayExams,
       subject: picks[0] || null, subjects: picks, reasons: picks.map(s => isPast ? null : examWhy(s, day)), override: ov,
@@ -269,12 +299,17 @@ export function planSchedule(profile, subjects = [], packId = null, { back = 3, 
   return { days: out, exam: ex, ranked };
 }
 
+// The pack of a whole-pack exam in the current run of exams (its subjects
+// are the rotation until the exams are over), else null
+export function examPackId(profile) {
+  return examRun(profile)?.exams.find(e => e.packId && !e.subjectId)?.packId || null;
+}
+
 // Which pack the plan is for: the next exam's pack if one is set, else the
 // pack the student is currently using
 export function planPack(profile) {
-  const ex = examRun(profile);
   // (a single-subject paper's pack doesn't count: the subject sets its own)
-  return ex?.exams.find(e => e.packId && !e.subjectId)?.packId || profile?.currentPackId || (profile?.groupIds || [])[0] || Object.values(profile?.classPacks || {}).flat()[0] || null;
+  return examPackId(profile) || profile?.currentPackId || (profile?.groupIds || [])[0] || Object.values(profile?.classPacks || {}).flat()[0] || null;
 }
 
 // Every revision pack the student has, the plan's pack first (not their
