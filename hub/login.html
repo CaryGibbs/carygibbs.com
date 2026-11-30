@@ -163,7 +163,7 @@
       </div>
       <!-- News and tips: adults only, unticked (consent) -->
       <div class="form-group age-check" id="news-group">
-        <label class="age-label"><input type="checkbox" id="signup-news"> <span>Send me occasional news and revision tips</span></label>
+        <label class="age-label"><input type="checkbox" id="signup-news"> <span id="signup-news-text">Send me occasional news and revision tips</span></label>
         <p class="form-hint">About once a month at most. Stop any time.</p>
       </div>
       <div class="form-group age-check" id="terms-group">
@@ -347,6 +347,7 @@ const TERMS_VERSION = '2026-11-28';
     document.getElementById('class-code-group').style.display = type==='student' ? 'block' : 'none';
     document.getElementById('age-group').style.display = type==='student' ? 'block' : 'none';
     document.getElementById('news-group').style.display = type==='student' ? 'none' : 'block';
+    document.getElementById('signup-news-text').textContent = type==='teacher' ? 'Send me occasional news and tips' : 'Send me occasional news and revision tips';
   };
 
   window._handleLogin = async function() {

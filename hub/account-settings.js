@@ -80,7 +80,7 @@ export function openAccountSettings({ user, profile = {} } = {}) {
         <section class="as-sec" id="as-emails">
           <h3>Emails</h3>
           <label class="as-check"><input type="checkbox" id="as-news" ${profile.emailPrefs?.news ? 'checked' : ''}>
-            <span>Occasional news and revision tips<small>About once a month at most. Account emails, like password links, always come.</small></span></label>
+            <span>Occasional news and ${isTeacher && !isParent ? 'tips' : 'revision tips'}<small>About once a month at most. Account emails, like password links, always come.</small></span></label>
           <span class="as-msg" id="as-news-msg" role="status"></span>
           ${isParent ? `<label class="as-check" style="margin-top:10px;"><input type="checkbox" id="as-weekly" ${weeklyOn ? 'checked' : ''}>
             <span>Weekly summary of your students' revision<small>Sundays at 6pm: time spent, quiz scores, topics to revisit.</small></span></label>
