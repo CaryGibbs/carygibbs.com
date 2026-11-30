@@ -264,6 +264,12 @@ export default {
       catch (e) { return reply(200, { ok: false, reason: 'error', error: e.message }); }
     }
 
+    // ── A signed-in "Get help" message or question report: email admin@ ──
+    if (body.action === 'supportNotify') {
+      try { return reply(200, await supportNotify(env, request, body, origin)); }
+      catch (e) { return fail(e.status || 500, e.message || 'Something went wrong'); }
+    }
+
     // ── Enquiry form (website and app, signed in or out): a Support message
     //    plus an email to admin@ ──
     if (body.action === 'enquiry') {
@@ -1935,6 +1941,54 @@ async function plusRequested(env, user, origin) {
   };
   await resendSend(env, { to: ALERT_TO, subject: `✨ ${name || email || 'Someone'} (${who}) asked for Plus`, html: emailHtml(parts), text: emailText(parts), kind: 'alert' })
     .catch(e => console.warn('Plus request email not sent', e.message));
+  return { ok: true };
+}
+
+/* ── Support emails: a signed-in "Get help" message or quiz question report
+   (saved straight to supportRequests by the app) is emailed to admin@, with
+   Reply-To set to the person. Only the sender can ask, once per message
+   (marker emailSent/support_{id}), and only for a fresh one. ── */
+const HELP_LABELS = { broken: "Something isn't working", account: 'Account, signing in or linking', plus: 'Plus, payments or a refund', content: 'A revision pack or its content', idea: 'An idea or suggestion', other: 'Something else',
+  'q-wrong': 'The right answer is wrong', 'q-unclear': "The question is unclear or doesn't make sense", 'q-typo': 'A spelling mistake or typo', 'q-marking': 'Marked unfairly', 'q-other': 'Something else' };
+async function supportNotify(env, request, body, origin) {
+  const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!token) throw oops(401, 'Please sign in to use this');
+  let user;
+  try { user = await verifyFirebaseToken(token); } catch (e) { throw oops(401, 'Please sign in again'); }
+  const id = String(body.id || '');
+  if (!/^[A-Za-z0-9]{10,40}$/.test(id)) throw oops(400, 'Bad request');
+  const tok = await serviceToken(env);
+  const s = await fsGet(tok, `supportRequests/${id}`);
+  if (!s || s.uid !== user.uid) throw oops(404, 'Message not found');
+  const at = s.at instanceof Date ? s.at.getTime() : Date.parse(s.at) || Number(s.at) || 0;
+  if (at && Date.now() - at > 15 * 60000) return { ok: true, skipped: true };
+  const now = new Date();
+  try {
+    await fsCommit(tok, [{ update: { name: `${DOCS}/emailSent/support_${id}`, fields: {
+      at: tsv(now), expireAt: tsv(new Date(now.getTime() + 90 * 86400000)) } }, currentDocument: { exists: false } }]);
+  } catch (e) { return { ok: true, already: true }; }
+  if (!env.RESEND_API_KEY) return { ok: true };
+  const isQ = s.kind === 'question';
+  const q = s.question || {};
+  const ctx = s.ctx || {};
+  const roles = (Array.isArray(s.roles) ? s.roles : []).filter(r => r !== 'admin').join(' and ') || 'user';
+  const name = String(s.name || 'Someone');
+  const topic = HELP_LABELS[s.category] || s.category || '';
+  const live = LIVE_ORIGINS.includes(origin);
+  const parts = {
+    heading: `${isQ ? 'Question report' : 'Get help'}: ${topic}`,
+    paras: [
+      `<strong>${escH(name)}</strong> (${escH(roles)}) sent this from ${escH(ctx.title || ctx.page || 'the app')} on ${live ? 'lobelimpet.com' : 'the dev site'}.`,
+      `Email: ${escH(s.email || 'none')}${s.accountNo ? `<br>Account: ${escH(s.accountNo)}` : ''}${ctx.device ? `<br>Device: ${escH(ctx.device)}` : ''}`,
+      isQ ? `<strong>Question:</strong> ${escH(q.text || '')}${q.right ? `<br>Answer given: ${escH(q.right)}` : ''}${q.yours ? `<br>They answered: ${escH(q.yours)}` : ''}${q.subjectName ? `<br>${escH([q.subjectName, q.topicName].filter(Boolean).join(' › '))}` : ''}` : '',
+      s.message ? `<strong>Their message:</strong> ${escH(s.message).replace(/\n/g, '<br>')}` : (isQ ? "They didn't add a note." : ''),
+    ].filter(Boolean),
+    button: { label: 'Open Support in Admin', url: `${siteFor(origin)}/admin.html#support` },
+    after: ['Reply to this email to answer them directly, or reply from Admin → Support messages.'],
+    footer: "You get one of these for each message. It's also in Admin → Support messages.",
+  };
+  await resendSend(env, { to: ALERT_TO, replyTo: s.email || undefined, subject: `${isQ ? '🚩 Question report' : '💬 Get help'}: ${topic} (${name})`, html: emailHtml(parts), text: emailText(parts), kind: 'alert' })
+    .catch(e => console.warn('Support email not sent', e.message));
   return { ok: true };
 }
 

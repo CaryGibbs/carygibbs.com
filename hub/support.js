@@ -10,7 +10,7 @@
 // checked by the database rules).
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261130b';
+import { auth, db } from './firebase-config.js?v=20261130c';
 import { doc, getDoc, collection, writeBatch, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const SUPPORT_EMAIL = 'support@lobelimpet.com';
@@ -217,8 +217,9 @@ async function saveRequest({ user, profile, roles, kind, category, message, ques
   }).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v).slice(0, 1000)])) : null;
 
   const b = writeBatch(db);
+  const ref = doc(collection(db, 'supportRequests'));
   b.set(limRef, { at: serverTimestamp(), day: today, count });
-  b.set(doc(collection(db, 'supportRequests')), {
+  b.set(ref, {
     uid: user.uid,
     at: serverTimestamp(),
     expireAt: Timestamp.fromMillis(Date.now() + 365 * DAY),
@@ -232,6 +233,9 @@ async function saveRequest({ user, profile, roles, kind, category, message, ques
     ...(q ? { question: q } : {}),
   });
   await b.commit();
+  // Tell Cary by email too (never blocks or fails the send)
+  import('./ai.js?v=20261130c').then(m => m.workerAction('supportNotify', { id: ref.id }))
+    .catch(e => console.warn('Support email not sent', e.message));
 }
 
 // ============================================================
@@ -322,7 +326,7 @@ export async function openEnquiry(topic, about = '') {
     if (cfg.needMsg && !need(val('msg').length >= 5, 'Please tell us a little about it first.', 'msg')) return;
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
-      const { workerAction } = await import('./ai.js?v=20261130b');
+      const { workerAction } = await import('./ai.js?v=20261130c');
       const payload = { topic, message: val('msg'), website: val('website'), page: document.title.replace(/^DEV · /, '').replace(/ · Lobe Limpet$/, '').slice(0, 120) };
       ['name', 'email', 'about', ...Object.keys(FIELD)].forEach(k => { if (panel.querySelector('#en-' + k)) payload[k] = val(k); });
       await workerAction('enquiry', payload);
