@@ -5,16 +5,16 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261130t';
+import { auth, db } from './firebase-config.js?v=20261130u';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261130t';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261130t';
-import { openDeleteAccount } from './account.js?v=20261130t';
-import { formatAccountNo } from './account-no.js?v=20261130t';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261130t';
-import { sendPasswordEmail } from './mail.js?v=20261130t';
-import { openEmailChange } from './email-change.js?v=20261130t';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261130t';
+import { workerAction } from './ai.js?v=20261130u';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261130u';
+import { openDeleteAccount } from './account.js?v=20261130u';
+import { formatAccountNo } from './account-no.js?v=20261130u';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261130u';
+import { sendPasswordEmail } from './mail.js?v=20261130u';
+import { openEmailChange } from './email-change.js?v=20261130u';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261130u';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -111,8 +111,11 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
           ${isAdmin ? '<p class="as-hint" style="margin-top:6px;">Email previews for checking how these look are in Admin → Site settings → Email previews.</p>' : ''}
         </details>
         ${profile.betaTester || isAdmin ? `<details class="as-sec as-fold" id="as-beta">
-          <summary><span><strong>Beta testing</strong><small>The 🧪 Beta feedback tab</small></span></summary>
+          <summary><span><strong>Beta testing</strong><small id="as-beta-sum">${profile.betaTester && !studentOnly ? `Feedback tab · updates ${profile.emailPrefs?.betaUpdates === false ? 'off' : 'on'}` : 'The 🧪 Beta feedback tab'}</small></span></summary>
           <p class="as-hint">${isAdmin && !profile.betaTester ? 'You see the 🧪 Beta feedback tab as an admin.' : "You're a beta tester, so you see the 🧪 Beta feedback tab on the right of every page."}</p>
+          ${profile.betaTester && !studentOnly ? `<label class="as-check" style="margin:4px 0 10px;"><input type="checkbox" id="as-beta-upd" ${profile.emailPrefs?.betaUpdates === false ? '' : 'checked'}>
+            <span>Beta tester updates<small>Occasional emails just for beta testers: what's new to try, and what we've changed from your feedback.</small></span></label>
+          <span class="as-msg" id="as-beta-upd-msg" role="status"></span>` : ''}
           <button class="btn btn-secondary" id="as-beta-welcome">Show the beta feedback welcome again</button>
         </details>` : ''}
 
@@ -191,6 +194,17 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
       profile.emailPrefs = { ...(profile.emailPrefs || {}), weekly: on };
       wmsg.textContent = on ? "On. You'll get it on Sunday evenings." : "Off. You won't get the weekly summary.";
     } catch (e) { weekly.checked = !on; wmsg.textContent = `Couldn't save: ${e.message}`; }
+  };
+  const bu = document.getElementById('as-beta-upd'), bumsg = document.getElementById('as-beta-upd-msg');
+  if (bu) bu.onchange = async () => {
+    const on = bu.checked;
+    bumsg.textContent = 'Saving…';
+    try {
+      await updateDoc(doc(db, 'users', user.uid), { 'emailPrefs.betaUpdates': on });
+      profile.emailPrefs = { ...(profile.emailPrefs || {}), betaUpdates: on };
+      bumsg.textContent = on ? 'On. Thanks!' : "Off. You won't get beta tester updates.";
+      document.getElementById('as-beta-sum').textContent = `Feedback tab · updates ${on ? 'on' : 'off'}`;
+    } catch (e) { bu.checked = !on; bumsg.textContent = `Couldn't save: ${e.message}`; }
   };
   const bw = document.getElementById('as-beta-welcome');
   if (bw) bw.onclick = () => { if (window.llBetaWelcome) window.llBetaWelcome(); else location.search = '?beta-welcome'; };

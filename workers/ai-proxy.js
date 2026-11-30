@@ -77,7 +77,10 @@
 //   action 'teacherPreview' admins: this week's class summary for a teacher
 //                       (yourself by default), sent to your own email now
 //   action 'newsSend'     admins: the news and tips email (mode count / test / send),
-//                       only to people who asked for it (emailPrefs.news); mode list
+//                       only to people who asked for it (emailPrefs.news), or to
+//                       beta testers (audience 'beta', emailPrefs.betaUpdates not
+//                       false); audience parents / teachers and plan plus / free
+//                       narrow it; mode list
 //                       (who's on it), add (someone who agreed, with a note of how),
 //                       remove, candidates / addMany (beta testers who agreed)
 //   GET/POST /email/unsubscribe  turns off a weekly summary, getting-started
@@ -2579,7 +2582,8 @@ async function passwordEmail(env, request, body, origin) {
 const WEEKLY_CRON = '0 17,18 * * SUN';
 const WORKER_URL = 'https://curly-recipe-8b84.clasp-hub-app.workers.dev';
 const WEEKLY_FIELDS = ['name', 'email', 'role', 'roles', 'parentUid', 'guardianIds', 'sessions', 'study', 'streak',
-  'lastRevisionDate', 'shields', 'srs', 'plan', 'planGoals', 'emailPrefs', 'createdAt', 'teacherIds', 'deleted', 'weeklyGoal', 'weeklyGoalMin'];
+  'lastRevisionDate', 'shields', 'srs', 'plan', 'planGoals', 'emailPrefs', 'createdAt', 'teacherIds', 'deleted', 'weeklyGoal', 'weeklyGoalMin',
+  'betaTester', 'tier', 'plusUntil', 'plusFrom'];
 
 const dayAdd = (day, n) => { const [y, m, d] = day.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 const dayGap = (a, b) => { const t = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((t(b) - t(a)) / 86400000); };
@@ -2922,8 +2926,8 @@ async function unsubscribePage(request, env) {
   const uid = url.searchParams.get('u') || '', k = url.searchParams.get('k') || '';
   // Which emails: weekly parent summary (default), getting-started tips, teacher class summary or news
   const t = url.searchParams.get('t');
-  const kind = ['start', 'teacher', 'news'].includes(t) ? t : 'weekly';
-  const pref = { weekly: 'weekly', start: 'start', teacher: 'teacherWeekly', news: 'news' }[kind];
+  const kind = ['start', 'teacher', 'news', 'beta'].includes(t) ? t : 'weekly';
+  const pref = { weekly: 'weekly', start: 'start', teacher: 'teacherWeekly', news: 'news', beta: 'betaUpdates' }[kind];
   const prefOff = { emailPrefs: { mapValue: { fields: { [pref]: { booleanValue: false } } } } };
   const page = (title, body) => new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title></head>
 <body style="margin:0;background:#eef5f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1f3440;">
@@ -2950,9 +2954,12 @@ async function unsubscribePage(request, env) {
       updateMask: { fieldPaths: [`emailPrefs.${pref}`] }, currentDocument: { exists: true } }]).catch(() => {});
     if (kind === 'start') return page('Tips turned off', '<p style="line-height:1.55;">We won\'t send you any more getting-started emails.</p><p><a href="https://lobelimpet.com/parent.html" style="color:#123a4a;font-weight:700;">Go to Lobe Limpet</a></p>');
     if (kind === 'teacher') return page('Class summaries turned off', '<p style="line-height:1.55;">You won\'t get the Sunday class summary any more. You can turn it back on any time in Lobe Limpet, under Account settings.</p><p><a href="https://lobelimpet.com/teacher-dashboard.html" style="color:#123a4a;font-weight:700;">Go to Lobe Limpet</a></p>');
+    if (kind === 'beta') return page('Beta tester updates turned off', '<p style="line-height:1.55;">You won\'t get any more beta tester updates. You can still send us feedback from the 🧪 Beta feedback tab, and turn the updates back on in Account settings.</p><p><a href="https://lobelimpet.com/login.html" style="color:#123a4a;font-weight:700;">Go to Lobe Limpet</a></p>');
     if (kind === 'news') return page('Unsubscribed', '<p style="line-height:1.55;">You won\'t get any more news and tips emails. You can sign up again any time in Lobe Limpet, under Account settings.</p><p><a href="https://lobelimpet.com/login.html" style="color:#123a4a;font-weight:700;">Go to Lobe Limpet</a></p>');
     return page('Weekly emails turned off', '<p style="line-height:1.55;">You won\'t get the Sunday summary any more. You can turn it back on any time in Lobe Limpet, under Account settings.</p><p><a href="https://lobelimpet.com/parent.html" style="color:#123a4a;font-weight:700;">Go to Lobe Limpet</a></p>');
   }
+  if (kind === 'beta') return page('Turn off beta tester updates?', `<p style="line-height:1.55;">You'll stop getting emails just for beta testers. Account emails (like password links) still come when you ask for them.</p>
+<form method="post"><button style="background:#123a4a;color:#fff;border:0;border-radius:10px;padding:14px 24px;font-size:16px;font-weight:700;cursor:pointer;">Turn off beta tester updates</button></form>`);
   if (kind === 'news') return page('Unsubscribe from news and tips?', `<p style="line-height:1.55;">You'll stop getting our occasional news and revision tips. Account emails (like password links) still come when you ask for them.</p>
 <form method="post"><button style="background:#123a4a;color:#fff;border:0;border-radius:10px;padding:14px 24px;font-size:16px;font-weight:700;cursor:pointer;">Unsubscribe</button></form>`);
   if (kind === 'teacher') return page('Turn off the class summary?', `<p style="line-height:1.55;">You'll stop getting the Sunday summary of your classes' revision. Account emails (like password links) still come when you ask for them.</p>
@@ -3290,6 +3297,7 @@ async function teacherPreview(env, user, body) {
    recorded in newsIssues/{issueId} and the activity log.
    ============================================================ */
 const NEWS_MAX_TEXT = 8000;
+const NEWS_IMG = /^!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)$/;
 function newsInline(s) {
   return escH(s)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -3302,6 +3310,9 @@ function newsParas(text, name) {
   String(text || '').replace(/\r/g, '').split('\n').forEach(raw => {
     const l = raw.trim();
     if (!l) return flush();
+    // A line with just ![words](https://…) is a picture (words = alt text)
+    const img = l.match(NEWS_IMG);
+    if (img) { flush(); out.push(`<img src="${img[2].replace(/"/g, '%22')}" width="464" alt="${escH(img[1])}" style="display:block;width:100%;max-width:464px;height:auto;border:0;border-radius:10px;">`); return; }
     if (/^##\s+/.test(l)) { flush(); out.push(`<strong style="display:block;font-size:18px;line-height:1.35;color:#123a4a;margin-top:6px;">${newsInline(l.replace(/^##\s+/, ''))}</strong>`); return; }
     if (/^[-•]\s+/.test(l)) { flush(); out.push(`<span style="color:#e8603e;font-weight:800;">•</span>&nbsp; ${newsInline(l.replace(/^[-•]\s+/, ''))}`); return; }
     para.push(l);
@@ -3309,21 +3320,53 @@ function newsParas(text, name) {
   flush();
   return out.map(p => p.replace(/\{name\}/g, who));
 }
-function newsEmail(n, person, unsub) {
+const NEWS_FOOTER = {
+  news: unsub => `You're getting this because you asked for occasional news and revision tips from Lobe Limpet. <a href="${unsub}" style="color:#5d7c89;">Unsubscribe</a>, or change it any time in Account settings.`,
+  beta: unsub => `You're getting this because you're a Lobe Limpet beta tester. <a href="${unsub}" style="color:#5d7c89;">Turn off beta tester updates</a>, or change it any time in Account settings.`,
+};
+function newsEmail(n, person, unsub, kind = 'news') {
   const [before, after = ''] = String(n.text).split(/^\s*\[button\]\s*$/m);
   const content = {
     heading: n.heading || n.subject,
     paras: newsParas(before, person.name),
     button: n.button?.url ? { label: n.button.label || 'Open Lobe Limpet', url: n.button.url } : null,
     after: newsParas(after, person.name),
-    footer: `You're getting this because you asked for occasional news and revision tips from Lobe Limpet. <a href="${unsub}" style="color:#5d7c89;">Unsubscribe</a>, or change it any time in Account settings.`,
+    footer: NEWS_FOOTER[kind](unsub),
   };
   // Plain-text version: links keep their address, "words (https://…)"
-  const lt = x => String(x).replace(/<a href="([^"]+)"[^>]*>(.*?)<\/a>/g, (m, u, t) => `${t} (${u.replace(/&amp;/g, '&')})`);
+  const lt = x => String(x).replace(/<a href="([^"]+)"[^>]*>(.*?)<\/a>/g, (m, u, t) => `${t} (${u.replace(/&amp;/g, '&')})`)
+    .replace(/<img [^>]*alt="([^"]*)"[^>]*>/g, (m, a) => a ? `[Picture: ${a}]` : '');
   const plain = { ...content, paras: content.paras.map(lt), after: content.after.map(lt), footer: lt(content.footer) };
   return { subject: n.subject.replace(/\{name\}/g, firstName(person.name) || 'there'), html: emailHtml(content), text: emailText(plain) };
 }
-const newsWanted = u => u.email && u.emailPrefs?.news === true && !(rolesOf(u).has('student') && rolesOf(u).size === 1);
+const studentOnlyAcc = u => rolesOf(u).has('student') && rolesOf(u).size === 1;
+const newsWanted = u => u.email && u.emailPrefs?.news === true && !studentOnlyAcc(u);
+// Beta tester updates: every beta tester (not student-only accounts) unless
+// they turned them off (emailPrefs.betaUpdates false), whether or not
+// they're on the news list
+const betaWanted = u => u.email && u.betaTester === true && u.emailPrefs?.betaUpdates !== false && !studentOnlyAcc(u);
+const NEWS_AUDIENCES = { all: 'Everyone on the news list', beta: 'Beta testers', parents: 'Parents on the news list', teachers: 'Teachers on the news list' };
+const NEWS_PLANS = { any: '', plus: 'Plus only', free: 'Free only' };
+function newsAudienceOf(body) {
+  const audience = Object.hasOwn(NEWS_AUDIENCES, body.audience) ? body.audience : 'all';
+  const plan = Object.hasOwn(NEWS_PLANS, body.plan) ? body.plan : 'any';
+  return { audience, plan, label: NEWS_AUDIENCES[audience] + (NEWS_PLANS[plan] ? ` · ${NEWS_PLANS[plan]}` : '') };
+}
+// Who an issue goes to. One entry per account, so someone who is a parent
+// and a teacher gets one copy.
+function newsRecipients(users, { audience, plan }) {
+  const byId = new Map(users.map(u => [u.id, u]));
+  // Plus of their own, or through a parent who has it (co-parents and students)
+  const plusOf = u => ownPlus(u) || (!!u.plusFrom && ownPlus(byId.get(u.plusFrom)));
+  return users.filter(u => {
+    if (audience === 'beta' ? !betaWanted(u) : !newsWanted(u)) return false;
+    if (audience === 'parents' && !rolesOf(u).has('parent')) return false;
+    if (audience === 'teachers' && !rolesOf(u).has('teacher')) return false;
+    if (plan === 'plus' && !plusOf(u)) return false;
+    if (plan === 'free' && plusOf(u)) return false;
+    return true;
+  }).map(u => Object.assign(u, { _plus: plusOf(u) }));
+}
 
 async function newsAction(env, user, body) {
   if (!env.RESEND_API_KEY) throw oops(503, 'Email is not set up yet');
@@ -3376,10 +3419,13 @@ async function newsAction(env, user, body) {
     return { ok: true, added: add.length };
   }
 
+  const aud = newsAudienceOf(body);
+  const kind = aud.audience === 'beta' ? 'beta' : 'news';
   const users = mode === 'test' ? [] : await usersForWeekly(tok);
-  const list = users.filter(newsWanted);
-  if (mode === 'count') return { count: list.length };
-  if (mode === 'list') return { people: list.map(u => ({ uid: u.id, name: u.name || '', email: u.email, roles: [...rolesOf(u)],
+  const list = newsRecipients(users, aud);
+  if (mode === 'count') return { count: list.length, label: aud.label };
+  if (mode === 'list') return { label: aud.label, people: list.map(u => ({ uid: u.id, name: u.name || '', email: u.email, roles: [...rolesOf(u)],
+    plus: !!u._plus, beta: u.betaTester === true,
     at: Number(u.emailPrefs?.newsAt) || null, how: u.emailPrefs?.newsHow || '', note: u.emailPrefs?.newsNote || '' }))
     .sort((a, b) => String(a.name).localeCompare(String(b.name))) };
 
@@ -3392,12 +3438,12 @@ async function newsAction(env, user, body) {
   if (n.subject.length < 3) throw oops(400, 'Add a subject line');
   if (!n.text.trim()) throw oops(400, 'Add the words of the email');
   const send = (to, e, uid) => ({ from: env.EMAIL_FROM || EMAIL_FROM_DEFAULT, to: [to], reply_to: EMAIL_REPLY_TO, ...e,
-    ...(uid ? { headers: { 'List-Unsubscribe': `<${WORKER_URL}/email/unsubscribe?u=${encodeURIComponent(uid)}&k=__K__&t=news>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}),
-    tags: [{ name: 'kind', value: 'news' }] });
+    ...(uid ? { headers: { 'List-Unsubscribe': `<${WORKER_URL}/email/unsubscribe?u=${encodeURIComponent(uid)}&k=__K__&t=${kind}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}),
+    tags: [{ name: 'kind', value: kind }] });
 
   if (mode === 'test') {
-    const k = await unsubToken(env, user.uid, 'news');
-    const e = newsEmail(n, me || {}, `https://lobelimpet.com/unsubscribe.html?u=${encodeURIComponent(user.uid)}&k=${k}&t=news`);
+    const k = await unsubToken(env, user.uid, kind);
+    const e = newsEmail(n, me || {}, `https://lobelimpet.com/unsubscribe.html?u=${encodeURIComponent(user.uid)}&k=${k}&t=${kind}`, kind);
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(send(user.email, { ...e, subject: `[Test] ${e.subject}` })),
@@ -3415,8 +3461,8 @@ async function newsAction(env, user, body) {
   for (let i = 0; i < todo.length; i += 100) {
     const chunk = todo.slice(i, i + 100);
     const emails = await Promise.all(chunk.map(async u => {
-      const k = await unsubToken(env, u.id, 'news');
-      const e = send(u.email, newsEmail(n, u, `https://lobelimpet.com/unsubscribe.html?u=${encodeURIComponent(u.id)}&k=${k}&t=news`), u.id);
+      const k = await unsubToken(env, u.id, kind);
+      const e = send(u.email, newsEmail(n, u, `https://lobelimpet.com/unsubscribe.html?u=${encodeURIComponent(u.id)}&k=${k}&t=${kind}`, kind), u.id);
       e.headers['List-Unsubscribe'] = e.headers['List-Unsubscribe'].replace('__K__', k);
       return e;
     }));
@@ -3429,9 +3475,13 @@ async function newsAction(env, user, body) {
       at: tsv(new Date()), expireAt: tsv(new Date(Date.now() + 180 * 86400000)) } } }))).catch(e => console.warn('Markers not saved', e.message));
   }
   const prev = await fsGet(tok, `newsIssues/${issue}`).catch(() => null);
+  // Sent to more than one audience under the same subject: "Parents + Teachers"
+  const was = String(prev?.audienceLabel || '');
+  const audienceLabel = !was || was.split(' + ').includes(aud.label) ? (was || aud.label) : `${was} + ${aud.label}`;
   await fsCommit(tok, [fsSetDoc(`newsIssues/${issue}`, { subject: n.subject, heading: n.heading, text: n.text, button: n.button,
+    audience: aud.audience, plan: aud.plan, audienceLabel,
     sentAt: Date.now(), firstSentAt: prev?.firstSentAt || Date.now(), sent: (Number(prev?.sent) || 0) + sent, by: me?.name || user.email || '' })]).catch(e => console.warn('Issue not saved', e.message));
-  await workerLog(tok, user.uid, me, 'email.news', `News email "${n.subject.slice(0, 80)}" sent to ${sent} ${sent === 1 ? 'person' : 'people'}`);
+  await workerLog(tok, user.uid, me, 'email.news', `${kind === 'beta' ? 'Beta tester update' : 'News email'} "${n.subject.slice(0, 80)}" sent to ${sent} ${sent === 1 ? 'person' : 'people'} (${aud.label})`);
   return { ok: true, sent, already: done.size, failed: todo.length - sent };
 }
 

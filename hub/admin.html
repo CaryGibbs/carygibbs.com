@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261130t"></script>
+  <script src="dev-flag.js?v=20261130u"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130t">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130t">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130t">
-  <link rel="manifest" href="manifest.webmanifest?v=20261130t">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130u">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130u">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130u">
+  <link rel="manifest" href="manifest.webmanifest?v=20261130u">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261130t">
-  <script src="icons.js?v=20261130t"></script>
+  <link rel="stylesheet" href="theme.css?v=20261130u">
+  <script src="icons.js?v=20261130u"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -794,14 +794,24 @@
   .news-frame { width: 100%; height: 760px; border: 1px solid var(--color-border); border-radius: 12px; background: #eef5f6; }
   .news-sent-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--color-border); font-size: 0.9rem; }
   .news-sent-row:last-child { border-bottom: 0; }
+  .news-aud { border: 1px solid var(--color-border); border-radius: 12px; padding: 12px 14px; margin: 4px 0 14px; background: var(--color-surface-2, transparent); }
+  .news-aud-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+  .news-aud .form-group { margin: 0; }
+  .news-aud-count { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.9rem; }
+  .news-aud-who { margin-top: 8px; max-height: 220px; overflow: auto; font-size: 0.85rem; }
+  .news-aud-who div { padding: 4px 0; border-bottom: 1px solid var(--color-border); }
+  .news-aud-who div:last-child { border-bottom: 0; }
+  .news-tag { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(18,58,74,0.08); margin-left: 4px; }
+  .news-tag.beta { background: rgba(232,96,62,0.14); }
+  .news-pic-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -4px 0 12px; }
   .news-sent-row small { color: var(--color-text-muted); }
   .nw-pick { display: flex !important; gap: 10px; align-items: flex-start; justify-content: flex-start; text-align: left; padding: 6px 0; margin: 0; font-size: 0.9rem; font-weight: 400; cursor: pointer; }
   .nw-pick input[type="checkbox"] { width: auto !important; min-width: 0; flex: 0 0 auto; margin: 3px 0 0; padding: 0; }
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261130t">
-  <link rel="stylesheet" href="stats.css?v=20261130t">
+  <link rel="stylesheet" href="ui.css?v=20261130u">
+  <link rel="stylesheet" href="stats.css?v=20261130u">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1237,7 +1247,7 @@
       <div class="panel-header">
         <div>
           <div class="panel-title">News email</div>
-          <div class="panel-subtitle">Occasional news and revision tips. It only goes to people who ticked "Send me occasional news and revision tips" (at sign-up or in Account settings), never to student-only accounts, and each email has an unsubscribe link. Send yourself a test first.</div>
+          <div class="panel-subtitle">Occasional news and revision tips. It only goes to people who ticked "Send me occasional news and revision tips" (at sign-up or in Account settings), or, if you choose Beta testers, to beta testers who haven't turned off beta tester updates. Never to student-only accounts, and each email has an unsubscribe link. Send yourself a test first.</div>
         </div>
       </div>
       <div class="news-grid">
@@ -1245,14 +1255,39 @@
           <div class="form-group"><label for="nw-subject">Subject line</label><input type="text" id="nw-subject" maxlength="140"></div>
           <div class="form-group"><label for="nw-heading">Heading in the email</label><input type="text" id="nw-heading" maxlength="140"></div>
           <div class="form-group"><label for="nw-text">The words</label><textarea id="nw-text" maxlength="8000"></textarea></div>
-          <p class="news-help">A blank line starts a new paragraph. <code>## </code> at the start of a line makes a heading, <code>- </code> a bullet. <code>**words**</code> for bold, <code>[words](https://…)</code> for a link, <code>{name}</code> for their first name. A line with just <code>[button]</code> puts the button there (otherwise it goes at the end).</p>
+          <p class="news-help">A blank line starts a new paragraph. <code>## </code> at the start of a line makes a heading, <code>- </code> a bullet. <code>**words**</code> for bold, <code>[words](https://…)</code> for a link, <code>{name}</code> for their first name. A line with just <code>[button]</code> puts the button there (otherwise it goes at the end). A line with just <code>![words](https://…)</code> is a picture.</p>
+          <div class="news-pic-row">
+            <button class="btn btn-ghost btn-sm" id="nw-pic"><i data-icon="image"></i> Insert a picture</button>
+            <input type="file" id="nw-pic-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <span class="news-msg" id="nw-pic-msg" role="status">One or two per email is plenty. Keep the real message in the words: some email apps hide pictures until you tap.</span>
+          </div>
           <div class="news-row2">
             <div class="form-group"><label for="nw-blabel">Button words</label><input type="text" id="nw-blabel" maxlength="40" placeholder="Leave empty for no button"></div>
             <div class="form-group"><label for="nw-burl">Button link</label><input type="url" id="nw-burl" placeholder="https://lobelimpet.com/…"></div>
           </div>
+          <div class="news-aud">
+            <div class="news-aud-row">
+              <div class="form-group"><label for="nw-aud">Send to</label>
+                <select id="nw-aud">
+                  <option value="all">Everyone on the news list</option>
+                  <option value="beta">Beta testers (beta tester updates)</option>
+                  <option value="parents">Parents on the news list</option>
+                  <option value="teachers">Teachers on the news list</option>
+                </select></div>
+              <div class="form-group"><label for="nw-plan">Plan</label>
+                <select id="nw-plan">
+                  <option value="any">Plus and free</option>
+                  <option value="plus">Plus only</option>
+                  <option value="free">Free only</option>
+                </select></div>
+            </div>
+            <p class="news-help" id="nw-aud-help" style="margin:8px 0 0;"></p>
+            <div class="news-aud-count"><span id="nw-aud-count">Counting…</span><button class="btn btn-ghost btn-sm" id="nw-aud-see">See who</button></div>
+            <div class="news-aud-who" id="nw-aud-who" hidden></div>
+          </div>
           <div class="news-actions">
             <button class="btn btn-secondary" id="nw-test"><i data-icon="mail"></i> Send me a test</button>
-            <button class="btn btn-primary" id="nw-send"><i data-icon="send"></i> Send to the list</button>
+            <button class="btn btn-primary" id="nw-send"><i data-icon="send"></i> Send</button>
             <button class="btn btn-ghost btn-sm" id="nw-reset">Start a new one</button>
             <span class="news-msg" id="nw-msg" role="status"></span>
           </div>
@@ -1910,53 +1945,53 @@
 </script>
 
 <script type="module">
-import { auth, db, storage } from './firebase-config.js?v=20261130t';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261130t';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261130t';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261130t';
-import { syncFamilyPlus } from './family-plus.js?v=20261130t';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261130t';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261130t';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261130t';
-import { openPasswordHelp } from './password-help.js?v=20261130t';
-import { addDocumentButton } from './doc-text.js?v=20261130t';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261130t';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261130t';
-import { mountMarksTool } from './marks-tool.js?v=20261130t';
-import { showPlusUpsell } from './plus.js?v=20261130t';
-import { offerGivePack } from './first-steps.js?v=20261130t';
-import { openSplitTopic } from './split-topic.js?v=20261130t';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261130t';
-import { openSubjectMove } from './subject-move.js?v=20261130t';
-import { topicNameHint, packNameHint } from './names.js?v=20261130t';
+import { auth, db, storage } from './firebase-config.js?v=20261130u';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261130u';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261130u';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261130u';
+import { syncFamilyPlus } from './family-plus.js?v=20261130u';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261130u';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261130u';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261130u';
+import { openPasswordHelp } from './password-help.js?v=20261130u';
+import { addDocumentButton } from './doc-text.js?v=20261130u';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261130u';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261130u';
+import { mountMarksTool } from './marks-tool.js?v=20261130u';
+import { showPlusUpsell } from './plus.js?v=20261130u';
+import { offerGivePack } from './first-steps.js?v=20261130u';
+import { openSplitTopic } from './split-topic.js?v=20261130u';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261130u';
+import { openSubjectMove } from './subject-move.js?v=20261130u';
+import { topicNameHint, packNameHint } from './names.js?v=20261130u';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261130t';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261130t';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261130t';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261130t';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261130t';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261130u';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261130u';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261130u';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261130u';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261130u';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261130t';
-import { mountShell } from './shell.js?v=20261130t';
-import { openInviteDialog, signupLink } from './invite.js?v=20261130t';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261130t';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261130t';
-import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261130t';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261130t';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261130t';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261130t';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130t';
-import { freshenNames } from './fresh-names.js?v=20261130t';
-import { dueEntries } from './srs.js?v=20261130t';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261130t';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261130t';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261130u';
+import { mountShell } from './shell.js?v=20261130u';
+import { openInviteDialog, signupLink } from './invite.js?v=20261130u';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261130u';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261130u';
+import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261130u';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261130u';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261130u';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261130u';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130u';
+import { freshenNames } from './fresh-names.js?v=20261130u';
+import { dueEntries } from './srs.js?v=20261130u';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261130u';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261130u';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -1972,9 +2007,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261130t';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261130t';
-import { inOrder } from './order.js?v=20261130t';
+import { saveEmailIndex } from './email-index.js?v=20261130u';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261130u';
+import { inOrder } from './order.js?v=20261130u';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -5034,11 +5069,83 @@ let newsReady = false, newsSaveT = null;
 const nwEl = id => document.getElementById(id);
 function newsFromForm() {
   return { subject: nwEl('nw-subject').value.trim(), heading: nwEl('nw-heading').value.trim(), text: nwEl('nw-text').value,
-    button: nwEl('nw-burl').value.trim() ? { label: nwEl('nw-blabel').value.trim() || 'Open Lobe Limpet', url: nwEl('nw-burl').value.trim() } : null };
+    button: nwEl('nw-burl').value.trim() ? { label: nwEl('nw-blabel').value.trim() || 'Open Lobe Limpet', url: nwEl('nw-burl').value.trim() } : null,
+    audience: nwEl('nw-aud').value, plan: nwEl('nw-plan').value };
 }
 function newsToForm(n) {
   nwEl('nw-subject').value = n.subject || ''; nwEl('nw-heading').value = n.heading || ''; nwEl('nw-text').value = n.text || '';
   nwEl('nw-blabel').value = n.button?.label || ''; nwEl('nw-burl').value = n.button?.url || '';
+  nwEl('nw-aud').value = ['all', 'beta', 'parents', 'teachers'].includes(n.audience) ? n.audience : 'all';
+  nwEl('nw-plan').value = ['any', 'plus', 'free'].includes(n.plan) ? n.plan : 'any';
+}
+// Who it goes to (the Worker works out the same list when it sends)
+const NEWS_AUD_HELP = {
+  all: 'Everyone who asked for news and tips.',
+  beta: 'Every beta tester who hasn\'t turned off beta tester updates (Account settings → Beta testing), whether or not they\'re on the news list. Not student-only accounts. Their email says it\'s because they\'re a beta tester, with its own turn-off link.',
+  parents: 'People on the news list who are parents (someone who is a parent and a teacher gets one copy).',
+  teachers: 'People on the news list who are teachers (someone who is a parent and a teacher gets one copy).',
+};
+const newsPeople = n => `${n} ${n === 1 ? 'person' : 'people'}`;
+let newsAudCount = null, newsAudSeq = 0;
+async function refreshNewsAudience() {
+  const { audience, plan } = newsFromForm(), seq = ++newsAudSeq;
+  nwEl('nw-aud-help').textContent = NEWS_AUD_HELP[audience] + (plan === 'plus' ? ' Only those with Plus (their own, or through their family).' : plan === 'free' ? ' Only those without Plus.' : '');
+  nwEl('nw-aud-count').textContent = 'Counting…'; nwEl('nw-aud-who').hidden = true; nwEl('nw-aud-see').textContent = 'See who';
+  newsAudCount = null;
+  try {
+    const r = await workerAction('newsSend', { mode: 'count', audience, plan });
+    if (seq !== newsAudSeq) return;
+    newsAudCount = r.count;
+    nwEl('nw-aud-count').innerHTML = `This one goes to: <strong>${newsPeople(r.count)}</strong>`;
+    nwEl('nw-send').innerHTML = `<i data-icon="send"></i> Send to ${newsPeople(r.count)}`;
+  } catch (e) { if (seq === newsAudSeq) nwEl('nw-aud-count').textContent = `Couldn't count: ${e.message}`; }
+}
+async function toggleNewsAudienceWho() {
+  const box = nwEl('nw-aud-who'), b = nwEl('nw-aud-see');
+  if (!box.hidden) { box.hidden = true; b.textContent = 'See who'; return; }
+  box.hidden = false; b.textContent = 'Hide'; box.innerHTML = '<p class="news-msg">Loading…</p>';
+  const { audience, plan } = newsFromForm();
+  try {
+    const { people } = await workerAction('newsSend', { mode: 'list', audience, plan });
+    box.innerHTML = people.length ? people.map(p => `<div><strong>${esc(p.name || '(no name)')}</strong> <small style="color:var(--color-text-muted)">${esc(p.email)} · ${esc(p.roles.join(', '))}</small>${p.plus ? '<span class="news-tag">Plus</span>' : ''}${p.beta ? '<span class="news-tag beta">Beta</span>' : ''}</div>`).join('')
+      : '<p class="news-msg">Nobody matches this.</p>';
+  } catch (e) { box.innerHTML = `<p class="news-msg">${esc(e.message)}</p>`; }
+}
+// Insert a picture: shrunk to 1200px wide (shown at up to 464px, so it's
+// sharp on phones), saved in Storage under news/, and put in the words as
+// ![description](link) on its own line where the cursor is
+async function newsShrink(file) {
+  const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error("That picture couldn't be opened")); i.src = URL.createObjectURL(file); });
+  const scale = Math.min(1, 1200 / img.naturalWidth);
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+  const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(img.src);
+  return await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
+}
+async function newsInsertPicture(file) {
+  const m = nwEl('nw-pic-msg');
+  if (!/^image\//.test(file.type)) { m.textContent = 'Please choose a picture (JPG, PNG, WebP or GIF).'; return; }
+  const alt = (prompt('Describe the picture in a few words.\n\nThis shows instead if someone\'s email app hides pictures, and is read out by screen readers.', '') || '').trim().replace(/[\[\]]/g, '');
+  if (!alt) { m.textContent = 'Picture not added: it needs a few words describing it.'; return; }
+  m.textContent = 'Uploading…';
+  try {
+    const blob = await newsShrink(file);
+    if (blob.size >= 5 * 1024 * 1024) throw new Error('That picture is still over 5 MB after shrinking. Try a smaller one.');
+    const name = `${Date.now()}-${alt.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'picture'}.jpg`;
+    const snap = await uploadBytes(storageRef(storage, `news/${name}`), blob, { contentType: 'image/jpeg', cacheControl: 'public, max-age=31536000' });
+    const url = await getDownloadURL(snap.ref);
+    const ta = nwEl('nw-text'), at = ta.selectionStart ?? ta.value.length;
+    const before = ta.value.slice(0, at), after = ta.value.slice(at);
+    const line = `![${alt}](${url})`;
+    ta.value = before.replace(/\n*$/, before ? '\n\n' : '') + line + '\n\n' + after.replace(/^\n*/, '');
+    ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length - after.replace(/^\n*/, '').length;
+    newsChanged();
+    const count = (ta.value.match(/^\s*!\[[^\]]*\]\(https:\/\/\S+\)\s*$/gm) || []).length;
+    m.textContent = count > 2 ? `Added. That's ${count} pictures: one or two is usually plenty.` : 'Added. You can move the line to put it somewhere else.';
+  } catch (e) {
+    m.textContent = /permission|unauthori[sz]ed/i.test(e.message) ? "Couldn't upload: publish the new Storage rules (news pictures) first." : `Couldn't upload: ${e.message}`;
+  }
 }
 // The same layout the Worker sends (a close match, for checking as you write)
 function newsPreviewHtml(n, name) {
@@ -5046,6 +5153,8 @@ function newsPreviewHtml(n, name) {
   const paras = txt => { const out = []; let para = []; const flush = () => { if (para.length) out.push(para.map(inl).join('<br>')); para = []; };
     String(txt || '').split('\n').forEach(raw => { const l = raw.trim();
       if (!l) return flush();
+      const img = l.match(/^!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)$/);
+      if (img) { flush(); out.push(`<img src="${esc(img[2])}" alt="${esc(img[1])}" style="display:block;width:100%;max-width:464px;height:auto;border-radius:10px;">`); return; }
       if (/^##\s+/.test(l)) { flush(); out.push(`<strong style="display:block;font-size:18px;line-height:1.35;color:#123a4a;margin-top:6px;">${inl(l.replace(/^##\s+/, ''))}</strong>`); return; }
       if (/^[-•]\s+/.test(l)) { flush(); out.push(`<span style="color:#e8603e;font-weight:800;">•</span>&nbsp; ${inl(l.replace(/^[-•]\s+/, ''))}`); return; }
       para.push(l); });
@@ -5057,7 +5166,7 @@ function newsPreviewHtml(n, name) {
 <div style="padding:24px 24px 8px;font-size:22px;font-weight:800;color:#123a4a;">lobe <span style="color:#e8603e;">limpet</span></div>
 <div style="padding:8px 24px 4px;"><p style="margin:0 0 6px;font-size:12px;color:#5d7c89;">Subject: <strong>${esc((n.subject || '').replace(/\{name\}/g, name))}</strong></p>
 <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#123a4a;">${esc(n.heading || n.subject || '')}</h1>${paras(before).join('')}${btn}${paras(after).join('')}</div>
-<div style="padding:8px 24px 22px;border-top:1px solid #e3ecee;"><p style="margin:14px 0 0;font-size:13px;line-height:1.5;color:#5d7c89;">You're getting this because you asked for occasional news and revision tips from Lobe Limpet. <u>Unsubscribe</u>, or change it any time in Account settings.</p></div>
+<div style="padding:8px 24px 22px;border-top:1px solid #e3ecee;"><p style="margin:14px 0 0;font-size:13px;line-height:1.5;color:#5d7c89;">${n.audience === 'beta' ? "You're getting this because you're a Lobe Limpet beta tester. <u>Turn off beta tester updates</u>" : "You're getting this because you asked for occasional news and revision tips from Lobe Limpet. <u>Unsubscribe</u>"}, or change it any time in Account settings.</p></div>
 </div></div></body></html>`;
 }
 function renderNewsPreview() {
@@ -5077,7 +5186,7 @@ async function loadNewsSent() {
     const snap = await getDocs(query(collection(db, 'newsIssues'), orderBy('sentAt', 'desc'), limit(30)));
     if (snap.empty) { box.innerHTML = '<p class="news-msg">Nothing sent yet.</p>'; return; }
     box.innerHTML = snap.docs.map(d => { const x = d.data();
-      return `<div class="news-sent-row"><div><strong>${esc(x.subject || '')}</strong><br><small>Sent ${new Date(x.sentAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}${x.by ? ` by ${esc(x.by)}` : ''}</small></div><div style="text-align:right;white-space:nowrap;">${x.sent || 0} ${x.sent === 1 ? 'person' : 'people'}<br><button class="btn btn-ghost btn-sm" data-reuse="${esc(d.id)}">Copy into editor</button></div></div>`; }).join('');
+      return `<div class="news-sent-row"><div><strong>${esc(x.subject || '')}</strong><br><small>Sent ${new Date(x.sentAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}${x.by ? ` by ${esc(x.by)}` : ''} · ${esc(x.audienceLabel || 'Everyone on the news list')}</small></div><div style="text-align:right;white-space:nowrap;">${x.sent || 0} ${x.sent === 1 ? 'person' : 'people'}<br><button class="btn btn-ghost btn-sm" data-reuse="${esc(d.id)}">Copy into editor</button></div></div>`; }).join('');
     box.querySelectorAll('[data-reuse]').forEach(b => b.onclick = () => {
       const x = snap.docs.find(d => d.id === b.dataset.reuse)?.data(); if (!x) return;
       if (!confirm('Replace what\'s in the editor with this email?')) return;
@@ -5153,15 +5262,19 @@ async function loadNews() {
     try { const d = await getDoc(doc(db, 'newsDrafts', 'current')); if (d.exists()) draft = d.data(); } catch (e) { console.warn('News draft not loaded', e.message); }
     newsToForm(draft || NEWS_FIRST);
     ['nw-subject', 'nw-heading', 'nw-text', 'nw-blabel', 'nw-burl'].forEach(id => nwEl(id).addEventListener('input', newsChanged));
+    ['nw-aud', 'nw-plan'].forEach(id => nwEl(id).addEventListener('change', () => { newsChanged(); refreshNewsAudience(); }));
+    nwEl('nw-aud-see').onclick = toggleNewsAudienceWho;
+    nwEl('nw-pic').onclick = () => nwEl('nw-pic-file').click();
+    nwEl('nw-pic-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) newsInsertPicture(f); };
     nwEl('nw-reset').onclick = () => {
       if (!confirm('Clear the editor and start a new email? (Sent emails are kept below.)')) return;
-      newsToForm({ subject: '', heading: '', text: 'Hi {name},\n\n\n\n[button]\n\nThe Lobe Limpet team', button: { label: 'Open Lobe Limpet', url: 'https://lobelimpet.com/login.html' } });
+      newsToForm({ subject: '', heading: '', text: 'Hi {name},\n\n\n\n[button]\n\nThe Lobe Limpet team', button: { label: 'Open Lobe Limpet', url: 'https://lobelimpet.com/login.html' }, audience: nwEl('nw-aud').value, plan: nwEl('nw-plan').value });
       newsChanged();
     };
     nwEl('nw-test').onclick = async () => {
       const b = nwEl('nw-test'), m = nwEl('nw-msg');
       b.disabled = true; m.textContent = 'Sending a test…';
-      try { const r = await workerAction('newsSend', { mode: 'test', ...newsFromForm() }); m.textContent = `Test sent to ${r.to}.`; }
+      try { const r = await workerAction('newsSend', { mode: 'test', ...newsFromForm() }); m.textContent = `Test sent to ${r.to}${nwEl('nw-aud').value === 'beta' ? ' (as a beta tester update)' : ''}.`; }
       catch (e) { m.textContent = e.message; }
       finally { b.disabled = false; }
     };
@@ -5170,19 +5283,21 @@ async function loadNews() {
       if (n.subject.length < 3 || !n.text.trim()) { m.textContent = 'Add a subject line and the words first.'; return; }
       b.disabled = true; m.textContent = 'Counting…';
       try {
-        const { count } = await workerAction('newsSend', { mode: 'count' });
-        if (!count) { m.textContent = 'Nobody has asked for news and tips yet, so there\'s no one to send it to.'; return; }
-        if (!confirm(`Send "${n.subject}" to ${count} ${count === 1 ? 'person' : 'people'} now?\n\nThis can't be undone. Anyone who already got this email won't get it twice.`)) { m.textContent = ''; return; }
+        const { count, label } = await workerAction('newsSend', { mode: 'count', audience: n.audience, plan: n.plan });
+        if (!count) { m.textContent = `Nobody matches "${label}", so there's no one to send it to.`; return; }
+        const pics = (n.text.match(/^\s*!\[[^\]]*\]\(https:\/\/\S+\)\s*$/gm) || []).length;
+        if (!confirm(`Send "${n.subject}" to ${newsPeople(count)} now?\n\nTo: ${label}${pics ? `\nWith ${pics} ${pics === 1 ? 'picture' : 'pictures'}` : ''}\n\nThis can't be undone. Anyone who already got this email won't get it twice.`)) { m.textContent = ''; return; }
         const issueId = (n.subject.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'news') + '-' + new Date().toISOString().slice(0, 10);
         m.textContent = 'Sending…';
         const r = await workerAction('newsSend', { mode: 'send', issueId, ...n });
         m.textContent = `Sent to ${r.sent} ${r.sent === 1 ? 'person' : 'people'}${r.already ? ` (${r.already} already had it)` : ''}${r.failed ? `. ${r.failed} didn't go: try Send again later.` : '.'}`;
-        loadNewsSent();
+        loadNewsSent(); refreshNewsAudience();
       } catch (e) { m.textContent = e.message; }
       finally { b.disabled = false; }
     };
   }
   renderNewsPreview();
+  refreshNewsAudience();
   workerAction('newsSend', { mode: 'count' }).then(r => { nwEl('nw-count').textContent = `On the list: ${r.count} ${r.count === 1 ? 'person' : 'people'}`; }).catch(() => {});
   loadNewsSent();
 }
@@ -7129,6 +7244,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261130t"></script>
+<script src="site.js?v=20261130u"></script>
 </body>
 </html>
