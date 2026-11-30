@@ -8,11 +8,11 @@
 // site.js loads this file on every page; it does nothing for other accounts.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261130g';
+import { auth, db } from './firebase-config.js?v=20261130h';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const VERSION = '20261130g';
+const VERSION = '20261130h';
 const SEEN_KEY = 'll_beta_intro_seen';
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TYPES = [

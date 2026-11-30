@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261130g"></script>
+  <script src="dev-flag.js?v=20261130h"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130g">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130g">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130g">
-  <link rel="manifest" href="manifest.webmanifest?v=20261130g">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130h">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130h">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130h">
+  <link rel="manifest" href="manifest.webmanifest?v=20261130h">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261130g">
-  <script src="icons.js?v=20261130g"></script>
+  <link rel="stylesheet" href="theme.css?v=20261130h">
+  <script src="icons.js?v=20261130h"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -431,6 +431,10 @@
     /* ── Users & roles ─────────────────────────────────── */
     .plus-note { margin: 6px 0 0 30px; font-size: 0.8rem; line-height: 1.4; color: var(--color-text-muted); max-width: 360px; white-space: normal; }
     .plus-note strong { color: #b97700; }
+    .plus-note.seen { opacity: 0.6; } .plus-note.seen strong { color: inherit; }
+    .req-acts { display: inline-flex; gap: 6px; margin-left: 6px; vertical-align: middle; }
+    .req-acts button { border: 1px solid var(--color-border); background: var(--color-surface); border-radius: 999px; padding: 1px 9px; font: 600 0.74rem var(--font-ui); cursor: pointer; color: var(--color-text); }
+    .req-acts button:hover { border-color: var(--color-accent, #ff7a59); }
     .plus-switch { display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
     .beta-switch { display: flex; margin-top: 6px; font-weight: 500; color: var(--color-text-muted); }
     .plus-switch input { width: auto; margin: 0; }
@@ -751,8 +755,8 @@
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261130g">
-  <link rel="stylesheet" href="stats.css?v=20261130g">
+  <link rel="stylesheet" href="ui.css?v=20261130h">
+  <link rel="stylesheet" href="stats.css?v=20261130h">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1812,52 +1816,52 @@
 </script>
 
 <script type="module">
-import { auth, db, storage } from './firebase-config.js?v=20261130g';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261130g';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261130g';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261130g';
-import { syncFamilyPlus } from './family-plus.js?v=20261130g';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261130g';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261130g';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261130g';
-import { openPasswordHelp } from './password-help.js?v=20261130g';
-import { addDocumentButton } from './doc-text.js?v=20261130g';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261130g';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261130g';
-import { mountMarksTool } from './marks-tool.js?v=20261130g';
-import { showPlusUpsell } from './plus.js?v=20261130g';
-import { offerGivePack } from './first-steps.js?v=20261130g';
-import { openSplitTopic } from './split-topic.js?v=20261130g';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261130g';
-import { openSubjectMove } from './subject-move.js?v=20261130g';
-import { topicNameHint, packNameHint } from './names.js?v=20261130g';
+import { auth, db, storage } from './firebase-config.js?v=20261130h';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261130h';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261130h';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261130h';
+import { syncFamilyPlus } from './family-plus.js?v=20261130h';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261130h';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261130h';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261130h';
+import { openPasswordHelp } from './password-help.js?v=20261130h';
+import { addDocumentButton } from './doc-text.js?v=20261130h';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261130h';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261130h';
+import { mountMarksTool } from './marks-tool.js?v=20261130h';
+import { showPlusUpsell } from './plus.js?v=20261130h';
+import { offerGivePack } from './first-steps.js?v=20261130h';
+import { openSplitTopic } from './split-topic.js?v=20261130h';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261130h';
+import { openSubjectMove } from './subject-move.js?v=20261130h';
+import { topicNameHint, packNameHint } from './names.js?v=20261130h';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261130g';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261130g';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261130g';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261130g';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261130g';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261130h';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261130h';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261130h';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261130h';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261130h';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261130g';
-import { mountShell } from './shell.js?v=20261130g';
-import { openInviteDialog, signupLink } from './invite.js?v=20261130g';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261130g';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261130g';
-import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261130g';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261130g';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261130g';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130g';
-import { freshenNames } from './fresh-names.js?v=20261130g';
-import { dueEntries } from './srs.js?v=20261130g';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261130g';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261130g';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261130h';
+import { mountShell } from './shell.js?v=20261130h';
+import { openInviteDialog, signupLink } from './invite.js?v=20261130h';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261130h';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261130h';
+import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261130h';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261130h';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261130h';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261130h';
+import { freshenNames } from './fresh-names.js?v=20261130h';
+import { dueEntries } from './srs.js?v=20261130h';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261130h';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261130h';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -1873,9 +1877,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261130g';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261130g';
-import { inOrder } from './order.js?v=20261130g';
+import { saveEmailIndex } from './email-index.js?v=20261130h';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261130h';
+import { inOrder } from './order.js?v=20261130h';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -2052,7 +2056,7 @@ async function renderAdminHome() {
       if (noK.length) items.push({ p: 2, emoji: '🗺️', text: `${noK.length} topic${noK.length === 1 ? '' : 's'} in ${esc(p.name)} ${noK.length === 1 ? 'has' : 'have'} no key points`, sub: `${listOf(noK)} · nothing to learn or map yet`, action: smallBtn('Open pack', `location.hash='groups'`) });
     });
     const reqSnap = await getDocs(collection(db, 'plusRequests')).catch(() => null);
-    const plusAsked = []; reqSnap?.forEach(d => { if (d.data().status === 'pending') plusAsked.push(d.data()); });
+    const plusAsked = []; reqSnap?.forEach(d => { if (d.data().status === 'pending' && !d.data().seenAt) plusAsked.push(d.data()); });   // "Seen" ones wait quietly in Users
     // Each request on its own line with their message (oldest first); a summary if there are lots
     plusAsked.sort((a, b) => (a.at || 0) - (b.at || 0));
     const reqSub = r => [r.note ? `“${esc(r.note)}”` : '', esc(r.email || ''), r.at ? agoText(r.at) : ''].filter(Boolean).join(' · ');
@@ -6187,6 +6191,47 @@ async function tidyPlusGifts(users) {
     } catch (e) { console.warn('Could not tidy Plus for', u.id, e.message); }
   }
 }
+// Plus requests in Users: "Seen" keeps it (greyed, not counted as waiting);
+// "Dismiss" closes it without giving Plus (status declined, they aren't told).
+// Either way the matching Support message is kept in step.
+async function closePlusSupport(uid) {
+  try {
+    const snap = await getDocs(query(collection(db, 'supportRequests'), where('uid', '==', uid), where('kind', '==', 'plus')));
+    for (const d of snap.docs) {
+      if (d.data().status === 'done') continue;
+      await updateDoc(d.ref, { status: 'done', doneAt: serverTimestamp(), doneBy: currentAdminUid });
+      const s = supportItems.find(x => x.id === d.id); if (s) s.status = 'done';
+    }
+    refreshSupportBadge();
+  } catch (e) { console.warn('Support message not closed', e.message); }
+}
+document.addEventListener('click', async e => {
+  const seen = e.target.closest('[data-req-seen]'), dis = e.target.closest('[data-req-dismiss]');
+  if (!seen && !dis) return;
+  const uid = (seen || dis).dataset[seen ? 'reqSeen' : 'reqDismiss'];
+  const r = plusRequests[uid]; if (!r) return;
+  const u = usersCache.find(x => x.id === uid) || {};
+  if (dis && !confirm(`Dismiss ${u.name || 'their'} Plus request? They won't be told, and they can ask again later.`)) return;
+  (seen || dis).disabled = true;
+  try {
+    if (seen) {
+      const at = Date.now();
+      await updateDoc(doc(db, 'plusRequests', uid), { seenAt: at });
+      r.seenAt = at;
+      logEvent('account.plus', { target: u.name || u.email || '', targetId: uid, detail: 'Plus request marked seen' });
+    } else {
+      await updateDoc(doc(db, 'plusRequests', uid), { status: 'declined', decidedAt: Date.now(), dismissed: true });
+      delete plusRequests[uid];
+      logEvent('account.plus', { target: u.name || u.email || '', targetId: uid, detail: 'Plus request dismissed' });
+    }
+    await closePlusSupport(uid);
+    const tr = document.querySelector(`tr[data-user-row="${CSS.escape(uid)}"]`);
+    const note = tr?.querySelector('.plus-note');
+    if (note) { if (dis) note.remove(); else { note.classList.add('seen'); note.querySelector('[data-req-seen]')?.replaceWith(Object.assign(document.createElement('span'), { className: 'muted', textContent: 'Seen' })); } }
+    if (dis) { const td = tr?.querySelector('td:nth-child(4)'); if (td) td.innerHTML = planCellHtml(u, (Array.isArray(u.roles) && u.roles.length ? u.roles : [u.role || 'student'])); }
+    showToast(seen ? "Marked as seen. It stays here until you give Plus or dismiss it." : 'Request dismissed.', 'success');
+  } catch (err) { (seen || dis).disabled = false; showToast('Could not change it: ' + err.message, 'error'); }
+});
 async function setPlus(uid, { on, until = null, note = '' }) {
   const u = usersCache.find(x => x.id === uid) || {};
   // Plus goes in `tier`. Never write `plan`: that's the student's study plan.
@@ -6198,6 +6243,7 @@ async function setPlus(uid, { on, until = null, note = '' }) {
   if (plusRequests[uid]) {
     await setDoc(doc(db, 'plusRequests', uid), { ...plusRequests[uid], status: on ? 'done' : 'declined', decidedAt: Date.now() }).catch(() => {});
     delete plusRequests[uid];
+    closePlusSupport(uid);
   }
   logEvent('account.plus', { target: u.name || u.email || '', targetId: uid,
     detail: on ? `Free Plus ${until ? 'until ' + payDate(until) : 'with no end date'}${note ? ` (${note})` : ''}` : 'Plus switched off' });
@@ -6429,7 +6475,8 @@ async function loadUsers() {
       const planKey = planKeysOf(u, roles);
       const joined = u.createdAt ? (u.createdAt.seconds ? u.createdAt.seconds * 1000 : Number(u.createdAt) || Date.parse(u.createdAt) || 0) : 0;
       return `<tr data-user-row="${esc(u.id)}" data-q="${esc(((u.name || '') + ' ' + (u.email || '') + ' ' + accountSearchText(u.accountNo)).toLowerCase())}" data-roles="${esc(roles.join(' '))}" data-plan="${planKey}" data-beta="${u.betaTester ? 'yes' : 'no'}" data-joined="${joined}" class="${u._famHead ? 'fam-head' : ''}${u._famMember ? ' fam-member' : ''}">
-      <td><span class="user-name">${u._famMember ? '<span class="fam-tick" aria-hidden="true">↳</span>' : ''}<span class="user-icon"><i data-icon="${roleIcon[primaryRole(roles)] || 'user'}"></i></span>${esc(u.name||'—')}</span>${plusRequests[u.id] ? `<div class="plus-note"><strong>Asked for Plus${plusRequests[u.id].at ? ' ' + agoText(plusRequests[u.id].at) : ''}</strong>${plusRequests[u.id].note ? `: “${esc(plusRequests[u.id].note)}”` : ''}</div>` : ''}</td>
+      <td><span class="user-name">${u._famMember ? '<span class="fam-tick" aria-hidden="true">↳</span>' : ''}<span class="user-icon"><i data-icon="${roleIcon[primaryRole(roles)] || 'user'}"></i></span>${esc(u.name||'—')}</span>${plusRequests[u.id] ? `<div class="plus-note${plusRequests[u.id].seenAt ? ' seen' : ''}"><strong>Asked for Plus${plusRequests[u.id].at ? ' ' + agoText(plusRequests[u.id].at) : ''}</strong>${plusRequests[u.id].note ? `: “${esc(plusRequests[u.id].note)}”` : ''}
+        <span class="req-acts">${plusRequests[u.id].seenAt ? '<span class="muted">Seen</span>' : `<button data-req-seen="${esc(u.id)}" title="Keep it, but stop it counting as waiting">Seen</button>`}<button data-req-dismiss="${esc(u.id)}" title="Close it without giving Plus (they aren't told)">Dismiss</button></span></div>` : ''}</td>
       <td class="muted hide-sm">${u.email ? emailShown(u) : '—'}${u.accountNo ? `<div class="acct-no" title="Account number">${esc(formatAccountNo(u.accountNo))}</div>` : ''}</td>
       <td>${roles.map(r => `<span class="badge ${roleColour[r]||'badge-primary'}">${r}</span>`).join(' ')}
         <label class="plus-switch beta-switch" title="Beta testers see the Beta feedback tab"><input type="checkbox" data-beta-uid="${esc(u.id)}"${u.betaTester ? ' checked' : ''}> Beta tester</label></td>
@@ -6673,6 +6720,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261130g"></script>
+<script src="site.js?v=20261130h"></script>
 </body>
 </html>
