@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261201a"></script>
+  <script src="dev-flag.js?v=20261201b"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201a">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201a">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201a">
-  <link rel="manifest" href="manifest.webmanifest?v=20261201a">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201b">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201b">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201b">
+  <link rel="manifest" href="manifest.webmanifest?v=20261201b">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261201a">
-  <script src="icons.js?v=20261201a"></script>
+  <link rel="stylesheet" href="theme.css?v=20261201b">
+  <script src="icons.js?v=20261201b"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -694,6 +694,13 @@
   .fb-pchip.medium { background: rgba(245,159,0,0.16); color: #8a5800; }
   .fb-pchip.low { background: var(--color-surface-2); color: var(--color-text-muted); }
   .fb-pchip.none { background: transparent; border: 1px dashed var(--color-border); color: var(--color-text-muted); font-weight: 600; }
+  .fb-live { display: inline-block; font: 700 0.7rem var(--font-ui); padding: 2px 8px; border-radius: 999px; }
+  .fb-live.dev { background: #f1eafe; color: #6d28d9; }
+  .fb-live.on { background: #e3f4ee; color: #1f7a5a; }
+  .fb-stage .fb-tell-n { margin-left: 6px; background: #c94a28; color: #fff; border-radius: 999px; padding: 1px 7px; font-size: 0.72rem; font-weight: 700; }
+  .fb-builds { margin: -4px 0 12px; font-size: 0.82rem; color: var(--color-text-muted); line-height: 1.45; }
+  .fb-nowlive { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: #e3f4ee; font-size: 0.88rem; }
+  .fb-nowlive strong { color: #1f7a5a; margin-right: auto; }
   .fb-prio-help { margin: -4px 0 12px; font-size: 0.82rem; color: var(--color-text-muted); line-height: 1.45; }
   .fb-sum { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: #eef6f3; font-size: 0.88rem; line-height: 1.5; }
   .fb-sum summary { cursor: pointer; font-weight: 700; color: #2f6f68; }
@@ -810,8 +817,8 @@
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261201a">
-  <link rel="stylesheet" href="stats.css?v=20261201a">
+  <link rel="stylesheet" href="ui.css?v=20261201b">
+  <link rel="stylesheet" href="stats.css?v=20261201b">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1188,6 +1195,7 @@
         <button class="btn btn-secondary btn-sm" id="fb-plan-add"><i data-icon="plus"></i> Add planned items</button>
       </div>
       <div class="fb-stages" id="fb-stages"></div>
+      <p class="fb-builds" id="fb-builds" hidden></p>
       <div class="fb-types" id="fb-types" aria-label="Filter by type"></div>
       <div class="as-filters">
         <label class="log-f">Type<select id="fb-type"><option value="">All types</option></select></label>
@@ -1945,53 +1953,53 @@
 </script>
 
 <script type="module">
-import { auth, db, storage } from './firebase-config.js?v=20261201a';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261201a';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261201a';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261201a';
-import { syncFamilyPlus } from './family-plus.js?v=20261201a';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261201a';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261201a';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261201a';
-import { openPasswordHelp } from './password-help.js?v=20261201a';
-import { addDocumentButton } from './doc-text.js?v=20261201a';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261201a';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261201a';
-import { mountMarksTool } from './marks-tool.js?v=20261201a';
-import { showPlusUpsell } from './plus.js?v=20261201a';
-import { offerGivePack } from './first-steps.js?v=20261201a';
-import { openSplitTopic } from './split-topic.js?v=20261201a';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261201a';
-import { openSubjectMove } from './subject-move.js?v=20261201a';
-import { topicNameHint, packNameHint } from './names.js?v=20261201a';
+import { auth, db, storage } from './firebase-config.js?v=20261201b';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261201b';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261201b';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261201b';
+import { syncFamilyPlus } from './family-plus.js?v=20261201b';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261201b';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261201b';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261201b';
+import { openPasswordHelp } from './password-help.js?v=20261201b';
+import { addDocumentButton } from './doc-text.js?v=20261201b';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261201b';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261201b';
+import { mountMarksTool } from './marks-tool.js?v=20261201b';
+import { showPlusUpsell } from './plus.js?v=20261201b';
+import { offerGivePack } from './first-steps.js?v=20261201b';
+import { openSplitTopic } from './split-topic.js?v=20261201b';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261201b';
+import { openSubjectMove } from './subject-move.js?v=20261201b';
+import { topicNameHint, packNameHint } from './names.js?v=20261201b';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261201a';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261201a';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261201a';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261201a';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261201a';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261201b';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261201b';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261201b';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261201b';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261201b';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261201a';
-import { mountShell } from './shell.js?v=20261201a';
-import { openInviteDialog, signupLink } from './invite.js?v=20261201a';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261201a';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261201a';
-import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261201a';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261201a';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261201a';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261201a';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261201a';
-import { freshenNames } from './fresh-names.js?v=20261201a';
-import { dueEntries } from './srs.js?v=20261201a';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261201a';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261201a';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261201b';
+import { mountShell } from './shell.js?v=20261201b';
+import { openInviteDialog, signupLink } from './invite.js?v=20261201b';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261201b';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261201b';
+import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261201b';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261201b';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261201b';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261201b';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261201b';
+import { freshenNames } from './fresh-names.js?v=20261201b';
+import { dueEntries } from './srs.js?v=20261201b';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261201b';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261201b';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -2007,9 +2015,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261201a';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261201a';
-import { inOrder } from './order.js?v=20261201a';
+import { saveEmailIndex } from './email-index.js?v=20261201b';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261201b';
+import { inOrder } from './order.js?v=20261201b';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -5372,7 +5380,28 @@ function spMailto(s) {
    stage: new (default) · shortlist · sent (to Claude) · done · wont.
    "Copy for Claude" makes a markdown brief of the ticked items to paste into
    a Claude chat; it can move them to "Sent to Claude". ── */
-const FB_STAGES = [['new', 'New'], ['shortlist', 'Shortlisted'], ['later', 'Later'], ['sent', 'Sent to Claude'], ['done', 'Done'], ['wont', "Won't do"]];
+// 'devdone' is finished on dev (carygibbs.com/hub); 'done' is Live (lobelimpet.com). The key stays 'done'
+// for Live so older cards, the Support inbox and testers' "Your feedback" keep working.
+const FB_STAGES = [['new', 'New'], ['shortlist', 'Shortlisted'], ['later', 'Later'], ['sent', 'Sent to Claude'], ['devdone', 'Done · on dev'], ['done', 'Live'], ['wont', "Won't do"]];
+const FB_FINISHED = ['devdone', 'done', 'wont'];
+/* Builds: every page loads its files with ?v=<build> (e.g. 20261201b), and a promotion copies dev to live
+   exactly, so the build in each site's index.html says which code it runs. A card moved to "Done · on dev"
+   saves the dev build it was finished in (doneBuild); once the live build has caught up, the board moves
+   it to Live by itself (liveAt). Testers' cards then get a "Now live: let them know?" flag (liveTold false). */
+const FB_DEV_URL = 'https://carygibbs.com/hub/index.html', FB_LIVE_URL = 'https://lobelimpet.com/index.html';
+let fbLiveBuild = '', fbDevBuild = '';
+const fbStampOf = t => (String(t).match(/[?&]v=(\d{8}[a-z]*)/) || [])[1] || '';
+async function fbBuildAt(url) {
+  try { const r = await fetch(url + '?nc=' + Date.now(), { cache: 'no-store' }); return r.ok ? fbStampOf(await r.text()) : ''; }
+  catch { return ''; }
+}
+// Compare builds: the date first, then the letters (z comes before aa)
+function fbBuildCmp(a, b) {
+  const pa = String(a).match(/^(\d+)([a-z]*)$/), pb = String(b).match(/^(\d+)([a-z]*)$/);
+  if (!pa || !pb) return 0;
+  return (Number(pa[1]) - Number(pb[1])) || (pa[2].length - pb[2].length) || (pa[2] < pb[2] ? -1 : pa[2] > pb[2] ? 1 : 0);
+}
+const fbTester = s => s.uid !== currentAdminUid && !!s.email && s.category !== 'beta-planned';
 const FB_TYPES = { planned: ['📋', 'Planned'], enhancement: ['📝', 'Enhancement'], bug: ['🐞', 'Something broke'], wording: ['✏️', 'Wording'], look: ['🎨', 'Look and feel'], idea: ['💡', 'Idea'], question: ['❓', 'Question'], like: ['💚', 'Liked this'] };
 let fbItems = [], fbStage = 'new', fbEditSum = '';
 const fbOpenSum = new Set();   // "What's planned" folds left open, kept across re-renders
@@ -5399,7 +5428,28 @@ async function loadFeedback() {
     const snap = await getDocs(query(collection(db, 'supportRequests'), where('kind', '==', 'beta'), limit(500)));
     fbItems = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => spMs(b.at) - spMs(a.at));
     wireFeedback(); renderFeedback();
+    fbCheckLive();
   } catch (e) { box.innerHTML = `<div class="empty-state"><p>Could not load feedback: ${esc(e.message)}</p></div>`; }
+}
+// Move "Done · on dev" cards to Live once the live site runs a build that includes them
+async function fbCheckLive() {
+  [fbLiveBuild, fbDevBuild] = await Promise.all([fbBuildAt(FB_LIVE_URL), fbBuildAt(FB_DEV_URL)]);
+  const ready = fbLiveBuild ? fbItems.filter(s => s.stage === 'devdone' && s.doneBuild && fbBuildCmp(fbLiveBuild, s.doneBuild) >= 0) : [];
+  let moved = 0;
+  for (const s of ready) {
+    const upd = { stage: 'done', stageAt: serverTimestamp(), liveAt: serverTimestamp(), ...(fbTester(s) ? { liveTold: false } : {}) };
+    try {
+      await updateDoc(doc(db, 'supportRequests', s.id), upd);
+      Object.assign(s, { stage: 'done', liveAt: Date.now(), stageAt: Date.now() }, fbTester(s) ? { liveTold: false } : {});
+      moved++;
+    } catch (e) { console.warn('Feedback board: could not move to Live', s.id, e.message); }
+  }
+  if (moved) {
+    logEvent('admin.support', { detail: `Feedback board: ${moved} now live (build ${fbLiveBuild})` });
+    const tell = ready.filter(s => s.liveTold === false).length;
+    showToast(`${moved} ${moved === 1 ? 'card is' : 'cards are'} now live${tell ? `. ${tell} from testers to let know` : ''}.`, 'success');
+  }
+  renderFeedback();
 }
 function wireFeedback() {
   const bar = document.getElementById('fb-bar');
@@ -5429,11 +5479,14 @@ function wireFeedback() {
       const id = st.dataset.fbStage, stage = st.value;
       await fbSetStage([id], stage);
       const it = fbItems.find(x => x.id === id);
-      if (it && (stage === 'done' || stage === 'wont') && it.uid !== currentAdminUid && it.email) fbOpenReply(id, stage);
+      // Testers hear about it when it's on the live site (they use lobelimpet.com), not when it's done on dev
+      if (it && (stage === 'done' || stage === 'wont') && fbTester(it)) fbOpenReply(id, stage);
     }
   });
   document.getElementById('fb-list').addEventListener('click', e => {
     const b = e.target.closest('[data-fb-reply]'); if (b) { fbOpenReply(b.dataset.fbReply, ''); return; }
+    const tl = e.target.closest('[data-fb-tell]'); if (tl) { fbOpenReply(tl.dataset.fbTell, 'done'); return; }
+    const sk = e.target.closest('[data-fb-skip]'); if (sk) { fbToldLive(sk.dataset.fbSkip, true); return; }
     const ed = e.target.closest('[data-fb-sumedit]'); if (ed) { e.preventDefault(); fbEditSum = ed.dataset.fbSumedit; fbOpenSum.add(fbEditSum); renderFeedback(); setTimeout(() => document.getElementById('fbs-text')?.focus(), 50); return; }
     if (e.target.closest('[data-fb-sumcancel]')) { e.preventDefault(); fbEditSum = ''; renderFeedback(); return; }
     const sv = e.target.closest('[data-fb-sumsave]'); if (sv) { e.preventDefault(); fbSaveSum(sv.dataset.fbSumsave); }
@@ -5470,7 +5523,11 @@ function fbSelInfo() {
 }
 function renderFeedback() {
   const counts = Object.fromEntries(FB_STAGES.map(([k]) => [k, fbItems.filter(s => fbStageOf(s) === k).length]));
-  document.getElementById('fb-stages').innerHTML = FB_STAGES.map(([k, t]) => `<button class="fb-stage${k === fbStage ? ' on' : ''}" data-stage="${k}">${t} <span>${counts[k]}</span></button>`).join('');
+  const toTell = fbItems.filter(s => fbStageOf(s) === 'done' && s.liveTold === false).length;
+  document.getElementById('fb-stages').innerHTML = FB_STAGES.map(([k, t]) => `<button class="fb-stage${k === fbStage ? ' on' : ''}" data-stage="${k}">${t} <span>${counts[k]}</span>${k === 'done' && toTell ? `<b class="fb-tell-n" title="Testers to let know">${toTell} to tell</b>` : ''}</button>`).join('');
+  const bl = document.getElementById('fb-builds');
+  bl.hidden = !(fbStage === 'devdone' || fbStage === 'done');
+  bl.innerHTML = `Live runs build <strong>${esc(fbLiveBuild || 'unknown')}</strong>, dev runs <strong>${esc(fbDevBuild || 'unknown')}</strong>. Cards in Done · on dev move to Live by themselves once a promotion takes live to their build or later.${fbLiveBuild ? '' : ' (Couldn\'t read the live site just now, so nothing moved.)'}`;
   // Type chips: counts in this stage (with the other filters left as they are)
   const curType = document.getElementById('fb-type').value;
   const inStage = fbItems.filter(s => fbStageOf(s) === fbStage);
@@ -5492,6 +5549,7 @@ function renderFeedback() {
         <input type="checkbox" data-fb-sel="${esc(s.id)}"${fbSel.has(s.id) ? ' checked' : ''} aria-label="Select">
         <span class="sp-chip q">${ic} ${tl}</span>${plan ? '' : `<span class="sp-chip">${c.area === 'website' ? 'Website' : 'App'}</span>`}
         ${(() => { const p = fbPrio(s); return `<span class="fb-pchip ${p.band || 'none'}">${p.band ? p.label : 'Not rated'}</span>`; })()}
+        ${fbStageOf(s) === 'devdone' ? `<span class="fb-live dev" title="${s.doneBuild ? `Finished in dev build ${esc(s.doneBuild)}` : ''}">On dev</span>` : fbStageOf(s) === 'done' && s.liveAt ? `<span class="fb-live on">Live${spMs(s.liveAt) ? ' · ' + esc(new Date(spMs(s.liveAt)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : ''}</span>` : ''}
         <strong>${esc(plan ? s.message : (c.title || c.page || ''))}</strong>
         <span class="sp-when">${esc(when(s.at))}</span>
       </div>
@@ -5505,6 +5563,9 @@ function renderFeedback() {
              <button class="btn btn-ghost btn-sm" data-fb-sumedit="${esc(s.id)}"><i data-icon="pencil"></i> ${fbSummaryOf(s) ? 'Edit' : 'Add a summary'}</button>`}
       </details>` : ''}
       ${s.shotUrl ? `<a href="${esc(s.shotUrl)}" target="_blank" rel="noopener"><img src="${esc(s.shotUrl)}" alt="Screenshot" class="fb-shot"></a>` : ''}
+      ${fbStageOf(s) === 'done' && s.liveTold === false ? `<div class="fb-nowlive"><strong>🎉 Now live. Let ${esc((s.name || '').trim().split(/\s+/)[0] || 'them')} know?</strong>
+        <button class="btn btn-primary btn-sm" data-fb-tell="${esc(s.id)}"><i data-icon="mail"></i> Let them know</button>
+        <button class="btn btn-ghost btn-sm" data-fb-skip="${esc(s.id)}">Skip</button></div>` : ''}
       ${(s.replies || []).map(r => `<div class="fb-reply"><strong>You replied${r.at ? ' ' + esc(new Date(r.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : ''}:</strong> ${esc(r.text)}</div>`).join('')}
       <div class="sp-acts">
         <label class="log-f">Type<select data-fb-cat="${esc(s.id)}">${Object.entries(FB_TYPES).map(([k, [tic, tt]]) => `<option value="${k}"${k === fbTypeOf(s) ? ' selected' : ''}>${tic} ${tt}</option>`).join('')}</select></label>
@@ -5545,7 +5606,7 @@ function fbOpenReply(id, stage) {
   };
   document.getElementById('fbr-title').textContent = stage ? 'Let them know?' : `Reply to ${first}`;
   document.getElementById('fbr-intro').textContent = stage
-    ? `You've moved this to ${stage === 'done' ? 'Done' : "Won't do"}. Send ${first} a quick note? You can change the words, or Cancel to skip.`
+    ? `${stage === 'done' ? "This is now live on lobelimpet.com" : "You've moved this to Won't do"}. Send ${first} a quick note? You can change the words, or Cancel to skip.`
     : `Your reply to ${s.name || 'them'} (${s.email}).`;
   document.getElementById('fbr-quote').textContent = s.message || '';
   document.getElementById('fbr-text').value = stage ? ((starts[stage] || {})[type] || '') : '';
@@ -5561,6 +5622,7 @@ async function fbSendReply() {
   try {
     const r = await workerAction('feedbackReply', { id: s.id, message: text });
     s.replies = [...(s.replies || []), r.reply];
+    if (s.liveTold === false) await fbToldLive(s.id, false);
     closeModal('modal-fbreply');
     logEvent('admin.support', { target: s.name || s.email || '', targetId: s.uid, detail: 'Replied to beta feedback' });
     showToast(`Reply sent to ${s.name || s.email}.`, 'success');
@@ -5611,13 +5673,27 @@ async function fbSetType(id, type) {
     renderFeedback();
   }
 }
+// "Now live" flag cleared: after a reply is sent, or Skip
+async function fbToldLive(id, skipped) {
+  const s = fbItems.find(x => x.id === id); if (!s) return;
+  try {
+    await updateDoc(doc(db, 'supportRequests', id), { liveTold: true });
+    s.liveTold = true;
+    if (skipped) logEvent('admin.support', { target: s.name || s.email || '', targetId: s.uid, detail: 'Feedback board: now live, skipped letting them know' });
+  } catch (e) { showToast('Could not save that: ' + e.message, 'error'); }
+  renderFeedback();
+}
 async function fbSetStage(ids, stage) {
   try {
+    // Done on dev: remember the dev build it's in (from the dev site, so it's right even if this page is older)
+    const build = stage === 'devdone' ? (await fbBuildAt(FB_DEV_URL) || fbStampOf(document.documentElement.innerHTML)) : '';
     for (const id of ids) {
       const own = fbItems.find(x => x.id === id)?.status === 'note' || fbItems.find(x => x.id === id)?.uid === currentAdminUid;
-      const upd = { stage, stageAt: serverTimestamp(), ...(stage === 'done' || stage === 'wont' ? { status: 'done', doneAt: serverTimestamp(), doneBy: currentAdminUid } : { status: own ? 'note' : 'new' }) };
+      const upd = { stage, stageAt: serverTimestamp(), ...(FB_FINISHED.includes(stage) ? { status: 'done', doneAt: serverTimestamp(), doneBy: currentAdminUid } : { status: own ? 'note' : 'new' }) };
+      if (stage === 'devdone' && build) upd.doneBuild = build;
+      if (stage === 'done') upd.liveAt = serverTimestamp();   // moved to Live by hand (e.g. a Worker or rules change, or nothing to publish)
       await updateDoc(doc(db, 'supportRequests', id), upd);
-      const s = fbItems.find(x => x.id === id); if (s) Object.assign(s, { stage, status: upd.status });
+      const s = fbItems.find(x => x.id === id); if (s) Object.assign(s, { stage, status: upd.status }, upd.doneBuild ? { doneBuild: upd.doneBuild } : {}, stage === 'done' ? { liveAt: Date.now() } : {});
       const t = supportItems.find(x => x.id === id); if (t) Object.assign(t, { stage, status: upd.status });
     }
     logEvent('admin.support', { detail: `Feedback board: ${ids.length} moved to ${(FB_STAGES.find(([k]) => k === stage) || [, stage])[1]}` });
@@ -7244,6 +7320,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261201a"></script>
+<script src="site.js?v=20261201b"></script>
 </body>
 </html>

@@ -636,8 +636,10 @@ service cloud.firestore {
         && request.resource.data.ctx is map && request.resource.data.ctx.size() <= 4
         && (!('summary' in request.resource.data) || (request.resource.data.summary is string && request.resource.data.summary.size() <= 1000));
       allow get, list: if isAdmin();
-      allow update: if isAdmin() && changedKeys().hasOnly(['status', 'note', 'doneAt', 'doneBy', 'repliedAt', 'stage', 'stageAt', 'category', 'prio', 'summary'])   // category: recategorise; prio, summary: Feedback board ratings and planned summaries
+      allow update: if isAdmin() && changedKeys().hasOnly(['status', 'note', 'doneAt', 'doneBy', 'repliedAt', 'stage', 'stageAt', 'category', 'prio', 'summary', 'doneBuild', 'liveAt', 'liveTold'])   // category: recategorise; prio, summary: Feedback board ratings and planned summaries; doneBuild, liveAt, liveTold: Done on dev → Live
         && (!('prio' in request.resource.data) || (request.resource.data.prio is map && request.resource.data.prio.size() <= 3))
+        && (!('doneBuild' in request.resource.data) || (request.resource.data.doneBuild is string && request.resource.data.doneBuild.size() <= 20))
+        && (!('liveTold' in request.resource.data) || request.resource.data.liveTold is bool)
         && (!('summary' in request.resource.data) || (request.resource.data.summary is string && request.resource.data.summary.size() <= 1000));
       allow delete: if isAdmin();
     }
