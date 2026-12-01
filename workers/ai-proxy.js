@@ -71,6 +71,14 @@
 //   action 'pushKey'      the public key for push notifications (made the
 //                       first time, kept in secrets/vapid, which the app can't read)
 //   action 'pushTest'     send a test reminder to your own devices
+//   action 'sendNudge'    a student's parent or carer (or an admin): a short
+//                       encouraging message on the student's hub, and their
+//                       phone if reminders are on (not after 9pm, held until
+//                       after school on weekdays). One a day per student.
+//   action 'calFeed'      the student, their parent or carer, or an admin: the
+//                       private calendar link for the study plan and exams
+//                       (mode get / make / settings / reset / off / file)
+//   GET /cal/{token}.ics  that calendar (no sign-in: the link is the key)
 //   action 'startPreview'   admins: both getting-started emails, sent to you now
 //   action 'weeklyPreview'  admins: this week's parent summary for a parent
 //                       (yourself by default), sent to your own email now
@@ -221,6 +229,8 @@ export default {
     const path = new URL(request.url).pathname.replace(/\/+$/, '');
     // Turning off the weekly email from its link (no sign-in: checked by a signed code)
     if (path === '/email/unsubscribe') return unsubscribePage(request, env);
+    // A student's calendar feed (no sign-in: the private link is the key)
+    if (path.startsWith('/cal/')) return calFeedPage(request, env, path);
     if (path === '/stripe/webhook' || path === '/stripe/webhook/test') {
       return stripeWebhook(request, env, path.endsWith('/test') ? 'test' : 'live');
     }
@@ -357,6 +367,20 @@ export default {
       if (!user) return fail(401, 'Please sign in to use this');
       try { return reply(200, await pushAction(env, user, body)); }
       catch (e) { return fail(e.status || 500, e.message || 'Something went wrong'); }
+    }
+
+    // ── A parent's "Send a nudge" to their student (hub, and phone if allowed) ──
+    if (body.action === 'sendNudge') {
+      if (!user) return fail(401, 'Please sign in to use this');
+      try { return reply(200, await sendNudge(env, user, body)); }
+      catch (e) { return fail(e.status || 500, e.message || "The nudge didn't send"); }
+    }
+
+    // ── Calendar link: study plan and exams in the student's own calendar ──
+    if (body.action === 'calFeed') {
+      if (!user) return fail(401, 'Please sign in to use this');
+      try { return reply(200, await calFeedAction(env, user, body)); }
+      catch (e) { return fail(e.status || 500, e.message || 'Something went wrong with the calendar'); }
     }
 
     if (['checkEmail', 'requestLink', 'shareStudent', 'parentInvite', 'acceptParentInvite'].includes(body.action)) {
@@ -2787,6 +2811,8 @@ function studentCard(st, w, today) {
   else if (w.days >= 4) tip = `<strong>Try this:</strong> a good week to say well done. Noticing the effort keeps it going.`;
   else if (w.waiting) tip = `Busy weeks happen. A 10-minute review would clear ${w.waiting > 15 ? 'some' : 'most'} of what's waiting and get things moving again.`;
   else if (w.days <= 1) tip = `Busy weeks happen. A short quiz early in the week is an easy way to get going again.`;
+  // Quiet week: a one-tap way to send an encouraging message (opens Send a nudge)
+  if (w.days <= 1 && st.id) tip = `${tip ? `${tip}<br>` : ''}<a href="https://lobelimpet.com/parent.html?nudge=${encodeURIComponent(st.id)}" style="color:#b4502f;font-weight:700;text-decoration:underline;">Send ${first} a nudge</a>`;
   return `<tr><td style="padding:0 20px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6fafb;border:1px solid #e3ecee;border-radius:14px;">
 <tr><td style="padding:18px 18px 6px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
@@ -3990,8 +4016,10 @@ async function studentReminders(env, { force = '' } = {}) {
   const now = new Date();
   const hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false }).format(now);
   const kind = force || (hm === '16:30' ? 'review' : hm === '19:00' ? 'streak' : '');
-  if (!kind) return { sent: 0, skipped: hm };
   const tok = await serviceToken(env);
+  // Parents' nudges held back in school hours go first (they count as the day's one)
+  const nudged = await pendingNudges(env, tok).catch(e => { console.warn('Held nudges failed', e.message); return 0; });
+  if (!kind) return { sent: 0, nudged, skipped: hm };
   await loadWeeklyDefaults(tok);
   const today = londonDay();
   const uids = await usersWithPush(tok);
@@ -4019,4 +4047,269 @@ async function studentReminders(env, { force = '' } = {}) {
     }
   }
   return { sent };
+}
+
+/* ============================================================
+   Parent nudges ("Send a nudge")
+   A parent (or co-parent) sends their student a short encouraging
+   message: it shows on the student's hub (users.notification, as the
+   older Message button did) and, if reminders are on for that student,
+   on their phone too. One a day per student (nudges/{sid}_{day}), so it
+   stays encouraging rather than nagging. Push rules:
+     - counts as the day's one push (pushSent/{uid}_{day}), so no
+       reminder that day, and no push if a reminder already went
+     - not after 9pm or before 7am (hub only), and not in school hours
+       (8:30am to 3:30pm on weekdays): then it waits for the 3:30pm
+       reminders run (Cron Trigger "0,30 15-19 * * *"), unless the
+       student has seen it in the app by then
+   ============================================================ */
+const NUDGE_MAX = 200;
+function londonClock(d = new Date()) {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d);
+  const get = t => p.find(x => x.type === t)?.value || '';
+  return { weekday: get('weekday'), hm: Number(get('hour')) * 100 + Number(get('minute')) };
+}
+// '' (fine to send now), 'school' (hold until after school) or 'night' (hub only)
+function nudgeQuiet(d = new Date()) {
+  const { weekday, hm } = londonClock(d);
+  if (hm >= 2100 || hm < 700) return 'night';
+  if (!['Sat', 'Sun'].includes(weekday) && hm >= 830 && hm < 1530) return 'school';
+  return '';
+}
+const nudgePush = message => ({ title: 'Message from your parent', body: message, url: 'hub.html', tag: 'nudge' });
+
+async function sendNudge(env, user, body) {
+  const sid = String(body.studentId || '');
+  const message = String(body.message || '').replace(/\s+/g, ' ').trim().slice(0, NUDGE_MAX);
+  if (!sid) throw oops(400, 'No student given');
+  if (!message) throw oops(400, 'Please pick or write a message first');
+  const tok = await serviceToken(env);
+  const [st, me] = await Promise.all([fsGet(tok, `users/${sid}`), fsGet(tok, `users/${user.uid}`)]);
+  if (!st || st.deleted) throw oops(404, "We couldn't find that student");
+  const isAdmin = user.uid === OWNER_UID || rolesOf(me).has('admin');
+  if (!parentsOfDoc(st).includes(user.uid) && !isAdmin) throw oops(403, 'Only their parent or carer can send a nudge');
+  const first = firstName(st.name) || 'them';
+  const today = londonDay(), now = new Date();
+  // One a day per student: the create fails if one already exists
+  const r = await fetch(`${FS}:commit`, { method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ writes: [{ ...fsSetDoc(`nudges/${sid}_${today}`, { sid, day: today, by: user.uid, message, sentAt: now.getTime(), pushed: false }),
+      currentDocument: { exists: false } }] }) });
+  if (!r.ok) throw oops(429, `You've already sent ${first} a nudge today. One a day keeps it encouraging, so try again tomorrow.`);
+  await fsCommit(tok, [{ update: { name: `${DOCS}/users/${sid}`, fields: { notification: fsVal({ message, from: 'parent', kind: 'nudge', by: user.uid, sentAt: now.getTime(), read: false }) } },
+    updateMask: { fieldPaths: ['notification'] } }]);
+  // On their phone too?
+  let delivery = 'app';
+  if (remindersOn(st) && (await pushSubs(tok, sid)).length) {
+    const pushedToday = (await fsExisting(tok, [`pushSent/${sid}_${today}`])).size > 0;
+    const quiet = nudgeQuiet(now);
+    if (!pushedToday && !quiet) {
+      if (await pushToUser(env, tok, sid, nudgePush(message))) {
+        delivery = 'phone';
+        await fsCommit(tok, [
+          { update: { name: `${DOCS}/nudges/${sid}_${today}`, fields: { pushed: { booleanValue: true } } }, updateMask: { fieldPaths: ['pushed'] } },
+          { update: { name: `${DOCS}/pushSent/${sid}_${today}`, fields: { kind: { stringValue: 'nudge' }, at: tsv(now), expireAt: tsv(new Date(Date.now() + 3 * 86400000)) } } },
+        ]).catch(() => {});
+      }
+    } else if (!pushedToday && quiet === 'school') delivery = 'later';
+  }
+  // Old nudge records tidy themselves away (Firestore TTL on expireAt, if set up)
+  await fsCommit(tok, [{ update: { name: `${DOCS}/nudges/${sid}_${today}`, fields: { expireAt: tsv(new Date(Date.now() + 30 * 86400000)), delivery: { stringValue: delivery } } },
+    updateMask: { fieldPaths: ['expireAt', 'delivery'] } }]).catch(() => {});
+  await workerLog(tok, user.uid, me, 'student.nudge', `Nudge sent (${{ phone: 'hub and phone', later: 'hub now, phone after school', app: 'hub' }[delivery]}), ${message.length} characters`, { name: st.name || first, id: sid });
+  return { ok: true, delivery };
+}
+
+// Nudges held back during school hours: sent from the reminders run
+async function pendingNudges(env, tok) {
+  if (nudgeQuiet()) return 0;
+  const today = londonDay();
+  const held = (await fsQuery(tok, 'nudges', 'day', 'EQUAL', today)).filter(n => n.pushed === false && n.delivery === 'later' && n.sid);
+  let sent = 0;
+  for (const n of held) {
+    const mark = [{ update: { name: `${DOCS}/nudges/${n.id}`, fields: { pushed: { booleanValue: true } } }, updateMask: { fieldPaths: ['pushed'] } }];
+    const st = await fsGet(tok, `users/${n.sid}`).catch(() => null);
+    const seen = st?.notification?.read === true && Number(st.notification.sentAt) === Number(n.sentAt);
+    const pushedToday = (await fsExisting(tok, [`pushSent/${n.sid}_${today}`])).size > 0;
+    if (!st || st.deleted || seen || pushedToday || !remindersOn(st)) { await fsCommit(tok, mark).catch(() => {}); continue; }
+    if (await pushToUser(env, tok, n.sid, nudgePush(n.message))) {
+      sent++;
+      mark.push({ update: { name: `${DOCS}/pushSent/${n.sid}_${today}`, fields: { kind: { stringValue: 'nudge' }, at: tsv(new Date()), expireAt: tsv(new Date(Date.now() + 3 * 86400000)) } } });
+    }
+    await fsCommit(tok, mark).catch(() => {});
+  }
+  return sent;
+}
+
+/* ============================================================
+   Calendar feed (study plan and exam dates in the student's own calendar)
+   GET /cal/{token}.ics   no sign-in: the long random token is the key
+   (like a private calendar link). calFeeds/{token} { uid, sessions, time,
+   by, at }; the student's record keeps a copy (users.calFeed) so the app
+   can show the link. Reset makes a new token (the old link stops working).
+   What's in it:
+     - every exam or test in the plan (last 30 days and all ahead), all-day
+     - if sessions is on: a revision slot each day for the next 3 weeks at
+       the chosen time, as long as that day's plan level (same rules as
+       hub/plan.js levelFor: keep in step), with a reminder. No subjects in
+       the titles: calendars refresh slowly, and the app picks the focus.
+   Titles have no surnames or school names. ?download=1 gives a one-off
+   file of just the exams.
+   action 'calFeed'  the student, their parent or carer, or an admin:
+     mode get / make / settings / reset / off / file (exams only, as text)
+   ============================================================ */
+const CAL_DAYS = 21;
+const CAL_LEVELS = {
+  relaxed: { emoji: '🌱', mins: 15 }, steady: { emoji: '📘', mins: 30 },
+  push: { emoji: '🚀', mins: 60 }, final: { emoji: '🔥', mins: 75 },
+};
+const calOkTime = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(t || ''));
+const calUrl = token => `${WORKER_URL}/cal/${token}.ics`;
+
+function calExamRun(st, day) {
+  const exams = (st?.plan?.exams || []).filter(e => e && e.start).sort((a, b) => (a.start < b.start ? -1 : 1));
+  const runs = [];
+  exams.forEach(e => {
+    const end = e.end && e.end >= e.start ? e.end : e.start;
+    const r = runs[runs.length - 1];
+    if (r && dayGap(r.end, e.start) <= 3) { r.exams.push(e); if (end > r.end) r.end = end; }
+    else runs.push({ start: e.start, end, exams: [e] });
+  });
+  return runs.find(r => r.end >= day) || null;
+}
+function calLevelFor(st, day) {
+  const ov = st?.plan?.overrides?.[day];
+  if (ov?.level && (CAL_LEVELS[ov.level] || ov.level === 'rest')) return ov.level;
+  const mode = st?.plan?.mode || 'auto';
+  if (mode !== 'auto') return mode;
+  const ex = calExamRun(st, day);
+  if (!ex) return 'relaxed';
+  const to = dayGap(day, ex.start);
+  if (to <= 0) {
+    if (ex.exams.some(e => e.start > day)) return 'final';
+    return ex.end > day ? 'steady' : 'relaxed';
+  }
+  if (to <= 3) return 'final';
+  if (to <= 14) return 'push';
+  return 'steady';
+}
+
+// iCalendar text helpers
+const icsText = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+function icsFold(line) {
+  const out = []; let cur = '', bytes = 0;
+  for (const ch of line) {
+    const n = utf8(ch).length;
+    if (bytes + n > (out.length ? 74 : 75)) { out.push(cur); cur = ''; bytes = 0; }
+    cur += ch; bytes += n;
+  }
+  out.push(cur);
+  return out.join('\r\n ');
+}
+const icsDate = day => day.replace(/-/g, '');
+const icsStamp = (d = new Date()) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+
+async function calBuild(tok, st, feed, { examsOnly = false } = {}) {
+  const today = londonDay();
+  const plans = await fsGet(tok, 'settings/plans').catch(() => null) || {};
+  const mins = lv => Math.max(5, Math.round(Number(plans?.[lv]?.mins) || CAL_LEVELS[lv]?.mins || 30));
+  const first = firstName(st.name);
+  const stamp = icsStamp();
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lobe Limpet//Study plan//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    `X-WR-CALNAME:${icsText(examsOnly ? 'Lobe Limpet exams' : `Lobe Limpet${first ? `: ${first}` : ''}`)}`,
+    'X-WR-TIMEZONE:Europe/London', 'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H',
+    'BEGIN:VTIMEZONE', 'TZID:Europe/London',
+    'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0000', 'TZOFFSETTO:+0100', 'TZNAME:BST', 'DTSTART:19700329T010000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT',
+    'BEGIN:STANDARD', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0000', 'TZNAME:GMT', 'DTSTART:19701025T020000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD',
+    'END:VTIMEZONE'];
+  const uidBase = feed?.token ? feed.token.slice(0, 12) : 'file';
+  // Exams and tests (subject names looked up for single-subject papers)
+  const subjName = new Map();
+  const exams = (st.plan?.exams || []).filter(e => e && /^\d{4}-\d{2}-\d{2}$/.test(e.start || '') && (e.end || e.start) >= dayAdd(today, -30));
+  await Promise.all(exams.filter(e => e.subjectId && e.subjectPackId).map(async e => {
+    const k = `${e.subjectPackId}/${e.subjectId}`;
+    if (!subjName.has(k)) subjName.set(k, fsGet(tok, `content/${e.subjectPackId}/subjects/${e.subjectId}`).then(d => d?.name || '').catch(() => ''));
+  }));
+  for (const e of exams) {
+    const subject = e.subjectId && e.subjectPackId ? await subjName.get(`${e.subjectPackId}/${e.subjectId}`) : '';
+    const name = String(e.name || '').trim() || 'Exam';
+    const title = subject && !name.toLowerCase().includes(subject.toLowerCase()) ? `${subject}: ${name}` : name;
+    const end = e.end && e.end > e.start ? e.end : e.start;
+    lines.push('BEGIN:VEVENT', `UID:exam-${uidBase}-${String(e.id || e.start).replace(/[^A-Za-z0-9-]/g, '')}@lobelimpet.com`, `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${icsDate(e.start)}`, `DTEND;VALUE=DATE:${icsDate(dayAdd(end, 1))}`,
+      `SUMMARY:${icsText(`📝 ${title}`)}`, 'TRANSP:TRANSPARENT',
+      `DESCRIPTION:${icsText('From your Lobe Limpet study plan. Good luck!')}`, 'END:VEVENT');
+  }
+  // Daily revision slots
+  if (!examsOnly && feed?.sessions !== false) {
+    const time = calOkTime(feed?.time) ? feed.time : '17:00';
+    for (let i = 0; i < CAL_DAYS; i++) {
+      const day = dayAdd(today, i);
+      const lv = calLevelFor(st, day);
+      if (!CAL_LEVELS[lv]) continue;   // a rest day
+      const m = mins(lv);
+      lines.push('BEGIN:VEVENT', `UID:rev-${uidBase}-${icsDate(day)}@lobelimpet.com`, `DTSTAMP:${stamp}`,
+        `DTSTART;TZID=Europe/London:${icsDate(day)}T${time.replace(':', '')}00`, `DURATION:PT${m}M`,
+        `SUMMARY:${icsText(`${CAL_LEVELS[lv].emoji} Lobe Limpet: ${m} min revision`)}`,
+        `DESCRIPTION:${icsText("Open Lobe Limpet to see today's focus: https://lobelimpet.com/hub.html")}`,
+        'URL:https://lobelimpet.com/hub.html',
+        'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsText(`Lobe Limpet: ${m} min revision`)}`, 'TRIGGER:-PT5M', 'END:VALARM',
+        'END:VEVENT');
+    }
+  }
+  lines.push('END:VCALENDAR');
+  return lines.map(icsFold).join('\r\n') + '\r\n';
+}
+
+// GET /cal/{token}.ics
+async function calFeedPage(request, env, path) {
+  const text = (status, body) => new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+  if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'Use GET');
+  const m = path.match(/^\/cal\/([a-f0-9]{32})(\.ics)?$/);
+  if (!m) return text(404, 'Calendar not found');
+  try {
+    const tok = await serviceToken(env);
+    const feed = await fsGet(tok, `calFeeds/${m[1]}`);
+    if (!feed?.uid) return text(404, 'This calendar link has been turned off or reset. Get a new one in Lobe Limpet.');
+    const st = await fsGet(tok, `users/${feed.uid}`);
+    if (!st || st.deleted || st.calFeed?.token !== m[1]) return text(404, 'This calendar link has been turned off or reset. Get a new one in Lobe Limpet.');
+    const download = new URL(request.url).searchParams.get('download') === '1';
+    const ics = await calBuild(tok, st, { ...feed, token: m[1] }, { examsOnly: download });
+    return new Response(request.method === 'HEAD' ? null : ics, { status: 200, headers: {
+      'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'private, max-age=900',
+      'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="lobe-limpet${download ? '-exams' : ''}.ics"`,
+      'X-Robots-Tag': 'noindex' } });
+  } catch (e) { return text(500, "The calendar couldn't be made just now. Your calendar app will try again later."); }
+}
+
+// action 'calFeed'
+async function calFeedAction(env, user, body) {
+  const sid = String(body.studentId || user.uid);
+  const mode = String(body.mode || 'get');
+  const tok = await serviceToken(env);
+  const [st, me] = await Promise.all([fsGet(tok, `users/${sid}`), sid === user.uid ? null : fsGet(tok, `users/${user.uid}`)]);
+  if (!st || st.deleted) throw oops(404, "We couldn't find that account");
+  const isAdmin = user.uid === OWNER_UID || rolesOf(me || st).has('admin');
+  if (sid !== user.uid && !parentsOfDoc(st).includes(user.uid) && !isAdmin) throw oops(403, "Only the student or their parent or carer can do this");
+  const who = sid === user.uid ? st : me;
+  const cur = st.calFeed && /^[a-f0-9]{32}$/.test(st.calFeed.token || '') ? st.calFeed : null;
+  const out = f => f ? { on: true, token: f.token, url: calUrl(f.token), sessions: f.sessions !== false, time: calOkTime(f.time) ? f.time : '17:00' } : { on: false };
+  if (mode === 'get') return out(cur);
+  if (mode === 'file') return { ics: await calBuild(tok, st, null, { examsOnly: true }) };
+  const setUser = f => ({ update: { name: `${DOCS}/users/${sid}`, fields: f ? { calFeed: fsVal(f) } : {} }, updateMask: { fieldPaths: ['calFeed'] } });
+  if (mode === 'off') {
+    if (cur) await fsCommit(tok, [del(`calFeeds/${cur.token}`), setUser(null)]);
+    await workerLog(tok, user.uid, who, 'student.calendar', 'Calendar link turned off', { name: st.name || '', id: sid });
+    return out(null);
+  }
+  if (!['make', 'settings', 'reset'].includes(mode)) throw oops(400, 'Unknown calendar request');
+  const sessions = body.sessions === undefined ? (cur ? cur.sessions !== false : true) : body.sessions !== false;
+  const time = calOkTime(body.time) ? body.time : (cur && calOkTime(cur.time) ? cur.time : '17:00');
+  const newToken = mode === 'reset' || !cur;
+  const token = newToken ? [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('') : cur.token;
+  const f = { token, sessions, time, at: Date.now() };
+  const writes = [fsSetDoc(`calFeeds/${token}`, { uid: sid, sessions, time, by: user.uid, at: Date.now() }), setUser(f)];
+  if (newToken && cur) writes.unshift(del(`calFeeds/${cur.token}`));
+  await fsCommit(tok, writes);
+  if (mode !== 'settings') await workerLog(tok, user.uid, who, 'student.calendar', mode === 'reset' ? 'Calendar link reset (old link stopped)' : 'Calendar link made', { name: st.name || '', id: sid });
+  return out(f);
 }

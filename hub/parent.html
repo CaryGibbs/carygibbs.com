@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261201b"></script>
+  <script src="dev-flag.js?v=20261201c"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201b">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201b">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201b">
-  <link rel="manifest" href="manifest.webmanifest?v=20261201b">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201c">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201c">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201c">
+  <link rel="manifest" href="manifest.webmanifest?v=20261201c">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261201b">
-  <script src="icons.js?v=20261201b"></script>
-  <link rel="stylesheet" href="stats.css?v=20261201b">
+  <link rel="stylesheet" href="theme.css?v=20261201c">
+  <script src="icons.js?v=20261201c"></script>
+  <link rel="stylesheet" href="stats.css?v=20261201c">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -245,7 +245,7 @@
     .pending-link div { flex: 1; }
     .pending-link small { display: block; color: var(--color-text-muted); font-size: 0.82rem; margin-top: 2px; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261201b">
+  <link rel="stylesheet" href="ui.css?v=20261201c">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -412,6 +412,11 @@
       <div class="plan-exams" id="manage-exams"></div>
       <div class="form-hint">Don't know the dates of each paper yet? Add one row for the week with All subjects. Once you do, add a row per paper with its subject, and the plan revises each one in the days before it.</div>
       </div>
+      <div class="form-group">
+        <label><i data-icon="calendar"></i> In a calendar</label>
+        <div id="manage-calendar"></div>
+        <div class="form-hint">Changes here save straight away. The calendar shows saved exam dates, so press Save for any exam changes above first.</div>
+      </div>
     </div>
     <div class="mpanel" role="tabpanel" id="mpanel-account" aria-labelledby="mtab-account">
     <div class="form-group"><label>Name</label><input type="text" id="manage-name"></div>
@@ -501,28 +506,36 @@
   </div>
 </div>
 
-<!-- ── NOTIFY MODAL ─────────────────────────────────────── -->
+<!-- ── SEND A NUDGE ─────────────────────────────────────── -->
 <div class="modal-overlay" id="modal-notify">
   <div class="modal">
     <div class="modal-header">
-      <h2 id="notify-title">Send message</h2>
+      <h2 id="notify-title">Send a nudge</h2>
       <button class="modal-close" onclick="closeModal('modal-notify')" aria-label="Close"><i data-icon="x"></i></button>
     </div>
-    <p style="font-size:0.88rem;color:var(--color-text-muted);margin-bottom:var(--space-md);">This message will appear on the student's hub next time they log in.</p>
+    <p id="notify-intro" style="font-size:0.88rem;color:var(--color-text-muted);margin-bottom:var(--space-md);"></p>
+    <div class="nudge-presets" id="notify-presets"></div>
     <div class="form-group">
-      <label>Message</label>
-      <textarea id="notify-message" placeholder="e.g. Great work this week! Try the Geography quiz today." oninput="updateNotifyPreview()"></textarea>
+      <label for="notify-message">Or in your own words</label>
+      <textarea id="notify-message" maxlength="200" placeholder="e.g. Great work this week! Try the Geography quiz today." oninput="updateNotifyPreview()"></textarea>
+      <div class="form-hint" id="notify-count">200 characters at most. Keep it encouraging: no scores or missed days.</div>
     </div>
     <div class="notify-preview" id="notify-preview" style="display:none;">
-      <div class="notify-preview-label">Preview</div>
+      <div class="notify-preview-label">What they'll see</div>
       <div id="notify-preview-text"></div>
     </div>
+    <div class="error-msg" id="notify-error"></div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('modal-notify')">Cancel</button>
-      <button class="btn btn-primary" id="btn-send-notify" onclick="sendNotification()"><i data-icon="send"></i> Send message</button>
+      <button class="btn btn-primary" id="btn-send-notify" onclick="sendNotification()"><i data-icon="send"></i> Send nudge</button>
     </div>
   </div>
 </div>
+<style>
+  .nudge-presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 var(--space-md); }
+  .nudge-presets button { border: 1px solid var(--color-border, #d5e0e3); background: var(--color-surface, #fff); color: var(--color-text); border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 0.85rem; cursor: pointer; text-align: left; }
+  .nudge-presets button.on { border-color: var(--color-primary); background: var(--color-primary-glow); font-weight: 600; }
+</style>
 
 <!-- Safari bridge -->
 <script>
@@ -548,35 +561,36 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261201b';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261201b';
-import { openAddTest } from './add-test.js?v=20261201b';
-import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261201b';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261201b';
-import { showPlusUpsell } from './plus.js?v=20261201b';
-import { marksFullThisWeek } from './marks.js?v=20261201b';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261201b';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261201b';
-import { sendStudentSetup } from './mail.js?v=20261201b';
-import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261201b';
-import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261201b';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261201b';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261201b';
-import { logEvent } from './log.js?v=20261201b';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261201b';
-import { openInviteDialog } from './invite.js?v=20261201b';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261201b';
-import { freshenNames } from './fresh-names.js?v=20261201b';
-import { dueEntries, scheduledCount } from './srs.js?v=20261201b';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261201b';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261201b';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261201b';
-import { openPaper } from './paper.js?v=20261201b';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261201b';
-import { openDeleteAccount } from './account.js?v=20261201b';
-import { openPasswordHelp } from './password-help.js?v=20261201b';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261201b';
-import { workerAction } from './ai.js?v=20261201b';
+import { auth, db } from './firebase-config.js?v=20261201c';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261201c';
+import { openAddTest } from './add-test.js?v=20261201c';
+import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261201c';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261201c';
+import { showPlusUpsell } from './plus.js?v=20261201c';
+import { marksFullThisWeek } from './marks.js?v=20261201c';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261201c';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261201c';
+import { sendStudentSetup } from './mail.js?v=20261201c';
+import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261201c';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261201c';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261201c';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261201c';
+import { logEvent } from './log.js?v=20261201c';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261201c';
+import { openInviteDialog } from './invite.js?v=20261201c';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261201c';
+import { freshenNames } from './fresh-names.js?v=20261201c';
+import { dueEntries, scheduledCount } from './srs.js?v=20261201c';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261201c';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261201c';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261201c';
+import { openPaper } from './paper.js?v=20261201c';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261201c';
+import { openDeleteAccount } from './account.js?v=20261201c';
+import { openPasswordHelp } from './password-help.js?v=20261201c';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261201c';
+import { workerAction } from './ai.js?v=20261201c';
+import { mountCalendar } from './calendar.js?v=20261201c';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -612,7 +626,7 @@ requireAuth((user, profile) => {
     window.location.href = 'login.html'; return;
   }
   parentUid = user.uid;
-  import('./confirm-note.js?v=20261201b').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261201c').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
   // Streak repair / shield rules set by the admin; redraw cards once known
   Promise.all([loadStreakSettings(), loadPlanSettings()]).then(() => { if (Object.keys(childrenData || {}).length) renderChildren(); });
   mountShell(user, profile, { view: 'parent', active: currentSection() === 'students' ? 'children' : 'home' });
@@ -930,13 +944,13 @@ function renderHome() {
     const daysOff = w.last ? Math.round((startOfDay() - startOfDay(w.last)) / DAY) : null;
     const packs = (k.groupIds || []).length + Object.values(k.classPacks || {}).reduce((a, l) => a + (l || []).length, 0);
     if (!packs) items.push({ p: 0, emoji: '📦', text: `${esc(k.first)} has no revision pack yet`, sub: 'Pick a ready-made pack, or make your own from their class notes.', act: `${btn('Choose pack', `openManageAt('${k.uid}','packs')`, true)} ${btn('Make your own', `location.href='${makePackHref(k.uid)}'`)}` });
-    if (daysOff === null) items.push({ p: 1, emoji: '👋', text: `${esc(k.first)} hasn't started yet`, sub: 'A quick message can help them get going.', act: btn('Message', `openNotifyModal('${k.uid}')`) });
-    else if (daysOff >= 2 && !wg.paused) items.push({ p: 1, emoji: '💤', text: `${esc(k.first)} hasn't revised since ${agoText(w.last)}`, sub: `This week: ${wg.done} of ${wg.target} days${wg.met ? ', weekly goal hit' : ''}.`, act: btn('Message', `openNotifyModal('${k.uid}')`) });
+    if (daysOff === null) items.push({ p: 1, emoji: '👋', text: `${esc(k.first)} hasn't started yet`, sub: 'A quick nudge can help them get going.', act: btn('Send a nudge', `openNotifyModal('${k.uid}')`) });
+    else if (daysOff >= 2 && !wg.paused) items.push({ p: 1, emoji: '💤', text: `${esc(k.first)} hasn't revised since ${agoText(w.last)}`, sub: `This week: ${wg.done} of ${wg.target} days${wg.met ? ', weekly goal hit' : ''}.`, act: btn('Send a nudge', `openNotifyModal('${k.uid}')`) });
     const behind = behindPlan(k);
     const ps = planSummary(k);
     if (behind && ps.level !== 'relaxed') {
       const g = goalStatus(k);
-      items.push({ p: ps.level === 'push' || ps.level === 'final' ? 0.5 : 2.5, emoji: ps.L.emoji, text: `${esc(k.first)} is behind ${ps.exam ? 'the exam plan' : 'plan'}${ps.when ? ` · ${esc(ps.when)}` : ''}`, sub: `${behind}. Today ${g.done ? 'goal hit ✓' : `${Math.min(g.mins, g.L.mins)}/${g.L.mins} min`}.`, act: btn('Message', `openNotifyModal('${k.uid}')`) });
+      items.push({ p: ps.level === 'push' || ps.level === 'final' ? 0.5 : 2.5, emoji: ps.L.emoji, text: `${esc(k.first)} is behind ${ps.exam ? 'the exam plan' : 'plan'}${ps.when ? ` · ${esc(ps.when)}` : ''}`, sub: `${behind}. Today ${g.done ? 'goal hit ✓' : `${Math.min(g.mins, g.L.mins)}/${g.L.mins} min`}.`, act: btn('Send a nudge', `openNotifyModal('${k.uid}')`) });
     }
     // The student changed their weekly goal in the last 7 days
     const gc = studentGoalChange(k);
@@ -954,7 +968,7 @@ function renderHome() {
     });
     const weak = Object.entries(bySub).filter(([, l]) => l.length >= 2).map(([n, l]) => [n, Math.round(l.reduce((a, b) => a + b, 0) / l.length)]).sort((a, b) => a[1] - b[1])[0];
     if (weak && weak[1] < 50) items.push({ p: 4, emoji: '📉', text: `${esc(k.first)} is finding ${esc(weak[0])} tricky`, sub: `Average ${weak[1]}% over the last month.`, act: btn('Progress', `openProgressModal('${k.uid}')`) });
-    if (st.current >= 3 && st.current >= st.best) items.push({ p: 5, emoji: '🏆', text: `${esc(k.first)} is on a ${st.current}-day personal best`, sub: 'Worth a well done!', act: btn('Message', `openNotifyModal('${k.uid}')`) });
+    if (st.current >= 3 && st.current >= st.best) items.push({ p: 5, emoji: '🏆', text: `${esc(k.first)} is on a ${st.current}-day personal best`, sub: 'Worth a well done!', act: btn('Send a nudge', `openNotifyModal('${k.uid}')`) });
   });
   // My own packs given to my students with no questions, or topics with notes only
   if (ownStats) allGroups.filter(g => g.mine && ownStats[g.id]).forEach(g => {
@@ -1092,7 +1106,7 @@ function renderChildren() {
       </div>
       <div class="child-card-actions">
         <button class="child-action-btn" onclick="openProgressModal('${uid}')"><i data-icon="chart-column"></i> Progress</button>
-        <button class="child-action-btn" onclick="openNotifyModal('${uid}')"><i data-icon="message-square"></i> Message</button>
+        <button class="child-action-btn" onclick="openNotifyModal('${uid}')"><i data-icon="send"></i> Send a nudge</button>
         <button class="child-action-btn" onclick="openManageModal('${uid}')"><i data-icon="settings"></i> Manage</button>
         ${moreMenu([['🖨️ Print notes, cards or a quiz', `openPaperFor('${uid}')`], ['📝 Log paper quiz results', `location.href='paper-results.html?for=${encodeURIComponent(uid)}'`], [`👁️ View as ${esc(child.name.split(' ')[0])}`, `viewAs('${uid}')`]], 'child-action-btn')}
       </div>`;
@@ -1566,6 +1580,8 @@ window._openManageModal = function(uid, tab = 'packs') {
   loadPlanSubjects(child, { content: false }).then(r => { if (managingChildId !== uid) return; manageSubjectGroups = r.groups; readPlanEditor(); renderPlanEditor(); }).catch(() => {});
   document.getElementById('btn-day-plan').onclick = () => openPlanFor(uid);
   document.getElementById('btn-manage-add-test').onclick = () => { closeModal('modal-manage'); openAddTestFor(uid); };
+  mountCalendar(document.getElementById('manage-calendar'), { studentId: uid, first: (child.name || '').split(' ')[0], self: false, feed: child.calFeed,
+    onChange: f => { if (childrenData[uid]) childrenData[uid].calFeed = f; }, toast: showToast });
   document.getElementById('share-email').value = '';
   renderGuardians(uid);
   const currentGroupIds = child.groupIds || (child.groupId ? [child.groupId] : []);
@@ -1835,19 +1851,48 @@ window._openProgressModal = async function(uid) {
 };
 
 /* ── Notify modal ────────────────────────────────────────── */
+// "Send a nudge": a short encouraging message on their hub, and their phone
+// if reminders are on (the Worker decides when). One a day per student.
+const NUDGES = [
+  'Proud of you. Keep going! 💪',
+  'Fancy a quick 10-minute quiz tonight?',
+  'Well done this week! 🎉',
+  "You've got this. A little bit today makes it stick 🧠",
+  'Good luck with your exams! 🍀',
+];
+const sentToday = c => c?.notification?.from === 'parent' && c.notification.sentAt && isoDay(new Date(c.notification.sentAt)) === isoDay();
 window._openNotifyModal = function(uid) {
   notifyingChildId = uid;
   const child = childrenData[uid];
-  document.getElementById('notify-title').textContent = `Message ${child.name}`;
+  if (!child) return;
+  const first = (child.name || 'them').split(' ')[0];
+  document.getElementById('notify-title').textContent = `Send ${first} a nudge`;
+  const phone = child.remindersAllowed === true || child.ageBand === '16+';
+  document.getElementById('notify-intro').textContent = `Pick one or write your own. It shows on ${first}'s hub next time they open Lobe Limpet${phone ? ', and on their phone if they\'ve turned reminders on (held until after school on weekdays, and never after 9pm)' : ''}. One nudge a day.`;
   document.getElementById('notify-message').value = '';
   document.getElementById('notify-preview').style.display = 'none';
+  document.getElementById('notify-error').classList.remove('visible');
+  const pre = document.getElementById('notify-presets');
+  pre.innerHTML = NUDGES.map((m, i) => `<button type="button" data-i="${i}">${esc(m)}</button>`).join('');
+  pre.querySelectorAll('button').forEach(b => b.onclick = () => {
+    document.getElementById('notify-message').value = NUDGES[b.dataset.i];
+    window._updateNotifyPreview();
+  });
+  const btn = document.getElementById('btn-send-notify');
+  btn.disabled = false;
+  if (sentToday(child)) {
+    const t = new Date(child.notification.sentAt).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' });
+    showErr('notify-error', `You sent ${first} a nudge today at ${t}${child.notification.read ? ' (they\'ve seen it)' : ''}. One a day keeps it encouraging, so the next one can go tomorrow.`);
+    btn.disabled = true;
+  }
   document.getElementById('modal-notify').classList.add('open');
-  setTimeout(() => document.getElementById('notify-message').focus(), 100);
 };
 
 window._updateNotifyPreview = function() {
   const msg = document.getElementById('notify-message').value.trim();
   const preview = document.getElementById('notify-preview');
+  document.querySelectorAll('#notify-presets button').forEach(b => b.classList.toggle('on', NUDGES[b.dataset.i] === msg));
+  document.getElementById('notify-count').textContent = msg.length > 150 ? `${200 - msg.length} characters left` : '200 characters at most. Keep it encouraging: no scores or missed days.';
   if (msg) {
     preview.style.display = 'block';
     document.getElementById('notify-preview-text').textContent = msg;
@@ -1858,19 +1903,35 @@ window._updateNotifyPreview = function() {
 
 window._sendNotification = async function() {
   const msg = document.getElementById('notify-message').value.trim();
-  if (!msg) { showToast('Please write a message first', 'error'); return; }
+  if (!msg) { showToast('Pick a message or write your own first', 'error'); return; }
+  const uid = notifyingChildId, child = childrenData[uid] || {};
+  const first = (child.name || 'them').split(' ')[0];
   const btn = document.getElementById('btn-send-notify');
   btn.classList.add('loading');
   try {
-    await updateDoc(doc(db, 'users', notifyingChildId), {
-      notification: { message: msg, from: 'parent', sentAt: Date.now(), read: false }
-    });
-    logEvent('student.message', { target: childrenData[notifyingChildId]?.name || '', targetId: notifyingChildId, detail: `${msg.length} characters` });
+    const r = await workerAction('sendNudge', { studentId: uid, message: msg });
+    child.notification = { message: msg, from: 'parent', kind: 'nudge', sentAt: Date.now(), read: false };
     document.getElementById('modal-notify').classList.remove('open');
-    showToast('Message sent!', 'success');
-  } catch(e) { showToast('Failed to send: ' + e.message, 'error'); }
+    showToast(r.delivery === 'phone' ? `Sent to ${first}'s hub and phone` : r.delivery === 'later' ? `Sent. It's on ${first}'s hub now, and goes to their phone after school` : `Sent. ${first} will see it next time they open Lobe Limpet`, 'success');
+  } catch(e) { showErr('notify-error', e.message); }
   finally { btn.classList.remove('loading'); }
 };
+
+// From the Sunday email: parent.html?nudge=<student> opens Send a nudge
+(function nudgeFromLink() {
+  // Kept for this tab, so it still opens after signing in
+  let id = new URLSearchParams(location.search).get('nudge');
+  try { if (id) sessionStorage.setItem('ll_nudge', id); else id = sessionStorage.getItem('ll_nudge'); } catch (e) {}
+  if (!id || !/^[A-Za-z0-9]{10,40}$/.test(id)) return;
+  let tries = 0;
+  const t = setInterval(() => {
+    if (childrenData[id] || ++tries > 40) {
+      clearInterval(t);
+      try { sessionStorage.removeItem('ll_nudge'); history.replaceState(null, '', 'parent.html#home'); } catch (e) {}
+      if (childrenData[id]) window._openNotifyModal(id);
+    }
+  }, 250);
+})();
 
 /* ── Utils ───────────────────────────────────────────────── */
 window._closeModal = id => {
@@ -1909,6 +1970,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261201b"></script>
+<script src="site.js?v=20261201c"></script>
 </body>
 </html>
