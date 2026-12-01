@@ -15,7 +15,7 @@
 //   { type: 'pie', title, slices: [{ label, value }], showValues? }
 //     (value is any number: the angle is value ÷ total × 360)
 //
-//   { type: 'table', title, headers: ['Day', 'Cakes'], rows: [['Monday', 24], ...] }
+//   { type: 'table', title, headers: ['Day', 'Cakes'], rows: [{ cells: ['Monday', 24] }, ...] }
 //
 // chartSvg(chart) returns an SVG (or HTML table) string; the data is only ever
 // written as escaped text, never as markup, so it's safe in any pack.
@@ -185,7 +185,8 @@ function pie(c) {
 
 function table(c) {
   const head = (c.headers || []).map(x => `<th>${esc(x)}</th>`).join('');
-  const rows = (c.rows || []).map(r => `<tr>${(r || []).map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('');
+  // Firestore can't hold arrays inside arrays, so rows are saved as { cells: [...] }
+  const rows = (c.rows || []).map(r => `<tr>${((Array.isArray(r) ? r : r?.cells) || []).map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('');
   return `<table class="q-chart-table">${c.title ? `<caption>${esc(c.title)}</caption>` : ''}${head ? `<thead><tr>${head}</tr></thead>` : ''}<tbody>${rows}</tbody></table>`;
 }
 
