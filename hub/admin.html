@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261201l"></script>
+  <script src="dev-flag.js?v=20261201m"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201l">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201l">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201l">
-  <link rel="manifest" href="manifest.webmanifest?v=20261201l">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201m">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201m">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201m">
+  <link rel="manifest" href="manifest.webmanifest?v=20261201m">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261201l">
-  <script src="icons.js?v=20261201l"></script>
+  <link rel="stylesheet" href="theme.css?v=20261201m">
+  <script src="icons.js?v=20261201m"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -868,8 +868,8 @@
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261201l">
-  <link rel="stylesheet" href="stats.css?v=20261201l">
+  <link rel="stylesheet" href="ui.css?v=20261201m">
+  <link rel="stylesheet" href="stats.css?v=20261201m">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1256,7 +1256,7 @@
       <div class="as-filters">
         <label class="log-f">Type<select id="fb-type"><option value="">All types</option></select></label>
         <label class="log-f">From<select id="fb-from"><option value="">Everyone</option><option value="me">My own notes</option><option value="plan">The plan</option><option value="testers">Testers</option></select></label>
-        <label class="log-f">Where<select id="fb-area"><option value="">App and website</option><option value="app">App</option><option value="website">Website</option></select></label>
+        <label class="log-f">Where<select id="fb-area"><option value="">App and website</option><option value="app">App</option><option value="website">Website</option><option value="content">📚 Content</option></select></label>
         <label class="log-f">Priority<select id="fb-prio"><option value="">Any</option><option value="next">Do next</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="none">Not rated</option></select></label>
         <label class="log-f">Sort<select id="fb-sort"><option value="prio">Priority</option><option value="new">Newest first</option><option value="old">Oldest first</option></select></label>
         <label class="log-f fb-search">Search<input type="search" id="fb-search" placeholder="Words, page, name"></label>
@@ -1688,7 +1688,9 @@
     <textarea id="fbp-text" rows="12" maxlength="12000" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1.5px solid var(--color-border);font:inherit;font-size:0.9rem;"></textarea>
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;">
       <button class="btn btn-ghost btn-sm" id="fbp-starter">Fill in the starter list</button>
+      <button class="btn btn-ghost btn-sm" id="fbp-sats">Fill in the Year 6 SATs content list</button>
       <span class="fb-gap" style="flex:1 1 auto"></span>
+      <label class="log-f" style="flex-direction:row;align-items:center;gap:8px;">Where<select id="fbp-area"><option value="app">App</option><option value="website">Website</option><option value="content">📚 Content</option></select></label>
       <label class="log-f" style="flex-direction:row;align-items:center;gap:8px;">Put them in<select id="fbp-stage"><option value="new">New</option><option value="shortlist">Shortlisted</option><option value="later">Later</option></select></label>
     </div>
     <p class="muted" id="fbp-info" style="margin:8px 0 0;font-size:0.8rem;"></p>
@@ -2087,54 +2089,54 @@
 </script>
 
 <script type="module">
-import { auth, db, storage } from './firebase-config.js?v=20261201l';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261201l';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261201l';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261201l';
-import { syncFamilyPlus } from './family-plus.js?v=20261201l';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261201l';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261201l';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261201l';
-import { openPasswordHelp } from './password-help.js?v=20261201l';
-import { addDocumentButton } from './doc-text.js?v=20261201l';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261201l';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261201l';
-import { mountMarksTool } from './marks-tool.js?v=20261201l';
-import { showPlusUpsell } from './plus.js?v=20261201l';
-import { offerGivePack } from './first-steps.js?v=20261201l';
-import { openSplitTopic } from './split-topic.js?v=20261201l';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261201l';
-import { openSubjectMove } from './subject-move.js?v=20261201l';
-import { topicNameHint, packNameHint } from './names.js?v=20261201l';
+import { auth, db, storage } from './firebase-config.js?v=20261201m';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261201m';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261201m';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261201m';
+import { syncFamilyPlus } from './family-plus.js?v=20261201m';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261201m';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261201m';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261201m';
+import { openPasswordHelp } from './password-help.js?v=20261201m';
+import { addDocumentButton } from './doc-text.js?v=20261201m';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261201m';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261201m';
+import { mountMarksTool } from './marks-tool.js?v=20261201m';
+import { showPlusUpsell } from './plus.js?v=20261201m';
+import { offerGivePack } from './first-steps.js?v=20261201m';
+import { openSplitTopic } from './split-topic.js?v=20261201m';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261201m';
+import { openSubjectMove } from './subject-move.js?v=20261201m';
+import { topicNameHint, packNameHint } from './names.js?v=20261201m';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261201l';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261201l';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261201l';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261201l';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261201l';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261201m';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261201m';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261201m';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261201m';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261201m';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261201l';
-import { mountShell } from './shell.js?v=20261201l';
-import { openInviteDialog, signupLink } from './invite.js?v=20261201l';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261201l';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261201l';
-import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261201l';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261201l';
-import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, getReferralSettings, normCode } from './referral.js?v=20261201l';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261201l';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261201l';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261201l';
-import { freshenNames } from './fresh-names.js?v=20261201l';
-import { dueEntries } from './srs.js?v=20261201l';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261201l';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261201l';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261201m';
+import { mountShell } from './shell.js?v=20261201m';
+import { openInviteDialog, signupLink } from './invite.js?v=20261201m';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261201m';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261201m';
+import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261201m';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261201m';
+import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, getReferralSettings, normCode } from './referral.js?v=20261201m';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261201m';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261201m';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261201m';
+import { freshenNames } from './fresh-names.js?v=20261201m';
+import { dueEntries } from './srs.js?v=20261201m';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261201m';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261201m';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -2150,9 +2152,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261201l';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261201l';
-import { inOrder } from './order.js?v=20261201l';
+import { saveEmailIndex } from './email-index.js?v=20261201m';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261201m';
+import { inOrder } from './order.js?v=20261201m';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -5780,6 +5782,7 @@ function wireFeedback() {
   document.getElementById('fb-copy').onclick = () => fbExport('copy');
   document.getElementById('fb-plan-add').onclick = fbOpenPlan;
   document.getElementById('fbp-starter').onclick = () => { const t = document.getElementById('fbp-text'); t.value = (t.value.trim() ? t.value.trim() + '\n' : '') + FB_STARTER.map(([ti, d]) => `${ti} | ${d}`).join('\n'); fbPlanInfo(); };
+  document.getElementById('fbp-sats').onclick = () => { const t = document.getElementById('fbp-text'); t.value = (t.value.trim() ? t.value.trim() + '\n' : '') + FB_SATS.map(([ti, d]) => `${ti} | ${d}`).join('\n'); document.getElementById('fbp-area').value = 'content'; fbPlanInfo(); };
   document.getElementById('fbp-text').addEventListener('input', fbPlanInfo);
   document.getElementById('fbp-add').onclick = fbAddPlan;
   document.getElementById('fb-dl').onclick = () => fbExport('download');
@@ -5870,7 +5873,7 @@ function renderFeedback() {
         <strong class="fb-title">${esc(plan ? s.message : (c.title || c.page || ''))}</strong>
         <span class="sp-when">${esc(when(s.at))}</span>
       </div>
-      <div class="fb-chips"><span class="sp-chip q">${ic} ${tl}</span>${plan ? '' : `<span class="sp-chip">${c.area === 'website' ? 'Website' : 'App'}</span>`}
+      <div class="fb-chips"><span class="sp-chip q">${ic} ${tl}</span>${c.area === 'content' ? '<span class="sp-chip">📚 Content</span>' : plan ? '' : `<span class="sp-chip">${c.area === 'website' ? 'Website' : 'App'}</span>`}
         ${(() => { const p = fbPrio(s); return `<span class="fb-pchip ${p.band || 'none'}">${p.band ? p.label : 'Not rated'}</span>`; })()}
         ${fbStageOf(s) === 'devdone' ? `<span class="fb-live dev" title="${s.doneBuild ? `Finished in dev build ${esc(s.doneBuild)}` : ''}">On dev</span>` : fbStageOf(s) === 'done' && s.liveAt ? `<span class="fb-live on">Live${spMs(s.liveAt) ? ' · ' + esc(new Date(spMs(s.liveAt)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : ''}</span>` : ''}</div>
       <div class="sp-who">${plan ? `From the plan${c.doc ? ` · 📄 ${esc(c.doc)}` : ''}` : mine ? 'Your note' : `${esc(s.name || 'Someone')} · ${esc((s.roles || []).filter(r => r !== 'admin').join(', ') || 'user')}`}${c.device ? ` · ${esc(c.device)}` : ''}${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">open page</a>` : ''}</div>
@@ -6052,7 +6055,7 @@ function fbBrief(items) {
       return;
     }
     const who = s.uid === currentAdminUid ? 'my own note' : `${s.name || 'a tester'} (${(s.roles || []).filter(r => r !== 'admin').join(', ') || 'user'})`;
-    lines.push(`## ${i + 1}. ${tl}: ${c.title || c.page || 'no page'} (${c.area === 'website' ? 'website' : 'app'})`);
+    lines.push(`## ${i + 1}. ${tl}: ${c.title || c.page || 'no page'} (${c.area === 'website' ? 'website' : c.area === 'content' ? 'content' : 'app'})`);
     lines.push(`- From: ${who}, ${spMs(s.at) ? new Date(spMs(s.at)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}`);
     if (c.url) lines.push(`- Page: ${c.url}`);
     if (c.device) lines.push(`- Device: ${c.device}${c.screen ? `, ${c.screen}` : ''}`);
@@ -6109,8 +6112,35 @@ const FB_STARTER = [
   ['Tutor referral fees (parked commercial idea)', 'claude/tutor-referrals.md', "Parked 24 Nov: earn referral fees by suggesting a vetted tutoring partner to parents when a topic stays weak for weeks. Risks: safeguarding, trust and advertising rules. Only worth it with a few hundred active families."],
 ];
 // Summaries by title: the starter list, plus items from the first starter list that turned out to be done already
+// Year 6 SATs content (Cat's idea, 1 Dec 2026): planned in order, each with its
+// summary, priority and stage, filled in by "Fill in the Year 6 SATs content list".
+// Cary asks Claude in chat to build each pack (claude/year-6-sats.md).
+const FB_SATS = [
+  ['Year 6 SATs 1: topic lists from the official STA test frameworks (maths, grammar and punctuation, spelling)', 'claude/year-6-sats.md',
+    "Turn the STA's KS2 test frameworks into topic lists for the packs, sized like the GCSE topics. Pack names, level \"Year 6 / KS2\", which topics are free (planned: all of them). Claude drafts in chat; you approve.", { imp: 3, urg: 3, size: 's' }, 'shortlist'],
+  ['Year 6 SATs 2: Maths pack, arithmetic and number topics (place value, the four operations, fractions, decimals, percentages)', 'claude/year-6-sats.md',
+    'Notes and about 30 questions per topic, in the style of Paper 1 (arithmetic). Answers checked automatically. Built by Claude in the app through the browser on your Mac.', { imp: 3, urg: 3, size: 'm' }, 'shortlist'],
+  ['Year 6 SATs 3: Grammar and punctuation pack', 'claude/year-6-sats.md',
+    'Word classes, sentence types, clauses, verb forms and tenses, punctuation, standard English and formality. Multiple choice, matching and fill-in questions like GPS Paper 1.', { imp: 3, urg: 3, size: 'm' }, 'shortlist'],
+  ['Year 6 SATs 4: Maths pack, reasoning topics (ratio, algebra, measurement, shape, position and direction, statistics)', 'claude/year-6-sats.md',
+    'Notes and questions like Papers 2 and 3. Questions that need a diagram are left out or described in words for now.', { imp: 3, urg: 2, size: 'm' }, 'shortlist'],
+  ['Year 6 SATs 5: Spelling pack (Years 5 and 6 statutory word list and spelling rules)', 'claude/year-6-sats.md',
+    '"Pick the correct spelling" and fill-in questions, grouped by spelling rule. The real test is read aloud: see the read-aloud item.', { imp: 2, urg: 2, size: 'm' }, 'shortlist'],
+  ['Year 6 SATs 6: check answers and beta test with Cat and Georgie', 'claude/year-6-sats.md',
+    'Maths answers checked by script, grammar read through, then Cat and Georgie try it and use the Beta feedback tab. Fix before making the packs public.', { imp: 3, urg: 2, size: 's' }, 'shortlist'],
+  ['Year 6 SATs 7: younger students check (wording and look for 10 and 11 year olds; ICO Children\'s Code for under-13s)', 'claude/year-6-sats.md',
+    'Year 6 accounts are made by a parent (self sign-up is 13+). Check the hub, quiz and Learn wording reads well for 10 year olds, and do the parked ICO Children\'s Code self-assessment.', { imp: 3, urg: 2, size: 'm' }, 'shortlist'],
+  ['Year 6 SATs 8: "Year 6 / SATs" in the pack picker and a free SATs revision page on the website', 'claude/year-6-sats.md',
+    'A Year 6 level in the pack picker, and a parent-friendly website page (SATs dates, what\'s tested, free quizzes), England-only wording for SATs with Year 6 for the rest of the UK.', { imp: 2, urg: 2, size: 's' }, 'shortlist'],
+  ['Year 6 SATs 9: read-aloud spelling questions (like the real spelling test)', 'claude/year-6-sats.md',
+    'The app reads a sentence aloud and the student types the missing word. Needs a small new question type. Later, once the packs are in use.', { imp: 1, urg: 1, size: 'm' }, 'later'],
+  ['Year 6 SATs 10: Reading pack (original passages; real SATs reading texts can\'t be reused)', 'claude/year-6-sats.md',
+    'Short original or out-of-copyright passages with comprehension questions in the SATs style. Biggest job; later.', { imp: 2, urg: 1, size: 'l' }, 'later'],
+];
+const FB_PRESET = Object.fromEntries(FB_SATS.map(([t, , , prio, stage]) => [t.toLowerCase(), { prio, stage, area: 'content' }]));
 const FB_SUMMARY = Object.fromEntries([
   ...FB_STARTER.map(([t, , sum]) => [t, sum]),
+  ...FB_SATS.map(([t, , sum]) => [t, sum]),
   ["Running right and wrong count during a quiz (Milly's idea)", 'Already built: live since 14 Nov (the ✓ and ✗ tally in the quiz top bar). You can delete this card.'],
   ['Flashcard share codes: shared sets in the library, and an admin view of shared sets', 'Share codes and Admin → Shared flashcards have been live since 14 Nov, and you chose then to keep shared sets out of the community library. You can delete this card.'],
   ['Teacher class summary email', 'Already built: the Sunday class summary for teachers has been live since 23 Nov. You can delete this card.'],
@@ -6141,27 +6171,31 @@ function fbPlanInfo() {
 function fbOpenPlan() {
   document.getElementById('fbp-text').value = '';
   document.getElementById('fbp-stage').value = 'new';
+  document.getElementById('fbp-area').value = 'app';
   fbPlanInfo();
   openModal('modal-fbplan');
   setTimeout(() => document.getElementById('fbp-text').focus(), 100);
 }
 async function fbAddPlan() {
   const { add } = fbParsePlan(); if (!add.length) return;
-  const stage = document.getElementById('fbp-stage').value;
+  const stage = document.getElementById('fbp-stage').value, area = document.getElementById('fbp-area').value || 'app';
   const b = document.getElementById('fbp-add'); b.disabled = true;
   let n = 0;
   try {
     for (const it of add) {
+      const pre = FB_PRESET[it.title.toLowerCase()] || {};
       const data = { uid: currentAdminUid, at: serverTimestamp(), status: 'note', kind: 'beta', category: 'beta-planned',
-        message: it.title, name: 'The plan', email: '', ctx: { area: 'app', ...(it.doc ? { doc: it.doc } : {}) }, stage, stageAt: serverTimestamp(),
+        message: it.title, name: 'The plan', email: '', ctx: { area: pre.area || area, ...(it.doc ? { doc: it.doc } : {}) }, stage: pre.stage || stage, stageAt: serverTimestamp(),
         ...(FB_SUMMARY[it.title.toLowerCase()] ? { summary: FB_SUMMARY[it.title.toLowerCase()] } : {}) };
       const ref = await addDoc(collection(db, 'supportRequests'), data);
-      fbItems.unshift({ id: ref.id, ...data, at: Date.now() + n }); n++;
+      // A preset priority (e.g. the SATs list) is saved straight after
+      if (pre.prio) await updateDoc(ref, { prio: pre.prio }).catch(e => console.warn('Priority not saved', e.message));
+      fbItems.unshift({ id: ref.id, ...data, ...(pre.prio ? { prio: pre.prio } : {}), at: Date.now() + n }); n++;
     }
     closeModal('modal-fbplan');
     logEvent('admin.support', { detail: `Feedback board: ${n} planned item${n === 1 ? '' : 's'} added` });
     showToast(`Added ${n} planned item${n === 1 ? '' : 's'}.`, 'success');
-    fbStage = stage; document.getElementById('fb-from').value = 'plan'; fbSel.clear(); renderFeedback();
+    fbStage = add.every(it => FB_PRESET[it.title.toLowerCase()]) ? '' : stage; document.getElementById('fb-from').value = 'plan'; fbSel.clear(); renderFeedback();
   } catch (e) {
     b.disabled = false;
     if (n) renderFeedback();
@@ -7719,6 +7753,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261201l"></script>
+<script src="site.js?v=20261201m"></script>
 </body>
 </html>

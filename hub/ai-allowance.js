@@ -12,9 +12,9 @@
 // Admins have no limit, so nothing is shown for them.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261201l';
+import { auth, db } from './firebase-config.js?v=20261201m';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { marksLeft } from './marks.js?v=20261201l';
+import { marksLeft } from './marks.js?v=20261201m';
 
 // Same defaults as the Worker (LIMIT_DEFAULTS)
 const DEFAULTS = { free: 50000, plus: 200000, freeMonth: 150000, plusMonth: 400000, familyMonth: 600000 };
