@@ -1753,7 +1753,10 @@ async function billingAction(env, user, body, origin) {
     mode: 'subscription',
     line_items: [{ price: pricing.priceId, quantity: 1 }],
     client_reference_id: user.uid, metadata: meta, subscription_data: sub,
-    billing_address_collection: 'required', allow_promotion_codes: 'true',
+    billing_address_collection: 'required',
+    // Stripe's own "Add promotion code" box: off unless Admin switches it on
+    // (Lobe Limpet friend's codes are applied before checkout instead)
+    ...(payments?.stripeCodes === true ? { allow_promotion_codes: 'true' } : {}),
     consent_collection: { terms_of_service: 'required' },
     custom_text: { terms_of_service_acceptance: { message: `I agree to the [Terms of use](${site}terms.html#plus-terms). I want ${plan} to start straight away and understand that once I've used it I lose my right to cancel and get a refund. It renews each year until I cancel.` } },
     success_url: back + '?paid=1', cancel_url: back + '?paid=0',
