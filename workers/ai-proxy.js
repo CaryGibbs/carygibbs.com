@@ -45,6 +45,18 @@
 //   action 'billingPortal'    Stripe's "Manage billing" page      anyone with a subscription
 //   action 'billingPrice'     set the Plus price (makes a new      admins only
 //                       Stripe price; settings/pricing)
+//   action 'referralCode'  a parent's own friend's code to share   parents, admins
+//                       (made the first time: referralCodes/{CODE}, users.refCode),
+//                       with how many families have used it. Only while
+//                       settings/referrals(Dev).on is true.
+//   action 'referralCheck'  does this code give a discount here?  anyone signed in
+//                       (billingCheckout checks again and applies it as a
+//                       Stripe coupon, made the first time: referralCoupons)
+//                       Founding ambassadors (users.ambassador) get the same
+//                       discount on their own first year without a code.
+//                       Each discounted subscription is recorded in referrals/{mode}_{sub}.
+//                       Phase 1: no reward to the person who shared.
+//                       The Stripe keys also need Coupons: Write for this.
 //   POST /stripe/webhook (live) and /stripe/webhook/test: Stripe's
 //                       payment events, checked by signature; switch Plus on/off
 //   action 'sendEmail'    emails sent through Resend (see emails section)
@@ -422,6 +434,13 @@ export default {
       if (!user) return fail(401, 'Please sign in to use this');
       try { return reply(200, await billingAction(env, user, body, origin)); }
       catch (e) { return fail(e.status || 500, e.message || 'Something went wrong with payments'); }
+    }
+
+    // ── Friend's codes: your own code to share, and checking a code ──
+    if (body.action === 'referralCode' || body.action === 'referralCheck') {
+      if (!user) return fail(401, 'Please sign in to use this');
+      try { return reply(200, await referralAction(env, user, body, origin)); }
+      catch (e) { return fail(e.status || 500, e.message || 'Something went wrong with the code'); }
     }
 
     // ── Picture clean-up (admins) ──
@@ -1583,8 +1602,8 @@ const STRIPE_API = 'https://api.stripe.com/v1';
 const LIVE_ORIGINS = ['https://lobelimpet.com', 'https://www.lobelimpet.com'];
 const PAID_STATES = ['active', 'cancelling', 'past_due'];
 const stripeCfg = mode => mode === 'live'
-  ? { key: 'STRIPE_SECRET_KEY_LIVE', whsec: 'STRIPE_WEBHOOK_SECRET_LIVE', product: 'STRIPE_PRODUCT_ID_LIVE', billing: 'billing', pricing: 'settings/pricing', payments: 'settings/payments' }
-  : { key: 'STRIPE_SECRET_KEY_TEST', whsec: 'STRIPE_WEBHOOK_SECRET_TEST', product: 'STRIPE_PRODUCT_ID_TEST', billing: 'billingTest', pricing: 'settings/pricingDev', payments: 'settings/paymentsDev' };
+  ? { key: 'STRIPE_SECRET_KEY_LIVE', whsec: 'STRIPE_WEBHOOK_SECRET_LIVE', product: 'STRIPE_PRODUCT_ID_LIVE', billing: 'billing', pricing: 'settings/pricing', payments: 'settings/payments', referrals: 'settings/referrals' }
+  : { key: 'STRIPE_SECRET_KEY_TEST', whsec: 'STRIPE_WEBHOOK_SECRET_TEST', product: 'STRIPE_PRODUCT_ID_TEST', billing: 'billingTest', pricing: 'settings/pricingDev', payments: 'settings/paymentsDev', referrals: 'settings/referralsDev' };
 const gbpText = p => '£' + (p % 100 ? (p / 100).toFixed(2) : String(p / 100));
 
 // Stripe's API takes form fields: a[b][0][c]=x
@@ -1741,6 +1760,17 @@ async function billingAction(env, user, body, origin) {
   };
   if (billing?.customerId) params.customer = billing.customerId;
   else params.customer_email = who.email || user.email || undefined;
+  // A friend's code, or a founding ambassador's own first year: a discount
+  // on the first annual payment only (Stripe won't take typed codes as well)
+  const refCode = normRefCode(body.refCode);
+  if (refCode || who.ambassador === true) {
+    const ref = await resolveReferral(tok, mode, user.uid, who, refCode, billing);
+    if (ref.ok) {
+      params.discounts = [{ coupon: await refCoupon(env, tok, mode, ref.pct) }];
+      delete params.allow_promotion_codes;
+      Object.assign(meta, { refKind: ref.kind, refCode: ref.code, refOwner: ref.ownerUid, refPct: String(ref.pct) });
+    } else if (refCode) throw oops(400, ref.message);
+  }
   const s = await stripeApi(env, mode, 'POST', 'checkout/sessions', params);
   return { url: s.url };
 }
@@ -1816,6 +1846,8 @@ async function syncSubscription(env, mode, subId, uidHint) {
       updateMask: { fieldPaths: ['tier', 'tierSource'] }, currentDocument: { exists: true } });
   }
   await fsCommit(tok, writes);
+  // Bought with a friend's code (or as a founding ambassador): keep a record
+  if (sub.metadata?.refKind) await recordReferral(tok, mode, sub, uid, who, state, rec.amountPence).catch(e => console.warn('Referral not recorded', e.message));
   if (!cur || cur.state !== state || cur.subscriptionId !== sub.id) {
     const words = { active: 'Paid Plus is on', cancelling: 'Cancelled: Plus continues to the end of the paid year', past_due: "Payment didn't go through: Plus continues while Stripe retries", ended: 'Paid Plus ended', pending: 'Payment started' }[state];
     await workerLog(tok, uid, who, 'account.billing', `${words} (${gbpText(rec.amountPence)} a year${mode === 'test' ? ', test mode' : ''})`);
@@ -1836,6 +1868,134 @@ async function cancelBillingFor(env, tok, uid) {
     writes.push(del(`${c.billing}/${uid}`));
   }
   return writes;
+}
+
+/* ============================================================
+   Friend's codes (referrals), Phase 1
+   Every parent can share their own code (e.g. DOUG27) or link. A family who
+   uses one gets a discount on their first year of Plus; founding ambassadors
+   (users.ambassador, set in Admin) get the same on their own first year.
+   There's also one public code (settings: foundingCode) with a limit.
+   Phase 1: nothing is given to the person who shared; codes show where
+   families come from. Everything is set in Admin → Settings → Friend's codes
+   (settings/referrals, or referralsDev on the dev site); "on: false" puts
+   checkout back exactly as it was.
+   ============================================================ */
+const REF_DEFAULTS = { on: false, phase: 1, percentOff: 20, foundingEnds: '2027-01-31', offerEnds: '', reviewOn: '2027-02-01',
+  foundingCode: 'FOUNDING', foundingLimit: 100, rewardMonths: 2, rewardCap: 12 };
+const normRefCode = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+async function refSettings(tok, mode) {
+  const s = { ...REF_DEFAULTS, ...((await fsGet(tok, stripeCfg(mode).referrals).catch(() => null)) || {}) };
+  s.percentOff = Math.min(90, Math.max(1, Math.round(Number(s.percentOff) || REF_DEFAULTS.percentOff)));
+  s.foundingLimit = Math.max(0, Math.round(Number(s.foundingLimit) || 0));
+  return s;
+}
+// "2027-01-31" → the end of that day (UK time is close enough here)
+const dayEnd = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? new Date(`${d}T23:59:59Z`).getTime() : 0;
+
+// Does this code give this person a discount on this site? { ok, kind, code, ownerUid, pct } or { ok: false, reason, message }
+async function resolveReferral(tok, mode, uid, who, code, billing) {
+  const s = await refSettings(tok, mode);
+  const no = (reason, message) => ({ ok: false, reason, message });
+  if (!s.on) return no('off', "Friend's codes aren't running at the moment, so this one can't be used.");
+  if (s.offerEnds && Date.now() > dayEnd(s.offerEnds)) return no('ended', "The friend's code offer has ended, so this one can't be used.");
+  if (billing?.subscriptionId) return no('used', "Friend's codes are for a family's first year of Plus, and you've had Plus before.");
+  const pct = s.percentOff;
+  if (who?.ambassador === true) return { ok: true, kind: 'ambassador', code: normRefCode(who.refCode) || 'AMBASSADOR', ownerUid: uid, pct };
+  if (!code) return no('none', 'Enter a code.');
+  // The public code (for PR and local groups), limited to a number of families
+  if (code === normRefCode(s.foundingCode)) {
+    const used = (await fsQuery(tok, 'referrals', 'code', 'EQUAL', code)).filter(r => r.mode === mode && r.kind === 'founding' && r.state !== 'pending').length;
+    if (s.foundingLimit && used >= s.foundingLimit) return no('full', `The ${code} code has been used by its first ${s.foundingLimit} families, so it's closed now.`);
+    return { ok: true, kind: 'founding', code, ownerUid: '', pct };
+  }
+  const rc = await fsGet(tok, `referralCodes/${code}`);
+  const owner = rc?.uid ? await fsGet(tok, `users/${rc.uid}`) : null;
+  if (!rc || rc.disabled || !owner || owner.deleted) return no('unknown', "We don't recognise that code. Check it with the person who shared it.");
+  if (rc.uid === uid) return no('own', "That's your own code. Share it with friends instead.");
+  // Not within one family: the code's owner can't be this person's parent, or
+  // a parent of any of this person's students
+  const ownerIn = d => [d?.parentUid, ...(d?.guardianIds || [])].includes(rc.uid);
+  if (ownerIn(who)) return no('family', "Codes are for other families, so this one can't be used in yours.");
+  const [a, b] = await Promise.all([fsQuery(tok, 'users', 'parentUid', 'EQUAL', uid), fsQuery(tok, 'users', 'guardianIds', 'ARRAY_CONTAINS', uid)]);
+  if ([...a, ...b].some(ownerIn)) return no('family', "Codes are for other families, so this one can't be used in yours.");
+  return { ok: true, kind: 'friend', code, ownerUid: rc.uid, pct };
+}
+
+// The Stripe coupon for "X% off the first payment", made once per percentage
+async function refCoupon(env, tok, mode, pct) {
+  const id = `${mode}_${pct}`;
+  const cur = await fsGet(tok, `referralCoupons/${id}`);
+  if (cur?.couponId) return cur.couponId;
+  const cp = await stripeApi(env, mode, 'POST', 'coupons', { percent_off: pct, duration: 'once', name: `${pct}% off the first year`, metadata: { kind: 'referral' } });
+  await fsCommit(tok, [fsSetDoc(`referralCoupons/${id}`, { couponId: cp.id, pct, mode, at: Date.now() })]);
+  return cp.id;
+}
+
+// A subscription bought with a code: referrals/{mode}_{subscription}, kept in step with the subscription
+async function recordReferral(tok, mode, sub, uid, who, state, listPence) {
+  const m = sub.metadata || {};
+  const id = `${mode}_${sub.id}`;
+  const cur = await fsGet(tok, `referrals/${id}`);
+  if (cur && cur.state === state && cur.status === sub.status) return;
+  const owner = !cur && m.refOwner && m.refOwner !== uid ? await fsGet(tok, `users/${m.refOwner}`).catch(() => null) : null;
+  const pct = Number(m.refPct) || 0;
+  const rec = {
+    mode, subscriptionId: sub.id, kind: m.refKind, code: m.refCode || '', pct,
+    ownerUid: m.refOwner || '', ownerName: cur?.ownerName ?? String(owner?.name || '').slice(0, 80),
+    refereeUid: uid, refereeName: String(who?.name || '').slice(0, 80),
+    listPence: Number(listPence) || 0, paidPence: Math.round((Number(listPence) || 0) * (100 - pct) / 100),
+    state, status: sub.status, at: cur?.at || Date.now(), updatedAt: Date.now(),
+  };
+  await fsCommit(tok, [fsSetDoc(`referrals/${id}`, rec)]);
+  if (!cur) {
+    const how = m.refKind === 'ambassador' ? 'Founding ambassador discount' : m.refKind === 'founding' ? `Public code ${rec.code}` : `Friend's code ${rec.code}${rec.ownerName ? ` (${rec.ownerName})` : ''}`;
+    await workerLog(tok, uid, who, 'account.referral', `${how}: ${pct}% off the first year${mode === 'test' ? ', test mode' : ''}`);
+  }
+}
+
+async function referralAction(env, user, body, origin) {
+  const mode = LIVE_ORIGINS.includes(origin) ? 'live' : 'test';
+  const tok = await serviceToken(env);
+  const who = await fsGet(tok, `users/${user.uid}`);
+  if (!who) throw oops(403, 'No account found');
+
+  // ── Checking a code before checkout (the Plus page) ──
+  if (body.action === 'referralCheck') {
+    const billing = await fsGet(tok, `${stripeCfg(mode).billing}/${user.uid}`);
+    const ref = await resolveReferral(tok, mode, user.uid, who, normRefCode(body.code), billing);
+    return ref.ok ? { ok: true, kind: ref.kind, code: ref.code, pct: ref.pct } : { ok: false, reason: ref.reason, message: ref.message };
+  }
+
+  // ── Your own code to share (parents; admins for testing) ──
+  const roles = rolesOf(who);
+  if (!(roles.has('parent') || roles.has('admin') || user.uid === OWNER_UID)) throw oops(403, 'Codes are for parents and carers');
+  const s = await refSettings(tok, mode);
+  if (!s.on) return { on: false };
+  let code = normRefCode(who.refCode);
+  if (!code || !(await fsGet(tok, `referralCodes/${code}`))) {
+    // First name + 2 digits, e.g. DOUG27 (letters only, at most 8)
+    const base = (String(who.name || '').trim().split(/\s+/)[0] || String(who.email || '').split('@')[0])
+      .normalize('NFD').replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 8) || 'FRIEND';
+    code = '';
+    for (let i = 0; i < 12 && !code; i++) {
+      const tryCode = base + String(10 + Math.floor(Math.random() * 90));
+      if (tryCode === normRefCode(s.foundingCode)) continue;
+      try {
+        await fsCommit(tok, [
+          { update: { name: `${DOCS}/referralCodes/${tryCode}`, fields: fsVal({ uid: user.uid, name: String(who.name || '').slice(0, 80), at: Date.now() }).mapValue.fields }, currentDocument: { exists: false } },
+          { update: { name: `${DOCS}/users/${user.uid}`, fields: { refCode: { stringValue: tryCode } } }, updateMask: { fieldPaths: ['refCode'] }, currentDocument: { exists: true } },
+        ]);
+        code = tryCode;
+      } catch (e) { /* taken: try another */ }
+    }
+    if (!code) throw oops(500, "Your code couldn't be made just now. Try again in a moment.");
+    await workerLog(tok, user.uid, who, 'account.referral', `Friend's code made: ${code}`);
+  }
+  // How many families have got Plus with it, on this site
+  const recs = (await fsQuery(tok, 'referrals', 'ownerUid', 'EQUAL', user.uid)).filter(r => r.mode === mode && r.kind === 'friend');
+  const joined = recs.filter(r => PAID_STATES.includes(r.state)).length;
+  return { on: true, code, pct: s.percentOff, joined, ambassador: who.ambassador === true, shareText: String(s.shareText || '') };
 }
 
 /* ============================================================

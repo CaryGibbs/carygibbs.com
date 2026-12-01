@@ -13,8 +13,8 @@
 // Logging never blocks or breaks the action it records.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261201h';
-import { PROXY_URL } from './ai.js?v=20261201h';
+import { db, auth } from './firebase-config.js?v=20261201i';
+import { PROXY_URL } from './ai.js?v=20261201i';
 import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const KEEP_DAYS = 365;
@@ -80,6 +80,7 @@ export const ACTIONS = {
   'account.plus':        { label: 'Changed Plus',            cat: 'account' },
   'account.beta':        { label: 'Changed beta tester',     cat: 'account' },
   'account.billing':     { label: 'Plus payment',            cat: 'account' },
+  'account.referral':    { label: "Friend's code",           cat: 'account' },
   'account.password':    { label: 'Set a new password',      cat: 'account' },
   'account.reset_sent':  { label: 'Sent a password reset email', cat: 'account' },
   'account.email_change_requested': { label: 'Asked to change a sign-in email', cat: 'account' },

@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="dev-flag.js?v=20261201h"></script>
+  <script src="dev-flag.js?v=20261201i"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pricing · Lobe Limpet</title>
   <meta name="description" content="Lobe Limpet pricing: free to start, and Plus to keep turning revision lists and your own notes into revision.">
   <link rel="canonical" href="https://lobelimpet.com/plus.html">
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201h">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201h">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201h">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201i">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201i">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201i">
   <meta name="theme-color" content="#123a4a">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site.css?v=20261201h">
+  <link rel="stylesheet" href="site.css?v=20261201i">
   <style>
     .plan-card { display: flex; flex-direction: column; }
     .plan-plus { border: 2px solid var(--coral, #ff7a59); }
@@ -36,10 +36,21 @@
     @media (min-width: 861px) and (max-width: 1000px) { .price-cards { gap: 14px; } }
   </style>
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
+<style>
+  .plus-code { margin: 4px 0 8px; font-size: 0.92rem; }
+  .plus-code summary { cursor: pointer; color: #0d6e63; font-weight: 600; }
+  .plus-code-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .plus-code-row input { flex: 1; min-width: 120px; padding: 9px 12px; border-radius: 10px; border: 1px solid #ccd6da; font: inherit; text-transform: uppercase; letter-spacing: 0.04em; }
+  .plus-code-applied { margin: 0 0 8px; padding: 10px 12px; border-radius: 10px; background: #e6f5f2; color: #0b5a51; font-weight: 600; }
+  .plus-code-applied button { background: none; border: none; color: #0b5a51; text-decoration: underline; cursor: pointer; font: inherit; font-weight: 400; padding: 0; margin-left: 6px; }
+  .plus-code-msg { margin: 6px 0 0; color: #b42318; }
+  .plus-code-msg:empty { display: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
 </head>
 <body>
 <div id="site-header"></div>
-<div class="page-hero has-mascot"><div class="wrap"><h1>Pricing</h1><p>Everything students need to revise is free. Plus turns revision lists and your own notes into revision, and unlimited, examiner-style marking.</p><img class="page-mascot wide" src="assets/images/brand/mascot/limpet-price.svg?v=20261201h" alt="" width="140" height="114"></div></div>
+<div class="page-hero has-mascot"><div class="wrap"><h1>Pricing</h1><p>Everything students need to revise is free. Plus turns revision lists and your own notes into revision, and unlimited, examiner-style marking.</p><img class="page-mascot wide" src="assets/images/brand/mascot/limpet-price.svg?v=20261201i" alt="" width="140" height="114"></div></div>
 <main class="wrap"><div class="prose" style="max-width:860px;">
 
 <div class="grid3 price-cards">
@@ -52,6 +63,13 @@
     <button class="btn btn-coral" id="plus-go" style="color:#fff;margin-top:10px;border:none;cursor:pointer;">Ask for Plus</button>
   </div>
   <div id="plus-buy" hidden>
+    <div id="plus-code" class="plus-code" hidden>
+      <p id="plus-code-applied" class="plus-code-applied" hidden></p>
+      <details id="plus-code-box"><summary>Have a friend's code?</summary>
+        <div class="plus-code-row"><label for="plus-code-input" class="sr-only">Friend's code</label><input type="text" id="plus-code-input" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. SAM27"><button type="button" class="btn btn-secondary" id="plus-code-apply">Apply</button></div>
+      </details>
+      <p id="plus-code-msg" class="plus-code-msg" role="status"></p>
+    </div>
     <button class="btn btn-coral" id="plus-buy-btn" style="color:#fff;margin-top:6px;border:none;cursor:pointer;">Get Plus</button>
     <p id="plus-buy-note" style="margin:10px 0 0;font-size:0.88rem;color:#5a6b73;"></p>
   </div>
@@ -146,24 +164,25 @@
 
 </div></main>
 <div id="site-footer"></div>
-<script src="site.js?v=20261201h"></script>
+<script src="site.js?v=20261201i"></script>
 <script type="module">
 // Plus: the price comes from Admin → Settings → Payments and pricing.
 // When payments are open, adults buy through Stripe's checkout; students ask
 // a parent. While payments are off, people ask for Plus here instead and an
 // admin switches it on in Users.
-import { auth, db } from './firebase-config.js?v=20261201h';
+import { auth, db } from './firebase-config.js?v=20261201i';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent } from './log.js?v=20261201h';
-import { withFamilyPlus, isPlusTier, isStudent as isStudentRec } from './auth.js?v=20261201h';
-import { getPricing, getPaymentsMode, getBilling, gbp, perWeekText, dateText, canBuy, paymentsOpenFor, paidPlus, giftOf, startCheckout, openBillingPortal } from './billing.js?v=20261201h';
+import { logEvent } from './log.js?v=20261201i';
+import { withFamilyPlus, isPlusTier, isStudent as isStudentRec } from './auth.js?v=20261201i';
+import { getPricing, getPaymentsMode, getBilling, gbp, perWeekText, dateText, canBuy, paymentsOpenFor, paidPlus, giftOf, startCheckout, openBillingPortal } from './billing.js?v=20261201i';
+import { getReferralSettings, referralsLive, storedRef, storeRef, clearRef, checkCode, normCode } from './referral.js?v=20261201i';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const paidParam = new URLSearchParams(location.search).get('paid');
 if (paidParam) history.replaceState(null, '', location.pathname);   // a refresh shouldn't repeat the message
 
-const [pricing, mode] = await Promise.all([getPricing(), getPaymentsMode()]);
+const [pricing, mode, refSet] = await Promise.all([getPricing(), getPaymentsMode(), getReferralSettings()]);
 const plan = pricing.planName || 'Plus';
 const price = pricing.amountPence ? `${gbp(pricing.amountPence)} a year` : '';
 if (pricing.amountPence) {
@@ -173,22 +192,75 @@ if (pricing.amountPence) {
 $('plus-name').textContent = plan;
 document.querySelectorAll('.js-plan').forEach(e => { e.textContent = plan; });
 
-const showBuy = (note = '') => {
+// A friend's code (or a founding ambassador's own discount), checked by the
+// AI Worker; it applies the discount again at checkout
+let applied = null;   // { code, pct, kind } once a code is accepted
+const showBuy = (note = '', { firstTime = false } = {}) => {
   $('plus-buy').hidden = false;
-  $('plus-buy-btn').textContent = `Get ${plan}${price ? ' · ' + price : ''}`;
-  $('plus-buy-note').innerHTML = note || 'Pay securely by card with Stripe. Renews each year; cancel any time.';
+  const baseNote = note || 'Pay securely by card with Stripe. Renews each year; cancel any time.';
+  const label = () => {
+    const firstYear = applied && pricing.amountPence ? Math.round(pricing.amountPence * (100 - applied.pct) / 100) : 0;
+    $('plus-buy-btn').textContent = firstYear ? `Get ${plan} · ${gbp(firstYear)} for the first year` : `Get ${plan}${price ? ' · ' + price : ''}`;
+    $('plus-buy-note').innerHTML = firstYear
+      ? `Then ${esc(price)}, renewing each year until you cancel. We'll remind you before it renews. ${baseNote.replace(/^Pay securely by card with Stripe\. Renews each year; cancel any time\.$/, 'Pay securely by card with Stripe.')}`
+      : baseNote;
+    $('plus-buy-btn2').textContent = $('plus-buy-btn').textContent;
+  };
+  label();
   // The same button again under the comparison table
   $('plus-bottom').hidden = false;
-  $('plus-buy-btn2').textContent = $('plus-buy-btn').textContent;
   const buy = async () => {
     $('plus-buy-btn').disabled = $('plus-buy-btn2').disabled = true; $('plus-msg').textContent = 'Opening secure checkout…';
-    try { await startCheckout(); }
+    try { await startCheckout(applied?.kind === 'ambassador' ? '' : (applied?.code || '')); }
     catch (e) {
       $('plus-msg').textContent = e.message; $('plus-buy-btn').disabled = $('plus-buy-btn2').disabled = false;
+      // The code wasn't accepted at checkout: drop it so they can carry on without it
+      if (applied && applied.kind !== 'ambassador') { applied = null; clearRef(); label(); showCodeBox(); }
       $('plus-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   };
   $('plus-buy-btn').onclick = buy; $('plus-buy-btn2').onclick = buy;
+
+  // Codes: only while the offer runs, and only for a first Plus
+  if (!firstTime || !referralsLive(refSet)) return;
+  $('plus-code').hidden = false;
+  function showApplied() {
+    $('plus-code-box').hidden = true;
+    $('plus-code-applied').hidden = false;
+    $('plus-code-applied').innerHTML = applied.kind === 'ambassador'
+      ? `🌟 Founding ambassador: ${applied.pct}% off your first year.`
+      : `✓ Code ${esc(applied.code)}: ${applied.pct}% off your first year. <button type="button" id="plus-code-remove">Remove</button>`;
+    const rm = $('plus-code-remove');
+    if (rm) rm.onclick = () => { applied = null; clearRef(); label(); showCodeBox(); };
+    label();
+  }
+  function showCodeBox() {
+    $('plus-code-applied').hidden = true;
+    $('plus-code-box').hidden = false;
+  }
+  async function tryCode(code, quiet) {
+    $('plus-code-msg').textContent = '';
+    if (!code && !quiet) { $('plus-code-msg').textContent = 'Enter a code.'; return; }
+    $('plus-code-apply').disabled = true;
+    try {
+      const r = await checkCode(code);
+      if (r.ok) { applied = { code: r.code, pct: r.pct, kind: r.kind }; if (r.kind !== 'ambassador') storeRef(r.code); showApplied(); }
+      else {
+        if (quiet) { clearRef(); return; }
+        $('plus-code-msg').textContent = r.message || "That code can't be used.";
+      }
+    } catch (e) { if (!quiet) $('plus-code-msg').textContent = e.message; }
+    finally { $('plus-code-apply').disabled = false; }
+  }
+  $('plus-code-apply').onclick = () => tryCode(normCode($('plus-code-input').value), false);
+  $('plus-code-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('plus-code-apply').click(); } });
+  // A code from a friend's link, or a founding ambassador's own discount
+  const kept = storedRef();
+  if (kept) { $('plus-code-input').value = kept; $('plus-code-box').open = true; }
+  tryCode(kept, true).then(() => {
+    // Not an ambassador and no link: try the kept code properly so a reason shows
+    if (!applied && kept) tryCode(kept, false);
+  });
 };
 const showManage = () => {
   $('plus-manage').hidden = false;
@@ -239,6 +311,7 @@ onAuthStateChanged(auth, async user => {
       return;
     }
     $('plus-msg').textContent = `${plan} is on. Enjoy!`;
+    clearRef();   // the friend's code has done its job
   } else if (paidParam === '0') {
     $('plus-msg').textContent = 'No payment was taken.';
   }
@@ -256,6 +329,8 @@ onAuthStateChanged(auth, async user => {
     showManage();
     return;
   }
+  // Never had a Plus subscription: friend's codes can be used
+  const firstTime = !billing?.subscriptionId;
   // A student covered by a parent's Plus (plusFrom, checked like the rules do)
   if (me._familyPlus) { $('plus-intro').textContent = roles.has('student') ? "You've got Plus through your parent. Enjoy!" : "You've got Plus through your family's plan. Enjoy!"; $('plus-email').hidden = true; return; }
   // Plus given free by Lobe Limpet
@@ -266,12 +341,12 @@ onAuthStateChanged(auth, async user => {
     $('plus-intro').textContent = `Your Plus is free until ${dateText(gift.until)}.`;
     if (canPay) showBuy(gift.until > Date.now() + 49 * 3600000
       ? `Get ${esc(plan)} now and you won't be charged until ${esc(dateText(gift.until))}. Cancel any time before then and you won't pay anything.`
-      : '');
+      : '', { firstTime });
     return;
   }
   if (roles.has('admin')) {
     $('plus-intro').textContent = "You've got Plus as an admin."; $('plus-email').hidden = true;
-    if (canPay) showBuy('Admins have Plus anyway: buying here is for testing checkout. Refund it in Stripe afterwards.');
+    if (canPay) showBuy('Admins have Plus anyway: buying here is for testing checkout. Refund it in Stripe afterwards.', { firstTime });
     return;
   }
   if (isPlusTier(me)) { $('plus-intro').textContent = "You've got Plus. Enjoy!"; $('plus-email').hidden = true; return; }
@@ -290,11 +365,11 @@ onAuthStateChanged(auth, async user => {
   if (paymentsOpenFor(mode, me)) {
     if (canPay) {
       $('plus-intro').hidden = true; $('plus-email').hidden = true;
-      showBuy();
+      showBuy('', { firstTime });
     } else {
       $('plus-intro').innerHTML = `Ask a parent or guardian to get ${plan} from their account. One ${plan} covers the whole family.`
         + (isStudentRec(me) ? `<br><button class="btn btn-coral" data-invite-parent data-why="plus" style="margin-top:12px;color:#fff;">Invite a parent</button>` : '');
-      if (isStudentRec(me)) import('./parent-invite.js?v=20261201h');
+      if (isStudentRec(me)) import('./parent-invite.js?v=20261201i');
       $('plus-email').hidden = true;
     }
     return;
@@ -344,7 +419,7 @@ onAuthStateChanged(auth, async user => {
       });
       logEvent('account.plus_request', { as: { uid: user.uid, name: me.name || user.email || '', role: [...roles][0] || 'student' }, detail: $(k.note).value.trim().slice(0, 150) });
       // Tell Cary: an email to admin@ and a Support message (never blocks the thanks)
-      import('./ai.js?v=20261201h').then(m => m.workerAction('plusRequested')).catch(e => console.warn('Plus request alert not sent', e.message));
+      import('./ai.js?v=20261201i').then(m => m.workerAction('plusRequested')).catch(e => console.warn('Plus request alert not sent', e.message));
       $(k.ask).hidden = true; k.hide.forEach(id => { $(id).hidden = true; });
       $(k.msg).textContent = thanks;
     } catch (e) { $(k.msg).textContent = 'Something went wrong: ' + e.message; $(k.go).disabled = false; }

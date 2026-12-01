@@ -7,6 +7,18 @@
 // Change links or the contact email here and every page updates.
 // ============================================================
 (function () {
+  // A friend's share link (?ref=DOUG27): keep the code in this browser for
+  // 30 days so it's waiting on the Plus page (referral.js; the Worker checks it)
+  try {
+    var ref = new URLSearchParams(location.search).get('ref');
+    if (ref) {
+      ref = String(ref).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+      if (ref) localStorage.setItem('ll_ref', JSON.stringify({ code: ref, at: Date.now() }));
+      var clean = new URLSearchParams(location.search); clean.delete('ref');
+      history.replaceState(null, '', location.pathname + (clean.toString() ? '?' + clean : '') + location.hash);
+    }
+  } catch (e) { /* storage blocked: the code can still be typed on the Plus page */ }
+
   var CONTACT_EMAIL = 'support@lobelimpet.com';
   // <a data-email="privacy"> → privacy@lobelimpet.com (also billing, press, safeguarding)
   var EMAIL_DOMAIN = 'lobelimpet.com';
@@ -129,7 +141,7 @@
   if (head) {
     var check = function () {
       Promise.all([
-        import('./firebase-config.js?v=20261201h'),
+        import('./firebase-config.js?v=20261201i'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js')
       ]).then(function (m) {
         m[1].onAuthStateChanged(m[0].auth, function (user) {
@@ -190,7 +202,7 @@
     e.preventDefault();
     try { localStorage.removeItem('ll_home'); } catch (x) {}
     Promise.all([
-      import('./firebase-config.js?v=20261201h'),
+      import('./firebase-config.js?v=20261201i'),
       import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js')
     ]).then(function (m) { return m[1].signOut(m[0].auth); })
       .catch(function () {})
@@ -204,7 +216,7 @@
     var b = e.target.closest && e.target.closest('[data-get-help]');
     if (!b) return;
     e.preventDefault();
-    import('./support.js?v=20261201h').then(function (m) {
+    import('./support.js?v=20261201i').then(function (m) {
       m.openSupport({ topic: b.getAttribute('data-get-help') || '' });
     }).catch(function () { location.href = 'contact.html'; });
   });
@@ -212,7 +224,7 @@
   // ── Beta testers: the "Beta feedback" tab (beta.js does nothing for others) ──
   if (!window.__llBeta) {
     window.__llBeta = true;
-    setTimeout(function () { import('./beta.js?v=20261201h').catch(function () {}); }, 800);
+    setTimeout(function () { import('./beta.js?v=20261201i').catch(function () {}); }, 800);
   }
 
   // ── Enquiry forms (data-enquiry="school" etc.) open over the page ──
@@ -220,20 +232,20 @@
     var b = e.target.closest && e.target.closest('[data-enquiry]');
     if (!b) return;
     e.preventDefault();
-    import('./support.js?v=20261201h').then(function (m) {
+    import('./support.js?v=20261201i').then(function (m) {
       m.openEnquiry(b.getAttribute('data-enquiry'));
     }).catch(function () { location.href = 'contact.html'; });
   });
 
   // ── Help answers open over the page (help-sheet.js) ─────
   var hs = document.createElement('script');
-  hs.src = 'help-sheet.js?v=20261201h';
+  hs.src = 'help-sheet.js?v=20261201i';
   hs.defer = true;
   document.head.appendChild(hs);
 
   // ── Install as an app (service worker + home screen offer) ─
   var pwa = document.createElement('script');
-  pwa.src = 'pwa.js?v=20261201h';
+  pwa.src = 'pwa.js?v=20261201i';
   pwa.defer = true;
   document.head.appendChild(pwa);
 })();

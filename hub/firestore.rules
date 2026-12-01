@@ -47,6 +47,8 @@ rules_version = '2';
 //   Deleted accounts (users.deleted, 14 days in Recently deleted): set and
 //   cleared only by the AI Worker (the owner too); nobody else can change it.
 //   authBackup: copies of sign-in details made by the Worker; admins read.
+//   Friend's codes: referralCodes / referrals / referralCoupons, written by
+//   the Worker; users.ambassador and users.refCode only by admins and the Worker.
 //
 // ROLLBACK: if anything stops working, paste the previous rules back
 // in the Firebase console (Firestore Database > Rules) and Publish.
@@ -147,7 +149,7 @@ service cloud.firestore {
         return (!hasRole(newData(), 'student') || studentSelfSignupOn())
           && (!hasRole(newData(), 'admin') || adminInvite(newData().get('inviteCode', '')))
           && newData().get('plan', null) != 'plus' && newData().get('tier', null) != 'plus'
-          && !newData().keys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'parentConfirmedAt', 'deleted'])
+          && !newData().keys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'parentConfirmedAt', 'deleted'])
           // Students signing themselves up give an age band; 13 to 15s get at
           // most 7 days before a parent must join
           && (!hasRole(newData(), 'student') || newData().get('ageBand', '') in ['13-15', '16+'])
@@ -158,7 +160,7 @@ service cloud.firestore {
       function studentCreateOK() {
         return newData().get('role', '') == 'student'
           && newData().get('roles', ['student']) == ['student']
-          && !newData().keys().hasAny(['accountNo', 'tierSource', 'plusUntil', 'plusNote', 'deleted'])
+          && !newData().keys().hasAny(['accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted'])
           && newData().get('plan', null) != 'plus' && newData().get('tier', null) != 'plus'
           && ((newData().get('parentUid', '') == me() && hasRole(userDoc(me()), 'parent'))
               || (newData().get('teacherUid', '') == me() && newData().get('teacherIds', []) == [me()]
@@ -176,7 +178,7 @@ service cloud.firestore {
       // Editing yourself: can't change plan or who your parents are; can only
       // add admin with a valid admin invite
       function selfUpdateOK() {
-        return !changedKeys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'tierSource', 'plusUntil', 'plusNote',
+        return !changedKeys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode',
                                       'ageBand', 'trialEnds', 'parentConfirmedAt',      // under-16s can't remove the parent requirement
                                       'remindersAllowed',                               // a parent allows reminders
                                       'weeklyGoalMin',                                  // a parent's minimum weekly goal
@@ -188,7 +190,7 @@ service cloud.firestore {
       }
       // A parent editing their student: anything except roles, paid plan and teacher links
       function guardianUpdateOK() {
-        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'deleted']) && !gainsPlus();
+        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted']) && !gainsPlus();
       }
       // Accepting an invite that shares this student: add only yourself as a guardian
       function inviteGuardianOK() {
@@ -657,7 +659,7 @@ service cloud.firestore {
     // page to people who aren't signed in. (Dev: pricingDev / paymentsDev.)
     // The price is set through the AI Worker, which creates it in Stripe.
     match /settings/{id} {
-      allow get: if id in ['pricing', 'pricingDev', 'payments', 'paymentsDev'];
+      allow get: if id in ['pricing', 'pricingDev', 'payments', 'paymentsDev', 'referrals', 'referralsDev'];
     }
 
     // ── Sign-in backup: a copy of each sign-in's details (no passwords), made
@@ -677,6 +679,25 @@ service cloud.firestore {
     match /billingTest/{uid} {
       allow get: if signedIn() && (me() == uid || isAdmin());
       allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // ── Friend's codes (referrals): made, checked and recorded by the AI
+    // Worker. A parent can read their own code; admins read everything and
+    // can switch a code off (disabled). referralCoupons: the Stripe coupon
+    // for each discount; referrals: each Plus bought with a code. ──
+    match /referralCodes/{code} {
+      allow get: if signedIn() && resource.data.uid == me();
+      allow read: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['disabled', 'disabledAt']);
+      allow create, delete: if false;
+    }
+    match /referrals/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /referralCoupons/{id} {
+      allow read: if isAdmin();
       allow write: if false;
     }
 

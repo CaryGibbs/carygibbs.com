@@ -14,9 +14,9 @@
 // asks it for a checkout or "Manage billing" link and goes there.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261201h';
+import { db } from './firebase-config.js?v=20261201i';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261201h';
+import { workerAction } from './ai.js?v=20261201i';
 
 export const IS_DEV = (() => {
   const h = location.hostname;
@@ -91,9 +91,10 @@ export function giftOf(profile) {
 }
 
 // Go to Stripe's checkout page (the Worker checks everything again)
-export async function startCheckout() {
+// refCode: a friend's code the Plus page has checked (the Worker checks it again)
+export async function startCheckout(refCode = '') {
   const back = location.href.split(/[?#]/)[0];
-  const r = await workerAction('billingCheckout', { returnTo: back });
+  const r = await workerAction('billingCheckout', { returnTo: back, ...(refCode ? { refCode } : {}) });
   if (!r.url) throw new Error('No checkout link came back');
   location.href = r.url;
 }

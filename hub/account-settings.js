@@ -5,16 +5,16 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261201h';
+import { auth, db } from './firebase-config.js?v=20261201i';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261201h';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261201h';
-import { openDeleteAccount } from './account.js?v=20261201h';
-import { formatAccountNo } from './account-no.js?v=20261201h';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261201h';
-import { sendPasswordEmail } from './mail.js?v=20261201h';
-import { openEmailChange } from './email-change.js?v=20261201h';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261201h';
+import { workerAction } from './ai.js?v=20261201i';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261201i';
+import { openDeleteAccount } from './account.js?v=20261201i';
+import { formatAccountNo } from './account-no.js?v=20261201i';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261201i';
+import { sendPasswordEmail } from './mail.js?v=20261201i';
+import { openEmailChange } from './email-change.js?v=20261201i';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261201i';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -95,6 +95,7 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
           <span class="as-msg" id="as-plan-msg" role="status"></span>
           <div id="as-ai"></div>
         </section>
+        ${isParent || isAdmin ? '<section class="as-sec" id="as-share" hidden></section>' : ''}
 
         <div class="as-group">Emails${profile.betaTester || isAdmin ? ' and beta testing' : ''}</div>
         <details class="as-sec as-fold" id="as-emails">
@@ -220,8 +221,42 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
   };
   fillPlan(user, profile).catch(e => console.warn('Plan details not loaded', e.message));
   fillAllowance(user, profile).catch(e => console.warn('AI allowance not loaded', e.message));
+  if (isParent || isAdmin) fillShare(user).catch(e => console.warn('Friend\'s code not loaded', e.message));
   const del = document.getElementById('as-delete');
   if (del) del.onclick = () => { close(); openDeleteAccount({ uid: user.uid, name: profile.name || '', self: true, student: studentOnly }); };
+}
+
+// Friend's code (referral.js): only while Admin has codes switched on.
+// Made the first time it's shown. Phase 1: no reward, just a discount for them.
+async function fillShare(user) {
+  const el = document.getElementById('as-share');
+  if (!el || user.isPreview) return;
+  const { getReferralSettings, referralsLive, myCode, shareLink, shareMessage } = await import('./referral.js?v=20261201i');
+  if (!referralsLive(await getReferralSettings())) return;
+  const r = await myCode();
+  if (!r?.on || !r.code || !el.isConnected) return;
+  const link = shareLink(r.code);
+  const msg = shareMessage(r.shareText, r);
+  const fams = r.joined === 1 ? '1 family has' : `${r.joined} families have`;
+  el.hidden = false;
+  el.innerHTML = `<h3>Share Lobe Limpet</h3>
+    ${r.ambassador ? '<p class="as-amb">🌟 Founding ambassador. Thank you for helping other families find us!</p>' : ''}
+    <p>Know a family who might find it useful? Share your code and they'll get <strong>${r.pct}% off their first year</strong> of Plus.</p>
+    <div class="as-code"><span class="as-code-val">${esc(r.code)}</span>
+      <button class="as-copy" data-copy="${esc(r.code)}">Copy code</button>
+      <button class="as-copy" data-copy="${esc(link)}">Copy link</button></div>
+    <div class="as-share-btns">
+      <a class="btn btn-secondary" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a>
+      ${navigator.share ? '<button class="btn btn-secondary" id="as-share-more">More ways to share</button>' : ''}
+      <button class="as-copy" data-copy="${esc(msg)}">Copy message</button>
+    </div>
+    <p class="as-hint">${r.joined ? `${fams} got Plus with your code so far. ` : ''}Please share it with people you know, in your own words. It's for other families, not your own.</p>`;
+  el.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
+    const was = b.textContent;
+    navigator.clipboard?.writeText(b.dataset.copy).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = was; }, 1500); }).catch(() => {});
+  });
+  const more = document.getElementById('as-share-more');
+  if (more) more.onclick = () => navigator.share({ title: 'Lobe Limpet', text: msg }).catch(() => {});
 }
 
 // This month's AI use as a bar (ai-allowance.js); the person who pays sees who used it
@@ -297,6 +332,10 @@ function injectStyle() {
   .as-danger { border: 1px solid color-mix(in srgb, var(--color-danger, #c0392b) 45%, transparent); border-radius: 12px; padding: 14px; margin-top: 10px; }
   .as-danger h3 { color: var(--color-danger, #c0392b); }
   .as-del { background: none; border: 1px solid var(--color-danger, #c0392b); color: var(--color-danger, #c0392b); border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+  .as-amb { font-weight: 600; color: #8a5a00; background: #fff6df; border-radius: 10px; padding: 8px 12px; }
+  .as-code { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .as-code-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.08em; padding: 4px 12px; border: 1.5px dashed var(--color-primary); border-radius: 10px; }
+  .as-share-btns { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
   .as-del:hover { background: color-mix(in srgb, var(--color-danger, #c0392b) 10%, transparent); }
   </style>`);
 }

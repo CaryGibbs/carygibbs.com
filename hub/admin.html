@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261201h"></script>
+  <script src="dev-flag.js?v=20261201i"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201h">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201h">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201h">
-  <link rel="manifest" href="manifest.webmanifest?v=20261201h">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201i">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201i">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201i">
+  <link rel="manifest" href="manifest.webmanifest?v=20261201i">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261201h">
-  <script src="icons.js?v=20261201h"></script>
+  <link rel="stylesheet" href="theme.css?v=20261201i">
+  <script src="icons.js?v=20261201i"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -867,8 +867,8 @@
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261201h">
-  <link rel="stylesheet" href="stats.css?v=20261201h">
+  <link rel="stylesheet" href="ui.css?v=20261201i">
+  <link rel="stylesheet" href="stats.css?v=20261201i">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1445,6 +1445,72 @@
         </div>
       </div>
 
+      <div class="card ai-settings" style="max-width:640px;margin-top:16px;" id="ref-card">
+        <div class="ai-settings-head">
+          <div>
+            <h3>Friend's codes (ambassadors) <span class="badge badge-warning" id="ref-site"></span></h3>
+            <p>Every parent gets their own code and share link (Account settings → Share Lobe Limpet). A family using one gets a discount on their first year of Plus; founding ambassadors get the same on their own first year. Settings here apply to <strong id="ref-site-name">this site</strong> only.</p>
+            <p class="lim-cost" id="ref-review"></p>
+          </div>
+        </div>
+        <div class="ai-field"><label>Friend's codes</label>
+          <label class="pl-switch"><input type="checkbox" id="ref-on"> On: parents see their code, and codes give the discount at checkout</label>
+          <p class="lim-cost">Off puts everything back as it was: no codes shown, and checkout charges the normal price. Discounts already given stay on those families' first payment. Turn off any time.</p>
+        </div>
+        <div class="ai-field" style="margin-top:12px;"><label for="ref-phase">Phase</label>
+          <select id="ref-phase" class="lim-input" style="max-width:100%;">
+            <option value="1">Phase 1: codes and the discount, nothing given to the person who shares</option>
+            <option value="2" disabled>Phase 2: thank-you rewards for sharing (not built yet)</option>
+          </select>
+        </div>
+        <div class="ai-field" style="margin-top:12px;"><label>Discount and dates</label>
+          <div class="lim-pair">
+            <label>% off the first year <input type="number" id="ref-pct" min="1" max="90" step="1" class="lim-input"></label>
+            <label>Ambassadors' free Plus ends <input type="date" id="ref-founding-ends" class="lim-input"></label>
+          </div>
+          <div class="lim-pair" style="margin-top:8px;">
+            <label>Codes can be used until <input type="date" id="ref-offer-ends" class="lim-input"></label>
+            <label>Review on <input type="date" id="ref-review-on" class="lim-input"></label>
+          </div>
+          <p class="lim-cost" id="ref-preview"></p>
+          <p class="lim-cost">Leave "used until" empty for no end. Changing the % applies to purchases from then on. The ambassadors' end date is used when you make someone a founding ambassador below (it doesn't change anyone already given Plus).</p>
+        </div>
+        <div class="ai-field" style="margin-top:12px;"><label>Public code</label>
+          <p>One code anyone can use, for PR, local groups and the website. Same discount, nothing given to anyone for it.</p>
+          <div class="lim-pair">
+            <label>Code <input type="text" id="ref-fcode" maxlength="20" class="lim-input" style="text-transform:uppercase;"></label>
+            <label>Families it can be used by <input type="number" id="ref-flimit" min="0" step="1" class="lim-input"></label>
+          </div>
+          <p class="lim-cost">0 = no limit.</p>
+        </div>
+        <div class="ai-field" style="margin-top:12px;"><label for="ref-text">Share message</label>
+          <p>What "Share on WhatsApp" and "Copy message" start with. Use {code}, {pct} and {link}; parents can change it before sending.</p>
+          <textarea id="ref-text" rows="4" maxlength="600" class="lim-input" style="width:100%;max-width:100%;box-sizing:border-box;"></textarea>
+          <p class="lim-cost" id="ref-text-preview"></p>
+        </div>
+        <div class="ai-field" style="margin-top:12px;"><label>Phase 2 (saved for later, not used yet)</label>
+          <div class="lim-pair">
+            <label>Months of Plus per family <input type="number" id="ref-reward" min="0" max="12" step="1" class="lim-input" disabled></label>
+            <label>Most months a year <input type="number" id="ref-cap" min="0" max="24" step="1" class="lim-input" disabled></label>
+          </div>
+        </div>
+        <div class="ai-settings-actions">
+          <button class="btn btn-primary" id="btn-save-ref"><i data-icon="save"></i> Save</button>
+          <span class="ai-status" id="ref-status"></span>
+        </div>
+        <div class="ai-field" style="margin-top:18px;"><label>Founding ambassadors</label>
+          <p>Free Plus until the date above (unless they already have Plus with no end date, or pay), a 🌟 in their Share card, and the discount on their own first year when they buy.</p>
+          <div class="lim-pair">
+            <label>Their sign-in email <input type="email" id="ref-amb-email" class="lim-input" placeholder="name@example.com"></label>
+            <span style="align-self:flex-end;"><button class="btn btn-secondary" id="btn-ref-amb">Make founding ambassador</button></span>
+          </div>
+          <div id="ref-amb-list"></div>
+        </div>
+        <div class="ai-field" style="margin-top:18px;"><label>Codes and families</label>
+          <div id="ref-report"><p class="lim-cost">Loading…</p></div>
+        </div>
+      </div>
+
 
       <div id="set-ai-models" class="card ai-settings" style="max-width:640px;margin-top:16px;">
         <div class="ai-settings-head">
@@ -2008,53 +2074,54 @@
 </script>
 
 <script type="module">
-import { auth, db, storage } from './firebase-config.js?v=20261201h';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261201h';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261201h';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261201h';
-import { syncFamilyPlus } from './family-plus.js?v=20261201h';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261201h';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261201h';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261201h';
-import { openPasswordHelp } from './password-help.js?v=20261201h';
-import { addDocumentButton } from './doc-text.js?v=20261201h';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261201h';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261201h';
-import { mountMarksTool } from './marks-tool.js?v=20261201h';
-import { showPlusUpsell } from './plus.js?v=20261201h';
-import { offerGivePack } from './first-steps.js?v=20261201h';
-import { openSplitTopic } from './split-topic.js?v=20261201h';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261201h';
-import { openSubjectMove } from './subject-move.js?v=20261201h';
-import { topicNameHint, packNameHint } from './names.js?v=20261201h';
+import { auth, db, storage } from './firebase-config.js?v=20261201i';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261201i';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261201i';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261201i';
+import { syncFamilyPlus } from './family-plus.js?v=20261201i';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261201i';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261201i';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261201i';
+import { openPasswordHelp } from './password-help.js?v=20261201i';
+import { addDocumentButton } from './doc-text.js?v=20261201i';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261201i';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261201i';
+import { mountMarksTool } from './marks-tool.js?v=20261201i';
+import { showPlusUpsell } from './plus.js?v=20261201i';
+import { offerGivePack } from './first-steps.js?v=20261201i';
+import { openSplitTopic } from './split-topic.js?v=20261201i';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261201i';
+import { openSubjectMove } from './subject-move.js?v=20261201i';
+import { topicNameHint, packNameHint } from './names.js?v=20261201i';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261201h';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261201h';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261201h';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261201h';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261201h';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261201i';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261201i';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261201i';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261201i';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261201i';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261201h';
-import { mountShell } from './shell.js?v=20261201h';
-import { openInviteDialog, signupLink } from './invite.js?v=20261201h';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261201h';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261201h';
-import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261201h';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261201h';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261201h';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261201h';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261201h';
-import { freshenNames } from './fresh-names.js?v=20261201h';
-import { dueEntries } from './srs.js?v=20261201h';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261201h';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261201h';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261201i';
+import { mountShell } from './shell.js?v=20261201i';
+import { openInviteDialog, signupLink } from './invite.js?v=20261201i';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261201i';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261201i';
+import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261201i';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261201i';
+import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, getReferralSettings, normCode } from './referral.js?v=20261201i';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261201i';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261201i';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261201i';
+import { freshenNames } from './fresh-names.js?v=20261201i';
+import { dueEntries } from './srs.js?v=20261201i';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261201i';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261201i';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -2070,9 +2137,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261201h';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261201h';
-import { inOrder } from './order.js?v=20261201h';
+import { saveEmailIndex } from './email-index.js?v=20261201i';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261201i';
+import { inOrder } from './order.js?v=20261201i';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -2673,6 +2740,174 @@ document.getElementById('btn-save-price').onclick = async () => {
   finally { btn.disabled = false; renderPaySettings(); }
 };
 
+/* ── Friend's codes (referral.js; the AI Worker checks codes, makes the
+   Stripe coupon and records each family in referrals). settings/referrals
+   (referralsDev on the dev site). "on: false" = checkout as before. ── */
+let refSet = null;
+const refDay = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+async function renderRefSettings() {
+  document.getElementById('ref-site').textContent = IS_DEV ? 'Dev · test mode' : 'Live';
+  document.getElementById('ref-site-name').textContent = IS_DEV ? 'the dev site' : 'the live site (lobelimpet.com)';
+  refSet = await getReferralSettings();
+  const v = (id, x) => { document.getElementById(id).value = x ?? ''; };
+  document.getElementById('ref-on').checked = !!refSet.on;
+  v('ref-phase', String(refSet.phase || 1)); v('ref-pct', refSet.percentOff);
+  v('ref-founding-ends', refSet.foundingEnds); v('ref-offer-ends', refSet.offerEnds); v('ref-review-on', refSet.reviewOn);
+  v('ref-fcode', refSet.foundingCode); v('ref-flimit', refSet.foundingLimit);
+  v('ref-text', refSet.shareText || ''); document.getElementById('ref-text').placeholder = DEFAULT_SHARE_TEXT;
+  v('ref-reward', refSet.rewardMonths); v('ref-cap', refSet.rewardCap);
+  const due = refSet.reviewOn && Date.now() >= new Date(refSet.reviewOn + 'T00:00:00').getTime();
+  document.getElementById('ref-review').innerHTML = refSet.reviewOn
+    ? (due ? `<strong>Time to review:</strong> look at the codes below and decide whether Phase 2 (or a "give" reward, like a PTA donation) is needed. Set a new review date when you've done it.` : `Review planned for ${esc(refDay(refSet.reviewOn))}.`)
+    : '';
+  renderRefPreview();
+  renderRefAmbassadors();
+  renderRefReport();
+}
+function renderRefPreview() {
+  const pct = Math.round(Number(document.getElementById('ref-pct').value)) || 0;
+  const pence = payPricing?.amountPence || 0;
+  document.getElementById('ref-preview').textContent = pct >= 1 && pct <= 90 && pence
+    ? `With a code: ${gbp(Math.round(pence * (100 - pct) / 100))} for the first year, then ${gbp(pence)} a year.` : '';
+  const text = document.getElementById('ref-text').value.trim() || DEFAULT_SHARE_TEXT;
+  document.getElementById('ref-text-preview').textContent = 'Example: ' + text.replace(/\{code\}/g, 'SAM27').replace(/\{pct\}/g, String(pct || 20)).replace(/\{link\}/g, `${IS_DEV ? 'https://carygibbs.com/hub/' : 'https://lobelimpet.com/'}?ref=SAM27`);
+}
+['ref-pct', 'ref-text'].forEach(id => document.getElementById(id).addEventListener('input', renderRefPreview));
+document.getElementById('ref-on').onchange = async e => {
+  const on = e.target.checked;
+  if (on && !(await getPricing()).priceId) { e.target.checked = false; showToast('Save a Plus price first', 'error'); return; }
+  if (!confirm(on
+    ? `Switch friend's codes on${IS_DEV ? ' on the dev site (test mode)' : ' on the live site'}?\n\nParents will see their own code in Account settings, and codes will give ${refSet?.percentOff || 20}% off the first year at checkout.`
+    : `Switch friend's codes off${IS_DEV ? ' on the dev site' : ' on the live site'}?\n\nCodes disappear and checkout goes back to the normal price. Discounts already given aren't affected.`)) { e.target.checked = !on; return; }
+  e.target.disabled = true;
+  try {
+    await setDoc(doc(db, 'settings', REFERRALS_DOC), { on, updatedAt: Date.now(), updatedBy: currentAdminName || '' }, { merge: true });
+    logEvent('admin.settings', { target: "Friend's codes", detail: `${IS_DEV ? 'Dev: ' : ''}${on ? 'On' : 'Off'}` });
+    showToast(`Friend's codes ${on ? 'on' : 'off'}`, 'success');
+  } catch (err) { e.target.checked = !on; showToast('Could not save: ' + err.message, 'error'); }
+  finally { e.target.disabled = false; renderRefSettings(); }
+};
+document.getElementById('btn-save-ref').onclick = async () => {
+  const st = document.getElementById('ref-status');
+  const val = id => document.getElementById(id).value.trim();
+  const pct = Math.round(Number(val('ref-pct')));
+  const limitN = Math.round(Number(val('ref-flimit')) || 0);
+  const fcode = normCode(val('ref-fcode'));
+  const dateOK = d => !d || /^\d{4}-\d{2}-\d{2}$/.test(d);
+  if (!(pct >= 1 && pct <= 90)) { st.textContent = 'Choose a discount between 1% and 90%.'; return; }
+  if (!fcode || fcode.length < 4) { st.textContent = 'Choose a public code of at least 4 letters or numbers.'; return; }
+  if (!['ref-founding-ends', 'ref-offer-ends', 'ref-review-on'].every(id => dateOK(val(id)))) { st.textContent = 'Check the dates.'; return; }
+  if (!val('ref-founding-ends')) { st.textContent = "Choose when ambassadors' free Plus ends."; return; }
+  if (refSet && pct !== refSet.percentOff && refSet.on
+    && !confirm(`Change the discount from ${refSet.percentOff}% to ${pct}%?\n\nFamilies buying from now on get ${pct}% off their first year. Anyone who's already bought keeps what they got.`)) return;
+  const upd = {
+    phase: 1, percentOff: pct, foundingEnds: val('ref-founding-ends'), offerEnds: val('ref-offer-ends'), reviewOn: val('ref-review-on'),
+    foundingCode: fcode, foundingLimit: Math.max(0, limitN), shareText: val('ref-text').slice(0, 600),
+    rewardMonths: refSet?.rewardMonths ?? REF_DEFAULTS.rewardMonths, rewardCap: refSet?.rewardCap ?? REF_DEFAULTS.rewardCap,
+    on: !!refSet?.on, updatedAt: Date.now(), updatedBy: currentAdminName || '',
+  };
+  const btn = document.getElementById('btn-save-ref'); btn.disabled = true; st.textContent = 'Saving…';
+  try {
+    await setDoc(doc(db, 'settings', REFERRALS_DOC), upd, { merge: true });
+    logEvent('admin.settings', { target: "Friend's codes", detail: `${IS_DEV ? 'Dev: ' : ''}${pct}% off first year; ambassadors to ${upd.foundingEnds}; ${fcode} for ${upd.foundingLimit || 'any number of'} families` });
+    st.textContent = 'Saved.'; showToast("Friend's codes saved", 'success');
+  } catch (err) { st.textContent = 'Could not save: ' + err.message; }
+  finally { btn.disabled = false; renderRefSettings(); }
+};
+// Founding ambassadors (users.ambassador): listed, added by email, removed
+async function renderRefAmbassadors() {
+  const el = document.getElementById('ref-amb-list');
+  const snap = await getDocs(query(collection(db, 'users'), where('ambassador', '==', true))).catch(() => null);
+  const list = []; snap?.forEach(d => list.push({ id: d.id, ...d.data() }));
+  el.innerHTML = list.length ? `<table class="pay-hist"><thead><tr><th>Ambassador</th><th>Plus</th><th>Code</th><th></th></tr></thead><tbody>${list
+    .sort((a, b) => (a.ambassadorAt || 0) - (b.ambassadorAt || 0))
+    .map(u => `<tr><td><strong>${esc(u.name || '')}</strong><br><span class="muted">${esc(u.email || '')}</span></td>
+      <td>${u.tierSource === 'stripe' ? 'Paid' : u.tier === 'plus' ? (u.plusUntil ? `Free until ${esc(payDate(u.plusUntil))}` : 'Free, no end') : 'Free plan'}</td>
+      <td>${esc(u.refCode || '—')}</td>
+      <td><button class="btn btn-ghost btn-sm" data-amb-remove="${esc(u.id)}">Remove</button></td></tr>`).join('')}</tbody></table>
+      <p class="lim-cost">${list.length} founding ambassador${list.length === 1 ? '' : 's'}.</p>`
+    : '<p class="lim-cost">None yet.</p>';
+}
+document.getElementById('btn-ref-amb').onclick = async () => {
+  const email = document.getElementById('ref-amb-email').value.trim().toLowerCase();
+  if (!email) { showToast('Enter their sign-in email', 'error'); return; }
+  const btn = document.getElementById('btn-ref-amb'); btn.disabled = true;
+  try {
+    const snap = await getDocs(collection(db, 'users'));
+    const users = []; snap.forEach(d => users.push({ id: d.id, ...d.data() }));
+    const u = users.find(x => String(x.email || '').toLowerCase() === email && !x.deleted);
+    if (!u) { showToast('No account uses that email', 'error'); return; }
+    const roles = new Set([...(u.roles || []), u.role].filter(Boolean));
+    if (!roles.has('parent')) { showToast(`${u.name || 'They'} need a parent account to be an ambassador`, 'error'); return; }
+    if (u.ambassador) { showToast(`${u.name || 'They'} are already a founding ambassador`, 'success'); return; }
+    const set = refSet || await getReferralSettings();
+    const ends = new Date(set.foundingEnds + 'T23:59:59').getTime();
+    const bill = await getDoc(doc(db, BILLING_COLL, u.id)).then(d => d.exists() ? d.data() : null).catch(() => null);
+    const paid = (bill && PAID_STATES.includes(bill.state)) || u.tierSource === 'stripe';
+    const noEnd = u.tier === 'plus' && u.tierSource !== 'stripe' && !(Number(u.plusUntil) > 0);
+    const later = u.tier === 'plus' && u.tierSource !== 'stripe' && Number(u.plusUntil) >= ends;
+    const givePlus = !paid && !noEnd && !later && ends > Date.now();
+    const what = paid ? 'They already pay for Plus, so that stays as it is.'
+      : noEnd ? 'They already have free Plus with no end date, so that stays.'
+      : later ? `Their free Plus already runs until ${payDate(u.plusUntil)}, so that stays.`
+      : givePlus ? `They get free Plus until ${payDate(ends)}.` : 'The free Plus end date has passed, so no Plus is given.';
+    if (!confirm(`Make ${u.name || email} a founding ambassador?\n\n${what} They also get ${set.percentOff}% off their own first year when they buy.`)) return;
+    const upd = { ambassador: true, ambassadorAt: Date.now() };
+    if (givePlus) Object.assign(upd, { tier: 'plus', tierSource: 'admin', plusUntil: ends, plusNote: 'Founding ambassador' });
+    if (typeof u.plan === 'string') upd.plan = deleteField();
+    await updateDoc(doc(db, 'users', u.id), upd);
+    Object.assign(u, upd); if (upd.plan) delete u.plan;
+    await syncFamilyPlus(users);   // their students and co-parent get the Plus too
+    logEvent('account.referral', { target: u.name || u.email || '', targetId: u.id, detail: `Made a founding ambassador${givePlus ? `; free Plus until ${payDate(ends)}` : ''}` });
+    showToast(`${u.name || 'They'} ${givePlus ? `now have Plus until ${payDate(ends)} and` : ''} are a founding ambassador`, 'success');
+    document.getElementById('ref-amb-email').value = '';
+    renderRefAmbassadors();
+  } catch (err) { showToast('Could not do that: ' + err.message, 'error'); }
+  finally { btn.disabled = false; }
+};
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-amb-remove]'); if (!b) return;
+  if (!confirm("Remove them as a founding ambassador?\n\nTheir code still works and any free Plus stays: change that in Users if you need to. They won't get the ambassador discount on their own first year.")) return;
+  b.disabled = true;
+  try {
+    await updateDoc(doc(db, 'users', b.dataset.ambRemove), { ambassador: deleteField(), ambassadorAt: deleteField() });
+    logEvent('account.referral', { targetId: b.dataset.ambRemove, detail: 'No longer a founding ambassador' });
+    renderRefAmbassadors();
+  } catch (err) { b.disabled = false; showToast('Could not change it: ' + err.message, 'error'); }
+});
+// Codes made, families who used them (this site's mode), and switching a code off
+async function renderRefReport() {
+  const el = document.getElementById('ref-report');
+  const mode = IS_DEV ? 'test' : 'live';
+  const [cSnap, rSnap] = await Promise.all([getDocs(collection(db, 'referralCodes')).catch(() => null), getDocs(collection(db, 'referrals')).catch(() => null)]);
+  const codes = []; cSnap?.forEach(d => codes.push({ code: d.id, ...d.data() }));
+  const recs = []; rSnap?.forEach(d => { const x = d.data(); if (x.mode === mode) recs.push(x); });
+  const paid = recs.filter(r => PAID_STATES.includes(r.state));
+  const by = k => paid.filter(r => r.kind === k);
+  const fcode = normCode(refSet?.foundingCode || 'FOUNDING');
+  const revenue = paid.reduce((t, r) => t + (Number(r.paidPence) || 0), 0);
+  const rows = codes.map(c => ({ ...c, n: by('friend').filter(r => r.code === c.code).length }))
+    .sort((a, b) => b.n - a.n || String(a.name).localeCompare(String(b.name)));
+  el.innerHTML = `<p class="lim-cost">${IS_DEV ? 'Test mode purchases only. ' : ''}<strong>${by('friend').length}</strong> famil${by('friend').length === 1 ? 'y' : 'ies'} with a friend's code ·
+      <strong>${by('founding').length}</strong> with ${esc(fcode)}${refSet?.foundingLimit ? ` (of ${refSet.foundingLimit})` : ''} ·
+      <strong>${by('ambassador').length}</strong> ambassador${by('ambassador').length === 1 ? '' : 's'} bought · first-year payments ${esc(gbp(revenue))}${recs.length > paid.length ? ` · ${recs.length - paid.length} ended or not finished` : ''}.</p>
+    ${rows.length ? `<table class="pay-hist"><thead><tr><th>Code</th><th>Parent</th><th>Families</th><th></th></tr></thead><tbody>${rows.map(c => `<tr>
+      <td><strong>${esc(c.code)}</strong>${c.disabled ? ' <span class="badge">Off</span>' : ''}</td><td>${esc(c.name || '')}</td><td>${c.n}</td>
+      <td><button class="btn btn-ghost btn-sm" data-code-toggle="${esc(c.code)}" data-off="${c.disabled ? '1' : ''}">${c.disabled ? 'Switch on' : 'Switch off'}</button></td></tr>`).join('')}</tbody></table>`
+      : '<p class="lim-cost">No codes made yet. A parent\'s code is made the first time they open Account settings while codes are on.</p>'}`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-code-toggle]'); if (!b) return;
+  const code = b.dataset.codeToggle, off = !b.dataset.off;
+  if (off && !confirm(`Switch off code ${code}? It won't give a discount any more. Families who've already used it aren't affected.`)) return;
+  b.disabled = true;
+  try {
+    await updateDoc(doc(db, 'referralCodes', code), off ? { disabled: true, disabledAt: Date.now() } : { disabled: false, disabledAt: deleteField() });
+    logEvent('account.referral', { target: code, detail: `Friend's code ${code} switched ${off ? 'off' : 'on'}` });
+    renderRefReport();
+  } catch (err) { b.disabled = false; showToast('Could not change it: ' + err.message, 'error'); }
+});
+
 /* ── Sign-ups: can students create their own accounts? (settings/signup;
    login.html hides the Student option and the rules refuse it when off) ── */
 async function renderSignupSettings() {
@@ -2870,7 +3105,7 @@ function showPanel(name) {
   if (name === 'news') { document.getElementById('preview-actions').style.display = 'none'; loadNews(); }
   if (name === 'home') { document.getElementById('preview-actions').style.display = 'none'; renderAdminHome(); }
   if (name === 'logs') { document.getElementById('preview-actions').style.display = 'none'; initLogPanel(); loadLogs(true); }
-  if (name === 'settings') { renderAiSettings(); renderWeeklySettings(); renderPlanSettings(); renderAiLimits(); renderSignupSettings(); renderPaySettings(); const mt = document.getElementById('marks-tool'); if (!mt.dataset.on) { mt.dataset.on = '1'; mountMarksTool(mt, { showToast }); } setTimeout(collapsibleSettings, 0); }
+  if (name === 'settings') { renderAiSettings(); renderWeeklySettings(); renderPlanSettings(); renderAiLimits(); renderSignupSettings(); renderPaySettings(); renderRefSettings(); const mt = document.getElementById('marks-tool'); if (!mt.dataset.on) { mt.dataset.on = '1'; mountMarksTool(mt, { showToast }); } setTimeout(collapsibleSettings, 0); }
   if (name === 'groups') { document.getElementById('preview-actions').style.display = 'none'; }
 }
 
@@ -7458,6 +7693,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261201h"></script>
+<script src="site.js?v=20261201i"></script>
 </body>
 </html>
