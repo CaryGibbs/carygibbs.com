@@ -1332,7 +1332,7 @@ async function purgeExpired(env) {
 }
 
 /* ============================================================
-   Sign-in backup: authBackup/{uid} = { uid, email, emailVerified, name,
+   Sign-in backup: authBackup/{uid} = { uid, email, emailVerified, name, (also lastRefresh)
    providers, createdAt, lastSignIn, disabled, savedAt }
    Firebase doesn't back up sign-ins, so this copy (inside Firestore, so
    the daily and weekly backups include it) lets a deleted account be
@@ -1356,7 +1356,9 @@ async function authBackupRun(env) {
       writes.push(fsSetDoc(`authBackup/${u.localId}`, {
         uid: u.localId, email: u.email || '', emailVerified: !!u.emailVerified, name: u.displayName || '',
         providers: (u.providerUserInfo || []).map(p => p.providerId).filter(Boolean),
-        createdAt: Number(u.createdAt) || 0, lastSignIn: Number(u.lastLoginAt) || 0, disabled: !!u.disabled, savedAt,
+        createdAt: Number(u.createdAt) || 0, lastSignIn: Number(u.lastLoginAt) || 0,
+        lastRefresh: Date.parse(u.lastRefreshAt || '') || 0,   // last time the app renewed their sign-in (Admin → Users, Last seen)
+        disabled: !!u.disabled, savedAt,
       }));
     }
     page = d.nextPageToken || '';
