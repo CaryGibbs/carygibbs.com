@@ -6,11 +6,11 @@
 // with the topic so it loads instantly for everyone afterwards.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261201i';
-import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261201i';
-import { awardXp, BADGES } from './gamification.js?v=20261201i';
-import { askClaude, jsonOf } from './ai.js?v=20261201i';
-import { showBadgePops } from './badge-pop.js?v=20261201i';
+import { db } from './firebase-config.js?v=20261201j';
+import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261201j';
+import { awardXp, BADGES } from './gamification.js?v=20261201j';
+import { askClaude, jsonOf } from './ai.js?v=20261201j';
+import { showBadgePops } from './badge-pop.js?v=20261201j';
 import { doc, getDoc, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 
