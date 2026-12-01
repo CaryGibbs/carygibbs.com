@@ -221,12 +221,12 @@ function angleMark(v, a, b, label, right, r = 22) {
     let bx = u1[0] + u2[0], by = u1[1] + u2[1];
     const bl = Math.hypot(bx, by);
     if (bl < 1e-6) { bx = -u1[1]; by = u1[0]; } else { bx /= bl; by /= bl; }
-    const d = r + 16 + Math.min(14, String(label).length * 2);
-    out += text(v[0] + bx * d, v[1] + by * d, label, { size: 13 });
+    const d = r + 18 + Math.min(16, String(label).length * 2.5);
+    out += text(v[0] + bx * d, v[1] + by * d, label, { size: 16 });
   }
   return out;
 }
-const notScale = (w, h, c) => c.notToScale === false ? '' : text(w - 10, h - 12, 'Not drawn accurately', { anchor: 'end', size: 11 });
+const notScale = (w, h, c) => c.notToScale === false ? '' : text(w - 10, h - 12, 'Not drawn accurately', { anchor: 'end', size: 12 });
 
 /* ── Polygon with labels: sides, angles, vertices ──────────── */
 //   { type: 'shape', points: [{ x, y, label? }], sides: [{ from, to, label?, ticks? }],
@@ -257,14 +257,14 @@ function shape(c) {
       b += `<line x1="${fmt(px - nx * 6)}" y1="${fmt(py - ny * 6)}" x2="${fmt(px + nx * 6)}" y2="${fmt(py + ny * 6)}" stroke="${INK}" stroke-width="1.4"/>`;
     }
     if (sd.label) {
-      const d = 12 + Math.abs(nx) * String(sd.label).length * 3.2;
-      b += text(mx + nx * d, my + ny * d, sd.label, { size: 13 });
+      const d = 14 + Math.abs(nx) * String(sd.label).length * 4;
+      b += text(mx + nx * d, my + ny * d, sd.label, { size: 16 });
     }
   });
   P.forEach((p, i) => {
     if (!pts[i].label) return;
     const [ux, uy] = unit([cx, cy], p);
-    b += text(p[0] + ux * 16, p[1] + uy * 16, pts[i].label, { size: 14, bold: true });
+    b += text(p[0] + ux * 16, p[1] + uy * 16, pts[i].label, { size: 17, bold: true });
   });
   if (c.notToScale !== false && (c.sides || c.angles)) b += notScale(w, h, c);
   return svg(w, h, b, c.title || 'Shape diagram');
@@ -289,14 +289,18 @@ function rays(c) {
     const p1 = [cx + r * Math.cos(deg(d1)), cy - r * Math.sin(deg(d1))], p2 = [cx + r * Math.cos(deg(d2)), cy - r * Math.sin(deg(d2))];
     b += `<path d="M${fmt(p1[0])} ${fmt(p1[1])} A${r} ${r} 0 ${span > 180 ? 1 : 0} 0 ${fmt(p2[0])} ${fmt(p2[1])}" fill="none" stroke="${INK}" stroke-width="1.3"/>`;
     if (a.label) {
-      const mid = d1 + span / 2, d = r + 22 + Math.min(10, String(a.label).length * 1.5);
-      b += text(cx + d * Math.cos(deg(mid)), cy - d * Math.sin(deg(mid)), a.label, { size: 13 });
+      const mid = d1 + span / 2, d = r + 24 + Math.min(14, String(a.label).length * 2);
+      b += text(cx + d * Math.cos(deg(mid)), cy - d * Math.sin(deg(mid)), a.label, { size: 16 });
     }
   });
-  (c.labels || []).forEach((l, i) => { if (l && R[i] !== undefined) { const [x, y] = end(num(R[i])); const u = unit([cx, cy], [x, y]); b += text(x + u[0] * 12, y + u[1] * 12, l, { size: 14, bold: true }); } });
+  (c.labels || []).forEach((l, i) => { if (l && R[i] !== undefined) { const [x, y] = end(num(R[i])); const u = unit([cx, cy], [x, y]); b += text(x + u[0] * 12, y + u[1] * 12, l, { size: 17, bold: true }); } });
   b += `<circle cx="${cx}" cy="${cy}" r="2.5" fill="${INK}"/>`;
-  if (c.notToScale !== false) b += notScale(w, h, c);
-  return svg(w, h, b, c.title || 'Angle diagram');
+  // Trim empty space above and below (e.g. angles on a straight line use only the top half)
+  const ys = R.map(d => end(num(d))[1]).concat([cy]);
+  const y0 = Math.max(0, Math.min(...ys) - 34 - (c.title ? 24 : 0)), y1 = Math.min(h, Math.max(...ys) + 44);
+  const hh = Math.round(y1 - y0);
+  if (c.notToScale !== false) b += notScale(w, y1, c);
+  return svg(w, hh, `<g transform="translate(0 ${fmt(-y0)})">${b}</g>`, c.title || 'Angle diagram');
 }
 
 /* ── Coordinate grid ───────────────────────────────────────── */
@@ -348,9 +352,9 @@ function cuboid(c) {
   b += `<polygon points="${f.map(p => p.map(fmt).join(',')).join(' ')}" fill="#fff" stroke="${INK}" stroke-width="1.8"/>`;
   b += ln(bk[0], bk[1], true) + ln(bk[0], bk[3], true) + ln(f[0], bk[0], true);   // hidden edges, dashed
   b += ln(f[1], bk[1]) + ln(f[2], bk[2]) + ln(f[3], bk[3]) + ln(bk[1], bk[2]) + ln(bk[2], bk[3]);
-  if (c.length) b += text(ox + lx / 2, oy + 16, c.length, { size: 13 });
-  if (c.height) b += text(ox - 10, oy - hy / 2, c.height, { size: 13, anchor: 'end' });
-  if (c.width) b += text(ox + lx + dx / 2 + 12, oy - dy / 2 + 4, c.width, { size: 13, anchor: 'start' });
+  if (c.length) b += text(ox + lx / 2, oy + 16, c.length, { size: 16 });
+  if (c.height) b += text(ox - 10, oy - hy / 2, c.height, { size: 16, anchor: 'end' });
+  if (c.width) b += text(ox + lx + dx / 2 + 12, oy - dy / 2 + 4, c.width, { size: 16, anchor: 'start' });
   if (c.notToScale !== false) b += notScale(w, h, c);
   return svg(w, h, b, 'Cuboid');
 }
