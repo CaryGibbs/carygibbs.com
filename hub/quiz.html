@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261201n"></script>
+  <script src="dev-flag.js?v=20261201o"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201n">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201n">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201n">
-  <link rel="manifest" href="manifest.webmanifest?v=20261201n">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201o">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201o">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201o">
+  <link rel="manifest" href="manifest.webmanifest?v=20261201o">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261201n">
-  <script src="icons.js?v=20261201n"></script>
-  <script src="help-sheet.js?v=20261201n" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261201o">
+  <script src="icons.js?v=20261201o"></script>
+  <script src="help-sheet.js?v=20261201o" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -402,7 +402,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261201n">
+  <link rel="stylesheet" href="ui.css?v=20261201o">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -480,6 +480,7 @@
       <div class="q-text" id="q-text"></div>
       <div class="q-marks" id="q-marks" hidden></div>
       <img id="q-image" class="q-image" style="display:none;">
+      <div id="q-chart"></div>
     </div>
 
     <!-- MCQ -->
@@ -641,21 +642,23 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261201n';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261201n';
-import { marksLeft, marksLeftText } from './marks.js?v=20261201n';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261201n';
-import { showPlusUpsell } from './plus.js?v=20261201n';
-import { askClaude, jsonOf } from './ai.js?v=20261201n';
-import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261201n';
-import { logEvent } from './log.js?v=20261201n';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261201n';
-import { showBadgePops } from './badge-pop.js?v=20261201n';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261201n';
-import { inOrder } from './order.js?v=20261201n';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261201n';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261201n';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261201n';
+import { auth, db } from './firebase-config.js?v=20261201o';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261201o';
+import { marksLeft, marksLeftText } from './marks.js?v=20261201o';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261201o';
+import { showPlusUpsell } from './plus.js?v=20261201o';
+import { askClaude, jsonOf } from './ai.js?v=20261201o';
+import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261201o';
+import { logEvent } from './log.js?v=20261201o';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261201o';
+import { showBadgePops } from './badge-pop.js?v=20261201o';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261201o';
+import { inOrder } from './order.js?v=20261201o';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261201o';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261201o';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261201o';
+import { chartHtml, addChartStyles } from './q-chart.js?v=20261201o';
+addChartStyles();
 import {
   collection, getDocs, getDoc, query, orderBy,
   doc, updateDoc, arrayUnion
@@ -1211,6 +1214,8 @@ function renderQuestion() {
   const imgEl = document.getElementById('q-image');
   if (q.imageUrl) { imgEl.src = q.imageUrl; imgEl.style.display = 'block'; }
   else imgEl.style.display = 'none';
+  // Chart or table drawn from the question's data (pictograms, bar charts, pie charts…)
+  document.getElementById('q-chart').innerHTML = chartHtml(q.chart);
 
   // Hide all inputs
   document.querySelectorAll('.q-input').forEach(el => el.style.display = 'none');
@@ -1876,7 +1881,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261201n');
+    const { openSupport } = await import('./support.js?v=20261201o');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,
@@ -1917,9 +1922,9 @@ function renderAnswerReview() {
   });
   const typeLabels = { mcq:'Multiple choice', tf:'True or false', fill:'Fill the blank', match:'Match pairs', short:'Written answer' };
 
-  function body({ a, status }) {
+  function body({ a, status, i }) {
     const bad = status === 'wrong';
-    let html = '';
+    let html = chartHtml(questions[i]?.chart);
     if (a.type === 'match' && a.pairs) {
       html += `<div class="ans-row"><span class="ans-label">Correct pairs:</span></div><ul class="ans-pairs">` +
         a.pairs.map(p => `<li>${p.ok ? '✓' : '✗'} <strong>${esc(p.left)}</strong> → <span class="ans-right">${esc(p.right)}</span>` +

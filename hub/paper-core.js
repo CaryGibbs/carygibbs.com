@@ -11,7 +11,8 @@
 // The page is opened in its own window to print (see paper.js).
 // ============================================================
 
-import { marksOf } from './question-marks.js?v=20261201n';
+import { marksOf } from './question-marks.js?v=20261201o';
+import { chartHtml, CHART_CSS } from './q-chart.js?v=20261201o';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
@@ -167,20 +168,21 @@ function quizHtml({ subject, title, plan, code, logUrl }) {
   const items = plan.map(e => {
     const q = e.q, m = e.marks;
     const marks = `<span class="mk">[${m} mark${m === 1 ? '' : 's'}]</span>`;
-    const pic = q.imageUrl ? `<img class="qimg" src="${esc(q.imageUrl)}" alt="">` : '';
-    if (e.type === 'mcq') return `<li class="q">${pic}<p>${esc(q.question)} ${marks}</p>
+    const pic = q.imageUrl ? `<img class="qimg" src="${esc(q.imageUrl)}" alt="">` : ''
+    const chart = chartHtml(q.chart);
+    if (e.type === 'mcq') return `<li class="q">${pic}<p>${esc(q.question)} ${marks}</p>${chart}
         <ol class="opts">${e.opts.map((o, j) => `<li><span class="bub">${LETTERS[j]}</span>${esc(o.text)}</li>`).join('')}</ol></li>`;
-    if (e.type === 'tf') return `<li class="q"><p>${esc(q.question)} ${marks}</p><p class="tf"><span class="bub">T</span>True <span class="bub">F</span>False</p></li>`;
+    if (e.type === 'tf') return `<li class="q"><p>${esc(q.question)} ${marks}</p>${chart}<p class="tf"><span class="bub">T</span>True <span class="bub">F</span>False</p></li>`;
     if (e.type === 'fill') {
       const parts = String(q.sentence).split(/_{3,}/);
       const s = parts.length > 1 ? parts.map(esc).join('<span class="gap"></span>') : `${esc(q.sentence)} <span class="gap"></span>`;
-      return `<li class="q">${pic}<p>${s} ${marks}</p></li>`;
+      return `<li class="q">${pic}${chart}<p>${s} ${marks}</p></li>`;
     }
-    if (e.type === 'match') return `<li class="q"><p>${esc(q.instruction || 'Match each one on the left to the right answer. Write the letter in the box.')} ${marks}</p>
+    if (e.type === 'match') return `<li class="q"><p>${esc(q.instruction || 'Match each one on the left to the right answer. Write the letter in the box.')} ${marks}</p>${chart}
         <table class="match"><tbody>${e.pairs.map((p, j) => `<tr><td class="ml"><span class="num">${j + 1}</span>${esc(p.left)}</td><td class="box"></td><td class="mr"><span class="bub">${LETTERS[j]}</span>${esc(e.rights[j])}</td></tr>`).join('')}</tbody></table></li>`;
     // Written answer: about two lines a mark, between 3 and 14
     const lines = Math.min(14, Math.max(3, m * 2));
-    return `<li class="q written">${pic}<p>${esc(q.question)} ${marks}</p>${'<div class="ln"></div>'.repeat(lines)}</li>`;
+    return `<li class="q written">${pic}<p>${esc(q.question)} ${marks}</p>${chart}${'<div class="ln"></div>'.repeat(lines)}</li>`;
   });
   const codeTag = code ? `<div class="pq-code">Quiz code <strong>${esc(code)}</strong></div>` : '';
   const logLine = code ? `<p class="pq-log">Marked it? Log the score in Lobe Limpet so it counts towards progress and review: go to <strong>${esc(logUrl)}</strong> and enter code <strong>${esc(code)}</strong>.</p>` : '';
@@ -253,7 +255,8 @@ export function paperPage(opts) {
     p.quiz ? quizHtml(opts) : '',
     p.leitner ? leitnerHtml(opts) : '',
   ].join('');
-  const css = PAPER_CSS.replaceAll('ACCENT', opts.accent || '#0f766e');
+  const css = PAPER_CSS.replaceAll('ACCENT', opts.accent || '#0f766e') + CHART_CSS +
+    '.q-chart { border: none; padding: 0; margin: 2mm 0; break-inside: avoid; } .q-chart svg { max-width: 120mm !important; margin: 0 !important; }';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${esc(opts.title)} · Lobe Limpet</title><style>${css}</style></head>
