@@ -9,9 +9,9 @@
 // used and by what kind of account, never a name or account id.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261201k';
+import { db } from './firebase-config.js?v=20261201l';
 import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261201k';
+import { workerAction } from './ai.js?v=20261201l';
 
 const key = email => String(email || '').trim().toLowerCase();
 

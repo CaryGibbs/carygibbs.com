@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261201k"></script>
+  <script src="dev-flag.js?v=20261201l"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201k">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201k">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201k">
-  <link rel="manifest" href="manifest.webmanifest?v=20261201k">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201l">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201l">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201l">
+  <link rel="manifest" href="manifest.webmanifest?v=20261201l">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261201k">
-  <script src="icons.js?v=20261201k"></script>
+  <link rel="stylesheet" href="theme.css?v=20261201l">
+  <script src="icons.js?v=20261201l"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -634,6 +634,7 @@
   .pl-switch input { width: 18px; height: 18px; accent-color: var(--color-primary); }
   .pay-modes { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
   .pay-modes .pl-switch { font-weight: 500; }
+  .promo-card { max-width: 820px; margin-bottom: 16px; }
   .pay-hist { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.85rem; }
   .pay-hist th, .pay-hist td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--color-border); }
   .pay-hist th { font-weight: 600; color: var(--color-text-muted); font-size: 0.78rem; }
@@ -867,8 +868,8 @@
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261201k">
-  <link rel="stylesheet" href="stats.css?v=20261201k">
+  <link rel="stylesheet" href="ui.css?v=20261201l">
+  <link rel="stylesheet" href="stats.css?v=20261201l">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1404,57 +1405,32 @@
       <div class="log-more"><button class="btn btn-secondary" id="log-more" style="display:none;">Load older entries</button><span id="log-count"></span></div>
     </div>
 
-    <!-- ── SETTINGS PANEL ─────────────────────────────────── -->
-    <div class="panel" id="panel-settings">
+    <!-- ── PROMOTIONS PANEL: friend's codes (ambassadors) ─────── -->
+    <div class="panel" id="panel-promotions">
       <div class="panel-header">
         <div>
-          <div class="panel-title">Site settings</div>
-          <div class="panel-subtitle">Changes here apply to everyone using Lobe Limpet. Your own account settings are under your name at the bottom of the menu.</div>
+          <div class="panel-title">Friend's codes <span class="badge badge-warning" id="ref-site"></span></div>
+          <div class="panel-subtitle">Every parent gets their own code and share link (Account settings → Share Lobe Limpet). A family using one gets a discount on their first year of Plus; founding ambassadors get the same on their own first year. Settings here apply to <strong id="ref-site-name">this site</strong> only.</div>
+          <p class="lim-cost" id="ref-review" style="margin:6px 0 0;"></p>
         </div>
       </div>
-      <div class="card ai-settings" style="max-width:640px;margin-bottom:16px;" id="pay-card">
-        <div class="ai-settings-head">
-          <div>
-            <h3>Payments and pricing <span class="badge badge-warning" id="pay-site"></span></h3>
-            <p>Plus is paid for by card through Stripe, renewing each year. Settings here apply to <strong id="pay-site-name">this site</strong> only: the dev site uses Stripe's test mode (test cards, no real money) and the live site real payments.</p>
-          </div>
+      <div class="card ai-settings promo-card" id="ref-card">
+        <div class="ai-field"><label>Codes and families</label>
+          <div id="ref-report"><p class="lim-cost">Loading…</p></div>
         </div>
-        <div class="ai-field"><label>Payments</label>
-          <div class="pay-modes" role="radiogroup" aria-label="Payments">
-            <label class="pl-switch"><input type="radio" name="pay-mode" value="off"> Off: nobody can buy. Pricing shows Plus as early access ("Ask for Plus")</label>
-            <label class="pl-switch"><input type="radio" name="pay-mode" value="admins"> Admins only: test checkout with a real card before opening up</label>
-            <label class="pl-switch"><input type="radio" name="pay-mode" value="on"> On: parents and teachers can buy Plus</label>
-          </div>
-          <p class="ai-status" id="pay-mode-status" style="margin-top:6px;"></p>
-          <label class="pl-switch" style="margin-top:8px;"><input type="checkbox" id="pay-students16"> Students aged 16 or over can buy Plus for themselves (students under 16 still ask a parent)</label>
-          <label class="pl-switch" style="margin-top:8px;"><input type="checkbox" id="pay-stripecodes"> Show Stripe's own "Add promotion code" box at checkout</label>
-          <p class="lim-cost">Leave off unless you've made a code in Stripe itself. Friend's codes and the public code are entered on the Pricing page, before checkout, and don't need it.</p>
-          <p class="lim-cost">Before switching this on: under-18s can cancel contracts more easily than adults, and Stripe has its own rules about selling to young people. Check both, and add a line to the Terms.</p>
-          <p class="lim-cost">Turning payments off only stops new purchases: people who've paid keep Plus, renew as normal and can still manage their billing.</p>
-        </div>
-        <div class="ai-field" style="margin-top:14px;"><label>Price</label>
-          <p>New buyers pay this. People already subscribed keep the price they signed up at.</p>
+      </div>
+      <div class="card ai-settings promo-card">
+        <div class="ai-field"><label>Founding ambassadors</label>
+          <p>Free Plus until the ambassadors' end date in Settings below (unless they already have Plus with no end date, or pay), a 🌟 in their Share card, and the discount on their own first year when they buy.</p>
           <div class="lim-pair">
-            <label>Plan name <input type="text" id="pay-plan" maxlength="40" class="lim-input" placeholder="e.g. Family Plus"></label>
-            <label>£ a year <input type="number" id="pay-price" min="1" max="500" step="0.01" class="lim-input" placeholder="39.99"></label>
+            <label>Their sign-in email <input type="email" id="ref-amb-email" class="lim-input" placeholder="name@example.com"></label>
+            <span style="align-self:flex-end;"><button class="btn btn-secondary" id="btn-ref-amb">Make founding ambassador</button></span>
           </div>
-          <p class="lim-cost" id="pay-preview"></p>
-          <div class="ai-settings-actions">
-            <button class="btn btn-primary" id="btn-save-price"><i data-icon="save"></i> Save price</button>
-            <span class="ai-status" id="pay-price-status"></span>
-          </div>
-          <div id="pay-history"></div>
+          <div id="ref-amb-list"></div>
         </div>
       </div>
-
-      <div class="card ai-settings" style="max-width:640px;margin-top:16px;" id="ref-card">
-        <div class="ai-settings-head">
-          <div>
-            <h3>Friend's codes (ambassadors) <span class="badge badge-warning" id="ref-site"></span></h3>
-            <p>Every parent gets their own code and share link (Account settings → Share Lobe Limpet). A family using one gets a discount on their first year of Plus; founding ambassadors get the same on their own first year. Settings here apply to <strong id="ref-site-name">this site</strong> only.</p>
-            <p class="lim-cost" id="ref-review"></p>
-          </div>
-        </div>
+      <div class="card ai-settings promo-card">
+        <div class="ai-settings-head"><div><h3>Settings</h3></div></div>
         <div class="ai-field"><label>Friend's codes</label>
           <label class="pl-switch"><input type="checkbox" id="ref-on"> On: parents see their code, and codes give the discount at checkout</label>
           <p class="lim-cost">Off puts everything back as it was: no codes shown, and checkout charges the normal price. Discounts already given stay on those families' first payment. Turn off any time.</p>
@@ -1500,18 +1476,53 @@
           <button class="btn btn-primary" id="btn-save-ref"><i data-icon="save"></i> Save</button>
           <span class="ai-status" id="ref-status"></span>
         </div>
-        <div class="ai-field" style="margin-top:18px;"><label>Founding ambassadors</label>
-          <p>Free Plus until the date above (unless they already have Plus with no end date, or pay), a 🌟 in their Share card, and the discount on their own first year when they buy.</p>
-          <div class="lim-pair">
-            <label>Their sign-in email <input type="email" id="ref-amb-email" class="lim-input" placeholder="name@example.com"></label>
-            <span style="align-self:flex-end;"><button class="btn btn-secondary" id="btn-ref-amb">Make founding ambassador</button></span>
-          </div>
-          <div id="ref-amb-list"></div>
-        </div>
-        <div class="ai-field" style="margin-top:18px;"><label>Codes and families</label>
-          <div id="ref-report"><p class="lim-cost">Loading…</p></div>
+      </div>
+    </div>
+
+    <!-- ── SETTINGS PANEL ─────────────────────────────────── -->
+    <div class="panel" id="panel-settings">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Site settings</div>
+          <div class="panel-subtitle">Changes here apply to everyone using Lobe Limpet. Your own account settings are under your name at the bottom of the menu.</div>
         </div>
       </div>
+      <div class="card ai-settings" style="max-width:640px;margin-bottom:16px;" id="pay-card">
+        <div class="ai-settings-head">
+          <div>
+            <h3>Payments and pricing <span class="badge badge-warning" id="pay-site"></span></h3>
+            <p>Plus is paid for by card through Stripe, renewing each year. Settings here apply to <strong id="pay-site-name">this site</strong> only: the dev site uses Stripe's test mode (test cards, no real money) and the live site real payments.</p>
+          </div>
+        </div>
+        <div class="ai-field"><label>Payments</label>
+          <div class="pay-modes" role="radiogroup" aria-label="Payments">
+            <label class="pl-switch"><input type="radio" name="pay-mode" value="off"> Off: nobody can buy. Pricing shows Plus as early access ("Ask for Plus")</label>
+            <label class="pl-switch"><input type="radio" name="pay-mode" value="admins"> Admins only: test checkout with a real card before opening up</label>
+            <label class="pl-switch"><input type="radio" name="pay-mode" value="on"> On: parents and teachers can buy Plus</label>
+          </div>
+          <p class="ai-status" id="pay-mode-status" style="margin-top:6px;"></p>
+          <label class="pl-switch" style="margin-top:8px;"><input type="checkbox" id="pay-students16"> Students aged 16 or over can buy Plus for themselves (students under 16 still ask a parent)</label>
+          <label class="pl-switch" style="margin-top:8px;"><input type="checkbox" id="pay-stripecodes"> Show Stripe's own "Add promotion code" box at checkout</label>
+          <p class="lim-cost">Leave off unless you've made a code in Stripe itself. Friend's codes and the public code are entered on the Pricing page, before checkout, and don't need it.</p>
+          <p class="lim-cost">Before switching this on: under-18s can cancel contracts more easily than adults, and Stripe has its own rules about selling to young people. Check both, and add a line to the Terms.</p>
+          <p class="lim-cost">Discount codes for families (friend's codes, the public code, founding ambassadors) are under <a href="#promotions">Promotions → Friend's codes</a>.</p>
+          <p class="lim-cost">Turning payments off only stops new purchases: people who've paid keep Plus, renew as normal and can still manage their billing.</p>
+        </div>
+        <div class="ai-field" style="margin-top:14px;"><label>Price</label>
+          <p>New buyers pay this. People already subscribed keep the price they signed up at.</p>
+          <div class="lim-pair">
+            <label>Plan name <input type="text" id="pay-plan" maxlength="40" class="lim-input" placeholder="e.g. Family Plus"></label>
+            <label>£ a year <input type="number" id="pay-price" min="1" max="500" step="0.01" class="lim-input" placeholder="39.99"></label>
+          </div>
+          <p class="lim-cost" id="pay-preview"></p>
+          <div class="ai-settings-actions">
+            <button class="btn btn-primary" id="btn-save-price"><i data-icon="save"></i> Save price</button>
+            <span class="ai-status" id="pay-price-status"></span>
+          </div>
+          <div id="pay-history"></div>
+        </div>
+      </div>
+
 
 
       <div id="set-ai-models" class="card ai-settings" style="max-width:640px;margin-top:16px;">
@@ -2076,54 +2087,54 @@
 </script>
 
 <script type="module">
-import { auth, db, storage } from './firebase-config.js?v=20261201k';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261201k';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261201k';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261201k';
-import { syncFamilyPlus } from './family-plus.js?v=20261201k';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261201k';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261201k';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261201k';
-import { openPasswordHelp } from './password-help.js?v=20261201k';
-import { addDocumentButton } from './doc-text.js?v=20261201k';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261201k';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261201k';
-import { mountMarksTool } from './marks-tool.js?v=20261201k';
-import { showPlusUpsell } from './plus.js?v=20261201k';
-import { offerGivePack } from './first-steps.js?v=20261201k';
-import { openSplitTopic } from './split-topic.js?v=20261201k';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261201k';
-import { openSubjectMove } from './subject-move.js?v=20261201k';
-import { topicNameHint, packNameHint } from './names.js?v=20261201k';
+import { auth, db, storage } from './firebase-config.js?v=20261201l';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261201l';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261201l';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261201l';
+import { syncFamilyPlus } from './family-plus.js?v=20261201l';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261201l';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261201l';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261201l';
+import { openPasswordHelp } from './password-help.js?v=20261201l';
+import { addDocumentButton } from './doc-text.js?v=20261201l';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261201l';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261201l';
+import { mountMarksTool } from './marks-tool.js?v=20261201l';
+import { showPlusUpsell } from './plus.js?v=20261201l';
+import { offerGivePack } from './first-steps.js?v=20261201l';
+import { openSplitTopic } from './split-topic.js?v=20261201l';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261201l';
+import { openSubjectMove } from './subject-move.js?v=20261201l';
+import { topicNameHint, packNameHint } from './names.js?v=20261201l';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261201k';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261201k';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261201k';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261201k';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261201k';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261201l';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261201l';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261201l';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261201l';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261201l';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261201k';
-import { mountShell } from './shell.js?v=20261201k';
-import { openInviteDialog, signupLink } from './invite.js?v=20261201k';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261201k';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261201k';
-import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261201k';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261201k';
-import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, getReferralSettings, normCode } from './referral.js?v=20261201k';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261201k';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261201k';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261201k';
-import { freshenNames } from './fresh-names.js?v=20261201k';
-import { dueEntries } from './srs.js?v=20261201k';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261201k';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261201k';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261201l';
+import { mountShell } from './shell.js?v=20261201l';
+import { openInviteDialog, signupLink } from './invite.js?v=20261201l';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261201l';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261201l';
+import { askClaude, MODELS, TASKS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261201l';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261201l';
+import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, getReferralSettings, normCode } from './referral.js?v=20261201l';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261201l';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261201l';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261201l';
+import { freshenNames } from './fresh-names.js?v=20261201l';
+import { dueEntries } from './srs.js?v=20261201l';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261201l';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261201l';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -2139,9 +2150,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261201k';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261201k';
-import { inOrder } from './order.js?v=20261201k';
+import { saveEmailIndex } from './email-index.js?v=20261201l';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261201l';
+import { inOrder } from './order.js?v=20261201l';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -2247,7 +2258,7 @@ else requireRole('admin', (user, profile) => {
   currentAdminName = profile.name || profile.email || '';
   iAmAdmin = true;
   // Open the panel named in the address (e.g. admin.html#users from the parent page)
-  const start = ['home', 'groups', 'library', 'sharedcards', 'users', 'students', 'feedback', 'support', 'news', 'settings', 'logs'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  const start = ['home', 'groups', 'library', 'sharedcards', 'users', 'students', 'feedback', 'support', 'news', 'promotions', 'settings', 'logs'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   adminFirstName = (profile.name || '').split(' ')[0];
   adminProfileName = profile.name || '';
   mountShell(user, profile, { view: 'admin', active: start });
@@ -2256,7 +2267,7 @@ else requireRole('admin', (user, profile) => {
   // Address changes (e.g. the sidebar's "View as another student") switch panels too
   window.addEventListener('hashchange', () => {
     const p = location.hash.slice(1);
-    if (['home', 'groups', 'library', 'sharedcards', 'users', 'students', 'feedback', 'support', 'news', 'settings', 'logs'].includes(p) && p !== currentPanel) showPanel(p);
+    if (['home', 'groups', 'library', 'sharedcards', 'users', 'students', 'feedback', 'support', 'news', 'promotions', 'settings', 'logs'].includes(p) && p !== currentPanel) showPanel(p);
   });
 });
 
@@ -2761,7 +2772,7 @@ const refDay = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) ? new Date(d + '
 async function renderRefSettings() {
   document.getElementById('ref-site').textContent = IS_DEV ? 'Dev · test mode' : 'Live';
   document.getElementById('ref-site-name').textContent = IS_DEV ? 'the dev site' : 'the live site (lobelimpet.com)';
-  refSet = await getReferralSettings();
+  [refSet] = await Promise.all([getReferralSettings(), getPricing().then(p => { if (!payPricing) payPricing = p; }).catch(() => {})]);
   const v = (id, x) => { document.getElementById(id).value = x ?? ''; };
   document.getElementById('ref-on').checked = !!refSet.on;
   v('ref-phase', String(refSet.phase || 1)); v('ref-pct', refSet.percentOff);
@@ -3118,7 +3129,8 @@ function showPanel(name) {
   if (name === 'news') { document.getElementById('preview-actions').style.display = 'none'; loadNews(); }
   if (name === 'home') { document.getElementById('preview-actions').style.display = 'none'; renderAdminHome(); }
   if (name === 'logs') { document.getElementById('preview-actions').style.display = 'none'; initLogPanel(); loadLogs(true); }
-  if (name === 'settings') { renderAiSettings(); renderWeeklySettings(); renderPlanSettings(); renderAiLimits(); renderSignupSettings(); renderPaySettings(); renderRefSettings(); const mt = document.getElementById('marks-tool'); if (!mt.dataset.on) { mt.dataset.on = '1'; mountMarksTool(mt, { showToast }); } setTimeout(collapsibleSettings, 0); }
+  if (name === 'settings') { renderAiSettings(); renderWeeklySettings(); renderPlanSettings(); renderAiLimits(); renderSignupSettings(); renderPaySettings(); const mt = document.getElementById('marks-tool'); if (!mt.dataset.on) { mt.dataset.on = '1'; mountMarksTool(mt, { showToast }); } setTimeout(collapsibleSettings, 0); }
+  if (name === 'promotions') { document.getElementById('preview-actions').style.display = 'none'; renderRefSettings(); }
   if (name === 'groups') { document.getElementById('preview-actions').style.display = 'none'; }
 }
 
@@ -3135,6 +3147,7 @@ function updateBreadcrumb() {
   if (currentPanel === 'news')     { bc.innerHTML = `<span>Messages</span>${sep}<span class="breadcrumb-current">News email</span>`; return; }
   if (currentPanel === 'students') { bc.innerHTML = `<span>People</span>${sep}<span class="breadcrumb-current">All students</span>`; return; }
   if (currentPanel === 'logs')     { bc.innerHTML = `<span>Site</span>${sep}<span class="breadcrumb-current">Activity log</span>`; return; }
+  if (currentPanel === 'promotions') { bc.innerHTML = `<span>Promotions</span>${sep}<span class="breadcrumb-current">Friend's codes</span>`; return; }
   if (currentPanel === 'settings') { bc.innerHTML = `<span>Site</span>${sep}<span class="breadcrumb-current">Site settings</span>`; return; }
   // Content: Content › Groups › group › subject › topic (last one is the current page)
   const crumbs = [`<span style="cursor:pointer;" data-bc="groups">${MINE ? 'My packs' : 'Revision packs'}</span>`];
@@ -7706,6 +7719,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261201k"></script>
+<script src="site.js?v=20261201l"></script>
 </body>
 </html>

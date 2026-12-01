@@ -3,17 +3,18 @@
 // One navigation, same sections and labels everywhere:
 //   My Family · My students, then "View as <student>" shortcuts (parent view)
 //   Content  · Groups & questions, Users          (admin only)
+//   Promotions · Friend's codes                  (admin only)
 //   Site     · Site settings, Activity log        (admin only)
 //   Account  · name, role, Sign out
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261201k';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261201k';
-import { themeColour } from './themes.js?v=20261201k';
+import { db } from './firebase-config.js?v=20261201l';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261201l';
+import { themeColour } from './themes.js?v=20261201l';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings } from './account-settings.js?v=20261201k';
-import { plusPillHtml } from './plus.js?v=20261201k';
+import { openAccountSettings } from './account-settings.js?v=20261201l';
+import { plusPillHtml } from './plus.js?v=20261201l';
 
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -103,6 +104,8 @@ export function mountShell(user, profile, { view, active } = {}) {
       <div class="nav-section-label">People</div>
       ${adminLink('users', 'user', 'Users & roles')}
       ${adminLink('students', 'graduation-cap', 'All students')}
+      <div class="nav-section-label">Promotions</div>
+      ${adminLink('promotions', 'share-2', "Friend's codes")}
       <div class="nav-section-label">Messages</div>
       ${adminLink('feedback', 'lightbulb', 'Feedback board')}
       ${adminLink('support', 'inbox', 'Support<span class="nav-count" id="nav-support-count" hidden></span>')}
