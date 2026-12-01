@@ -11,8 +11,8 @@
 // The page is opened in its own window to print (see paper.js).
 // ============================================================
 
-import { marksOf } from './question-marks.js?v=20261201r';
-import { chartHtml, CHART_CSS } from './q-chart.js?v=20261201r';
+import { marksOf } from './question-marks.js?v=20261201s';
+import { chartHtml, CHART_CSS } from './q-chart.js?v=20261201s';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
@@ -162,6 +162,15 @@ export function questionText(e) {
   return q.question;
 }
 
+// Reading texts used by the questions, each printed once before the questions
+function passagesHtml(plan) {
+  const seen = new Map();
+  plan.forEach(e => { const p = e.q?.passage; if (p?.text && !seen.has(p.title || p.text)) seen.set(p.title || p.text, p); });
+  if (!seen.size) return '';
+  return `<div class="psgs"><p class="how">Read ${seen.size === 1 ? 'the text' : 'the texts'} first, then answer the questions.</p>${[...seen.values()].map(p =>
+    `<div class="psg">${p.title ? `<h3>${esc(p.title)}</h3>` : ''}<div class="psg-text">${esc(p.text)}</div></div>`).join('')}</div>`;
+}
+
 function quizHtml({ subject, title, plan, code, logUrl }) {
   if (!plan || !plan.length) return empty('quiz');
   const total = plan.reduce((n, e) => n + e.marks, 0);
@@ -189,7 +198,7 @@ function quizHtml({ subject, title, plan, code, logUrl }) {
   return `<section class="sheet quiz">
       ${head(subject, 'Practice quiz', title)}${codeTag}
       <div class="who"><span>Name</span><span>Date</span><span>Score &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/ ${total}</span></div>
-      <ol class="qs">${items.join('')}</ol>
+      ${passagesHtml(plan)}<ol class="qs">${items.join('')}</ol>
     </section>
     <section class="sheet key">
       ${head(subject, 'Answer key', title)}${codeTag}
@@ -256,7 +265,8 @@ export function paperPage(opts) {
     p.leitner ? leitnerHtml(opts) : '',
   ].join('');
   const css = PAPER_CSS.replaceAll('ACCENT', opts.accent || '#0f766e') + CHART_CSS +
-    '.q-chart { border: none; padding: 0; margin: 2mm 0; break-inside: avoid; } .q-chart svg { max-width: 120mm !important; margin: 0 !important; }';
+    '.q-chart { border: none; padding: 0; margin: 2mm 0; break-inside: avoid; } .q-chart svg { max-width: 120mm !important; margin: 0 !important; }' +
+    '.psgs { margin: 0 0 6mm; } .psg { border: 1px solid #999; border-radius: 3mm; padding: 3mm 5mm; margin: 0 0 4mm; } .psg h3 { margin: 0 0 2mm; font-size: 12pt; } .psg-text { white-space: pre-line; font-family: Georgia, serif; font-size: 11pt; line-height: 1.5; }';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${esc(opts.title)} · Lobe Limpet</title><style>${css}</style></head>

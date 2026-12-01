@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261201r"></script>
+  <script src="dev-flag.js?v=20261201s"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201r">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201r">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201r">
-  <link rel="manifest" href="manifest.webmanifest?v=20261201r">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201s">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201s">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201s">
+  <link rel="manifest" href="manifest.webmanifest?v=20261201s">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261201r">
-  <script src="icons.js?v=20261201r"></script>
-  <script src="help-sheet.js?v=20261201r" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261201s">
+  <script src="icons.js?v=20261201s"></script>
+  <script src="help-sheet.js?v=20261201s" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -144,6 +144,14 @@
     .q-type-match { background: rgba(14,165,233,0.12); color: #0ea5e9; }
     .q-type-short { background: rgba(250,82,82,0.12);  color: #fa5252; }
 
+    /* Reading texts: a passage shared by a set of questions, shown above each one */
+    .q-passage { margin: 0 0 var(--space-md); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+    .q-passage > summary { cursor: pointer; padding: 10px 14px; font-family: var(--font-ui); font-weight: 700; font-size: 0.92rem; color: var(--color-text); list-style: none; display: flex; align-items: center; gap: 8px; }
+    .q-passage > summary::-webkit-details-marker { display: none; }
+    .q-passage > summary::after { content: 'Hide'; margin-left: auto; font-size: 0.78rem; font-weight: 600; color: var(--color-text-muted); }
+    .q-passage:not([open]) > summary::after { content: 'Read the text'; }
+    .q-passage-text { max-height: 46vh; overflow-y: auto; padding: 4px 16px 14px; font-family: Georgia, 'Times New Roman', serif; font-size: 1.02rem; line-height: 1.6; color: var(--color-text); white-space: pre-line; border-top: 1px solid var(--color-border); }
+    .q-passage-text.poem { font-style: normal; }
     .q-text {
       font-family: var(--font-heading); font-size: 1.25rem; font-weight: 700;
       line-height: 1.4; color: var(--color-text);
@@ -402,7 +410,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261201r">
+  <link rel="stylesheet" href="ui.css?v=20261201s">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -477,6 +485,7 @@
         <span class="q-type-pill" id="q-type-pill"></span>
         <button type="button" class="q-report" id="q-report" title="Report a problem with this question"><i data-icon="flag"></i> Report</button>
       </div>
+      <details class="q-passage" id="q-passage" hidden><summary id="q-passage-title"></summary><div class="q-passage-text" id="q-passage-text"></div></details>
       <div class="q-text" id="q-text"></div>
       <div class="q-marks" id="q-marks" hidden></div>
       <img id="q-image" class="q-image" style="display:none;">
@@ -642,22 +651,22 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261201r';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261201r';
-import { marksLeft, marksLeftText } from './marks.js?v=20261201r';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261201r';
-import { showPlusUpsell } from './plus.js?v=20261201r';
-import { askClaude, jsonOf } from './ai.js?v=20261201r';
-import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261201r';
-import { logEvent } from './log.js?v=20261201r';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261201r';
-import { showBadgePops } from './badge-pop.js?v=20261201r';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261201r';
-import { inOrder } from './order.js?v=20261201r';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261201r';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261201r';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261201r';
-import { chartHtml, addChartStyles } from './q-chart.js?v=20261201r';
+import { auth, db } from './firebase-config.js?v=20261201s';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261201s';
+import { marksLeft, marksLeftText } from './marks.js?v=20261201s';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261201s';
+import { showPlusUpsell } from './plus.js?v=20261201s';
+import { askClaude, jsonOf } from './ai.js?v=20261201s';
+import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261201s';
+import { logEvent } from './log.js?v=20261201s';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261201s';
+import { showBadgePops } from './badge-pop.js?v=20261201s';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261201s';
+import { inOrder } from './order.js?v=20261201s';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261201s';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261201s';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261201s';
+import { chartHtml, addChartStyles } from './q-chart.js?v=20261201s';
 addChartStyles();
 import {
   collection, getDocs, getDoc, query, orderBy,
@@ -1201,6 +1210,18 @@ function renderQuestion() {
   const typePill = document.getElementById('q-type-pill');
   typePill.textContent = typeLabels[q.type] || q.type;
   typePill.className = 'q-type-pill q-type-' + q.type;
+
+  // Reading text shared by a set of questions: open for the first question on it,
+  // then left as the student set it while they stay on the same text
+  const psg = document.getElementById('q-passage');
+  if (q.passage && q.passage.text) {
+    const same = psg.dataset.title === (q.passage.title || '') && !psg.hidden;
+    document.getElementById('q-passage-title').textContent = '📖 ' + (q.passage.title || 'Read the text');
+    const pt = document.getElementById('q-passage-text');
+    if (!same) { pt.textContent = q.passage.text; pt.scrollTop = 0; psg.open = true; }
+    psg.dataset.title = q.passage.title || '';
+    psg.hidden = false;
+  } else { psg.hidden = true; psg.dataset.title = ''; }
 
   // Question text
   const questionText = q.question || q.sentence || q.instruction || '';
@@ -1881,7 +1902,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261201r');
+    const { openSupport } = await import('./support.js?v=20261201s');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,
@@ -1957,7 +1978,7 @@ function renderAnswerReview() {
       return `<div class="ans-item ${x.status}${x.status === 'wrong' ? ' open' : ''}">
         <button type="button" class="ans-sum" aria-expanded="${x.status === 'wrong'}">
           <span class="ans-mark">${mark}</span>
-          <span class="ans-q"><span class="ans-qnum">Question ${x.i + 1} · ${typeLabels[x.a.type] || ''}</span>${esc(x.a.text)}</span>
+          <span class="ans-q"><span class="ans-qnum">Question ${x.i + 1} · ${typeLabels[x.a.type] || ''}${questions[x.i]?.passage?.title ? ` · ${esc(questions[x.i].passage.title)}` : ''}</span>${esc(x.a.text)}</span>
           <span class="ans-chev">▾</span>
         </button>
         <div class="ans-body">${body(x)}</div>
