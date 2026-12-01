@@ -20,12 +20,12 @@
 // Lobe Limpet (official) packs can be read by anyone signed in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261201e';
-import { listPacks, flatPackIds } from './packs.js?v=20261201e';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261201e';
-import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261201e';
-import { studyEntries } from './gamification.js?v=20261201e';
-import { logEvent } from './log.js?v=20261201e';
+import { db } from './firebase-config.js?v=20261201f';
+import { listPacks, flatPackIds } from './packs.js?v=20261201f';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261201f';
+import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261201f';
+import { studyEntries } from './gamification.js?v=20261201f';
+import { logEvent } from './log.js?v=20261201f';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
