@@ -17,6 +17,9 @@
 //
 //   { type: 'table', title, headers: ['Day', 'Cakes'], rows: [{ cells: ['Monday', 24] }, ...] }
 //
+//   Shapes and grids: { type: 'shape' }, { type: 'rays' }, { type: 'grid' }, { type: 'cuboid' }
+//   (see each function below for its fields).
+//
 // chartSvg(chart) returns an SVG (or HTML table) string; the data is only ever
 // written as escaped text, never as markup, so it's safe in any pack.
 
@@ -190,7 +193,169 @@ function table(c) {
   return `<table class="q-chart-table">${c.title ? `<caption>${esc(c.title)}</caption>` : ''}${head ? `<thead><tr>${head}</tr></thead>` : ''}<tbody>${rows}</tbody></table>`;
 }
 
-const DRAW = { pictogram, bar, line, pie, table };
+/* ── Geometry helpers ──────────────────────────────────────── */
+const deg = d => d * Math.PI / 180;
+// Fit math-style points (y up) into a box; returns a mapper to SVG pixels
+function fitter(pts, w, h, pad) {
+  const xs = pts.map(p => num(p.x)), ys = pts.map(p => num(p.y));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const k = Math.min((w - 2 * pad) / ((x1 - x0) || 1), (h - 2 * pad) / ((y1 - y0) || 1));
+  const ox = (w - (x1 - x0) * k) / 2, oy = (h - (y1 - y0) * k) / 2;
+  return p => [ox + (num(p.x) - x0) * k, h - (oy + (num(p.y) - y0) * k)];
+}
+const unit = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
+// Angle mark at vertex v between points a and b: arc (or square for a right angle) and a label
+function angleMark(v, a, b, label, right, r = 22) {
+  const u1 = unit(v, a), u2 = unit(v, b);
+  let out = '';
+  if (right) {
+    const k = 13;
+    out += `<path d="M${fmt(v[0] + u1[0] * k)} ${fmt(v[1] + u1[1] * k)} L${fmt(v[0] + (u1[0] + u2[0]) * k)} ${fmt(v[1] + (u1[1] + u2[1]) * k)} L${fmt(v[0] + u2[0] * k)} ${fmt(v[1] + u2[1] * k)}" fill="none" stroke="${INK}" stroke-width="1.3"/>`;
+  } else {
+    const cross = u1[0] * u2[1] - u1[1] * u2[0];
+    const dot = u1[0] * u2[0] + u1[1] * u2[1];
+    const big = Math.atan2(Math.abs(cross), dot) > Math.PI ? 1 : 0;
+    out += `<path d="M${fmt(v[0] + u1[0] * r)} ${fmt(v[1] + u1[1] * r)} A${r} ${r} 0 ${big} ${cross > 0 ? 1 : 0} ${fmt(v[0] + u2[0] * r)} ${fmt(v[1] + u2[1] * r)}" fill="none" stroke="${INK}" stroke-width="1.3"/>`;
+  }
+  if (label) {
+    let bx = u1[0] + u2[0], by = u1[1] + u2[1];
+    const bl = Math.hypot(bx, by);
+    if (bl < 1e-6) { bx = -u1[1]; by = u1[0]; } else { bx /= bl; by /= bl; }
+    const d = r + 16 + Math.min(14, String(label).length * 2);
+    out += text(v[0] + bx * d, v[1] + by * d, label, { size: 13 });
+  }
+  return out;
+}
+const notScale = (w, h, c) => c.notToScale === false ? '' : text(w - 10, h - 12, 'Not drawn accurately', { anchor: 'end', size: 11 });
+
+/* ── Polygon with labels: sides, angles, vertices ──────────── */
+//   { type: 'shape', points: [{ x, y, label? }], sides: [{ from, to, label?, ticks? }],
+//     angles: [{ at, label?, right? }], notToScale? }  (y goes up, like a graph)
+function shape(c) {
+  const pts = c.points || [];
+  if (pts.length < 2) return '';
+  const w = 420, h = 300, top = c.title ? 26 : 0;
+  const map = fitter(pts, w, h - top - 20, 52);
+  const P = pts.map(p => { const [x, y] = map(p); return [x, y + top]; });
+  const cx = P.reduce((n, p) => n + p[0], 0) / P.length, cy = P.reduce((n, p) => n + p[1], 0) / P.length;
+  let b = c.title ? text(w / 2, 16, c.title, { bold: true, size: 15 }) : '';
+  b += `<polygon points="${P.map(p => p.map(fmt).join(',')).join(' ')}" fill="${c.shade ? '#e6e6e6' : '#fff'}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  const n = P.length;
+  (c.angles || []).forEach(a => {
+    const i = num(a.at); if (!P[i]) return;
+    b += angleMark(P[i], P[(i - 1 + n) % n], P[(i + 1) % n], a.label, a.right);
+  });
+  (c.sides || []).forEach(sd => {
+    const A = P[num(sd.from)], B = P[num(sd.to)]; if (!A || !B) return;
+    const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, [ux, uy] = unit(A, B);
+    let nx = -uy, ny = ux;
+    if ((mx + nx - cx) ** 2 + (my + ny - cy) ** 2 < (mx - cx) ** 2 + (my - cy) ** 2) { nx = -nx; ny = -ny; }
+    const t = Math.round(num(sd.ticks));
+    for (let k = 0; k < t; k++) {
+      const off = (k - (t - 1) / 2) * 5;
+      const px = mx + ux * off, py = my + uy * off;
+      b += `<line x1="${fmt(px - nx * 6)}" y1="${fmt(py - ny * 6)}" x2="${fmt(px + nx * 6)}" y2="${fmt(py + ny * 6)}" stroke="${INK}" stroke-width="1.4"/>`;
+    }
+    if (sd.label) {
+      const d = 12 + Math.abs(nx) * String(sd.label).length * 3.2;
+      b += text(mx + nx * d, my + ny * d, sd.label, { size: 13 });
+    }
+  });
+  P.forEach((p, i) => {
+    if (!pts[i].label) return;
+    const [ux, uy] = unit([cx, cy], p);
+    b += text(p[0] + ux * 16, p[1] + uy * 16, pts[i].label, { size: 14, bold: true });
+  });
+  if (c.notToScale !== false && (c.sides || c.angles)) b += notScale(w, h, c);
+  return svg(w, h, b, c.title || 'Shape diagram');
+}
+
+/* ── Angles at a point, on a straight line, crossing lines ─── */
+//   { type: 'rays', rays: [0, 40, 180], angles: [{ from: 0, to: 1, label: '40°', right? }],
+//     line?: true (draw rays at 0 and 180 as one straight line), labels?: ['A','B',...] }
+//   Ray directions are in degrees, anticlockwise from pointing right.
+function rays(c) {
+  const R = c.rays || [];
+  const w = 420, h = 300, cx = w / 2, cy = h / 2 + (c.title ? 12 : 0), len = 130;
+  const end = d => [cx + len * Math.cos(deg(d)), cy - len * Math.sin(deg(d))];
+  let b = c.title ? text(w / 2, 16, c.title, { bold: true, size: 15 }) : '';
+  R.forEach(d => { const [x, y] = end(num(d)); b += `<line x1="${cx}" y1="${cy}" x2="${fmt(x)}" y2="${fmt(y)}" stroke="${INK}" stroke-width="1.8"/>`; });
+  (c.angles || []).forEach((a, ai) => {
+    const d1 = num(R[num(a.from)]), d2 = num(R[num(a.to)]);
+    let span = ((d2 - d1) % 360 + 360) % 360;
+    if (a.right) { b += angleMark([cx, cy], end(d1), end(d2), a.label, true); return; }
+    // Neighbouring arcs at different sizes, so each angle reads as its own
+    const r = 26 + (ai % 2) * 12;
+    const p1 = [cx + r * Math.cos(deg(d1)), cy - r * Math.sin(deg(d1))], p2 = [cx + r * Math.cos(deg(d2)), cy - r * Math.sin(deg(d2))];
+    b += `<path d="M${fmt(p1[0])} ${fmt(p1[1])} A${r} ${r} 0 ${span > 180 ? 1 : 0} 0 ${fmt(p2[0])} ${fmt(p2[1])}" fill="none" stroke="${INK}" stroke-width="1.3"/>`;
+    if (a.label) {
+      const mid = d1 + span / 2, d = r + 22 + Math.min(10, String(a.label).length * 1.5);
+      b += text(cx + d * Math.cos(deg(mid)), cy - d * Math.sin(deg(mid)), a.label, { size: 13 });
+    }
+  });
+  (c.labels || []).forEach((l, i) => { if (l && R[i] !== undefined) { const [x, y] = end(num(R[i])); const u = unit([cx, cy], [x, y]); b += text(x + u[0] * 12, y + u[1] * 12, l, { size: 14, bold: true }); } });
+  b += `<circle cx="${cx}" cy="${cy}" r="2.5" fill="${INK}"/>`;
+  if (c.notToScale !== false) b += notScale(w, h, c);
+  return svg(w, h, b, c.title || 'Angle diagram');
+}
+
+/* ── Coordinate grid ───────────────────────────────────────── */
+//   { type: 'grid', xMin, xMax, yMin, yMax, points: [{ x, y, label? }],
+//     shapes: [{ points: [{ x, y }], dashed?, shade? }], mirror?: { x } or { y } }
+function grid(c) {
+  const x0 = Math.floor(num(c.xMin, 0)), x1 = Math.ceil(num(c.xMax, 10)), y0 = Math.floor(num(c.yMin, 0)), y1 = Math.ceil(num(c.yMax, 10));
+  const u = Math.min(34, 380 / ((x1 - x0) || 1), 320 / ((y1 - y0) || 1));
+  const pad = 34, top = c.title ? 28 : 8;
+  const w = (x1 - x0) * u + pad * 2, h = (y1 - y0) * u + pad + top + 18;
+  const X = x => pad + (x - x0) * u, Y = y => top + 10 + (y1 - y) * u;
+  let b = c.title ? text(w / 2, 16, c.title, { bold: true, size: 15 }) : '';
+  for (let x = x0; x <= x1; x++) b += `<line x1="${fmt(X(x))}" x2="${fmt(X(x))}" y1="${fmt(Y(y0))}" y2="${fmt(Y(y1))}" stroke="${GRID}" stroke-width="1"/>`;
+  for (let y = y0; y <= y1; y++) b += `<line x1="${fmt(X(x0))}" x2="${fmt(X(x1))}" y1="${fmt(Y(y))}" y2="${fmt(Y(y))}" stroke="${GRID}" stroke-width="1"/>`;
+  const ax = Math.min(Math.max(0, x0), x1), ay = Math.min(Math.max(0, y0), y1);
+  b += `<line x1="${fmt(X(x0))}" x2="${fmt(X(x1))}" y1="${fmt(Y(ay))}" y2="${fmt(Y(ay))}" stroke="${INK}" stroke-width="1.8"/>`;
+  b += `<line x1="${fmt(X(ax))}" x2="${fmt(X(ax))}" y1="${fmt(Y(y0))}" y2="${fmt(Y(y1))}" stroke="${INK}" stroke-width="1.8"/>`;
+  const every = (x1 - x0) > 12 ? 2 : 1;
+  for (let x = x0; x <= x1; x++) if (x !== ax && x % every === 0) b += text(X(x), Y(ay) + 13, x, { size: 11 });
+  for (let y = y0; y <= y1; y++) if (y !== ay && y % every === 0) b += text(X(ax) - 9, Y(y), y, { size: 11, anchor: 'end' });
+  b += text(X(ax) - 9, Y(ay) + 13, 0, { size: 11, anchor: 'end' });
+  b += text(X(x1) + 12, Y(ay), 'x', { size: 13, bold: true }) + text(X(ax), Y(y1) - 10, 'y', { size: 13, bold: true });
+  if (c.mirror && c.mirror.x !== undefined) b += `<line x1="${fmt(X(num(c.mirror.x)))}" x2="${fmt(X(num(c.mirror.x)))}" y1="${fmt(Y(y0))}" y2="${fmt(Y(y1))}" stroke="${INK}" stroke-width="2.2" stroke-dasharray="8 5"/>`;
+  if (c.mirror && c.mirror.y !== undefined) b += `<line x1="${fmt(X(x0))}" x2="${fmt(X(x1))}" y1="${fmt(Y(num(c.mirror.y)))}" y2="${fmt(Y(num(c.mirror.y)))}" stroke="${INK}" stroke-width="2.2" stroke-dasharray="8 5"/>`;
+  (c.shapes || []).forEach(s => {
+    const ps = (s.points || []).map(p => `${fmt(X(num(p.x)))},${fmt(Y(num(p.y)))}`).join(' ');
+    b += `<polygon points="${ps}" fill="${s.shade ? 'rgba(0,0,0,0.18)' : 'none'}" stroke="${INK}" stroke-width="2"${s.dashed ? ' stroke-dasharray="6 4"' : ''}/>`;
+  });
+  (c.points || []).forEach(p => {
+    const px = X(num(p.x)), py = Y(num(p.y));
+    b += `<path d="M${fmt(px - 5)} ${fmt(py - 5)} L${fmt(px + 5)} ${fmt(py + 5)} M${fmt(px + 5)} ${fmt(py - 5)} L${fmt(px - 5)} ${fmt(py + 5)}" stroke="${INK}" stroke-width="2"/>`;
+    if (p.label) b += `<text x="${fmt(px + 8)}" y="${fmt(py - 9)}" font-family="${FONT}" font-size="14" font-weight="700" fill="${INK}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(p.label)}</text>`;
+  });
+  return svg(Math.round(w), Math.round(h), b, c.title || 'Coordinate grid');
+}
+
+/* ── Cuboid with labelled edges ────────────────────────────── */
+//   { type: 'cuboid', length: '6 cm', width: '3 cm', height: '4 cm', l?, w?, h? (drawing proportions) }
+function cuboid(c) {
+  const L = num(c.l, parseFloat(c.length) || 6), W = num(c.w, parseFloat(c.width) || 3), H = num(c.h, parseFloat(c.height) || 4);
+  const k = Math.min(200 / (L + W * 0.5), 170 / (H + W * 0.5));
+  const dx = W * 0.5 * k * 0.9, dy = W * 0.5 * k * 0.6, lx = L * k, hy = H * k;
+  const w = Math.round(lx + dx + 150), h = Math.round(hy + dy + 70);
+  const ox = 70, oy = h - 34;
+  const f = [[ox, oy], [ox + lx, oy], [ox + lx, oy - hy], [ox, oy - hy]];
+  const bk = f.map(([x, y]) => [x + dx, y - dy]);
+  const ln = (a, b2, dash) => `<line x1="${fmt(a[0])}" y1="${fmt(a[1])}" x2="${fmt(b2[0])}" y2="${fmt(b2[1])}" stroke="${INK}" stroke-width="1.7"${dash ? ' stroke-dasharray="5 4"' : ''}/>`;
+  let b = '';
+  b += `<polygon points="${f.map(p => p.map(fmt).join(',')).join(' ')}" fill="#fff" stroke="${INK}" stroke-width="1.8"/>`;
+  b += ln(bk[0], bk[1], true) + ln(bk[0], bk[3], true) + ln(f[0], bk[0], true);   // hidden edges, dashed
+  b += ln(f[1], bk[1]) + ln(f[2], bk[2]) + ln(f[3], bk[3]) + ln(bk[1], bk[2]) + ln(bk[2], bk[3]);
+  if (c.length) b += text(ox + lx / 2, oy + 16, c.length, { size: 13 });
+  if (c.height) b += text(ox - 10, oy - hy / 2, c.height, { size: 13, anchor: 'end' });
+  if (c.width) b += text(ox + lx + dx / 2 + 12, oy - dy / 2 + 4, c.width, { size: 13, anchor: 'start' });
+  if (c.notToScale !== false) b += notScale(w, h, c);
+  return svg(w, h, b, 'Cuboid');
+}
+
+const DRAW = { pictogram, bar, line, pie, table, shape, rays, grid, cuboid };
 
 export function chartSvg(chart) {
   if (!chart || typeof chart !== 'object' || !DRAW[chart.type]) return '';
