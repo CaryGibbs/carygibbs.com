@@ -10,13 +10,13 @@
 // Free sample or Make free / Make Plus only changes them (descAuto).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261201q';
+import { db } from './firebase-config.js?v=20261201r';
 import { doc, getDoc, getDocs, updateDoc, collection } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { inOrder } from './order.js?v=20261201q';
+import { inOrder } from './order.js?v=20261201r';
 
 // School levels come first in names ("GCSE History (AQA 8145)"); the others don't
 // ("Driving Theory Test (DVSA)"). value → label
-export const SCHOOL_LEVELS = ['GCSE', 'AS level', 'A level', 'KS3', 'National 5', 'Higher'];
+export const SCHOOL_LEVELS = ['Year 6', 'KS3', 'GCSE', 'AS level', 'A level', 'National 5', 'Higher'];
 export const OTHER_LEVELS = [['University', 'University'], ['Professional', 'Professional qualification'], ['Driving', 'Driving test'], ['Other', 'Other']];
 export const STD_LEVELS = [...SCHOOL_LEVELS, ...OTHER_LEVELS.map(([v]) => v)];
 export const isSchoolLevel = l => SCHOOL_LEVELS.includes(l);

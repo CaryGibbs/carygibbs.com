@@ -13,8 +13,8 @@
 // ============================================================
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const LEVELS = ['KS3', 'GCSE', 'AS level', 'A level', 'National 5', 'Higher', 'University', 'Professional', 'Driving'];
-const LEVEL_LABEL = { Professional: 'Professional qualifications', Driving: 'Driving test' };
+const LEVELS = ['Year 6', 'KS3', 'GCSE', 'AS level', 'A level', 'National 5', 'Higher', 'University', 'Professional', 'Driving'];
+const LEVEL_LABEL = { 'Year 6': 'Year 6 (SATs)', Professional: 'Professional qualifications', Driving: 'Driving test' };
 const normLevel = l => {
   const s = String(l || '').trim();
   if (/^gcse/i.test(s)) return 'GCSE';
