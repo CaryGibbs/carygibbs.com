@@ -9,9 +9,9 @@
 // this device), and a "Past exams" link on the plan card.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261201c';
-import { logEvent } from './log.js?v=20261201c';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261201c';
+import { db } from './firebase-config.js?v=20261201d';
+import { logEvent } from './log.js?v=20261201d';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261201d';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

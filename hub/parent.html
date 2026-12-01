@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261201c"></script>
+  <script src="dev-flag.js?v=20261201d"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201c">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201c">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201c">
-  <link rel="manifest" href="manifest.webmanifest?v=20261201c">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201d">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201d">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201d">
+  <link rel="manifest" href="manifest.webmanifest?v=20261201d">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261201c">
-  <script src="icons.js?v=20261201c"></script>
-  <link rel="stylesheet" href="stats.css?v=20261201c">
+  <link rel="stylesheet" href="theme.css?v=20261201d">
+  <script src="icons.js?v=20261201d"></script>
+  <link rel="stylesheet" href="stats.css?v=20261201d">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -237,6 +237,20 @@
       .modal.progress-modal { padding: var(--space-lg) var(--space-md); }
       .progress-xp { display: none; }
     }
+    /* Add a student: two steps, footer pinned to the bottom of the window */
+    .add-steps { display: flex; gap: 6px; margin: -4px 0 14px; }
+    .add-dot { font-family: var(--font-ui); font-size: 0.74rem; font-weight: 700; color: var(--color-text-muted); background: var(--color-surface-2); border-radius: 999px; padding: 3px 10px; }
+    .add-dot.on { background: var(--color-primary-glow); color: var(--color-primary); }
+    .add-more { border-top: 1px solid var(--color-border); padding-top: 10px; }
+    .add-more > summary { cursor: pointer; font-family: var(--font-ui); font-size: 0.85rem; font-weight: 600; color: var(--color-primary); }
+    .add-lead { font-size: 0.9rem; color: var(--color-text-muted); margin: 0 0 10px; line-height: 1.5; }
+    .add-chosen { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .add-chosen:empty { display: none; }
+    .add-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--color-primary-glow); border: 1px solid var(--color-primary); color: var(--color-primary); border-radius: 999px; padding: 3px 6px 3px 11px; font-family: var(--font-ui); font-size: 0.8rem; font-weight: 700; }
+    .add-chip button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 0.95rem; line-height: 1; padding: 0 4px; }
+    .add-modal .add-footer { position: sticky; bottom: calc(-1 * var(--space-xl)); background: var(--color-surface); margin: var(--space-lg) calc(-1 * var(--space-xl)) calc(-1 * var(--space-xl)); padding: 12px var(--space-xl) calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--color-border); border-radius: 0 0 16px 16px; z-index: 2; flex-wrap: wrap; }
+    .add-modal .add-footer .add-skip { flex: 0 0 auto; }
+    .add-modal .add-footer [hidden] { display: none !important; }
     .link-offer { background: var(--color-primary-glow); border: 1px solid var(--color-primary); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: 0.9rem; }
     .link-offer p { margin: 6px 0 10px; color: var(--color-text-muted); line-height: 1.5; }
     .pending-links { display: flex; flex-direction: column; gap: 8px; margin-bottom: var(--space-lg); }
@@ -245,7 +259,7 @@
     .pending-link div { flex: 1; }
     .pending-link small { display: block; color: var(--color-text-muted); font-size: 0.82rem; margin-top: 2px; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261201c">
+  <link rel="stylesheet" href="ui.css?v=20261201d">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -311,46 +325,56 @@
   </div>
 </main>
 
-<!-- ── ADD CHILD MODAL ──────────────────────────────────── -->
+<!-- ── ADD STUDENT MODAL: two short steps ───────────────────
+     1 About them (name, email, school year; password and theme folded away)
+     2 What are they revising? (packs; optional, "Skip for now")         -->
 <div class="modal-overlay" id="modal-add">
-  <div class="modal">
+  <div class="modal add-modal">
     <div class="modal-header">
-      <h2>Add a student</h2>
+      <h2 id="add-title">Add a student</h2>
       <button class="modal-close" onclick="closeModal('modal-add')" aria-label="Close"><i data-icon="x"></i></button>
     </div>
+    <div class="add-steps" aria-hidden="true"><span class="add-dot on" id="add-dot-1">1 About them</span><span class="add-dot" id="add-dot-2">2 Their revision</span></div>
     <div class="error-msg" id="add-error"></div>
-    <div class="form-group"><label>Student's name</label><input type="text" id="child-name" placeholder="e.g. Sam"></div>
-    <div class="form-group"><label>Email address</label><input type="email" id="child-email" placeholder="emily@example.com"></div>
-    <div class="form-group"><label for="child-year">School year</label><select id="child-year"></select>
-      <div class="form-hint">So each year's revision goes in one place ("Sam · Year 9"), ready for every test that year.</div></div>
-    <p class="form-hint" style="margin:-6px 0 12px;">If they already have a Lobe Limpet account, we'll spot it from their email and ask them to link with you.</p>
-    <div id="link-offer"></div>
-    <div class="form-group">
-      <label>Password</label>
-      <div class="password-row">
-        <input type="text" id="child-password" placeholder="Optional">
-        <button class="btn-generate" onclick="generatePw()"><i data-icon="sparkles"></i> Generate</button>
-      </div>
-      <div class="form-hint">Leave it blank and we'll email them a link to choose their own password. Or set one (or Generate) and give it to them.</div>
-      <div class="password-reveal" id="pw-reveal">
-        <div><div class="pw-value" id="pw-value"></div><div class="pw-note">Share this with the student and keep a copy somewhere safe.</div></div>
-      </div>
+    <div id="add-step-1">
+      <div class="form-group"><label for="child-name">Student's name</label><input type="text" id="child-name" placeholder="e.g. Sam"></div>
+      <div class="form-group"><label for="child-email">Email address</label><input type="email" id="child-email" placeholder="sam@example.com">
+        <div class="form-hint">We'll email them a link to choose their password. If they already have a Lobe Limpet account, we'll spot it and ask them to link with you.</div></div>
+      <div class="form-group"><label for="child-year">School year</label><select id="child-year"></select>
+        <div class="form-hint">So each year's revision goes in one place ("Sam · Year 9").</div></div>
+      <div id="link-offer"></div>
+      <details class="add-more" id="add-more">
+        <summary>More options: set a password, choose a look</summary>
+        <div class="form-group" style="margin-top:12px">
+          <label for="child-password">Password</label>
+          <div class="password-row">
+            <input type="text" id="child-password" placeholder="Optional">
+            <button class="btn-generate" onclick="generatePw()"><i data-icon="sparkles"></i> Generate</button>
+          </div>
+          <div class="form-hint">Leave it blank and we'll email them a link to choose their own. Or set one (or Generate) and give it to them.</div>
+          <div class="password-reveal" id="pw-reveal">
+            <div><div class="pw-value" id="pw-value"></div><div class="pw-note">Share this with the student and keep a copy somewhere safe.</div></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Theme</label>
+          <div class="theme-grid" id="add-theme-grid"></div>
+          <div class="form-hint">They can change this themselves later from their profile.</div>
+        </div>
+      </details>
     </div>
-    <div class="form-group">
-      <label>Theme</label>
-      <div class="theme-grid" id="add-theme-grid"></div>
-      <div class="form-hint">They can change this themselves later from their profile.</div>
-    </div>
-    <div class="form-group">
-      <label>Revision packs</label>
-      <div class="form-hint" style="margin-bottom:8px;">Not sure yet? Leave this empty and add packs later from Manage student.</div>
+    <div id="add-step-2" hidden>
+      <p class="add-lead" id="add-lead">Pick the packs they'll revise from. You can add more or change them any time.</p>
+      <div class="add-chosen" id="add-chosen"></div>
       <div class="group-check-list" id="add-group-list">
         <div style="color:var(--color-text-muted);font-size:0.85rem;">Loading packs…</div>
       </div>
     </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('modal-add')">Cancel</button>
-      <button class="btn btn-primary" id="btn-add-child" onclick="addChild()">Create account</button>
+    <div class="modal-footer add-footer">
+      <button class="btn btn-ghost" id="btn-add-back" onclick="addStep(1)">Cancel</button>
+      <button class="btn btn-ghost add-skip" id="btn-add-skip" onclick="addChild(true)" hidden>Skip for now</button>
+      <button class="btn btn-primary" id="btn-add-next" onclick="addStep(2)">Next: their revision</button>
+      <button class="btn btn-primary" id="btn-add-child" onclick="addChild()" hidden>Create account</button>
     </div>
   </div>
 </div>
@@ -544,7 +568,8 @@
   function closeModal(id)        { window._closeModal && window._closeModal(id); }
   function selectTheme(t)        { window._selectTheme && window._selectTheme(t); }
   function generatePw()          { window._generatePw && window._generatePw(); }
-  function addChild()            { window._addChild && window._addChild(); }
+  function addChild(skip)        { window._addChild && window._addChild(skip); }
+  function addStep(n)            { window._addStep && window._addStep(n); }
   function openManageModal(id)   { window._openManageModal && window._openManageModal(id); }
   function selectManageTheme(t)  { window._selectManageTheme && window._selectManageTheme(t); }
   function saveChild()           { window._saveChild && window._saveChild(); }
@@ -561,36 +586,36 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261201c';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261201c';
-import { openAddTest } from './add-test.js?v=20261201c';
-import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261201c';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261201c';
-import { showPlusUpsell } from './plus.js?v=20261201c';
-import { marksFullThisWeek } from './marks.js?v=20261201c';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261201c';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261201c';
-import { sendStudentSetup } from './mail.js?v=20261201c';
-import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261201c';
-import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261201c';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261201c';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261201c';
-import { logEvent } from './log.js?v=20261201c';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261201c';
-import { openInviteDialog } from './invite.js?v=20261201c';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261201c';
-import { freshenNames } from './fresh-names.js?v=20261201c';
-import { dueEntries, scheduledCount } from './srs.js?v=20261201c';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261201c';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261201c';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261201c';
-import { openPaper } from './paper.js?v=20261201c';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261201c';
-import { openDeleteAccount } from './account.js?v=20261201c';
-import { openPasswordHelp } from './password-help.js?v=20261201c';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261201c';
-import { workerAction } from './ai.js?v=20261201c';
-import { mountCalendar } from './calendar.js?v=20261201c';
+import { auth, db } from './firebase-config.js?v=20261201d';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261201d';
+import { openAddTest } from './add-test.js?v=20261201d';
+import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261201d';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261201d';
+import { showPlusUpsell } from './plus.js?v=20261201d';
+import { marksFullThisWeek } from './marks.js?v=20261201d';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261201d';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261201d';
+import { sendStudentSetup } from './mail.js?v=20261201d';
+import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261201d';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261201d';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261201d';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261201d';
+import { logEvent } from './log.js?v=20261201d';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261201d';
+import { openInviteDialog } from './invite.js?v=20261201d';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261201d';
+import { freshenNames } from './fresh-names.js?v=20261201d';
+import { dueEntries, scheduledCount } from './srs.js?v=20261201d';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261201d';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261201d';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261201d';
+import { openPaper } from './paper.js?v=20261201d';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261201d';
+import { openDeleteAccount } from './account.js?v=20261201d';
+import { openPasswordHelp } from './password-help.js?v=20261201d';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261201d';
+import { workerAction } from './ai.js?v=20261201d';
+import { mountCalendar } from './calendar.js?v=20261201d';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -626,7 +651,7 @@ requireAuth((user, profile) => {
     window.location.href = 'login.html'; return;
   }
   parentUid = user.uid;
-  import('./confirm-note.js?v=20261201c').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261201d').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
   // Streak repair / shield rules set by the admin; redraw cards once known
   Promise.all([loadStreakSettings(), loadPlanSettings()]).then(() => { if (Object.keys(childrenData || {}).length) renderChildren(); });
   mountShell(user, profile, { view: 'parent', active: currentSection() === 'students' ? 'children' : 'home' });
@@ -1129,7 +1154,7 @@ function packMissingHtml(uid = '') {
       </div>
     </div>`;
 }
-function renderGroupChecks(containerId, selectedIds = [], forUid = '') {
+function renderGroupChecks(containerId, selectedIds = [], forUid = '', opts = {}) {
   const wrap = document.getElementById(containerId);
   if (!allGroups.length) {
     wrap.innerHTML = `<div style="color:var(--color-text-muted);font-size:0.85rem;margin-bottom:8px;">No revision packs yet.</div>${packMissingHtml(forUid)}`;
@@ -1147,7 +1172,7 @@ function renderGroupChecks(containerId, selectedIds = [], forUid = '') {
   const hidden = selectedIds.filter(id => !allGroups.some(g => g.id === id)).length;
   // Grouped by level and subject, with a filter bar when the list is long (pack-picker.js)
   wrap.innerHTML = packMissingHtml(forUid)
-    + pickerHtml({ mine: allGroups.filter(g => g.mine), official: allGroups.filter(g => !g.mine), item })
+    + pickerHtml({ mine: allGroups.filter(g => g.mine), official: allGroups.filter(g => !g.mine), item, fold: !!opts.fold })
     + (hidden ? `<div class="group-check-desc">Also has ${hidden} pack${hidden > 1 ? 's' : ''} chosen by someone else, which stay${hidden > 1 ? '' : 's'} as ${hidden > 1 ? 'they are' : 'it is'}.</div>` : '');
   wirePicker(wrap);
 }
@@ -1160,9 +1185,80 @@ function getCheckedGroupIds(containerId) {
   return [...document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked`)].map(i => i.value);
 }
 
-/* ── Add child ───────────────────────────────────────────── */
+/* ── Add a student: step 1 about them, step 2 their revision ─── */
+let addStepNow = 1, addPacksDrawn = false, addChecked = { email: '', exists: null };
+function showAddStep(n) {
+  addStepNow = n;
+  const one = n === 1;
+  document.getElementById('add-step-1').hidden = !one;
+  document.getElementById('add-step-2').hidden = one;
+  document.getElementById('add-dot-1').classList.toggle('on', one);
+  document.getElementById('add-dot-2').classList.toggle('on', !one);
+  document.getElementById('btn-add-back').textContent = one ? 'Cancel' : 'Back';
+  document.getElementById('btn-add-next').hidden = !one;
+  document.getElementById('btn-add-skip').hidden = one;
+  document.getElementById('btn-add-child').hidden = one;
+  document.getElementById('add-error').classList.remove('visible');
+  document.querySelector('#modal-add .modal').scrollTop = 0;
+}
+// Ticked packs as small tags at the top of step 2, each with ✕ to untick
+function renderAddChosen() {
+  const box = document.getElementById('add-chosen');
+  const ticked = [...document.querySelectorAll('#add-group-list input[type="checkbox"]:checked')];
+  box.innerHTML = ticked.map(i => `<span class="add-chip">${esc(packName(i.value))}<button type="button" data-unpick="${esc(i.value)}" aria-label="Remove ${esc(packName(i.value))}">✕</button></span>`).join('');
+  const n = ticked.length;
+  document.getElementById('btn-add-child').textContent = n ? `Create account with ${n} pack${n === 1 ? '' : 's'}` : 'Create account';
+}
+{
+  // Enter in step 1 moves on, like pressing Next
+  document.getElementById('add-step-1').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); window._addStep(2); }
+  });
+  const list = document.getElementById('add-group-list');
+  list.addEventListener('change', e => { if (e.target.matches('input[type="checkbox"]')) renderAddChosen(); });
+  document.getElementById('add-chosen').addEventListener('click', e => {
+    const b = e.target.closest('[data-unpick]'); if (!b) return;
+    const box = [...list.querySelectorAll('input[type="checkbox"]')].find(i => i.value === b.dataset.unpick);
+    if (box) { box.checked = false; box.closest('.group-check-item')?.classList.remove('checked'); box.dispatchEvent(new Event('change', { bubbles: true })); }
+  });
+}
+// Step 1 checks: name, email, and whether that email already has an account
+async function addStepOneOk() {
+  const name  = document.getElementById('child-name').value.trim();
+  const email = document.getElementById('child-email').value.trim().toLowerCase();
+  const fail = msg => { if (addStepNow !== 1) showAddStep(1); showErr('add-error', msg); return false; };
+  if (!name)  return fail("Please enter the student's name.");
+  if (!email) return fail('Please enter an email address.');
+  const password = document.getElementById('child-password').value.trim();
+  if (password && password.length < 8) { document.getElementById('add-more').open = true; return fail('Password must be at least 8 characters, or leave it blank.'); }
+  document.getElementById('link-offer').innerHTML = '';
+  if (addChecked.email !== email) {
+    const btn = document.getElementById('btn-add-next');
+    btn.classList.add('loading');
+    try { const r = await checkAccount(email); addChecked = { email, exists: r?.exists ? r : null }; }
+    catch (e) { btn.classList.remove('loading'); return fail(e.message); }
+    btn.classList.remove('loading');
+  }
+  if (addChecked.exists) { showAddStep(1); offerLink(addChecked.exists, name, email); return false; }
+  return true;
+}
+window._addStep = async function(n) {
+  if (n === 1) { if (addStepNow === 1) closeModal('modal-add'); else showAddStep(1); return; }
+  if (!(await addStepOneOk())) return;
+  const first = document.getElementById('child-name').value.trim().split(' ')[0];
+  document.getElementById('add-title').textContent = `What is ${first} revising?`;
+  if (!addPacksDrawn) { renderGroupChecks('add-group-list', [], '', { fold: true }); addPacksDrawn = allGroups.length > 0; }
+  renderAddChosen();
+  showAddStep(2);
+};
+
 window._openAddModal = function() {
   const lo = document.getElementById('link-offer'); if (lo) lo.innerHTML = '';
+  document.getElementById('add-title').textContent = 'Add a student';
+  document.getElementById('add-more').open = false;
+  addPacksDrawn = false; addChecked = { email: '', exists: null };
+  document.getElementById('add-group-list').innerHTML = '';
+  document.getElementById('add-chosen').innerHTML = '';
   document.getElementById('child-name').value = '';
   document.getElementById('child-email').value = '';
   document.getElementById('child-password').value = '';
@@ -1171,7 +1267,7 @@ window._openAddModal = function() {
   document.getElementById('add-error').classList.remove('visible');
   selectedTheme = 'light';
   renderThemeGrid('add-theme-grid', selectedTheme, t => { selectedTheme = t; });
-  renderGroupChecks('add-group-list', []);
+  showAddStep(1);
   document.getElementById('modal-add').classList.add('open');
   setTimeout(() => document.getElementById('child-name').focus(), 100);
 };
@@ -1185,22 +1281,21 @@ window._generatePw = () => {
   document.getElementById('pw-reveal').classList.add('visible');
 };
 
-window._addChild = async function() {
+window._addChild = async function(skip = false) {
   const name     = document.getElementById('child-name').value.trim();
   const email    = document.getElementById('child-email').value.trim().toLowerCase();
   const password = document.getElementById('child-password').value.trim();
-  const groupIds = getCheckedGroupIds('add-group-list');
-  if (!name)               { showErr('add-error', "Please enter the student's name."); return; }
-  if (!email)              { showErr('add-error', 'Please enter an email address.'); return; }
-  const btn = document.getElementById('btn-add-child');
-  document.getElementById('link-offer').innerHTML = '';
-  // Does this email already have an account? Then ask the student to link instead
-  btn.classList.add('loading');
-  let existing = null;
-  try { existing = await checkAccount(email); }
-  catch (e) { btn.classList.remove('loading'); showErr('add-error', e.message); return; }
-  btn.classList.remove('loading');
-  if (existing?.exists) { offerLink(existing, name, email); return; }
+  // "Skip for now": no packs, even if some were ticked
+  const groupIds = skip ? [] : getCheckedGroupIds('add-group-list');
+  const btn = document.getElementById(skip ? 'btn-add-skip' : 'btn-add-child');
+  // Step 1's checks again (name, email, existing account), sending them back to step 1 if needed
+  if (addBusy) return;
+  addBusy = true;
+  try { await addChildNow(name, email, password, groupIds, btn); } finally { addBusy = false; }
+};
+let addBusy = false;   // stops a double tap (or Skip and Create together) making two accounts
+async function addChildNow(name, email, password, groupIds, btn) {
+  if (!(await addStepOneOk())) return;
   // No password: make a random one and email them a link to choose their own
   const ownPassword = !password;
   if (!ownPassword && password.length < 8) { showErr('add-error', 'Password must be at least 8 characters, or leave it blank.'); return; }
@@ -1249,14 +1344,15 @@ window._addChild = async function() {
       }
     }
     document.getElementById('modal-add').classList.remove('open');
-    showAddedDone(name, email, how);
+    showAddedDone(name, email, how, groupIds.length ? '' : childUid);
   } catch(e) {
     showErr('add-error', friendlyError(e.code) || e.message);
   } finally { btn.classList.remove('loading'); }
 };
 
 // After adding a student: what happens next, in plain words
-function showAddedDone(name, email, how) {
+// noPacksUid: added with no packs, so offer "Choose their revision" (Manage → Revision packs)
+function showAddedDone(name, email, how, noPacksUid = '') {
   const first = name.split(' ')[0] || name;
   const msg = how === 'emailed'
     ? `<p>We've emailed <strong>${esc(email)}</strong> a link for ${esc(first)} to choose a password. It works for an hour; after that, ${esc(first)} can tap "Forgot your password?" on the sign-in page for a new one. If it hasn't arrived in a few minutes, check the spam folder (or the "Other" tab in Outlook).</p>`
@@ -1271,8 +1367,20 @@ function showAddedDone(name, email, how) {
       <button class="modal-close" onclick="document.getElementById('added-done').remove()" aria-label="Close"><i data-icon="x"></i></button></div>
     ${msg}
     <p>Then ${esc(first)} signs in at <strong>lobelimpet.com</strong>. You'll see their progress here as they revise.</p>
-    <div class="modal-footer"><button class="btn btn-primary" onclick="document.getElementById('added-done').remove()">Done</button></div>
+    ${noPacksUid ? `<p><strong>Next: choose ${esc(first)}'s revision.</strong> Pick a ready-made pack or make your own, so there's something waiting when they sign in.</p>` : ''}
+    <div class="modal-footer">${noPacksUid
+      ? `<button class="btn btn-ghost" onclick="document.getElementById('added-done').remove()">Later</button><button class="btn btn-primary" id="btn-done-packs">Choose their revision</button>`
+      : `<button class="btn btn-primary" onclick="document.getElementById('added-done').remove()">Done</button>`}</div>
   </div></div>`);
+  const go = document.getElementById('btn-done-packs');
+  if (go) go.onclick = async () => {
+    go.classList.add('loading');
+    // The new student arrives in the list a moment after it's saved
+    for (let i = 0; i < 20 && !childrenData[noPacksUid]; i++) await new Promise(r => setTimeout(r, 150));
+    document.getElementById('added-done')?.remove();
+    if (childrenData[noPacksUid]) openManageAt(noPacksUid, 'packs');
+    else showToast('Open Manage on their card to choose packs.', 'info');
+  };
 }
 
 /* ── Linking a student who already has an account ─────────── */
@@ -1970,6 +2078,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261201c"></script>
+<script src="site.js?v=20261201d"></script>
 </body>
 </html>

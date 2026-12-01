@@ -58,6 +58,15 @@ export const PICKER_CSS = `
   .pp-board { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--color-border); font-family: var(--font-ui); font-size: 0.68rem; font-weight: 700; color: var(--color-text-muted); vertical-align: middle; white-space: nowrap; }
   .pp-none { font-size: 0.85rem; color: var(--color-text-muted); padding: 6px 0; }
   .pp-items { display: flex; flex-direction: column; gap: 8px; }
+  /* fold: true — each subject folds shut under a tappable row */
+  details.pp-fold { border: 1px solid var(--color-border); border-radius: 10px; margin: 6px 0; background: var(--color-surface); }
+  details.pp-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-family: var(--font-ui); font-size: 0.88rem; font-weight: 700; color: var(--color-text); }
+  details.pp-fold > summary::-webkit-details-marker { display: none; }
+  details.pp-fold > summary::before { content: '▸'; color: var(--color-text-muted); transition: transform 0.15s; }
+  details.pp-fold[open] > summary::before { transform: rotate(90deg); }
+  details.pp-fold .pp-n { margin-left: auto; font-size: 0.75rem; font-weight: 600; color: var(--color-text-muted); }
+  details.pp-fold .pp-picked { font-size: 0.72rem; font-weight: 700; color: var(--color-primary); }
+  details.pp-fold .pp-items { padding: 0 10px 10px; }
 `;
 export function addPickerCss() {
   if (!document.getElementById('pack-picker-css')) document.head.insertAdjacentHTML('beforeend', `<style id="pack-picker-css">${PICKER_CSS}</style>`);
@@ -67,7 +76,8 @@ export const boardTagHtml = p => { const b = packMeta(p).board; return b ? `<spa
 // mine: own packs; official: Lobe Limpet packs. item(p) returns one row's
 // HTML (anything with a checkbox or button). Returns the picker's HTML;
 // call wirePicker(container) once it's in the page.
-export function pickerHtml({ mine = [], official = [], item, mineTitle = 'My packs', officialTitle = 'Lobe Limpet packs', filterFrom = 6 }) {
+// fold: subjects fold shut (opened when one is ticked, or by a search), for long lists in a small space
+export function pickerHtml({ mine = [], official = [], item, mineTitle = 'My packs', officialTitle = 'Lobe Limpet packs', filterFrom = 6, fold = false }) {
   addPickerCss();
   const row = p => {
     const meta = packMeta(p);
@@ -89,9 +99,13 @@ export function pickerHtml({ mine = [], official = [], item, mineTitle = 'My pac
   const levelOrder = [...LEVELS, 'Other'].filter(l => byLevel[l]);
   const officialHtml = levelOrder.map(l => {
     const subs = Object.keys(byLevel[l]).sort((a, b) => a === 'Other' ? 1 : b === 'Other' ? -1 : a.localeCompare(b, 'en-GB'));
-    return `<div class="pp-group" data-pp-group><div class="pp-level">${esc(l === 'Other' ? 'Other packs' : LEVEL_LABEL[l] || l)}</div>${subs.map(s => `<div class="pp-group" data-pp-group>
+    const items = s => byLevel[l][s].sort((a, b) => (packMeta(a).board || '').localeCompare(packMeta(b).board || '') || a.name.localeCompare(b.name));
+    return `<div class="pp-group" data-pp-group><div class="pp-level">${esc(l === 'Other' ? 'Other packs' : LEVEL_LABEL[l] || l)}</div>${subs.map(s => fold
+      ? `<details class="pp-group pp-fold" data-pp-group data-pp-fold><summary>${esc(s)} <span class="pp-picked" data-pp-picked></span><span class="pp-n">${items(s).length} pack${items(s).length === 1 ? '' : 's'}</span></summary>
+        <div class="pp-items">${items(s).map(row).join('')}</div></details>`
+      : `<div class="pp-group" data-pp-group>
         <div class="pp-subject">${esc(s === 'Other' ? (l === 'Other' ? '' : 'Other') : s)}</div>
-        <div class="pp-items">${byLevel[l][s].sort((a, b) => (packMeta(a).board || '').localeCompare(packMeta(b).board || '') || a.name.localeCompare(b.name)).map(row).join('')}</div></div>`).join('')}</div>`;
+        <div class="pp-items">${items(s).map(row).join('')}</div></div>`).join('')}</div>`;
   }).join('');
   return `<div class="pack-picker">${bar}
     ${mine.length ? `<div class="pp-group" data-pp-group data-pp-mine><div class="pp-level">${esc(mineTitle)}</div><div class="pp-items">${mine.map(row).join('')}</div></div>` : ''}
@@ -119,6 +133,14 @@ export function wirePicker(container) {
     });
     const none = root.querySelector('.pp-none');
     if (none) none.hidden = !!root.querySelector('.pp-item:not([hidden])');
+    // Folded subjects: a search opens the ones that match; "2 chosen" on the folded row
+    root.querySelectorAll('[data-pp-fold]').forEach(d => {
+      const n = d.querySelectorAll('input:checked').length;
+      const pk = d.querySelector('[data-pp-picked]'); if (pk) pk.textContent = n ? `${n} chosen` : '';
+      if (words.length) d.open = !d.hidden;
+      else if (st.searched) d.open = n > 0;
+    });
+    st.searched = words.length > 0;
   };
   root.querySelectorAll('[data-pp-level]').forEach(b => b.addEventListener('click', () => {
     st.level = b.dataset.ppLevel;
@@ -127,4 +149,8 @@ export function wirePicker(container) {
   }));
   root.querySelector('[data-pp-board]')?.addEventListener('change', e => { st.board = e.target.value; apply(); });
   root.querySelector('[data-pp-search]')?.addEventListener('input', e => { st.q = e.target.value; apply(); });
+  root.addEventListener('change', e => { if (e.target.matches?.('input[type="checkbox"]')) apply(); });
+  // Start with ticked subjects open, the rest folded
+  root.querySelectorAll('[data-pp-fold]').forEach(d => { if (d.querySelector('input:checked')) d.open = true; });
+  apply();
 }
