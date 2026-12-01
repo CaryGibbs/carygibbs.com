@@ -31,7 +31,7 @@ const text = (x, y, s, o = {}) =>
   ` text-anchor="${o.anchor || 'middle'}"${o.bold ? ' font-weight="700"' : ''}${o.rotate ? ` transform="rotate(${o.rotate} ${fmt(x)} ${fmt(y)})"` : ''}` +
   ` dy="0.35em">${esc(s)}</text>`;
 const svg = (w, h, body, label) =>
-  `<svg class="q-chart-svg" viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(label)}" xmlns="http://www.w3.org/2000/svg" style="max-width:${w}px;display:block;margin:0 auto">` +
+  `<svg class="q-chart-svg" viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(label)}" xmlns="http://www.w3.org/2000/svg" style="max-width:${Math.round(w * 1.3)}px;display:block;margin:0 auto">` +
   `<rect width="${w}" height="${h}" fill="#fff"/>${body}</svg>`;
 
 // Words for screen readers: what the chart shows, without the answer
