@@ -2609,7 +2609,9 @@ async function usersForWeekly(tok) {
 /* ── Weekly goal (same sums as hub/weekly.js: keep in step) ──
    Goal = days a week (default 3), from weeklyGoal.log entries
    { from: Monday, days, by, prev, at }. A week counts when the goal is
-   hit; the weekly streak is weeks in a row that counted. */
+   hit; the weekly streak is weeks in a row that counted. Paused weeks
+   (weeklyGoal.pauses [{ week: Monday, by, at }], holiday or illness) that
+   weren't hit are skipped: they neither break nor add to the streak. */
 // Starting goal: settings/weekly.log [{ from: Monday, days }] (Admin → Settings → Weekly goals)
 let weeklyDefaults = null;
 async function loadWeeklyDefaults(tok) {
@@ -2634,16 +2636,30 @@ function weeklyFor(st, today) {
   const target = targetFor(monday), done = countWeek(monday, today), met = done >= target;
   const first = [...days].sort()[0];
   const firstMon = first ? mondayOfDay(first) : monday;
+  const pauseList = ((st.weeklyGoal && st.weeklyGoal.pauses) || []).filter(e => e && /^\d{4}-\d{2}-\d{2}$/.test(e.week || ''));
+  const paused = new Set(pauseList.map(e => e.week));
   let weekStreak = 0;
-  for (let m = dayAdd(monday, -7); m >= firstMon; m = dayAdd(m, -7)) { if (countWeek(m) < targetFor(m)) break; weekStreak++; }
+  for (let m = dayAdd(monday, -7); m >= firstMon; m = dayAdd(m, -7)) {
+    if (countWeek(m) >= targetFor(m)) { weekStreak++; continue; }
+    if (paused.has(m)) continue;
+    break;
+  }
   if (met) weekStreak++;
+  const pausedNow = paused.has(monday) && !met;
   const daysLeft = dayGap(today, dayAdd(monday, 6)) + 1;
   // The student's own change in the last 7 days (their parent hears about it)
   const DAYMS = 86400000;
   const ch = log.filter(e => e.by === 'student' && e.at && Date.now() - Number(e.at) <= 7 * DAYMS).sort((a, b) => a.at - b.at).pop() || null;
   const change = ch ? { days: clamp(ch.days), prev: ch.prev ? clamp(ch.prev) : null, from: ch.from, startsThisWeek: ch.from <= monday } : null;
-  return { target, done, met, needed: Math.max(0, target - done), daysLeft, revisedToday: days.has(today), weekStreak, change };
+  // The student's own pauses in the last 7 days (this week, last week or ahead)
+  const pauses = pauseList.filter(e => e.by === 'student' && e.at && Date.now() - Number(e.at) <= 7 * DAYMS && e.week >= dayAdd(monday, -7)).map(e => e.week).sort();
+  return { target, done, met, needed: pausedNow ? 0 : Math.max(0, target - done), daysLeft, revisedToday: days.has(today), weekStreak, change, paused: pausedNow, pauses };
 }
+const pauseText = (name, weeks, today) => {
+  const mon = mondayOfDay(today);
+  const label = w => w === mon ? 'this week' : w === dayAdd(mon, -7) ? 'last week' : w === dayAdd(mon, 7) ? 'next week' : `the week of ${dayLabel(w, { day: 'numeric', month: 'long' })}`;
+  return `${name} paused their weekly goal for ${listAnd(weeks.map(label))} (holiday or illness). A paused week doesn't break their weekly streak.`;
+};
 const goalChangeText = (name, c) => `${name} changed their weekly goal ${c.prev ? `from ${c.prev} to ${c.days}` : `to ${c.days}`} day${c.days === 1 ? '' : 's'} a week${c.startsThisWeek ? '' : `, starting ${dayLabel(c.from, { weekday: 'long', day: 'numeric', month: 'long' })}`}.`;
 
 // One student's week, ending on `today` (a London day)
@@ -2752,9 +2768,12 @@ function studentCard(st, w, today) {
   const change = w.prevMins || w.mins ? (diff > 0 ? `<span style="color:#1d7a4f;">▲ ${fmtMins(diff)}</span>` : diff < 0 ? `<span style="color:#b4502f;">▼ ${fmtMins(-diff)}</span>` : 'same as last week') : '&nbsp;';
   const tile = (val, label, colour = '#123a4a') => `<td width="25%" align="center" style="background:#fff;border-radius:10px;padding:10px 4px;"><div style="font-size:20px;font-weight:800;color:${colour};">${val}</div><div style="font-size:12px;color:#5d7c89;">${label}</div></td>`;
   const g = w.goal;
-  const fourth = tile(`${g.done} of ${g.target}`, `weekly goal<br>${g.met ? (g.weekStreak >= 2 ? `✓ ${g.weekStreak} weeks running` : '✓ hit') : g.weekStreak ? `${g.weekStreak}-week streak` : '&nbsp;'}`, g.met ? '#1d7a4f' : '#123a4a');
+  const fourth = g.paused
+    ? tile('Paused', `weekly goal<br>${g.weekStreak ? `${g.weekStreak}-week streak safe` : 'this week'}`, '#123a4a')
+    : tile(`${g.done} of ${g.target}`, `weekly goal<br>${g.met ? (g.weekStreak >= 2 ? `✓ ${g.weekStreak} weeks running` : '✓ hit') : g.weekStreak ? `${g.weekStreak}-week streak` : '&nbsp;'}`, g.met ? '#1d7a4f' : '#123a4a');
   const lines = [];
   if (g.change) lines.push(`<strong style="color:#123a4a;">Weekly goal:</strong> ${escH(goalChangeText(firstName(st.name) || 'Your student', g.change))}`);
+  if (g.pauses && g.pauses.length) lines.push(`<strong style="color:#123a4a;">Weekly goal:</strong> ${escH(pauseText(firstName(st.name) || 'Your student', g.pauses, today))}`);
   if (w.good.length) lines.push(`<strong style="color:#1d7a4f;">Going well:</strong> ${w.good.map(t => `${escH(t.name)} (${t.pct}%)`).join(', ')}`);
   if (w.weak.length) lines.push(`<strong style="color:#b4502f;">Worth another look:</strong> ${w.weak.map(t => `${escH(t.name)} (${t.pct}%)`).join(', ')}`);
   (w.gaps || []).forEach(g => lines.push(`<strong style="color:#8a6d1f;">Not quizzed in 3 weeks or more (${escH(g.subject)}):</strong> ${escH(g.names.join(', '))}${g.more ? ` and ${g.more} more` : ''}.`));
@@ -2780,9 +2799,10 @@ ${lines.length ? `<tr><td style="padding:10px 18px ${tip ? 4 : 14}px;font-size:1
 ${tip ? `<tr><td style="padding:${lines.length ? 0 : 10}px 18px 18px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff3ee;border-radius:10px;"><tr><td style="padding:12px 14px;font-size:14px;line-height:1.5;color:#7a3a22;">${tip}</td></tr></table></td></tr>` : ''}
 </table></td></tr>`;
 }
-function studentText(st, w) {
-  const out = [`${firstName(st.name) || 'Your student'}: ${fmtMins(w.mins)} revising on ${w.days} of 7 days, ${w.quizzes} quiz${w.quizzes === 1 ? '' : 'zes'}${w.avg !== null ? ` (${w.avg}% average)` : ''}, weekly goal ${w.goal.done} of ${w.goal.target} days${w.goal.met ? ' (hit)' : ''}${w.goal.weekStreak >= 2 ? `, ${w.goal.weekStreak} weeks in a row` : ''}${w.waiting ? `, ${w.waiting} reviews waiting` : ''}.`];
+function studentText(st, w, today) {
+  const out = [`${firstName(st.name) || 'Your student'}: ${fmtMins(w.mins)} revising on ${w.days} of 7 days, ${w.quizzes} quiz${w.quizzes === 1 ? '' : 'zes'}${w.avg !== null ? ` (${w.avg}% average)` : ''}, weekly goal ${w.goal.paused ? 'paused' : `${w.goal.done} of ${w.goal.target} days`}${w.goal.met ? ' (hit)' : ''}${w.goal.weekStreak >= 2 ? `, ${w.goal.weekStreak} weeks in a row` : ''}${w.waiting ? `, ${w.waiting} reviews waiting` : ''}.`];
   if (w.goal.change) out.push(goalChangeText(firstName(st.name) || 'Your student', w.goal.change));
+  if (w.goal.pauses && w.goal.pauses.length) out.push(pauseText(firstName(st.name) || 'Your student', w.goal.pauses, today));
   if (w.good.length) out.push(`Going well: ${w.good.map(t => `${t.name} (${t.pct}%)`).join(', ')}`);
   if (w.weak.length) out.push(`Worth another look: ${w.weak.map(t => `${t.name} (${t.pct}%)`).join(', ')}`);
   (w.gaps || []).forEach(g => out.push(`Not quizzed in 3 weeks or more (${g.subject}): ${g.names.join(', ')}${g.more ? ` and ${g.more} more` : ''}.`));
@@ -2831,7 +2851,7 @@ ${students.map(s => studentCard(s.st, s.w, today)).join('\n')}
 <p style="margin:14px 0 0;font-size:12px;color:#7d97a1;font-family:Arial,sans-serif;">Lobe Limpet · Knowledge that sticks.</p>
 </td></tr></table></body></html>`;
   const text = [`Your week in revision (${range})`, `${firstName(parent.name) ? `Hi ${firstName(parent.name)}, here's` : `Here's`} how ${who} got on this week.`,
-    ...students.map(s => studentText(s.st, s.w)), `See full progress: ${site}/parent.html`, 'The Lobe Limpet team',
+    ...students.map(s => studentText(s.st, s.w, today)), `See full progress: ${site}/parent.html`, 'The Lobe Limpet team',
     `Turn off these emails: ${unsub}`].join('\n\n');
   let subject = `${firsts.length > 3 ? 'Your students' : who}'s week on Lobe Limpet`.replace(/s's week/, "s' week");
   subject = subject[0].toUpperCase() + subject.slice(1);
@@ -3987,7 +4007,7 @@ async function studentReminders(env, { force = '' } = {}) {
     let msg = null;
     if (kind === 'review' && w.waiting > 0) {
       msg = { title: `${w.waiting} review${w.waiting === 1 ? '' : 's'} waiting`, body: 'A quick review now keeps them stuck. Lobey believes in you!', url: 'hub.html', tag: 'review' };
-    } else if (kind === 'streak' && !w.goal.met && w.goal.needed > 0 && w.goal.needed === w.goal.daysLeft && (w.goal.done > 0 || w.goal.weekStreak > 0)) {
+    } else if (kind === 'streak' && !w.goal.met && !w.goal.paused && w.goal.needed > 0 && w.goal.needed === w.goal.daysLeft && (w.goal.done > 0 || w.goal.weekStreak > 0)) {
       const g = w.goal;
       msg = { title: g.needed === 1 ? 'One more day for your weekly goal' : 'Your weekly goal needs today',
         body: g.needed === 1 ? 'A quick quiz today and this week\'s goal is done.' : `${g.done} of ${g.target} days so far. A quick quiz today keeps it on track.`, url: 'hub.html', tag: 'streak' };

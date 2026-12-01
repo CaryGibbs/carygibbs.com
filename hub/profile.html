@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261130v"></script>
+  <script src="dev-flag.js?v=20261201a"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — My Profile</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261130v">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261130v">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261130v">
-  <link rel="manifest" href="manifest.webmanifest?v=20261130v">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261201a">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261201a">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261201a">
+  <link rel="manifest" href="manifest.webmanifest?v=20261201a">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261130v">
-  <script src="icons.js?v=20261130v"></script>
-  <link rel="stylesheet" href="stats.css?v=20261130v">
+  <link rel="stylesheet" href="theme.css?v=20261201a">
+  <script src="icons.js?v=20261201a"></script>
+  <link rel="stylesheet" href="stats.css?v=20261201a">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -156,7 +156,7 @@
     .card-length-opt span { font-size: 0.78rem; color: var(--color-text-muted); }
     .card-length-opt.on { border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-glow); }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261130v">
+  <link rel="stylesheet" href="ui.css?v=20261201a">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -205,6 +205,10 @@
     <div class="section-title"><i data-icon="calendar"></i> Weekly goal</div>
     <div id="weekly-card"></div>
     <div id="weekly-picker"></div>
+    <details class="wgp-fold" id="weekly-pause-fold" style="margin-top:14px">
+      <summary style="cursor:pointer;font-weight:700;font-family:var(--font-ui);font-size:0.92rem">⏸ Pause my goal (holiday or illness)</summary>
+      <div id="weekly-pauses" style="margin-top:10px"></div>
+    </details>
   </div>
 
   <!-- Goals, time, subjects, badges (shared with the hub) -->
@@ -307,26 +311,26 @@
 </div>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261130v';
-import { requireAuth, handleSignOut, isPreview, isStudent } from './auth.js?v=20261130v';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261130v';
-import { formatAccountNo } from './account-no.js?v=20261130v';
-import { getLevelInfo, LEVELS, BADGES, currentStreak, streakStatus, bestStreak } from './gamification.js?v=20261130v';
-import { weekInfo, weeklyCardHtml, mountWeeklyGoal, weeksText, WEEKLY_CSS, loadWeeklySettings } from './weekly.js?v=20261130v';
-import { statsSectionsHtml, renderStats } from './stats.js?v=20261130v';
-import { freshenNames } from './fresh-names.js?v=20261130v';
-import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS, themeColour } from './themes.js?v=20261130v';
-import { LENGTHS, lengthOf } from './card-length.js?v=20261130v';
-import { openDeleteAccount } from './account.js?v=20261130v';
-import { plusPillHtml } from './plus.js?v=20261130v';
-import { linksForStudent, removeLinkedParent } from './parent-link.js?v=20261130v';
+import { auth, db } from './firebase-config.js?v=20261201a';
+import { requireAuth, handleSignOut, isPreview, isStudent } from './auth.js?v=20261201a';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261201a';
+import { formatAccountNo } from './account-no.js?v=20261201a';
+import { getLevelInfo, LEVELS, BADGES, currentStreak, streakStatus, bestStreak } from './gamification.js?v=20261201a';
+import { weekInfo, weeklyCardHtml, mountWeeklyGoal, mountPauses, weeksText, WEEKLY_CSS, loadWeeklySettings } from './weekly.js?v=20261201a';
+import { statsSectionsHtml, renderStats } from './stats.js?v=20261201a';
+import { freshenNames } from './fresh-names.js?v=20261201a';
+import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS, themeColour } from './themes.js?v=20261201a';
+import { LENGTHS, lengthOf } from './card-length.js?v=20261201a';
+import { openDeleteAccount } from './account.js?v=20261201a';
+import { plusPillHtml } from './plus.js?v=20261201a';
+import { linksForStudent, removeLinkedParent } from './parent-link.js?v=20261201a';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { packNames, flatPackIds } from './packs.js?v=20261130v';
-import { openChoosePacks, removeChosenPack, packSource, SOURCE_TEXT } from './student-start.js?v=20261130v';
-import { firstStepsState, saveFirstSteps } from './first-steps.js?v=20261130v';
-import { LOBEY_LEVELS, lobeyLevel, setLobeyLevel, syncLobey, lobeyImg } from './lobey.js?v=20261130v';
-import { mountReminders } from './reminders.js?v=20261130v';
-import { openEmailChange } from './email-change.js?v=20261130v';
+import { packNames, flatPackIds } from './packs.js?v=20261201a';
+import { openChoosePacks, removeChosenPack, packSource, SOURCE_TEXT } from './student-start.js?v=20261201a';
+import { firstStepsState, saveFirstSteps } from './first-steps.js?v=20261201a';
+import { LOBEY_LEVELS, lobeyLevel, setLobeyLevel, syncLobey, lobeyImg } from './lobey.js?v=20261201a';
+import { mountReminders } from './reminders.js?v=20261201a';
+import { openEmailChange } from './email-change.js?v=20261201a';
 
 async function showPacks(user, profile) {
   if (!isStudent(profile)) return;
@@ -515,8 +519,10 @@ requireAuth(async (user, profile) => {
   if (!document.getElementById('weekly-css')) { const css = document.createElement('style'); css.id = 'weekly-css'; css.textContent = WEEKLY_CSS; document.head.appendChild(css); }
   const drawWeekly = () => {
     const w = weekInfo(profile);
-    document.getElementById('stat-streak').textContent = `${w.done} of ${w.target}`;
-    document.getElementById('stat-streak-label').textContent = w.met
+    document.getElementById('stat-streak').textContent = w.paused ? '⏸' : `${w.done} of ${w.target}`;
+    document.getElementById('stat-streak-label').textContent = w.paused
+      ? `Paused this week${w.weekStreak ? ` · ${w.weekStreak}-week streak safe` : ''}`
+      : w.met
       ? (w.weekStreak >= 2 ? `Goal done · ${weeksText(w.weekStreak)} in a row` : 'This week · goal done ✓')
       : (w.weekStreak ? `This week · ${w.weekStreak}-week streak` : 'Days this week');
     document.getElementById('weekly-card').innerHTML = weeklyCardHtml(profile, { run: streak, bestRun: bestStreak(profile) });
@@ -524,6 +530,8 @@ requireAuth(async (user, profile) => {
   await loadWeeklySettings().catch(() => {});
   drawWeekly();
   mountWeeklyGoal(document.getElementById('weekly-picker'), { uid: user.uid, profile, readOnly: isPreview(), onSaved: drawWeekly });
+  mountPauses(document.getElementById('weekly-pauses'), { uid: user.uid, profile, readOnly: isPreview(), onSaved: drawWeekly });
+  if (weekInfo(profile).paused || weekInfo(profile).upcomingPauses.length || location.hash === '#weekly-pause') document.getElementById('weekly-pause-fold').open = true;
   if (location.hash === '#weekly-goal') setTimeout(() => document.getElementById('weekly-goal')?.scrollIntoView({ block: 'start' }), 300);
 
   // Level ladder
@@ -595,6 +603,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261130v"></script>
+<script src="site.js?v=20261201a"></script>
 </body>
 </html>

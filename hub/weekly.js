@@ -13,6 +13,14 @@
 //                 change starts this week if nothing has been revised
 //                 yet this week, otherwise next Monday (so the goal
 //                 can't be lowered on Saturday to save the week).
+//                 pauses: [{ week, by, byName, at }] weeks (Mondays) the
+//                 goal is paused for (holiday, illness). A paused week
+//                 doesn't break the weekly streak and doesn't add to it,
+//                 unless the goal is hit anyway, when it counts as normal.
+//                 A student can pause this week, the next 8 weeks, or
+//                 last week on a Monday or Tuesday (ill and forgot), up
+//                 to STUDENT_PAUSES_PER_TERM weeks a term. A parent has
+//                 no limit, and sees a student's pause.
 //   weeklyGoalMin the parent's minimum for an under 16 (students can't
 //                 change this field: firestore.rules)
 // Weeks run Monday to Sunday. Before any goal is set it's 3 days.
@@ -20,8 +28,8 @@
 // for the Sunday email and reminders: keep the two in step.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261130v';
-import { logEvent } from './log.js?v=20261130v';
+import { db } from './firebase-config.js?v=20261201a';
+import { logEvent } from './log.js?v=20261201a';
 import { doc, updateDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export let WEEKLY_DEFAULT = 3;
@@ -46,6 +54,8 @@ function defaultFor(monday) {
   defaultLog.forEach(e => { if (e.from <= monday) t = Math.max(1, Math.min(7, Math.round(Number(e.days) || 3))); });
   return t;
 }
+export const STUDENT_PAUSES_PER_TERM = 4;
+export const PAUSE_AHEAD_WEEKS = 8;
 export const WEEKLY_MILESTONES = [2, 4, 8, 12, 20, 30, 52];
 const DAY = 86400000;
 
@@ -90,6 +100,12 @@ export function goalMin(profile) {
 export function isOlder(profile) { return profile?.ageBand === '16+'; }
 export function hasParent(profile) { return !!(profile?.parentUid || (profile?.guardianIds || []).length); }
 
+/* ── Paused weeks ──────────────────────────────────────────── */
+export function pauseList(profile) {
+  return ((profile?.weeklyGoal?.pauses) || []).filter(e => e && /^\d{4}-\d{2}-\d{2}$/.test(e.week || ''));
+}
+export function pausedWeeks(profile) { return new Set(pauseList(profile).map(e => e.week)); }
+
 /* ── Terms (England and Wales pattern; near enough for Scotland and NI) ── */
 function termOf(day) {
   const [y, m] = day.split('-').map(Number);
@@ -102,7 +118,8 @@ function termOf(day) {
    { target, done, met, needed, daysLeft, revisedToday, onTrack,
      weekDays: [{ day, label, revised, today, future }],
      weekStreak, bestWeekStreak, weeksMet,
-     termDays, pending: { days, from } | null, min, setBy, lastChange } */
+     termDays, pending: { days, from } | null, min, setBy, lastChange,
+     paused (this week, and not hit anyway), pausedBy, upcomingPauses } */
 export function weekInfo(profile, today = dayKey()) {
   const days = revisionDays(profile);
   const monday = mondayOf(today);
@@ -124,20 +141,23 @@ export function weekInfo(profile, today = dayKey()) {
   // Weeks in a row that hit the goal: last week backwards, plus this week once it's hit
   const sorted = [...days].sort();
   const firstMonday = sorted.length ? mondayOf(sorted[0]) : monday;
+  const paused = pausedWeeks(profile);
   const weekMet = m => {
     const t = targetFor(profile, m);
     let n = 0; for (let i = 0; i < 7; i++) if (days.has(addDays(m, i))) n++;
     return n >= t;
   };
+  // A paused week that wasn't hit is skipped: it neither breaks nor adds
   let weekStreak = 0;
   for (let m = addDays(monday, -7); m >= firstMonday; m = addDays(m, -7)) {
-    if (!weekMet(m)) break;
-    weekStreak++;
+    if (weekMet(m)) { weekStreak++; continue; }
+    if (paused.has(m)) continue;
+    break;
   }
   if (met) weekStreak++;
   let bestWeekStreak = 0, run = 0, weeksMet = 0;
   for (let m = firstMonday; m < monday; m = addDays(m, 7)) {
-    if (weekMet(m)) { run++; weeksMet++; bestWeekStreak = Math.max(bestWeekStreak, run); } else run = 0;
+    if (weekMet(m)) { run++; weeksMet++; bestWeekStreak = Math.max(bestWeekStreak, run); } else if (!paused.has(m)) run = 0;
   }
   if (met) { run++; weeksMet++; }
   bestWeekStreak = Math.max(bestWeekStreak, run, weekStreak);
@@ -149,10 +169,14 @@ export function weekInfo(profile, today = dayKey()) {
   const pendingEntry = log.filter(e => e.from > monday).pop();
   const current = log.filter(e => e.from <= monday).pop();
   const lastChange = log.slice().sort((a, b) => (a.at || 0) - (b.at || 0)).pop() || null;
+  const pausedNow = paused.has(monday) && !met;
+  const pauseEntry = pauseList(profile).find(e => e.week === monday) || null;
 
   return {
-    target, done, met, needed, daysLeft, revisedToday,
-    onTrack: met || needed <= chances,
+    target, done, met, needed: pausedNow ? 0 : needed, daysLeft, revisedToday,
+    onTrack: met || pausedNow || needed <= chances,
+    paused: pausedNow, pausedBy: pausedNow ? (pauseEntry?.by || null) : null,
+    upcomingPauses: [...paused].filter(m => m > monday).sort(),
     weekDays, weekStreak, bestWeekStreak, weeksMet,
     termDays, termName: term.name,
     pending: pendingEntry ? { days: clampDays(pendingEntry.days), from: pendingEntry.from, by: pendingEntry.by } : null,
@@ -194,7 +218,7 @@ export function planGoalChange(profile, days, { by, byName = '' } = {}) {
   // Same as what's already in force from then: nothing to add
   const inForce = log.length ? clampDays(log[log.length - 1].days) : defaultFor(from);
   if (inForce !== days || log.length === 0) log.push({ from, days, by, byName: String(byName).slice(0, 60), prev, at: Date.now() });
-  return { weeklyGoal: { log: log.slice(-30) }, from, prev, startsNow: from === monday };
+  return { weeklyGoal: { ...(profile?.weeklyGoal || {}), log: log.slice(-30) }, from, prev, startsNow: from === monday };
 }
 
 // Save a change. as = 'student' | 'parent'. A parent's goal for an under
@@ -212,6 +236,117 @@ export async function saveWeeklyGoal(uid, profile, days, { as, byName = '', stud
     detail: `Weekly goal ${ch.prev} → ${days} days${ch.startsNow ? ' (this week)' : ` (from ${ch.from})`}${as === 'parent' && !isOlder(profile) ? ', as the minimum' : ''}`,
   });
   return ch;
+}
+
+/* ── Pausing the goal (holiday, illness) ──────────────────── */
+const weekLabel = m => {
+  const thisMon = mondayOf();
+  if (m === thisMon) return 'This week';
+  if (m === addDays(thisMon, 7)) return 'Next week';
+  if (m === addDays(thisMon, -7)) return 'Last week';
+  return `w/c ${toDate(m).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+};
+export const pauseWeekText = weekLabel;
+// Weeks a student has paused themselves in the term that `week` falls in
+export function studentPausesInTerm(profile, week = mondayOf()) {
+  const t = termOf(week).start;
+  const end = (() => { const [y, m] = t.split('-').map(Number); return m === 9 ? `${y + 1}-01-01` : m === 1 ? `${y}-04-01` : `${y}-09-01`; })();
+  return pauseList(profile).filter(e => e.by === 'student' && e.week >= t && e.week < end).length;
+}
+// The weeks that can be paused or unpaused now:
+// [{ week, label, paused, by, hit, past }]. Last week only on a Monday or Tuesday.
+export function pauseChoices(profile, today = dayKey()) {
+  const monday = mondayOf(today);
+  const map = new Map(pauseList(profile).map(e => [e.week, e]));
+  const days = revisionDays(profile);
+  const out = [];
+  const lastMon = addDays(monday, -7);
+  if (gap(monday, today) <= 1) out.push(lastMon);
+  for (let i = 0; i <= PAUSE_AHEAD_WEEKS; i++) out.push(addDays(monday, 7 * i));
+  return out.map(week => {
+    let n = 0; for (let i = 0; i < 7; i++) { const d = addDays(week, i); if (d <= today && days.has(d)) n++; }
+    const hit = week <= monday && n >= targetFor(profile, week);
+    return { week, label: weekLabel(week), paused: map.has(week), by: map.get(week)?.by || null, hit, past: week < monday };
+  }).filter(c => !(c.past && c.hit && !c.paused));   // last week was hit: nothing to save
+}
+// Save the paused weeks among the current choices. as = 'student' | 'parent'.
+// Weeks outside the choices (older ones) are kept as they are.
+export async function savePauses(uid, profile, weeks, { as, byName = '', studentName = '' } = {}) {
+  const want = new Set(weeks);
+  const choices = pauseChoices(profile).map(c => c.week);
+  const before = pauseList(profile);
+  const keep = before.filter(e => !choices.includes(e.week) || want.has(e.week));
+  const have = new Set(keep.map(e => e.week));
+  const added = [...want].filter(w => choices.includes(w) && !have.has(w));
+  const removed = before.filter(e => choices.includes(e.week) && !want.has(e.week)).map(e => e.week);
+  if (!added.length && !removed.length) return { added, removed };
+  if (as === 'student') {
+    // The cap counts per term, for the terms the new weeks fall in
+    const trial = { weeklyGoal: { pauses: [...keep, ...added.map(week => ({ week, by: 'student' }))] } };
+    const over = added.find(w => studentPausesInTerm(trial, w) > STUDENT_PAUSES_PER_TERM);
+    if (over) throw new Error(`You can pause up to ${STUDENT_PAUSES_PER_TERM} weeks a term yourself.${hasParent(profile) ? ' Your parent or carer can pause more.' : ''}`);
+  }
+  const at = Date.now();
+  const pauses = [...keep, ...added.map(week => ({ week, by: as, byName: String(byName).slice(0, 60), at }))]
+    .sort((a, b) => (a.week < b.week ? -1 : 1)).slice(-60);
+  const weeklyGoal = { ...(profile.weeklyGoal || {}), log: goalLog(profile), pauses };
+  await updateDoc(doc(db, 'users', uid), { weeklyGoal });
+  profile.weeklyGoal = weeklyGoal;
+  const list = a => a.map(weekLabel).join(', ');
+  logEvent('student.weekly_goal', {
+    target: studentName || profile.name || '', targetId: uid,
+    detail: [added.length && `Paused: ${list(added)}`, removed.length && `Unpaused: ${list(removed)}`].filter(Boolean).join('. ') + (as === 'student' ? ' (by the student)' : ''),
+  });
+  return { added, removed };
+}
+// A student's own pauses made in the last `withinDays` days, for their parent: { text, at } or null
+export function studentPauseChange(profile, withinDays = 7) {
+  const thisMon = mondayOf();
+  const recent = pauseList(profile).filter(e => e.by === 'student' && e.at && Date.now() - e.at <= withinDays * DAY && e.week >= addDays(thisMon, -7));
+  if (!recent.length) return null;
+  const first = String(profile?.name || 'Your student').split(' ')[0];
+  const weeks = recent.map(e => e.week).sort();
+  const text = `${first} paused their weekly goal: ${weeks.map(w => weekLabel(w).replace(/^w\/c/, 'week of').replace(/^(This|Next|Last) week$/, s => s.toLowerCase())).join(', ')}`;
+  return { text, at: Math.max(...recent.map(e => e.at)) };
+}
+
+/* ── Pause picker (student Profile and parent Manage) ─────── */
+// Tick boxes, one per week. onChange(weeks) is called on every change when
+// given (parent Manage, saved with Save); otherwise each tick saves straight away.
+export function pauseBoxesHtml(profile, { as = 'student', idPrefix = 'wgp' } = {}) {
+  const choices = pauseChoices(profile);
+  const used = studentPausesInTerm(profile);
+  const boxes = choices.map(c => {
+    const note = c.hit && !c.past ? ' (goal hit)' : c.paused && c.by && c.by !== as ? ` (paused by ${c.by === 'parent' ? 'parent' : 'student'})` : '';
+    return `<label class="wgp-box${c.paused ? ' on' : ''}"><input type="checkbox" id="${idPrefix}-${c.week}" data-week="${c.week}"${c.paused ? ' checked' : ''}> ${c.label}${note}</label>`;
+  }).join('');
+  const help = as === 'student'
+    ? `Going on holiday or off ill? Pause your goal for those weeks and your weekly streak waits for you. Revise anyway and hit your goal, and the week still counts. You can pause up to ${STUDENT_PAUSES_PER_TERM} weeks a term (${used} used this term).${hasParent(profile) ? ' Your parent or carer will see that you paused.' : ''}`
+    : `For a holiday or illness: a paused week doesn't break their weekly streak (and if they hit the goal anyway, it still counts). They can pause up to ${STUDENT_PAUSES_PER_TERM} weeks a term themselves; you can pause as many as you need. Last week can be paused on a Monday or Tuesday.`;
+  return `<div class="wgp"><div class="card-length-help" style="margin-bottom:8px">${help}</div><div class="wgp-boxes">${boxes}</div><div class="card-length-help wgp-note" style="margin:8px 0 0"></div></div>`;
+}
+export function pickedPauses(el) { return [...el.querySelectorAll('.wgp-boxes input:checked')].map(i => i.dataset.week); }
+export function mountPauses(el, { uid, profile, readOnly = false, onSaved } = {}) {
+  if (!el) return;
+  const draw = () => {
+    el.innerHTML = pauseBoxesHtml(profile, { as: 'student' });
+    el.querySelectorAll('.wgp-boxes input').forEach(i => {
+      i.disabled = readOnly;
+      i.onchange = async () => {
+        const note = el.querySelector('.wgp-note');
+        el.querySelectorAll('.wgp-boxes input').forEach(x => { x.disabled = true; });
+        try {
+          await savePauses(uid, profile, pickedPauses(el), { as: 'student', byName: profile.name || '' });
+          draw();
+          onSaved && onSaved();
+        } catch (e) {
+          draw();
+          el.querySelector('.wgp-note').textContent = e.message || 'Could not save. Please try again.';
+        }
+      };
+    });
+  };
+  draw();
 }
 
 /* ── Picker (student Profile) ─────────────────────────────── */
@@ -255,7 +390,8 @@ export function weeklyCardHtml(profile, { run = 0, bestRun = 0 } = {}) {
   const w = weekInfo(profile);
   const dots = w.weekDays.map(d => `<span class="wg-day${d.revised ? ' on' : ''}${d.today ? ' today' : ''}${d.future ? ' future' : ''}" title="${dateText(d.day)}${d.revised ? ': revised' : ''}">${d.label}</span>`).join('');
   let line;
-  if (w.met) line = `Weekly goal done${w.weekStreak >= 2 ? `: ${weeksText(w.weekStreak)} in a row` : ''}. Anything more is a bonus.`;
+  if (w.paused) line = `Paused this week${w.weekStreak ? `: your ${w.weekStreak}-week streak is safe` : ''}. Revise if you can, and it still counts.`;
+  else if (w.met) line = `Weekly goal done${w.weekStreak >= 2 ? `: ${weeksText(w.weekStreak)} in a row` : ''}. Anything more is a bonus.`;
   else if (w.done === 0) line = `New week, fresh start: 0 of ${w.target} so far.`;
   else line = `${w.needed} more day${w.needed === 1 ? '' : 's'} to hit this week's goal.`;
   const stats = [
@@ -265,8 +401,9 @@ export function weeklyCardHtml(profile, { run = 0, bestRun = 0 } = {}) {
   ];
   if (run >= 2) stats.push([`${run} days`, 'in a row now']);
   if (bestRun >= 2) stats.push([`${bestRun} days`, 'best run in a row']);
+  if (w.upcomingPauses.length) stats.push([w.upcomingPauses.map(weekLabel).join(', '), 'paused ahead']);
   return `<div class="wg-card">
-    <div class="wg-top"><div><div class="wg-big">${w.done} of ${w.target} days</div><div class="wg-line">${line}</div></div>
+    <div class="wg-top"><div><div class="wg-big">${w.paused ? '⏸ Paused' : `${w.done} of ${w.target} days`}</div><div class="wg-line">${line}</div></div>
     <div class="wg-days">${dots}</div></div>
     <div class="wg-stats">${stats.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
   </div>`;
@@ -284,5 +421,9 @@ export const WEEKLY_CSS = `
   .wg-day.future { opacity: 0.55; }
   .wg-stats { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--color-border); }
   .wg-stats b { display: block; font-family: var(--font-heading); font-size: 1.05rem; color: var(--color-text); }
+  .wgp-boxes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .wgp-box { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--color-border); border-radius: 999px; font-family: var(--font-ui); font-size: 0.82rem; cursor: pointer; background: var(--color-surface); }
+  .wgp-box.on, .wgp-box:has(input:checked) { border-color: var(--color-primary); background: var(--color-surface-2); font-weight: 700; }
+  .wgp-box input { margin: 0; }
   .wg-stats span { font-family: var(--font-ui); font-size: 0.75rem; color: var(--color-text-muted); }
 `;
