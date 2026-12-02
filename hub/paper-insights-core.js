@@ -39,7 +39,7 @@ export function readingPrompt({ subject = '', level = '', test = '', topics = []
   const first = pages[0]?.n || 1, last = pages[pages.length - 1]?.n || first;
   return `You're helping a UK family understand how a student did on a marked school test.
 Subject: ${clip(subject, 80) || 'not given'}${level ? ` (${clip(level, 40)})` : ''}. Test: ${clip(test, 80) || 'a school test'}.
-These are page${first === last ? ` ${first}` : `s ${first} to ${last}`} of ${total || last}. Each page is labelled: "marked answers" (the student's work with the teacher's marking), "question paper" (questions only) or "mark scheme".
+These are page${first === last ? ` ${first}` : `s ${first} to ${last}`} of ${total || last}. Each page is labelled: "marked answers" (the student's work with the teacher's marking), "working / extra pages" (working out or extra answer space, often at the end: match it to its questions by the question numbers), "question paper" (questions only) or "mark scheme".
 
 The student's topics for this subject (id: name):
 ${list || '(none listed)'}

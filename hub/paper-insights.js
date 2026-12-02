@@ -14,23 +14,23 @@
 // See claude/test-paper-insights.md.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202j';
-import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261202j';
-import { logEvent } from './log.js?v=20261202j';
-import { showPlusUpsell } from './plus.js?v=20261202j';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202j';
-import { pdfPagePictures, docxParts } from './doc-text.js?v=20261202j';
+import { db } from './firebase-config.js?v=20261202k';
+import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261202k';
+import { logEvent } from './log.js?v=20261202k';
+import { showPlusUpsell } from './plus.js?v=20261202k';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202k';
+import { pdfPagePictures, docxParts } from './doc-text.js?v=20261202k';
 import { readingPrompt, mergeBatches, sumQuestions, topicStats, skillStats, lostStats, resultText, examKeyOf, textPages, batchesOf, FOCUS_DAYS }
-  from './paper-insights-core.js?v=20261202j';
+  from './paper-insights-core.js?v=20261202k';
 import { doc, getDoc, getDocs, collection, updateDoc, FieldPath }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const first = n => String(n || '').trim().split(/\s+/)[0] || '';
 const MAX_PAGES = 30;      // the Worker's limit for one paper
-const BATCH = 8;           // pages per AI request (the Worker's most): a paper of up to 8 pages is read in one go, so typed answers on a later page stay with their questions
+const BATCH = 16;          // pages per AI request (the Worker's most for papers): most papers, working pages included, are read in one go
 const LONG_SIDE = 1568;    // pixels: the most the AI uses from a picture
-const ROLES = [['answers', 'Marked answers'], ['questions', 'Question paper'], ['scheme', 'Mark scheme']];
+const ROLES = [['answers', 'Marked answers'], ['working', 'Working / extra pages'], ['questions', 'Question paper'], ['scheme', 'Mark scheme']];
 const GROUPS = [['strength', 'Strength'], ['getting', 'Getting there'], ['focus', 'Work on'], ['out', 'Leave out']];
 
 // The exam row a key refers to (rows have ids; older ones are matched on name and date)

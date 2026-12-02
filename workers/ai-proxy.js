@@ -194,6 +194,7 @@ const PAPER_MAX_PAGES = 30;
 const MAX_LINKS = 20;
 // Page pictures (reading scanned PDFs and diagrams): generation only, so Plus only
 const MAX_IMAGES = 8;                    // per request
+const MAX_PAPER_IMAGES = 16;             // per request for a marked test paper, so a whole paper (working pages too) is read together
 const MAX_IMAGE_B64 = 5 * 1024 * 1024;   // per picture (base64 characters)
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const BUCKET = 'clasp-revision.firebasestorage.app';
@@ -597,7 +598,8 @@ export default {
     });
     if (images && taskName !== 'generation' && taskName !== 'papers') return fail(403, 'Reading pictures is part of Lobe Limpet Plus');
     if (bad) return fail(413, 'A page picture was too big or not a picture');
-    if (images > MAX_IMAGES) return fail(413, `Send at most ${MAX_IMAGES} pages at a time`);
+    const maxImages = taskName === 'papers' ? MAX_PAPER_IMAGES : MAX_IMAGES;
+    if (images > maxImages) return fail(413, `Send at most ${maxImages} pages at a time`);
     // Test papers: counted in pages (pictures sent, or the pages a Word file's text
     // stands for), against the family's monthly pages or the free try's one paper
     let paperUse = null;
@@ -605,7 +607,7 @@ export default {
       if (!user) return fail(401, 'Please sign in to use this');
       const id = String(body.paper?.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
       if (!id && !isAdmin) return fail(400, 'Which paper is this?');
-      const pages = images > 0 ? images : Math.max(1, Math.min(MAX_IMAGES, Math.round(Number(body.paper?.pages) || 1)));
+      const pages = images > 0 ? images : Math.max(1, Math.min(MAX_PAPER_IMAGES, Math.round(Number(body.paper?.pages) || 1)));
       if (!svc && !isAdmin) return fail(503, "Reading test papers isn't available right now. Please try again later.");
       const st = await paperState(svc, user, who, { isAdmin, isPlus, familyPlus, limits, month });
       if (st.kind === 'plus' && st.cap > 0 && st.used + pages > st.cap) {
