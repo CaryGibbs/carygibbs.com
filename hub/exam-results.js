@@ -11,12 +11,12 @@
 // strengths, areas to work on and a "Practise these" quiz.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202o';
-import { logEvent } from './log.js?v=20261202o';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202o';
-import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261202o';
-import { examKeyOf } from './paper-insights-core.js?v=20261202o';
-import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261202o';
+import { db } from './firebase-config.js?v=20261202p';
+import { logEvent } from './log.js?v=20261202p';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202p';
+import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261202p';
+import { examKeyOf } from './paper-insights-core.js?v=20261202p';
+import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261202p';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -51,10 +51,13 @@ function skip(key) { try { localStorage.setItem(SKIP_KEY, JSON.stringify([...ski
 const examKey = e => e.id || `${e.name || ''}|${e.start}`;
 
 // The exam a nudge is for: finished in the last NUDGE_DAYS days, no result, not skipped here
-export function resultToAsk(profile) {
+export function resultToAsk(profile) { return resultsToAsk(profile)[0] || null; }
+// Every exam waiting for a result: finished in the last NUDGE_DAYS days, no result
+// or marked paper yet, not skipped on this device (latest first)
+export function resultsToAsk(profile) {
   const today = londonDay(), from = londonDay(new Date(Date.now() - NUDGE_DAYS * 86400000));
   const sk = skipped();
-  return pastExams(profile).map(x => x.e).find(e => !e.result && lastDay(e) >= from && lastDay(e) < today && !sk.includes(examKey(e))) || null;
+  return pastExams(profile).map(x => x.e).filter(e => !e.result && !insightsFor(profile, e) && lastDay(e) >= from && lastDay(e) < today && !sk.includes(examKey(e)));
 }
 
 // Save one result: re-read the plan first, so a parent's recent changes aren't lost
@@ -123,17 +126,36 @@ export function mountResultNudge(el, profile, { uid, preview = false, toast = ()
   el.innerHTML = '<div data-slot="paper"></div><div data-slot="ask"></div>';
   mountFocusCard(el.querySelector('[data-slot="paper"]'), profile, { preview, uid, toast });
   const slot = el.querySelector('[data-slot="ask"]');
-  const e = resultToAsk(profile);
-  if (!e) return;
-  slot.innerHTML = `<div class="next-card" id="result-nudge">
-    <div class="nc-e">📝</div>
-    <div class="nc-t"><div class="nc-k">Exam done</div><div class="nc-h">How did ${esc(e.name || 'your exams')} go?</div>
-      <div class="nc-s">Add your mark or grade if you have it, or add the marked paper to see your strengths and what to work on next. You can add it later too.</div></div>
-    <button class="btn btn-primary" data-rn="add">Add result</button><button class="btn btn-secondary" data-rn="skip">Not now</button>
+  const list = resultsToAsk(profile);
+  if (!list.length) return;
+  const reopen = () => mountResultNudge(el, profile, { uid, preview, toast, onSaved });
+  const add = e => openPastExams({ uid, profile, preview, toast, focus: examKey(e),
+    onSaved: p => { profile.plan = p; reopen(); onSaved(p); } });
+  if (list.length === 1) {
+    const e = list[0];
+    slot.innerHTML = `<div class="next-card" id="result-nudge">
+      <div class="nc-e">📝</div>
+      <div class="nc-t"><div class="nc-k">Exam done</div><div class="nc-h">How did ${esc(e.name || 'your exams')} go?</div>
+        <div class="nc-s">Add your mark or grade if you have it, or add the marked paper to see your strengths and what to work on next. You can add it later too.</div></div>
+      <button class="btn btn-primary" data-rn="add">Add result</button><button class="btn btn-secondary" data-rn="skip">Not now</button>
+    </div>`;
+    slot.querySelector('[data-rn="skip"]').onclick = () => { skip(examKey(e)); reopen(); };
+    slot.querySelector('[data-rn="add"]').onclick = () => add(e);
+    return;
+  }
+  // Several waiting: one card listing them all
+  slot.innerHTML = `<div class="rn-card" id="result-nudge">
+    <div class="rn-head"><span class="rn-e">📝</span><div><div class="nc-k">Exams done</div><div class="nc-h">${list.length} tests waiting for results</div>
+      <div class="nc-s">Add each mark or grade, or the marked paper to see strengths and what to work on next.</div></div></div>
+    <div class="rn-list">${list.map(e => `<div class="rn-row" data-k="${esc(examKey(e))}"><div><strong>${esc(e.name || 'Exams')}</strong><small>${esc(dateText(e))}</small></div>
+      <span><button class="btn btn-primary btn-sm" data-rn="add">Add result</button><button class="btn btn-ghost btn-sm" data-rn="skip" aria-label="Not now for ${esc(e.name || 'this one')}">Not now</button></span></div>`).join('')}</div>
   </div>`;
-  slot.querySelector('[data-rn="skip"]').onclick = () => { skip(examKey(e)); slot.innerHTML = ''; };
-  slot.querySelector('[data-rn="add"]').onclick = () => openPastExams({ uid, profile, preview, toast, focus: examKey(e),
-    onSaved: p => { profile.plan = p; mountResultNudge(el, profile, { uid, preview, toast, onSaved }); onSaved(p); } });
+  addCss();
+  slot.querySelectorAll('.rn-row').forEach(row => {
+    const e = list.find(x => examKey(x) === row.dataset.k); if (!e) return;
+    row.querySelector('[data-rn="add"]').onclick = () => add(e);
+    row.querySelector('[data-rn="skip"]').onclick = () => { skip(examKey(e)); reopen(); };
+  });
 }
 
 // The Past exams window
@@ -223,6 +245,14 @@ function addCss() {
   .px-paper .pi-line { flex: 1 1 100%; margin: 0; }
   .px-pbtns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .px-link { background: none; border: none; color: var(--color-primary); font-weight: 600; cursor: pointer; padding: 2px 0; font-size: 0.86rem; }
+  .rn-card { background: var(--color-surface); border: 2px solid var(--color-primary); border-radius: var(--radius-card, 16px); padding: 16px 18px; margin-bottom: var(--space-lg, 24px); }
+  .rn-card .nc-k { font-family: var(--font-ui); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-primary); }
+  .rn-card .nc-h { font-family: var(--font-ui); font-weight: 700; font-size: 1.1rem; }
+  .rn-card .nc-s { color: var(--color-text-muted); font-size: 0.85rem; }
+  .rn-head { display: flex; gap: 12px; align-items: flex-start; } .rn-e { font-size: 1.5rem; }
+  .rn-list { margin-top: 10px; display: flex; flex-direction: column; }
+  .rn-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--color-border); flex-wrap: wrap; }
+  .rn-row small { display: block; color: var(--color-text-muted); font-size: 0.78rem; } .rn-row > span { display: flex; gap: 6px; }
   .px-more { background: none; border: none; color: var(--color-primary); font-weight: 600; cursor: pointer; padding: 4px 0; font-size: 0.88rem; }
   `;
   document.head.appendChild(s);
