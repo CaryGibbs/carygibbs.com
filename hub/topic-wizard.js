@@ -9,13 +9,13 @@
 // wizard and the older screens write notes and questions the same way.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202s';
-import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261202s';
-import { mergeReads, siteOf } from './videos.js?v=20261202s';
-import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261202s';
-import { logEvent } from './log.js?v=20261202s';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261202s';
-import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261202s';
+import { db } from './firebase-config.js?v=20261202t';
+import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261202t';
+import { mergeReads, siteOf } from './videos.js?v=20261202t';
+import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261202t';
+import { logEvent } from './log.js?v=20261202t';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261202t';
+import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261202t';
 import {
   doc, getDoc, getDocs, updateDoc, addDoc, collection, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";

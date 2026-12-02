@@ -1,3 +1,40 @@
+/* ── LOBE LIMPET DEMO hook (see demo/demo-mode.js) ─────────
+   This file is the first script on every page, so it's where the
+   read-only demo switches on. Only in a tab that came in through
+   demo/ (sessionStorage ll_demo): app pages load demo mode (made-up
+   family, no database, nothing saved); a sign-up link leaves the demo,
+   keeping any friend's code; anything else just offers a way back.
+   For everyone else this is two quick checks and nothing more. */
+(function () {
+  try {
+    var ss = window.sessionStorage;
+    if (ss.getItem('ll_demo') !== '1' || /\/demo\/[^/]*$/.test(location.pathname)) return;
+    var m = location.pathname.match(/([^/]*)\.html$/), page = m ? m[1] : 'index';
+    var base = location.pathname.replace(/[^/]*$/, '');
+    if (/^(parent|hub|quiz|mindmap|cards|profile|paper-results)$/.test(page)) {
+      document.write('<script src="' + base + 'demo/demo-mode.js?v=20261202t"><\/script>');
+      return;
+    }
+    var ref = ss.getItem('ll_demo_ref') || '';
+    if (page === 'login' && !/[?&]signup=/.test(location.search)) {   // signed out of the demo: back to its front door
+      location.replace(base + 'demo/' + (ref ? '?ref=' + encodeURIComponent(ref) : ''));
+      return;
+    }
+    if (page === 'login') {                                            // signing up for real
+      ss.removeItem('ll_demo'); ss.removeItem('ll_demo_view');
+      if (ref) try { localStorage.setItem('ll_ref', JSON.stringify({ code: ref, at: Date.now() })); } catch (e) {}
+      return;
+    }
+    // Any other page (pricing, help…): a small "back to the demo" link
+    document.addEventListener('DOMContentLoaded', function () {
+      var a = document.createElement('a');
+      a.href = base + 'parent.html'; a.textContent = '← Back to the demo';
+      a.setAttribute('style', 'position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99998;background:#0f3d3e;color:#fff;font:600 14px/1 system-ui,sans-serif;padding:11px 16px;border-radius:999px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25)');
+      document.body.appendChild(a);
+    });
+  } catch (e) { /* storage blocked: no demo */ }
+})();
+
 /* ── LOBE LIMPET: "this is the dev site" marker ─────────────
    On the development copy (carygibbs.com/hub, or a local server) every
    page gets: "DEV ·" at the start of the tab title, a purple DEV tab

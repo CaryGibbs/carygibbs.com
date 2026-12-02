@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <script src="../dev-flag.js?v=20261202t"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>See Lobe Limpet in action</title>
+  <meta name="description" content="Have a look around with Sam, an example Year 10 student: progress, study plan, quizzes and flashcards. No sign-up needed.">
+  <!-- Link previews (WhatsApp, iMessage): plain HTML, no JavaScript needed -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Lobe Limpet">
+  <meta property="og:url" content="https://lobelimpet.com/demo/">
+  <meta property="og:title" content="Have a look around Lobe Limpet">
+  <meta property="og:description" content="Try it with Sam, an example Year 10 student: progress, study plan, quizzes and flashcards. No sign-up needed.">
+  <meta property="og:image" content="https://lobelimpet.com/assets/images/brand/share-card-light.png">
+  <meta property="og:image:secure_url" content="https://lobelimpet.com/assets/images/brand/share-card-light.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Lobe Limpet logo with Lobey the limpet mascot">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../assets/images/brand/favicon.svg?v=20261202t">
+  <link rel="apple-touch-icon" href="../assets/images/brand/apple-touch-icon.png?v=20261202t">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --sea: #d4f1ea; --sea-2: #e9f8f4; --deep: #123a4a; --coral: #ff7a59; --coral-dark: #e85f3d; --muted: #4f6b76; --line: #cfe6e0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: 'Inter', system-ui, -apple-system, sans-serif; color: var(--deep);
+      background: linear-gradient(180deg, var(--sea-2), var(--sea)); display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+    main { width: 100%; max-width: 460px; background: #fff; border-radius: 22px; padding: 28px 22px 24px; box-shadow: 0 10px 30px rgba(18,58,74,.12); text-align: center; }
+    .logo { font-family: 'Fredoka', system-ui, sans-serif; font-weight: 600; font-size: 22px; display: inline-flex; align-items: center; gap: 8px; color: var(--deep); text-decoration: none; }
+    .logo img { width: 34px; height: 34px; }
+    img.lobey { width: 120px; height: 120px; margin: 14px auto 4px; display: block; }
+    h1 { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 26px; line-height: 1.2; margin: 6px 0 10px; }
+    p { color: var(--muted); line-height: 1.5; margin: 0 0 14px; }
+    .btns { display: grid; gap: 10px; margin: 20px 0 10px; }
+    .btn { display: block; padding: 15px 16px; border-radius: 14px; font: 700 16px/1.2 'Inter', sans-serif; text-decoration: none; border: 0; cursor: pointer; }
+    .btn small { display: block; font-weight: 500; font-size: 13px; margin-top: 4px; opacity: .9; }
+    .btn-parent { background: var(--deep); color: #fff; }
+    .btn-student { background: var(--sea); color: var(--deep); }
+    .fine { font-size: 13px; margin-top: 16px; }
+    .fine a { color: var(--coral-dark); font-weight: 600; }
+    .code { display: inline-block; margin-top: 4px; background: #fff3ee; color: var(--coral-dark); font-weight: 600; font-size: 14px; padding: 6px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="logo" href="../"><img src="../assets/images/brand/favicon.svg" alt="">Lobe Limpet</a>
+    <img class="lobey" src="../assets/images/brand/mascot/limpet-family.svg" alt="">
+    <h1>Have a look around</h1>
+    <p>Meet Sam, an example Year 10 student revising for GCSEs. See what a parent sees, or try it as Sam: quizzes and flashcards work, and nothing you do is saved.</p>
+    <p class="code" id="code" hidden></p>
+    <div class="btns">
+      <a class="btn btn-parent" href="../parent.html" data-view="parent">See it as a parent<small>Progress, study plan and test results</small></a>
+      <a class="btn btn-student" href="../hub.html" data-view="student">Try it as Sam<small>Today's revision, quizzes and flashcards</small></a>
+    </div>
+    <p class="fine">No sign-up needed. Like it? <a href="../login.html?signup=parent" id="start">Start free</a></p>
+  </main>
+  <script>
+    // Starts the demo in this tab: the app pages see ll_demo and switch to
+    // made-up data with nothing saved (dev-flag.js → demo/demo-mode.js).
+    (function () {
+      var ss = window.sessionStorage;
+      var q = new URLSearchParams(location.search);
+      var ref = String(q.get('ref') || ss.getItem('ll_demo_ref') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+      if (ref) {
+        try { ss.setItem('ll_demo_ref', ref); } catch (e) {}
+        // Keep a friend's code for 30 days, like the home page does (referral.js reads it at Plus)
+        try { localStorage.setItem('ll_ref', JSON.stringify({ code: ref, at: Date.now() })); } catch (e) {}
+        var c = document.getElementById('code'); c.textContent = 'Friend’s code ' + ref + ' saved for later'; c.hidden = false;
+        document.getElementById('start').href = '../login.html?signup=parent&ref=' + encodeURIComponent(ref);
+      }
+      function go(view) {
+        try { ss.setItem('ll_demo', '1'); ss.setItem('ll_demo_view', view); }
+        catch (e) { alert('The demo needs this browser to allow website storage. Please try another browser.'); return false; }
+        return true;
+      }
+      document.querySelectorAll('[data-view]').forEach(function (a) {
+        a.addEventListener('click', function (e) { if (!go(a.getAttribute('data-view'))) e.preventDefault(); });
+      });
+      // A link straight into a view: demo/?view=student
+      var v = q.get('view');
+      if ((v === 'parent' || v === 'student') && go(v)) location.replace(v === 'student' ? '../hub.html' : '../parent.html');
+      // Leaving through Start free ends the demo in this tab
+      document.getElementById('start').addEventListener('click', function () { ss.removeItem('ll_demo'); ss.removeItem('ll_demo_view'); });
+    })();
+  </script>
+</body>
+</html>
