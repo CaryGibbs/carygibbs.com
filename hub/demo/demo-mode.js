@@ -15,7 +15,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  var V = '20261202u';
+  var V = '20261202v';
   var SS = window.sessionStorage;
   var realLocal = null;
   try { realLocal = window.localStorage; } catch (e) { /* blocked */ }
@@ -32,6 +32,13 @@
   var page = (location.pathname.match(/([^/]*)\.html$/) || [])[1] || '';
   if (view === 'student' && page === 'parent') { location.replace(BASE + 'hub.html'); return; }
   if (view === 'parent' && page === 'hub') { location.replace(BASE + 'parent.html'); return; }
+  // The pack builder: parents and students each have their own
+  if (page === 'admin') {
+    var want = view === 'student' ? 'student' : 'parent';
+    if ((location.search.match(/[?&]mine=([a-z]+)/) || [])[1] !== want) {
+      location.replace(BASE + 'admin.html' + location.search.replace(/([?&]mine=)[a-z]+/, '$1' + want)); return;
+    }
+  }
 
   // ── Throwaway storage: lasts while this tab is open, never touches the real one ──
   function makeStore(prefix) {
@@ -69,7 +76,11 @@
   }
 
   // ── Leaving the demo ──
-  function leave() { SS.removeItem('ll_demo'); SS.removeItem('ll_demo_view'); }
+  function leave() {
+    SS.removeItem('ll_demo'); SS.removeItem('ll_demo_view');
+    // Forget what was tried in the demo (packs made, quizzes played…)
+    for (var i = SS.length - 1; i >= 0; i--) { var k = SS.key(i); if (k && k.indexOf('lldemo:') === 0) SS.removeItem(k); }
+  }
   function startFree(where) {
     var code = ref;
     // Keep the friend's code in the real browser storage too (referral.js reads it at Plus)
@@ -173,7 +184,7 @@
     b.id = 'lldemo-bar';
     b.innerHTML =
       '<span class="lldemo-tag">Demo</span>' +
-      '<span class="lldemo-txt">Sam’s an example student. Nothing you do here is saved.' +
+      '<span class="lldemo-txt">Sam’s an example student. Try anything: it’s all cleared when you close this tab.' +
         (view === 'parent' ? ' <a href="' + DEMO_HOME + 'email.html">See Alex’s Sunday email</a>' : '') + '</span>' +
       '<span class="lldemo-switch" role="group" aria-label="Choose a view">' +
         '<button type="button" data-v="parent"' + (view === 'parent' ? ' aria-pressed="true"' : '') + '>Parent view</button>' +

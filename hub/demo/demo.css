@@ -13,7 +13,7 @@
   #lldemo-bar .lldemo-txt { flex-basis: 100%; order: 3; font-size: 12px; }
 }
 #lldemo-note { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 30px); opacity: 0; pointer-events: none; z-index: 99997;
-  max-width: min(92vw, 440px); display: flex; gap: 12px; align-items: center; background: #123a4a; color: #fff; padding: 12px 14px; border-radius: 14px;
+  width: min(92vw, 440px); box-sizing: border-box; display: flex; gap: 12px; align-items: center; background: #123a4a; color: #fff; padding: 12px 14px; border-radius: 14px;
   font: 500 14px/1.35 'Inter', system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.25); transition: opacity .2s, transform .2s; }
 #lldemo-note.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #lldemo-note a { color: #ffb39e; font-weight: 700; white-space: nowrap; text-decoration: none; }

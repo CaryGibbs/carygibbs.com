@@ -1,11 +1,33 @@
 // ============================================================
 // LOBE LIMPET DEMO: in-memory stand-in for the Firestore SDK
 // Data comes from window.__DEMO (path -> object, built by demo-data.js).
-// Writes only change this page's memory, so quizzes and flashcards play
-// normally but nothing is ever saved and nothing reaches Firebase.
+// Writes stay in this browser tab (sessionStorage 'lldemo:fs'), so a pack
+// made in the builder shows up on the hub, a finished quiz shows on
+// Progress, and so on, until the tab is closed or the visitor taps Start
+// free. Nothing is ever saved to an account and nothing reaches Firebase.
 // (Started from tools/press-shots/stubs/firestore.js.)
 // ============================================================
 const store = new Map(Object.entries(window.__DEMO || {}));
+// ── This tab's changes: put back on every page, kept until the tab closes ──
+const JOURNAL = 'lldemo:fs';
+const ss = (() => { try { return window.sessionStorage; } catch (e) { return null; } })();
+try { const j = JSON.parse(ss?.getItem(JOURNAL) || '{}'); for (const [k, v] of Object.entries(j)) v === null ? store.delete(k) : store.set(k, v); } catch (e) { /* start afresh */ }
+const dirty = new Map(); let saving = false;
+// New ids are random, like Firestore's, so a pack made on one page can't be overwritten by one made on the next
+const newId = () => 'demo' + Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+const keep = (path, gone) => {
+  dirty.set(path, gone);
+  if (saving) return; saving = true;
+  queueMicrotask(() => {
+    saving = false;
+    try {
+      const j = JSON.parse(ss?.getItem(JOURNAL) || '{}');
+      for (const [k, g] of dirty) j[k] = g ? null : store.get(k);
+      dirty.clear();
+      ss?.setItem(JOURNAL, JSON.stringify(j, (k, x) => x instanceof Ts ? { __ts: x.ms } : x));
+    } catch (e) { /* storage full: this page still works, the change just won't follow to the next one */ }
+  });
+};
 const listeners = new Set();
 export const __demoStore = store;   // for demo-ready.js (no waiting, so it's done before any page reads)
 const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v, (k, x) => x instanceof Ts ? { __ts: x.ms } : x), (k, x) => (x && typeof x === 'object' && '__ts' in x) ? new Ts(x.__ts) : x);
@@ -23,7 +45,7 @@ export function initializeFirestore() { return { type: 'firestore' }; }
 export function getFirestore() { return { type: 'firestore' }; }
 let autoId = 0;
 export function doc(base, ...segs) {
-  if (base instanceof ColRef) return new DocRef(join(base.path, segs.length ? segs : ['demo' + (++autoId)]));
+  if (base instanceof ColRef) return new DocRef(join(base.path, segs.length ? segs : [newId()]));
   return new DocRef(join(segs));
 }
 export function collection(base, ...segs) {
@@ -112,7 +134,7 @@ function apply(target, data, merge) {
   return out;
 }
 const changed = () => setTimeout(() => listeners.forEach(f => f()), 5);
-export async function setDoc(ref, data, opts) { store.set(ref.path, apply(store.get(ref.path), data, !!opts?.merge)); changed(); }
+export async function setDoc(ref, data, opts) { store.set(ref.path, apply(store.get(ref.path), data, !!opts?.merge)); keep(ref.path); changed(); }
 export class FieldPath { constructor(...segs) { this.segs = segs; } }
 export async function updateDoc(ref, data, ...more) {
   if (typeof data === 'string' || data instanceof FieldPath) {
@@ -120,10 +142,10 @@ export async function updateDoc(ref, data, ...more) {
     for (let i = 0; i < a.length; i += 2) o[a[i] instanceof FieldPath ? a[i].segs.join('.') : a[i]] = a[i + 1];
     data = o;
   }
-  store.set(ref.path, apply(store.get(ref.path), data, true)); changed();
+  store.set(ref.path, apply(store.get(ref.path), data, true)); keep(ref.path); changed();
 }
 export async function addDoc(col, data) { const r = doc(col); await setDoc(r, data); return r; }
-export async function deleteDoc(ref) { store.delete(ref.path); changed(); }
+export async function deleteDoc(ref) { store.delete(ref.path); keep(ref.path, true); changed(); }
 export function writeBatch() {
   const ops = [];
   return { set: (r, d, o) => ops.push(() => setDoc(r, d, o)), update: (r, d) => ops.push(() => updateDoc(r, d)),

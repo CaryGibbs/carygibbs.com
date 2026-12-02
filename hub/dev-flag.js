@@ -1,8 +1,8 @@
 /* ── LOBE LIMPET DEMO hook (see demo/demo-mode.js) ─────────
    This file is the first script on every page, so it's where the
    read-only demo switches on. Only in a tab that came in through
-   demo/ (sessionStorage ll_demo): app pages load demo mode (made-up
-   family, no database, nothing saved); a sign-up link leaves the demo,
+   demo/ (sessionStorage ll_demo): app pages and the pack builder load
+   demo mode (made-up family, no database, cleared when the tab closes); a sign-up link leaves the demo,
    keeping any friend's code; anything else just offers a way back.
    For everyone else this is two quick checks and nothing more. */
 (function () {
@@ -11,8 +11,10 @@
     if (ss.getItem('ll_demo') !== '1' || /\/demo\/[^/]*$/.test(location.pathname)) return;
     var m = location.pathname.match(/([^/]*)\.html$/), page = m ? m[1] : 'index';
     var base = location.pathname.replace(/[^/]*$/, '');
-    if (/^(parent|hub|quiz|mindmap|cards|profile|paper-results)$/.test(page)) {
-      document.write('<script src="' + base + 'demo/demo-mode.js?v=20261202u"><\/script>');
+    if (/^(parent|hub|quiz|mindmap|cards|profile|paper-results)$/.test(page) ||
+        (page === 'admin' && /[?&]mine=(parent|student)\b/.test(location.search))) {   // the pack builder
+
+      document.write('<script src="' + base + 'demo/demo-mode.js?v=20261202v"><\/script>');
       return;
     }
     var ref = ss.getItem('ll_demo_ref') || '';
