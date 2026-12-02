@@ -11,11 +11,11 @@
 // strengths, areas to work on and a "Practise these" quiz.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202d';
-import { logEvent } from './log.js?v=20261202d';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202d';
-import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261202d';
-import { examKeyOf } from './paper-insights-core.js?v=20261202d';
+import { db } from './firebase-config.js?v=20261202e';
+import { logEvent } from './log.js?v=20261202e';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202e';
+import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261202e';
+import { examKeyOf } from './paper-insights-core.js?v=20261202e';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

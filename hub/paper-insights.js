@@ -14,14 +14,14 @@
 // See claude/test-paper-insights.md.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202d';
-import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261202d';
-import { logEvent } from './log.js?v=20261202d';
-import { showPlusUpsell } from './plus.js?v=20261202d';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202d';
-import { pdfPagePictures, docxParts } from './doc-text.js?v=20261202d';
+import { db } from './firebase-config.js?v=20261202e';
+import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261202e';
+import { logEvent } from './log.js?v=20261202e';
+import { showPlusUpsell } from './plus.js?v=20261202e';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202e';
+import { pdfPagePictures, docxParts } from './doc-text.js?v=20261202e';
 import { readingPrompt, mergeBatches, sumQuestions, topicStats, skillStats, lostStats, resultText, examKeyOf, textPages, batchesOf, FOCUS_DAYS }
-  from './paper-insights-core.js?v=20261202d';
+  from './paper-insights-core.js?v=20261202e';
 import { doc, getDoc, getDocs, collection, updateDoc, FieldPath }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -190,7 +190,7 @@ export async function openPaperInsights(opts) {
       if (a.kind === 'plus' && a.cap && st.pages.length > a.left) { toast(a.left ? `You have ${a.left} pages left this month. Take out some pages first.` : `You've used this month's pages. They start again on ${a.resets || 'the 1st'}.`, 'error'); return; }
       readPaper();
     };
-    body.querySelector('#pi-manual').onclick = () => { st.source = 'manual'; st.merged = { questions: [], total: null, grade: '', comments: [] }; st.rows = []; st.comments = []; st.fixes = []; st.tip = ''; st.skills = []; st.lost = []; checkScreen(); };
+    body.querySelector('#pi-manual').onclick = () => { st.keptPages = 0; st.source = 'manual'; st.merged = { questions: [], total: null, grade: '', comments: [] }; st.rows = []; st.comments = []; st.fixes = []; st.tip = ''; st.skills = []; st.lost = []; checkScreen(); };
   }
 
   async function addFiles(files) {
@@ -351,9 +351,9 @@ export async function openPaperInsights(opts) {
     const now = Date.now();
     const ins = { v: 1, exam: String(exam.name || 'Test').slice(0, 80), examId: exam.id || null, subjectId: st.subject.id, packId: st.subject.packId, subject: st.subject.name,
       got: st.got, of: st.of, grade: st.grade || '', strengths: pick('strength'), getting: pick('getting'), focus: pick('focus'),
-      comments: st.comments.slice(0, 3), fixes: st.fixes.slice(0, 5), tip: st.tip || '',
+      comments: st.comments.slice(0, 3), fixes: st.fixes.slice(0, 5), tip: st.tip || '', edited: !!st.keptPages,
       skills: st.skills.map(x => ({ skill: x.skill, name: x.name, got: x.got, of: x.of })), lost: st.lost.map(x => ({ reason: x.reason, name: x.name, marks: x.marks })),
-      source: st.source, pages: st.source === 'ai' ? st.pages.length : 0,
+      source: st.source, pages: st.source === 'ai' ? (st.pages.length || st.keptPages || 0) : 0,
       by: me, byRole: adult ? 'adult' : 'student', at: now, focusUntil: now + FOCUS_DAYS * 86400000 };
     try {
       const ref = doc(db, 'users', studentUid);
@@ -403,7 +403,8 @@ export async function openPaperInsights(opts) {
     body.querySelector('#pi-close').onclick = () => box.remove();
     body.querySelector('#pi-edit')?.addEventListener('click', async () => {
       if (!st.subject) { try { await loadSubject(ins.packId, ins.subjectId); } catch { return toast("Couldn't load that subject.", 'error'); } }
-      st.source = 'manual'; st.merged = { questions: [], total: null, grade: ins.grade || '', comments: [] };
+      // Changing a saved paper keeps where it came from (read with AI, and how many pages)
+      st.source = ins.source || 'manual'; st.keptPages = ins.pages || 0; st.merged = { questions: [], total: null, grade: ins.grade || '', comments: [] };
       st.got = ins.got ?? null; st.of = ins.of ?? null; st.grade = ins.grade || ''; st.comments = [...(ins.comments || [])];
       st.fixes = [...(ins.fixes || [])]; st.tip = ins.tip || ''; st.skills = [...(ins.skills || [])]; st.lost = [...(ins.lost || [])];
       const row = (t, g) => ({ key: t.id ? 't:' + t.id : 'n:' + t.name, id: t.id, name: t.name, got: t.got, of: t.of, notes: [], group: g, choice: g });
@@ -411,7 +412,7 @@ export async function openPaperInsights(opts) {
       st.pages = []; checkScreen();
     });
     body.querySelector('#pi-redo')?.addEventListener('click', async () => {
-      st.pages = []; st.replies = []; st.paperId = '';
+      st.pages = []; st.replies = []; st.paperId = ''; st.keptPages = 0;
       if (!st.subject) { try { await loadSubject(ins.packId, ins.subjectId); } catch { return chooseSubject(); } }
       addPages();
     });
