@@ -11,12 +11,12 @@
 // strengths, areas to work on and a "Practise these" quiz.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202p';
-import { logEvent } from './log.js?v=20261202p';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202p';
-import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261202p';
-import { examKeyOf } from './paper-insights-core.js?v=20261202p';
-import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261202p';
+import { db } from './firebase-config.js?v=20261202q';
+import { logEvent } from './log.js?v=20261202q';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202q';
+import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261202q';
+import { examKeyOf } from './paper-insights-core.js?v=20261202q';
+import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261202q';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -57,7 +57,10 @@ export function resultToAsk(profile) { return resultsToAsk(profile)[0] || null; 
 export function resultsToAsk(profile) {
   const today = londonDay(), from = londonDay(new Date(Date.now() - NUDGE_DAYS * 86400000));
   const sk = skipped();
-  return pastExams(profile).map(x => x.e).filter(e => !e.result && !insightsFor(profile, e) && lastDay(e) >= from && lastDay(e) < today && !sk.includes(examKey(e)));
+  const all = pastExams(profile).map(x => x.e);
+  // A whole-week entry ("Y9 Nov Assessments") isn't asked about when that week's subject papers are in the plan too
+  const covered = e => !e.subjectId && all.some(x => x !== e && x.subjectId && x.start >= e.start && x.start <= lastDay(e));
+  return all.filter(e => !e.result && !insightsFor(profile, e) && !covered(e) && lastDay(e) >= from && lastDay(e) < today && !sk.includes(examKey(e)));
 }
 
 // Save one result: re-read the plan first, so a parent's recent changes aren't lost
