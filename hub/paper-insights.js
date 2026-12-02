@@ -14,21 +14,21 @@
 // See claude/test-paper-insights.md.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202c';
-import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261202c';
-import { logEvent } from './log.js?v=20261202c';
-import { showPlusUpsell } from './plus.js?v=20261202c';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202c';
-import { pdfPagePictures, docxParts } from './doc-text.js?v=20261202c';
-import { readingPrompt, mergeBatches, sumQuestions, topicStats, resultText, examKeyOf, textPages, batchesOf, FOCUS_DAYS }
-  from './paper-insights-core.js?v=20261202c';
+import { db } from './firebase-config.js?v=20261202d';
+import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261202d';
+import { logEvent } from './log.js?v=20261202d';
+import { showPlusUpsell } from './plus.js?v=20261202d';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202d';
+import { pdfPagePictures, docxParts } from './doc-text.js?v=20261202d';
+import { readingPrompt, mergeBatches, sumQuestions, topicStats, skillStats, lostStats, resultText, examKeyOf, textPages, batchesOf, FOCUS_DAYS }
+  from './paper-insights-core.js?v=20261202d';
 import { doc, getDoc, getDocs, collection, updateDoc, FieldPath }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const first = n => String(n || '').trim().split(/\s+/)[0] || '';
 const MAX_PAGES = 30;      // the Worker's limit for one paper
-const BATCH = 4;           // pages per AI request
+const BATCH = 8;           // pages per AI request (the Worker's most): a paper of up to 8 pages is read in one go, so typed answers on a later page stay with their questions
 const LONG_SIDE = 1568;    // pixels: the most the AI uses from a picture
 const ROLES = [['answers', 'Marked answers'], ['questions', 'Question paper'], ['scheme', 'Mark scheme']];
 const GROUPS = [['strength', 'Strength'], ['getting', 'Getting there'], ['focus', 'Work on'], ['out', 'Leave out']];
@@ -77,7 +77,7 @@ export async function openPaperInsights(opts) {
   const show = html => { body.innerHTML = html; body.scrollTop = 0; };
 
   // ── Load the student's record (fresh), the exam row and its subject ──
-  const st = { pages: [], paperId: '', replies: [], merged: null, rows: [], extra: [], comments: [], got: null, of: null, grade: '', result: '',
+  const st = { pages: [], paperId: '', replies: [], merged: null, rows: [], extra: [], comments: [], fixes: [], tip: '', skills: [], lost: [], got: null, of: null, grade: '', result: '',
     subject: null, topics: [], allowance: null, source: 'ai' };
   let stu, exam, key, saved;
   try {
@@ -190,7 +190,7 @@ export async function openPaperInsights(opts) {
       if (a.kind === 'plus' && a.cap && st.pages.length > a.left) { toast(a.left ? `You have ${a.left} pages left this month. Take out some pages first.` : `You've used this month's pages. They start again on ${a.resets || 'the 1st'}.`, 'error'); return; }
       readPaper();
     };
-    body.querySelector('#pi-manual').onclick = () => { st.source = 'manual'; st.merged = { questions: [], total: null, grade: '', comments: [] }; st.rows = []; st.comments = []; checkScreen(); };
+    body.querySelector('#pi-manual').onclick = () => { st.source = 'manual'; st.merged = { questions: [], total: null, grade: '', comments: [] }; st.rows = []; st.comments = []; st.fixes = []; st.tip = ''; st.skills = []; st.lost = []; checkScreen(); };
   }
 
   async function addFiles(files) {
@@ -246,7 +246,7 @@ export async function openPaperInsights(opts) {
         });
         content.push({ type: 'text', text: readingPrompt({ subject: st.subject.name, level: st.subject.level, test: exam.name, topics: st.topics, testTopicIds: exam.topicIds || [], pages, total: numbered.length }) });
         const textOnly = pages.filter(p => p.kind === 'text').length;
-        const reply = await askClaude('papers', content, 4000, { model, noFallback: true, extra: { paper: { id: st.paperId, pages: textOnly || pages.length } } });
+        const reply = await askClaude('papers', content, 6000, { model, noFallback: true, extra: { paper: { id: st.paperId, pages: textOnly || pages.length } } });
         let parsed; try { parsed = jsonOf(reply); } catch { parsed = { questions: [] }; }
         st.replies.push(parsed);
       }
@@ -279,6 +279,8 @@ export async function openPaperInsights(opts) {
     const total = m.total || (sum.of ? sum : null);
     st.got = total ? total.got : null; st.of = total ? total.of : null; st.grade = m.grade || '';
     st.comments = [...m.comments];
+    st.fixes = [...(m.fixes || [])]; st.tip = m.tip || '';
+    st.skills = skillStats(m.questions); st.lost = lostStats(m.questions);
     st.rows = topicStats(m.questions, st.topics).map(r => ({ ...r, choice: r.group === 'few' ? 'out' : r.group }));
   }
 
@@ -307,6 +309,9 @@ export async function openPaperInsights(opts) {
       <p class="pi-muted pi-small">${manual ? 'Add the topics that went well or need some work.' : `We've sorted the topics by their marks. Change any you disagree with.`} Areas to work on get a "Practise these" quiz.</p>
       <div class="pi-rows">${st.rows.map(rowHtml).join('') || `<p class="pi-muted pi-small">${manual ? 'No topics added yet.' : "We couldn't match any questions to topics."}</p>`}</div>
       ${spare.length ? `<div class="pi-addtopic"><select class="pi-sel" id="pi-addt"><option value="">＋ Add a topic…</option>${spare.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></div>` : ''}
+      ${howLostHtml(st.skills, st.lost)}
+      ${st.fixes.length ? `<div class="pi-h">🔧 Fix these</div><p class="pi-muted pi-small">The most useful things to put right. Remove any that aren't fair.</p><ul class="pi-fixes">${st.fixes.map((f, i) => fixHtml(f, `<button type="button" data-rmf="${i}" aria-label="Remove this one">✕</button>`)).join('')}</ul>` : ''}
+      ${st.tip ? `<div class="pi-tip"><b>💡 Exam tip</b> ${esc(st.tip)} <button type="button" data-rmtip aria-label="Remove the tip">✕</button></div>` : ''}
       ${st.comments.length ? `<div class="pi-h">Teacher's comments</div><ul class="pi-comments">${st.comments.map((c, i) => `<li>${esc(c)} <button type="button" data-rmc="${i}" aria-label="Remove this comment">✕</button></li>`).join('')}</ul>` : ''}
       ${m.questions.length ? `<details class="pi-qs"><summary>What we read (${m.questions.length} question${m.questions.length === 1 ? '' : 's'})</summary>
         <table><tbody>${m.questions.map(q => `<tr><td>${esc(q.q)}</td><td>${q.got}${q.of ? `/${q.of}` : ''}</td><td>${esc(q.topic ? (st.topics.find(t => t.id === q.topic)?.name || '') : q.newTopic)}${q.note ? `<small>${esc(q.note)}</small>` : ''}</td></tr>`).join('')}</tbody></table></details>` : ''}
@@ -330,6 +335,8 @@ export async function openPaperInsights(opts) {
       checkScreen();
     });
     body.querySelectorAll('[data-rmc]').forEach(b => b.onclick = () => { st.comments.splice(+b.dataset.rmc, 1); checkScreen(); });
+    body.querySelectorAll('[data-rmf]').forEach(b => b.onclick = () => { st.fixes.splice(+b.dataset.rmf, 1); checkScreen(); });
+    body.querySelector('[data-rmtip]')?.addEventListener('click', () => { st.tip = ''; checkScreen(); });
     body.querySelector('#pi-back')?.addEventListener('click', () => { st.replies = []; addPages(); });
     body.querySelector('#pi-save').onclick = save;
   }
@@ -344,7 +351,9 @@ export async function openPaperInsights(opts) {
     const now = Date.now();
     const ins = { v: 1, exam: String(exam.name || 'Test').slice(0, 80), examId: exam.id || null, subjectId: st.subject.id, packId: st.subject.packId, subject: st.subject.name,
       got: st.got, of: st.of, grade: st.grade || '', strengths: pick('strength'), getting: pick('getting'), focus: pick('focus'),
-      comments: st.comments.slice(0, 3), source: st.source, pages: st.source === 'ai' ? st.pages.length : 0,
+      comments: st.comments.slice(0, 3), fixes: st.fixes.slice(0, 5), tip: st.tip || '',
+      skills: st.skills.map(x => ({ skill: x.skill, name: x.name, got: x.got, of: x.of })), lost: st.lost.map(x => ({ reason: x.reason, name: x.name, marks: x.marks })),
+      source: st.source, pages: st.source === 'ai' ? st.pages.length : 0,
       by: me, byRole: adult ? 'adult' : 'student', at: now, focusUntil: now + FOCUS_DAYS * 86400000 };
     try {
       const ref = doc(db, 'users', studentUid);
@@ -382,6 +391,9 @@ export async function openPaperInsights(opts) {
       ${(ins.getting || []).length ? `<div class="pi-h">📈 Getting there</div><div class="pi-chips">${chips(ins.getting, 'g')}</div>` : ''}
       ${(ins.focus || []).length ? `<div class="pi-h">🎯 Areas to work on</div><div class="pi-chips">${chips(ins.focus, 'f')}</div>` : ''}
       ${(ins.focus || []).some(t => !t.id) ? `<p class="pi-muted pi-small">Some areas aren't topics in ${esc(ins.subject)} yet. Add them as topics to practise them.</p>` : ''}
+      ${howLostHtml(ins.skills, ins.lost)}
+      ${(ins.fixes || []).length ? `<div class="pi-h">🔧 Fix these</div><ul class="pi-fixes">${ins.fixes.map(f => fixHtml(f)).join('')}</ul>` : ''}
+      ${ins.tip ? `<div class="pi-tip"><b>💡 Exam tip</b> ${esc(ins.tip)}</div>` : ''}
       ${(ins.comments || []).length ? `<div class="pi-h">Teacher's comments</div><ul class="pi-comments">${ins.comments.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
       <div class="pi-acts">
         ${href && !adult && !preview ? `<a class="btn btn-primary" href="${esc(href)}"><i data-icon="zap"></i> Practise these</a>` : ''}
@@ -393,6 +405,7 @@ export async function openPaperInsights(opts) {
       if (!st.subject) { try { await loadSubject(ins.packId, ins.subjectId); } catch { return toast("Couldn't load that subject.", 'error'); } }
       st.source = 'manual'; st.merged = { questions: [], total: null, grade: ins.grade || '', comments: [] };
       st.got = ins.got ?? null; st.of = ins.of ?? null; st.grade = ins.grade || ''; st.comments = [...(ins.comments || [])];
+      st.fixes = [...(ins.fixes || [])]; st.tip = ins.tip || ''; st.skills = [...(ins.skills || [])]; st.lost = [...(ins.lost || [])];
       const row = (t, g) => ({ key: t.id ? 't:' + t.id : 'n:' + t.name, id: t.id, name: t.name, got: t.got, of: t.of, notes: [], group: g, choice: g });
       st.rows = [...(ins.strengths || []).map(t => row(t, 'strength')), ...(ins.getting || []).map(t => row(t, 'getting')), ...(ins.focus || []).map(t => row(t, 'focus'))];
       st.pages = []; checkScreen();
@@ -405,6 +418,19 @@ export async function openPaperInsights(opts) {
   }
 
   start();
+}
+
+/* ── How marks were lost: by kind of question, and why; and one thing to fix ── */
+function howLostHtml(skills = [], lost = []) {
+  if (!skills.length && !lost.length) return '';
+  const lostTotal = lost.reduce((a, x) => a + x.marks, 0);
+  return `<div class="pi-h">How marks were lost</div>
+    ${skills.length ? `<div class="pi-skills">${skills.map(x => { const pct = x.of ? Math.round(x.got / x.of * 100) : 0;
+      return `<div class="pi-skill"><span>${esc(x.name)}</span><span class="pi-bar"><i style="width:${pct}%" class="${pct >= 70 ? 's' : pct < 50 ? 'f' : 'g'}"></i></span><b>${x.got}/${x.of}</b></div>`; }).join('')}</div>` : ''}
+    ${lost.length ? `<p class="pi-muted pi-small" style="margin-top:8px">${lostTotal} mark${lostTotal === 1 ? '' : 's'} lost: ${lost.map(x => `${x.marks} ${esc(x.name.toLowerCase())}`).join(' · ')}</p>` : ''}`;
+}
+function fixHtml(f, after = '') {
+  return `<li><span>${f.q ? `<b>Q${esc(String(f.q).replace(/^q/i, ''))}</b> ` : ''}${esc(f.point)}${f.model ? `<small>Full marks: ${esc(f.model)}</small>` : ''}</span>${after}</li>`;
 }
 
 /* ── Pictures: a photo or a Word file's picture as a JPEG (base64), at most LONG_SIDE pixels ── */
@@ -476,6 +502,15 @@ export function addCss() {
   #pi .pi-chip { font-size: 0.84rem; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--color-border); background: var(--color-surface-2); }
   #pi .pi-chip small { color: var(--color-text-muted); margin-left: 2px; }
   #pi .pi-chip.s { border-color: rgba(13,138,124,.5); } #pi .pi-chip.g { border-color: rgba(233,162,59,.6); } #pi .pi-chip.f { border-color: rgba(217,87,63,.55); }
+  #pi .pi-skills { display: flex; flex-direction: column; gap: 6px; }
+  #pi .pi-skill { display: grid; grid-template-columns: minmax(120px, 1.2fr) 2fr auto; gap: 10px; align-items: center; font-size: 0.86rem; }
+  #pi .pi-bar { height: 8px; border-radius: 99px; background: var(--color-surface-2); overflow: hidden; }
+  #pi .pi-bar i { display: block; height: 100%; border-radius: 99px; } #pi .pi-bar i.s { background: #0d8a7c; } #pi .pi-bar i.g { background: #e9a23b; } #pi .pi-bar i.f { background: #d9573f; }
+  #pi .pi-fixes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  #pi .pi-fixes li { display: flex; gap: 8px; justify-content: space-between; align-items: flex-start; border: 1px solid var(--color-border); border-radius: 12px; padding: 9px 11px; font-size: 0.88rem; line-height: 1.45; }
+  #pi .pi-fixes small { display: block; margin-top: 4px; color: var(--color-text-muted); }
+  #pi .pi-fixes button, #pi .pi-tip button { border: none; background: none; color: var(--color-text-muted); cursor: pointer; flex: none; }
+  #pi .pi-tip { margin-top: 12px; background: rgba(13,138,124,.1); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; line-height: 1.45; }
   .pi-line { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.8rem; margin-top: 4px; color: var(--color-text-muted); }
   `;
   document.head.appendChild(s);

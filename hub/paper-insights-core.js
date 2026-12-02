@@ -6,12 +6,23 @@
 //   topicStats      marks per topic, and a first sort into Strengths,
 //                   Getting there and Areas to work on
 //   resultText      "34/50 (68%)" for the exam's "How did it go?"
+//   skillStats / lostStats  how marks were lost: by kind of question, and why
 // ============================================================
 
 export const MIN_MARKS = 3;        // a topic needs at least this many marks before it's sorted
 export const STRONG = 0.7;         // 70% or more of its marks: a strength
 export const WEAK = 0.5;           // under 50%: an area to work on
 export const FOCUS_DAYS = 14;      // areas to work on are focused on for two weeks
+
+// Kinds of question, and why marks were lost (the AI picks one of each per question)
+export const SKILLS = {
+  recall: 'Recall and multiple choice', calculation: 'Calculations', explanation: 'Explaining',
+  graphs: 'Graphs, charts and diagrams', practical: 'Practical and methods', writing: 'Longer writing', other: 'Other',
+};
+export const REASONS = {
+  knowledge: "Didn't know it yet", incomplete: 'Explanation not finished', misread: "Didn't do what the question asked",
+  presentation: 'How it was set out (chart, working, units)', slip: 'Small slip', blank: 'Not attempted',
+};
 
 const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const num = v => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.round(n * 2) / 2 : null; };
@@ -40,14 +51,20 @@ Read the teacher's marking. For each question or part whose marks are shown on t
 - "topic": the id of the topic above it belongs to, or "" if none fits
 - "newTopic": if no topic fits, a short name for what it's about (3 to 6 words), otherwise ""
 - "note": what went well or was missing, from the marking or the teacher's comments, in under 15 words, or ""
+- "skill": the kind of question, one of: "recall" (facts, multiple choice, one-word answers), "calculation", "explanation" (explain, describe, give reasons), "graphs" (drawing or reading graphs, charts, diagrams), "practical" (methods, experiments, measurements), "writing" (longer answers, 6 marks or more), "other"
+- "lost": if any marks were lost, the main reason, one of: "knowledge" (didn't know or had it wrong), "incomplete" (right idea, but the explanation wasn't finished), "misread" (didn't do what the question asked, e.g. gave a number when it asked for a word), "presentation" (how it was set out: chart, working, units), "slip" (a small mistake), "blank" (not attempted); "" if full marks
+Answers may be handwritten, typed on a separate page (for example on a word processor) or both: match typed answers to their questions, and use the teacher's latest marking where marks were changed.
 Only include questions where you can see the marks given. Don't guess marks. Question paper and mark scheme pages help you work out what a question is about and what it's worth, but only list a question when the student's marks for it are visible.
 
 Also give:
 - "total": {"got": n, "of": n} if an overall total is written on these pages (often on the front), otherwise null
 - "grade": a grade or level the teacher wrote (e.g. "6", "B", "Working towards"), otherwise ""
 - "comments": up to 3 of the teacher's written comments to the student, each under 25 words. Leave out the names of the student, the teacher and the school.
+- "fixes": up to 4 of the most useful things to fix, from questions where marks were lost on these pages. Each is {"q": "3b", "point": what went wrong and the right idea, in under 25 words, "model": a short model answer that would get full marks, in under 30 words}. Prefer mistakes in understanding over small slips.
+- "tip": if there's a pattern in how marks were lost (for example explanations left half-finished, or not doing what the question asked), one practical exam technique tip in under 30 words; otherwise "".
+Write for a student and their parent: clear, kind and specific. Don't comment on the student's handwriting, spelling, health or any special needs, or compare them with others.
 
-Reply with JSON only: {"questions":[{"q":"1a","got":2,"of":3,"topic":"","newTopic":"","note":""}],"total":null,"grade":"","comments":[]}`;
+Reply with JSON only: {"questions":[{"q":"1a","got":2,"of":3,"topic":"","newTopic":"","note":"","skill":"calculation","lost":"slip"}],"total":null,"grade":"","comments":[],"fixes":[{"q":"1a","point":"","model":""}],"tip":""}`;
 }
 
 // replies: the parsed JSON of each batch, in page order. topicIds: valid ids.
@@ -55,8 +72,8 @@ Reply with JSON only: {"questions":[{"q":"1a","got":2,"of":3,"topic":"","newTopi
 export function mergeBatches(replies = [], topicIds = []) {
   const valid = new Set(topicIds);
   const byKey = new Map(), order = [];
-  let total = null, grade = '';
-  const comments = [];
+  let total = null, grade = '', tip = '';
+  const comments = [], fixes = [];
   replies.forEach(r => {
     if (!r || typeof r !== 'object') return;
     const qs = Array.isArray(r.questions) ? r.questions : Array.isArray(r) ? r : [];
@@ -65,7 +82,8 @@ export function mergeBatches(replies = [], topicIds = []) {
       if (!k || got === null) return;
       if (of !== null && of > 0 && got > of) of = got;   // a misread "of": never less than the marks given
       const item = { q: clip(x.q, 12), got, of: of || 0, topic: valid.has(String(x.topic || '')) ? String(x.topic) : '',
-        newTopic: valid.has(String(x.topic || '')) ? '' : clip(x.newTopic, 60), note: clip(x.note, 140) };
+        newTopic: valid.has(String(x.topic || '')) ? '' : clip(x.newTopic, 60), note: clip(x.note, 140),
+        skill: SKILLS[x.skill] ? x.skill : 'other', lost: of && got < of && REASONS[x.lost] ? x.lost : (of && got < of ? 'knowledge' : '') };
       const had = byKey.get(k);
       if (!had) { byKey.set(k, item); order.push(k); return; }
       // The same question seen twice (it ran across two batches): keep the fuller one
@@ -76,8 +94,13 @@ export function mergeBatches(replies = [], topicIds = []) {
     if (!total && t && num(t.got) !== null && num(t.of) > 0 && num(t.got) <= num(t.of)) total = { got: num(t.got), of: num(t.of) };
     if (!grade && r.grade) grade = clip(r.grade, 20);
     (Array.isArray(r.comments) ? r.comments : []).forEach(c => { const v = clip(c, 160); if (v && comments.length < 3 && !comments.includes(v)) comments.push(v); });
+    (Array.isArray(r.fixes) ? r.fixes : []).forEach(f => {
+      const point = clip(f?.point, 200), model = clip(f?.model, 240), q = clip(f?.q, 12);
+      if (point && fixes.length < 5 && !fixes.some(x => x.point === point || (q && x.q === q))) fixes.push({ q, point, model });
+    });
+    if (!tip && r.tip) tip = clip(r.tip, 220);
   });
-  return { questions: order.map(k => byKey.get(k)), total, grade, comments };
+  return { questions: order.map(k => byKey.get(k)), total, grade, comments, fixes, tip };
 }
 
 // Marks added up from the questions (only those with a known "of")
@@ -135,4 +158,17 @@ export function batchesOf(pages = [], size = 4) {
   const out = [];
   for (let i = 0; i < pages.length; i += size) out.push(pages.slice(i, i + size));
   return out;
+}
+
+// Marks by kind of question: [{ skill, name, got, of }], weakest first
+export function skillStats(questions = []) {
+  const m = {};
+  questions.forEach(x => { if (!(x.of > 0)) return; const k = SKILLS[x.skill] ? x.skill : 'other'; m[k] = m[k] || { skill: k, name: SKILLS[k], got: 0, of: 0 }; m[k].got += x.got; m[k].of += x.of; });
+  return Object.values(m).sort((a, b) => a.got / a.of - b.got / b.of || b.of - a.of);
+}
+// Marks lost, by reason: [{ reason, name, marks }], most first
+export function lostStats(questions = []) {
+  const m = {};
+  questions.forEach(x => { const lost = (x.of || 0) - (x.got || 0); if (!(x.of > 0) || lost <= 0) return; const k = REASONS[x.lost] ? x.lost : 'knowledge'; m[k] = (m[k] || 0) + lost; });
+  return Object.entries(m).map(([reason, marks]) => ({ reason, name: REASONS[reason], marks })).sort((a, b) => b.marks - a.marks);
 }
