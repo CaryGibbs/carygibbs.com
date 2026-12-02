@@ -11,12 +11,12 @@
 // strengths, areas to work on and a "Practise these" quiz.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202m';
-import { logEvent } from './log.js?v=20261202m';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202m';
-import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261202m';
-import { examKeyOf } from './paper-insights-core.js?v=20261202m';
-import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261202m';
+import { db } from './firebase-config.js?v=20261202n';
+import { logEvent } from './log.js?v=20261202n';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202n';
+import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261202n';
+import { examKeyOf } from './paper-insights-core.js?v=20261202n';
+import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261202n';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -118,16 +118,21 @@ function mountFocusCard(el, profile, { preview, uid, toast }) {
 // Hub card (or nothing): "How did it go?" for a recent exam, otherwise areas to work on
 export function mountResultNudge(el, profile, { uid, preview = false, toast = () => {}, onSaved = () => {} } = {}) {
   if (!el) return;
+  // Two slots: a recent test's results (or its areas to work on) first, then "How did it go?"
+  // for another exam, so one doesn't hide the other
+  el.innerHTML = '<div data-slot="paper"></div><div data-slot="ask"></div>';
+  mountFocusCard(el.querySelector('[data-slot="paper"]'), profile, { preview, uid, toast });
+  const slot = el.querySelector('[data-slot="ask"]');
   const e = resultToAsk(profile);
-  if (!e) { mountFocusCard(el, profile, { preview, uid, toast }); return; }
-  el.innerHTML = `<div class="next-card" id="result-nudge">
+  if (!e) return;
+  slot.innerHTML = `<div class="next-card" id="result-nudge">
     <div class="nc-e">📝</div>
     <div class="nc-t"><div class="nc-k">Exam done</div><div class="nc-h">How did ${esc(e.name || 'your exams')} go?</div>
       <div class="nc-s">Add your mark or grade if you have it, or add the marked paper to see your strengths and what to work on next. You can add it later too.</div></div>
     <button class="btn btn-primary" data-rn="add">Add result</button><button class="btn btn-secondary" data-rn="skip">Not now</button>
   </div>`;
-  el.querySelector('[data-rn="skip"]').onclick = () => { skip(examKey(e)); el.innerHTML = ''; };
-  el.querySelector('[data-rn="add"]').onclick = () => openPastExams({ uid, profile, preview, toast, focus: examKey(e),
+  slot.querySelector('[data-rn="skip"]').onclick = () => { skip(examKey(e)); slot.innerHTML = ''; };
+  slot.querySelector('[data-rn="add"]').onclick = () => openPastExams({ uid, profile, preview, toast, focus: examKey(e),
     onSaved: p => { profile.plan = p; mountResultNudge(el, profile, { uid, preview, toast, onSaved }); onSaved(p); } });
 }
 
