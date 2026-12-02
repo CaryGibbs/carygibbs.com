@@ -3,10 +3,11 @@
 // Next goals, revision time, time by subject, badge collection.
 // ============================================================
 
-import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261202e';
-import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261202e';
-import { inOrder } from './order.js?v=20261202e';
-import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261202e';
+import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261202f';
+import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261202f';
+import { inOrder } from './order.js?v=20261202f';
+import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261202f';
+import { examKeyOf } from './paper-insights-core.js?v=20261202f';
 
 /* ── Markup ──────────────────────────────────────────────── */
 // Section ids (goals, time, subjects, badges) are the jump-link targets.
@@ -37,6 +38,11 @@ export function statsSectionsHtml() {
     <div class="subject-list" id="subject-list"></div>
   </section>
 
+  <section class="st-section" id="tests" hidden>
+    <div class="st-title"><i data-icon="file-text"></i> Test results <small id="tests-count"></small></div>
+    <div id="tests-wrap"></div>
+  </section>
+
   <section class="st-section" id="flashcards" hidden>
     <div class="st-title"><i data-icon="layers"></i> Flashcard sets <small id="cardsets-count"></small></div>
     <div id="cardsets-wrap"></div>
@@ -58,8 +64,36 @@ export function renderStats(profile, { goalLimit = 6 } = {}) {
   renderSubjectStats(sessions, studyEntries(profile));
   renderCoverage(profile).catch(e => console.warn('Topic coverage not loaded', e.message));
   renderCardSets(profile);
+  renderTests(profile);
   const saved = new Set(profile.badges || []);
   return progress.filter(b => b.earned && !saved.has(b.id)).map(b => b.id);
+}
+
+/* ── Test results: past exams with a result or a marked paper (paper-insights.js) ── */
+function renderTests(profile) {
+  const sec = document.getElementById('tests'); if (!sec) return;
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const ins = profile.examInsights || {};
+  const rows = (profile.plan?.exams || []).filter(e => e && e.start && (e.end || e.start) < today && (e.result || ins[examKeyOf(e)]))
+    .sort((a, b) => ((b.end || b.start) > (a.end || a.start) ? 1 : -1));
+  if (!rows.length) { sec.hidden = true; return; }
+  const shown = rows.slice(0, 6);
+  const names = l => (l || []).map(t => esc(t.name)).join(', ');
+  document.getElementById('tests-count').textContent = `${rows.length} test${rows.length === 1 ? '' : 's'}`;
+  document.getElementById('tests-wrap').innerHTML = `<div class="tr-list">${shown.map(e => {
+    const i = ins[examKeyOf(e)];
+    const when = new Date((e.end || e.start) + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const lost = (i?.lost || []).slice(0, 3);
+    const focusOn = i && Number(i.focusUntil) > Date.now() && (i.focus || []).length;
+    return `<div class="tr-row">
+      <div class="tr-top"><div><strong>${esc(e.name || 'Test')}</strong>${i?.subject && i.subject !== e.name ? ` <span class="tr-sub">${esc(i.subject)}</span>` : ''}<small>${esc(when)}</small></div>
+        <div class="tr-res">${esc(e.result || (i && i.of ? `${i.got}/${i.of}` : '')) || '<span class="tr-sub">No mark</span>'}</div></div>
+      ${i ? `${(i.strengths || []).length ? `<div class="tr-l"><b class="s">Going well</b> ${names(i.strengths)}</div>` : ''}
+        ${(i.focus || []).length ? `<div class="tr-l"><b class="f">To work on</b> ${names(i.focus)}${focusOn ? ' <span class="tr-tag">in focus</span>' : ''}</div>` : ''}
+        ${lost.length ? `<div class="tr-l"><b>Marks lost</b> ${lost.map(x => `${x.marks} ${esc(String(x.name).toLowerCase())}`).join(' · ')}</div>` : ''}
+        ${i.tip ? `<div class="tr-l"><b>Tip</b> ${esc(i.tip)}</div>` : ''}` : ''}
+    </div>`; }).join('')}</div>${rows.length > shown.length ? `<p class="tr-more">And ${rows.length - shown.length} older. All of them are in Past exams.</p>` : ''}`;
+  sec.hidden = false;
 }
 
 /* ── The student's own flashcard sets (card-sets.js) ───────── */
@@ -412,10 +446,10 @@ async function renderCoverage(profile) {
   const slots = [...document.querySelectorAll('#subject-list .tr-cov')];
   if (!slots.length) return;
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261202e'),
+    import('./firebase-config.js?v=20261202f'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
-  const { hasPlus } = await import('./auth.js?v=20261202e');
+  const { hasPlus } = await import('./auth.js?v=20261202f');
   const plus = hasPlus(profile);
   await Promise.all(slots.map(async slot => {
     const p = slot.dataset.p, sid = slot.dataset.s;
@@ -495,7 +529,7 @@ async function onTopicToggle(e) {
     box.innerHTML = '<div class="tr-note">Loading…</div>';
     try {
       const [{ db }, fs] = await Promise.all([
-        import('./firebase-config.js?v=20261202e'),
+        import('./firebase-config.js?v=20261202f'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
       ]);
       await Promise.all(missed.map(async ([id]) => {

@@ -19,9 +19,10 @@
 // Targets can be changed by an admin (settings/plans).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202e';
+import { focusForSubject } from './focus.js?v=20261202f';
+import { db } from './firebase-config.js?v=20261202f';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { dueEntries } from './srs.js?v=20261202e';
+import { dueEntries } from './srs.js?v=20261202f';
 
 export const LEVEL_DEFAULTS = {
   relaxed: { label: 'Relaxed',   emoji: '🌱', mins: 15, quizzes: 1, reviews: false, either: true,  days: 4, blurb: 'A little and often' },
@@ -187,6 +188,8 @@ export function sessionIsFor(x, s) {
   if (!x.subjectId) return x.subject === s.name;
   return x.subjectId === s.id && (!x.groupId || !s.packId || x.groupId === s.packId);
 }
+// A marked test paper's areas to work on (focus.js) push its subject up for two weeks
+const FOCUS_BOOST = 30;
 export function subjectNeed(profile, s, packId, today = isoDay()) {
   const ses = (profile?.sessions || []).filter(x => !x.review && sessionIsFor(x, s));
   const recent = ses.slice(-6);
@@ -196,14 +199,16 @@ export function subjectNeed(profile, s, packId, today = isoDay()) {
   const studyDays = Object.keys(profile?.study || {}).filter(d => (profile.study[d] || {})[s.id] > 0).sort();
   const last = Math.max(lastQuiz ? dayTime(isoDay(new Date(lastQuiz))) : 0, studyDays.length ? dayTime(studyDays[studyDays.length - 1]) : 0);
   const since = last ? daysBetween(isoDay(new Date(last)), today) : 30;
-  const score = (avg === null ? 40 : 100 - avg) + dueN * 3 + Math.min(since, 14) * 4;
+  const focus = focusForSubject(profile, s.id, s.packId || packId);
+  const score = (avg === null ? 40 : 100 - avg) + dueN * 3 + Math.min(since, 14) * 4 + (focus ? FOCUS_BOOST : 0);
   const why = [];
+  if (focus) why.push(`areas to work on from ${focus.exam || 'a recent test'}`);
   if (s.learnOnly) why.push('notes ready, no quiz questions yet');
   if (avg !== null && avg < 65) why.push(`average ${Math.round(avg)}%`);
   if (dueN) why.push(`${dueN} review${dueN === 1 ? '' : 's'} due`);
   if (since >= 3) why.push(last ? `not revised for ${since} days` : 'not started yet');
   if (!why.length) why.push(avg !== null ? `keep it ticking over (${Math.round(avg)}% average)` : 'keep every subject ticking over');
-  return { score, why, avg, dueN, since, started: !!last };
+  return { score, why, avg, dueN, since, started: !!last, focus: !!focus };
 }
 
 // A subject is its pack + ID (copied packs share subject IDs)
@@ -259,7 +264,7 @@ export function planSchedule(profile, subjects = [], packId = null, { back = 3, 
     // an official subject not started yet tops out lower
     let sc = (s.official && !n.started)
       ? 30 + Math.min(gap, 4) * 8
-      : (n.avg === null ? 40 : 100 - n.avg) + n.dueN * 3 + Math.min(gap, 10) * 15;
+      : (n.avg === null ? 40 : 100 - n.avg) + n.dueN * 3 + Math.min(gap, 10) * 15 + (n.focus ? FOCUS_BOOST : 0);
     const p = nextPaper(s, day), to = p ? daysBetween(day, p.start) : null;
     if (to === 1) sc += 1000; else if (to !== null && to <= 5) sc += (6 - to) * 45;
     return sc;

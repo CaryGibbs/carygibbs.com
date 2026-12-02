@@ -8,7 +8,8 @@
 // The hub shows what's due; quiz.html?review=1 runs a review quiz.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202e';
+import { db } from './firebase-config.js?v=20261202f';
+import { focusTopicKeys } from './focus.js?v=20261202f';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const INTERVALS = [1, 3, 7, 14, 30, 60];   // days, by box
@@ -28,11 +29,15 @@ export function nextEntry(prev, ok, loc) {
   return { b, d: addDays(INTERVALS[b]), p: loc.p, s: loc.s, t: loc.t };
 }
 
-// Questions due today or earlier, optionally for one pack; oldest first
+// Questions due today or earlier, optionally for one pack; oldest first.
+// Topics marked "work on" from a recent marked test paper come first (focus.js),
+// so they make it into today's review.
 export function dueEntries(profile, packId = null, today = dayKey()) {
+  const focus = focusTopicKeys(profile);
+  const f = e => (focus.size && focus.has(`${e.p}/${e.s}/${e.t}`) ? 0 : 1);
   return Object.entries(profile?.srs || {})
     .filter(([, e]) => e && e.d && e.d <= today && (!packId || e.p === packId))
-    .sort((a, b) => (a[1].d < b[1].d ? -1 : a[1].d > b[1].d ? 1 : a[1].b - b[1].b))
+    .sort((a, b) => f(a[1]) - f(b[1]) || (a[1].d < b[1].d ? -1 : a[1].d > b[1].d ? 1 : a[1].b - b[1].b))
     .map(([id, e]) => ({ id, ...e }));
 }
 

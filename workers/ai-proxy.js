@@ -2888,7 +2888,7 @@ const WEEKLY_CRON = '0 17,18 * * SUN';
 const WORKER_URL = 'https://curly-recipe-8b84.clasp-hub-app.workers.dev';
 const WEEKLY_FIELDS = ['name', 'email', 'role', 'roles', 'parentUid', 'guardianIds', 'sessions', 'study', 'streak',
   'lastRevisionDate', 'shields', 'srs', 'plan', 'planGoals', 'emailPrefs', 'createdAt', 'teacherIds', 'deleted', 'weeklyGoal', 'weeklyGoalMin',
-  'betaTester', 'tier', 'plusUntil', 'plusFrom'];
+  'betaTester', 'tier', 'plusUntil', 'plusFrom', 'examInsights'];
 
 const dayAdd = (day, n) => { const [y, m, d] = day.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 const dayGap = (a, b) => { const t = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((t(b) - t(a)) / 86400000); };
@@ -3012,7 +3012,21 @@ function studentWeek(st, today) {
   const exam = exams[0] && dayGap(today, exams[0].start) <= 60 ? exams[0] : null;
   const goals = st.plan && typeof st.plan === 'object' ? Object.keys(st.planGoals || {}).filter(d => inRange(d, start, today)).length : null;
   const goal = weeklyFor(st, today);
-  return { mins, prevMins, days: days.size, quizzes: quizzes.length, reviews, avg, good, weak, topics, streak, waiting, goal,
+  // Marked test papers (examInsights): ones added this week, and ones whose
+  // areas to work on are still in focus, with how often they've been practised
+  const nowMs = Date.now(), weekAgo = nowMs - 7 * 86400000;
+  const papers = Object.values(st.examInsights || {}).filter(i => i && typeof i === 'object' && (Number(i.at) > weekAgo || Number(i.focusUntil) > nowMs))
+    .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)).slice(0, 2).map(i => {
+      const ids = new Set((i.focus || []).map(t => t && t.id).filter(Boolean));
+      const practised = ids.size ? sessions.filter(x => x.date > Number(i.at) && x.subjectId === i.subjectId
+        && ((x.topicId && ids.has(x.topicId)) || (Array.isArray(x.tids) && x.tids.some(t => ids.has(t))))).length : 0;
+      const ex = (st.plan?.exams || []).find(e => e && ((i.examId && e.id === i.examId) || (!i.examId && e.name === i.exam)));
+      const names = l => (Array.isArray(l) ? l : []).map(t => String(t?.name || '')).filter(Boolean);
+      return { exam: String(i.exam || 'A test'), subject: String(i.subject || ''), isNew: Number(i.at) > weekAgo,
+        result: String(ex?.result || (Number(i.of) > 0 ? `${i.got}/${i.of}` : '')), strengths: names(i.strengths).slice(0, 3), focus: names(i.focus).slice(0, 3),
+        inFocus: Number(i.focusUntil) > nowMs && names(i.focus).length > 0, practised, tip: String(i.tip || '') };
+    });
+  return { mins, prevMins, days: days.size, quizzes: quizzes.length, reviews, avg, good, weak, topics, streak, waiting, goal, papers,
     lastDay, lastSubject: lastSession?.subject || '', exam, goals, recent: !!lastDay && dayGap(lastDay, today) <= 28 };
 }
 
@@ -3066,6 +3080,17 @@ async function addCoverageGaps(tok, students, today, cache = new Map()) {
   return students;
 }
 
+// One line about a marked test paper: its result, what went well, what to work on and practice since
+function paperLine(p, first, html) {
+  const e = html ? escH : (x => x);
+  const head = `${p.isNew ? 'New test result' : 'Working on'}${p.subject ? ` (${e(p.subject)})` : ''}:`;
+  const parts = [`${e(p.exam)}${p.result ? `, ${e(p.result)}` : ''}.`];
+  if (p.strengths.length && p.isNew) parts.push(`Went well: ${e(p.strengths.join(', '))}.`);
+  if (p.focus.length) parts.push(`To work on: ${e(p.focus.join(', '))}.`);
+  if (p.inFocus) parts.push(p.practised ? `${e(first)} has practised these ${p.practised === 1 ? 'once' : `${p.practised} times`} since.` : `Not practised yet: "Practise these" is on ${e(first)}'s Past exams.`);
+  return html ? `<strong style="color:#123a4a;">${head}</strong> ${parts.join(' ')}` : `${head} ${parts.join(' ')}`;
+}
+
 function studentCard(st, w, today) {
   const first = escH(firstName(st.name) || 'Your student');
   const verdict = w.days >= 4 || w.mins >= 90 ? ['A strong week', '#1d7a4f'] : w.days >= 2 ? ['A steady week', '#123a4a'] : w.days === 1 ? ['A quiet week', '#8a6d1f'] : ['No revision this week', '#8a6d1f'];
@@ -3082,6 +3107,7 @@ function studentCard(st, w, today) {
   if (w.good.length) lines.push(`<strong style="color:#1d7a4f;">Going well:</strong> ${w.good.map(t => `${escH(t.name)} (${t.pct}%)`).join(', ')}`);
   if (w.weak.length) lines.push(`<strong style="color:#b4502f;">Worth another look:</strong> ${w.weak.map(t => `${escH(t.name)} (${t.pct}%)`).join(', ')}`);
   (w.gaps || []).forEach(g => lines.push(`<strong style="color:#8a6d1f;">Not quizzed in 3 weeks or more (${escH(g.subject)}):</strong> ${escH(g.names.join(', '))}${g.more ? ` and ${g.more} more` : ''}.`));
+  (w.papers || []).forEach(p => lines.push(paperLine(p, firstName(st.name) || 'Your student', true)));
   const plan = [];
   if (w.exam) { const n = dayGap(today, w.exam.start); plan.push(n <= 0 ? `${escH(w.exam.name || 'Exams')} now` : n === 1 ? `${escH(w.exam.name || 'Exams')} tomorrow` : `${escH(w.exam.name || 'Exams')} in ${n} days`); }
   if (w.goals !== null && w.days) plan.push(`Daily goal hit on ${w.goals} of 7 days`);
@@ -3113,6 +3139,7 @@ function studentText(st, w, today) {
   if (w.good.length) out.push(`Going well: ${w.good.map(t => `${t.name} (${t.pct}%)`).join(', ')}`);
   if (w.weak.length) out.push(`Worth another look: ${w.weak.map(t => `${t.name} (${t.pct}%)`).join(', ')}`);
   (w.gaps || []).forEach(g => out.push(`Not quizzed in 3 weeks or more (${g.subject}): ${g.names.join(', ')}${g.more ? ` and ${g.more} more` : ''}.`));
+  (w.papers || []).forEach(p => out.push(paperLine(p, firstName(st.name) || 'Your student', false)));
   return out.join('\n');
 }
 

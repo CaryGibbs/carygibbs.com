@@ -11,11 +11,12 @@
 // strengths, areas to work on and a "Practise these" quiz.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202e';
-import { logEvent } from './log.js?v=20261202e';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202e';
-import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261202e';
-import { examKeyOf } from './paper-insights-core.js?v=20261202e';
+import { db } from './firebase-config.js?v=20261202f';
+import { logEvent } from './log.js?v=20261202f';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202f';
+import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261202f';
+import { examKeyOf } from './paper-insights-core.js?v=20261202f';
+import { activeFocus, practisedSince } from './focus.js?v=20261202f';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -74,11 +75,32 @@ async function saveResult(uid, target, value) {
   return plan;
 }
 
-// Hub card (or nothing)
+// "Not now" on the areas-to-work-on card hides it on this device for 3 days
+const FOCUS_SKIP = 'll_focus_skip';
+function focusSkipped(key) { try { return Date.now() - (JSON.parse(localStorage.getItem(FOCUS_SKIP) || '{}')[key] || 0) < 3 * 86400000; } catch { return false; } }
+function skipFocus(key) { try { const o = JSON.parse(localStorage.getItem(FOCUS_SKIP) || '{}'); o[key] = Date.now(); localStorage.setItem(FOCUS_SKIP, JSON.stringify(o)); } catch {} }
+
+// Hub card for a marked test paper's areas to work on (two weeks after it's added)
+function mountFocusCard(el, profile, { preview }) {
+  const ins = activeFocus(profile).find(x => !focusSkipped(x.key) && practiseHref(x));
+  if (!ins) { el.innerHTML = ''; return; }
+  const names = (ins.focus || []).filter(t => t.id).map(t => t.name);
+  const done = practisedSince(profile, ins);
+  const until = new Date(ins.focusUntil).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+  el.innerHTML = `<div class="next-card" id="focus-nudge">
+    <div class="nc-e">🎯</div>
+    <div class="nc-t"><div class="nc-k">Areas to work on · ${esc(ins.subject || '')}</div><div class="nc-h">From ${esc(ins.exam || 'your test')}: ${esc(names.slice(0, 3).join(', '))}${names.length > 3 ? ` and ${names.length - 3} more` : ''}</div>
+      <div class="nc-s">${done ? `You've practised these ${done === 1 ? 'once' : `${done} times`}. Keep going: they come first in your reviews until ${esc(until)}.` : `A short quiz on just these. They come first in your reviews until ${esc(until)}.`}</div></div>
+    ${preview ? '' : `<a class="btn btn-primary" href="${esc(practiseHref(ins))}">Practise these</a>`}<button class="btn btn-secondary" data-fc="skip">Not now</button>
+  </div>`;
+  el.querySelector('[data-fc="skip"]').onclick = () => { skipFocus(ins.key); el.innerHTML = ''; };
+}
+
+// Hub card (or nothing): "How did it go?" for a recent exam, otherwise areas to work on
 export function mountResultNudge(el, profile, { uid, preview = false, toast = () => {}, onSaved = () => {} } = {}) {
   if (!el) return;
   const e = resultToAsk(profile);
-  if (!e) { el.innerHTML = ''; return; }
+  if (!e) { mountFocusCard(el, profile, { preview }); return; }
   el.innerHTML = `<div class="next-card" id="result-nudge">
     <div class="nc-e">📝</div>
     <div class="nc-t"><div class="nc-k">Exam done</div><div class="nc-h">How did ${esc(e.name || 'your exams')} go?</div>
