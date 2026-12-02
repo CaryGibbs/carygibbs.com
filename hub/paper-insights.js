@@ -14,14 +14,14 @@
 // See claude/test-paper-insights.md.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202n';
-import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261202n';
-import { logEvent } from './log.js?v=20261202n';
-import { showPlusUpsell } from './plus.js?v=20261202n';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202n';
-import { pdfPagePictures, docxParts } from './doc-text.js?v=20261202n';
+import { db } from './firebase-config.js?v=20261202o';
+import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261202o';
+import { logEvent } from './log.js?v=20261202o';
+import { showPlusUpsell } from './plus.js?v=20261202o';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202o';
+import { pdfPagePictures, docxParts } from './doc-text.js?v=20261202o';
 import { readingPrompt, mergeBatches, sumQuestions, topicStats, skillStats, lostStats, resultText, examKeyOf, textPages, batchesOf, FOCUS_DAYS }
-  from './paper-insights-core.js?v=20261202n';
+  from './paper-insights-core.js?v=20261202o';
 import { doc, getDoc, getDocs, collection, updateDoc, FieldPath }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -396,7 +396,7 @@ export async function openPaperInsights(opts) {
       ${ins.tip ? `<div class="pi-tip"><b>💡 Exam tip</b> ${esc(ins.tip)}</div>` : ''}
       ${(ins.comments || []).length ? `<div class="pi-h">Teacher's comments</div><ul class="pi-comments">${ins.comments.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
       <div class="pi-acts">
-        ${href && !adult && !preview ? `<a class="btn btn-primary" href="${esc(href)}"><i data-icon="zap"></i> Practise these</a>` : ''}
+        ${href && !adult ? `<a class="btn btn-primary" href="${esc(href)}"><i data-icon="zap"></i> Practise these</a>` : ''}
         ${!preview && mineToEdit(ins) ? '<button class="btn btn-secondary" id="pi-edit">Change it</button><button class="btn btn-ghost" id="pi-redo">Add the paper again</button>' : ''}
         <button class="btn btn-ghost" id="pi-close">Close</button>
       </div>`);

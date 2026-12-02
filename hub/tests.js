@@ -7,8 +7,8 @@
 // test", a quiz with just those topics chosen (quiz.html ?topics=…&test=…).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202n';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261202n';
+import { db } from './firebase-config.js?v=20261202o';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261202o';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -59,7 +59,7 @@ export async function mountUpcomingTests(el, profile, { packOf = () => null, pre
       return `<div class="tc-row">
         <div class="tc-head"><div><strong>${esc(r.e.name || r.subjectName)}</strong>${r.e.name && r.e.name !== r.subjectName ? ` <span class="tc-subj">${esc(r.subjectName)}</span>` : ''}
           <div class="tc-when">${esc(whenText(r.e.start))}${gaps ? ` · ${gaps} topic${gaps === 1 ? '' : 's'} not quizzed lately` : ' · every topic quizzed lately'}</div></div>
-          ${preview ? '' : `<a class="btn btn-primary tc-go" href="${esc(r.href)}"><i data-icon="zap"></i> Revise for this test</a>`}</div>
+          <a class="btn btn-primary tc-go" href="${esc(r.href)}"><i data-icon="zap"></i> Revise for this test</a></div>
         <div class="tc-topics">${r.topics.map(t => `<span class="tc-t ${coverageStatus(t.when)}" title="${esc(lastText(t.when))}">${esc(t.name)}</span>`).join('')}</div>
       </div>`; }).join('')}
   </div>`;
