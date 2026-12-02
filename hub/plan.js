@@ -19,10 +19,10 @@
 // Targets can be changed by an admin (settings/plans).
 // ============================================================
 
-import { focusForSubject } from './focus.js?v=20261202k';
-import { db } from './firebase-config.js?v=20261202k';
+import { focusForSubject } from './focus.js?v=20261202l';
+import { db } from './firebase-config.js?v=20261202l';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { dueEntries } from './srs.js?v=20261202k';
+import { dueEntries } from './srs.js?v=20261202l';
 
 export const LEVEL_DEFAULTS = {
   relaxed: { label: 'Relaxed',   emoji: '🌱', mins: 15, quizzes: 1, reviews: false, either: true,  days: 4, blurb: 'A little and often' },
@@ -188,8 +188,11 @@ export function sessionIsFor(x, s) {
   if (!x.subjectId) return x.subject === s.name;
   return x.subjectId === s.id && (!x.groupId || !s.packId || x.groupId === s.packId);
 }
-// A marked test paper's areas to work on (focus.js) push its subject up for two weeks
+// A marked test paper's areas to work on (focus.js) push its subject up for two weeks:
+// a little in the overall ranking, and in the day-by-day plan it leads every other day
+// (unless another subject has an exam the next day)
 const FOCUS_BOOST = 30;
+const FOCUS_LEAD = 400;
 export function subjectNeed(profile, s, packId, today = isoDay()) {
   const ses = (profile?.sessions || []).filter(x => !x.review && sessionIsFor(x, s));
   const recent = ses.slice(-6);
@@ -208,7 +211,7 @@ export function subjectNeed(profile, s, packId, today = isoDay()) {
   if (dueN) why.push(`${dueN} review${dueN === 1 ? '' : 's'} due`);
   if (since >= 3) why.push(last ? `not revised for ${since} days` : 'not started yet');
   if (!why.length) why.push(avg !== null ? `keep it ticking over (${Math.round(avg)}% average)` : 'keep every subject ticking over');
-  return { score, why, avg, dueN, since, started: !!last, focus: !!focus };
+  return { score, why, avg, dueN, since, started: !!last, focus: !!focus, focusUntil: focus ? isoDay(new Date(Number(focus.focusUntil))) : null };
 }
 
 // A subject is its pack + ID (copied packs share subject IDs)
@@ -265,6 +268,8 @@ export function planSchedule(profile, subjects = [], packId = null, { back = 3, 
     let sc = (s.official && !n.started)
       ? 30 + Math.min(gap, 4) * 8
       : (n.avg === null ? 40 : 100 - n.avg) + n.dueN * 3 + Math.min(gap, 10) * 15 + (n.focus ? FOCUS_BOOST : 0);
+    // Areas to work on from a recent test: this subject leads unless it came up yesterday
+    if (n.focus && n.focusUntil && day <= n.focusUntil) sc += gap >= 2 ? FOCUS_LEAD : 0;
     const p = nextPaper(s, day), to = p ? daysBetween(day, p.start) : null;
     if (to === 1) sc += 1000; else if (to !== null && to <= 5) sc += (6 - to) * 45;
     return sc;
