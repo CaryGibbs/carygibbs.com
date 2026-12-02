@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261202a"></script>
+  <script src="dev-flag.js?v=20261202b"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261202a">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261202a">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261202a">
-  <link rel="manifest" href="manifest.webmanifest?v=20261202a">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261202b">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261202b">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261202b">
+  <link rel="manifest" href="manifest.webmanifest?v=20261202b">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261202a">
-  <script src="icons.js?v=20261202a"></script>
-  <link rel="stylesheet" href="stats.css?v=20261202a">
+  <link rel="stylesheet" href="theme.css?v=20261202b">
+  <script src="icons.js?v=20261202b"></script>
+  <link rel="stylesheet" href="stats.css?v=20261202b">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -48,6 +48,8 @@
     .pep-result input { width: 100%; box-sizing: border-box; padding: 7px 10px; font-size: 0.88rem; }
     .pep-result .pep-by { display: block; font-size: 0.75rem; color: var(--color-text-muted); margin-top: 3px; }
     .pep-acts { display: flex; gap: 6px; }
+    .plan-exam-past .pep-paper { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+    .pep-paper .pi-line { flex: 1 1 100%; margin: 0; }
     .pep-acts .btn { padding: 7px 12px; font-size: 0.82rem; }
     .pep-foot { display: flex; gap: 16px; justify-content: flex-end; padding-top: 6px; }
     .pep-link { background: none; border: none; padding: 0; cursor: pointer; color: var(--color-primary); font-weight: 600; font-size: 0.82rem; }
@@ -259,7 +261,7 @@
     .pending-link div { flex: 1; }
     .pending-link small { display: block; color: var(--color-text-muted); font-size: 0.82rem; margin-top: 2px; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261202a">
+  <link rel="stylesheet" href="ui.css?v=20261202b">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -586,36 +588,38 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261202a';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261202a';
-import { openAddTest } from './add-test.js?v=20261202a';
-import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261202a';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261202a';
-import { showPlusUpsell } from './plus.js?v=20261202a';
-import { marksFullThisWeek } from './marks.js?v=20261202a';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261202a';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261202a';
-import { sendStudentSetup } from './mail.js?v=20261202a';
-import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261202a';
-import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261202a';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261202a';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261202a';
-import { logEvent } from './log.js?v=20261202a';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261202a';
-import { openInviteDialog } from './invite.js?v=20261202a';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261202a';
-import { freshenNames } from './fresh-names.js?v=20261202a';
-import { dueEntries, scheduledCount } from './srs.js?v=20261202a';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261202a';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261202a';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261202a';
-import { openPaper } from './paper.js?v=20261202a';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261202a';
-import { openDeleteAccount } from './account.js?v=20261202a';
-import { openPasswordHelp } from './password-help.js?v=20261202a';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261202a';
-import { workerAction } from './ai.js?v=20261202a';
-import { mountCalendar } from './calendar.js?v=20261202a';
+import { auth, db } from './firebase-config.js?v=20261202b';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261202b';
+import { openAddTest } from './add-test.js?v=20261202b';
+import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261202b';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261202b';
+import { showPlusUpsell } from './plus.js?v=20261202b';
+import { marksFullThisWeek } from './marks.js?v=20261202b';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261202b';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261202b';
+import { sendStudentSetup } from './mail.js?v=20261202b';
+import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261202b';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261202b';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261202b';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261202b';
+import { logEvent } from './log.js?v=20261202b';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261202b';
+import { openInviteDialog } from './invite.js?v=20261202b';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261202b';
+import { freshenNames } from './fresh-names.js?v=20261202b';
+import { dueEntries, scheduledCount } from './srs.js?v=20261202b';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261202b';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261202b';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261202b';
+import { openPaper } from './paper.js?v=20261202b';
+import { openPaperInsights, insightsLineHtml, addCss as addPaperInsightsCss } from './paper-insights.js?v=20261202b';
+import { examKeyOf } from './paper-insights-core.js?v=20261202b';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261202b';
+import { openDeleteAccount } from './account.js?v=20261202b';
+import { openPasswordHelp } from './password-help.js?v=20261202b';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261202b';
+import { workerAction } from './ai.js?v=20261202b';
+import { mountCalendar } from './calendar.js?v=20261202b';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -651,7 +655,7 @@ requireAuth((user, profile) => {
     window.location.href = 'login.html'; return;
   }
   parentUid = user.uid;
-  import('./confirm-note.js?v=20261202a').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261202b').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
   // Streak repair / shield rules set by the admin; redraw cards once known
   Promise.all([loadStreakSettings(), loadPlanSettings()]).then(() => { if (Object.keys(childrenData || {}).length) renderChildren(); });
   mountShell(user, profile, { view: 'parent', active: currentSection() === 'students' ? 'children' : 'home' });
@@ -1467,7 +1471,8 @@ let managePlan = { mode: 'auto', exams: [] };
 let manageResultsWas = {};   // past exam results when Manage opened, by exam id (to spot a student's newer result)
 let manageSubjectGroups = null;
 let managePastAll = false;        // show every past exam, not just the latest 5
-let managePastOpen = false;       // the Past exams list is open   // the student's subjects, by pack, for exam papers
+let managePastOpen = false;       // the Past exams list is open
+let manageInsights = {};          // the student's marked-paper results (users.examInsights), by exam key   // the student's subjects, by pack, for exam papers
 // Read the exam rows straight from the screen (each row carries its exam's id)
 function readPlanEditor() {
   managePlan.mode = document.getElementById('manage-plan-mode').value;
@@ -1557,6 +1562,7 @@ function renderPlanEditor() {
   const past = managePlan.exams.map((e, i) => ({ e, i })).filter(x => examIsPast(x.e)).sort((a, b) => ((b.e.end || b.e.start) > (a.e.end || a.e.start) ? 1 : -1));
   const pastShown = managePastAll ? past : past.slice(0, 5);
   const subjName = e => { for (const g of manageSubjectGroups || []) { const x = g.subjects.find(y => y.id === e.subjectId); if (x) return x.name; } return ''; };
+  if (past.length) addPaperInsightsCss();
   const pastHtml = past.length ? `<details class="plan-past"${managePastOpen ? ' open' : ''}>
       <summary>Past exams (${past.length})</summary>
       <p class="form-hint" style="margin:6px 0 8px">These no longer affect the plan. Add how it went, or use one again for the next time.</p>
@@ -1564,6 +1570,7 @@ function renderPlanEditor() {
         <div class="pep-main"><span class="pep-done">Done</span> <strong>${esc(e.name || 'Exams')}</strong>${e.subjectId && subjName(e) && subjName(e) !== e.name ? ` <span class="pep-sub">${esc(subjName(e))}</span>` : ''}<small>${examDates(e)}${(e.topicIds || []).length ? ` · ${e.topicIds.length} topic${e.topicIds.length === 1 ? '' : 's'}` : ''}</small></div>
         <div class="pep-result"><label>How did it go? <span class="muted" style="font-weight:400">(optional)</span></label><input data-f="result" maxlength="30" value="${esc(e.result || '')}" placeholder="e.g. 68% or Grade 6">${e.result && e.resultBy && e.resultBy === managingChildId ? `<small class="pep-by">Added by ${esc((childrenData[managingChildId]?.name || 'them').split(' ')[0])}</small>` : ''}</div>
         <div class="pep-acts"><button type="button" class="btn btn-secondary" data-again-exam="${i}">Use again</button><button type="button" class="btn btn-ghost" data-del-exam="${i}" aria-label="Remove ${esc(e.name || 'these exams')}"><i data-icon="trash-2"></i></button></div>
+        <div class="pep-paper">${insightsLineHtml(manageInsights[examKeyOf(e)])}<button type="button" class="pep-link" data-paper-exam="${i}">📄 ${manageInsights[examKeyOf(e)] ? 'See the marked paper' : 'Add the marked paper'}</button></div>
       </div>`).join('')}
       <div class="pep-foot">${past.length > pastShown.length ? `<button type="button" class="pep-link" data-past-all>Show all ${past.length}</button>` : ''}<button type="button" class="pep-link" data-clear-past>Clear past exams</button></div>
     </details>` : '';
@@ -1581,6 +1588,23 @@ function renderPlanEditor() {
     const id = managePlan.exams[+b.dataset.delExam]?.id;
     readPlanEditor(); managePlan.exams = managePlan.exams.filter(x => x.id !== id);
     renderPlanEditor();
+  });
+  // A past exam's marked paper: strengths and areas to work on (saved straight away, not with Save)
+  box.querySelectorAll('[data-paper-exam]').forEach(b => b.onclick = () => {
+    const ex = managePlan.exams[+b.dataset.paperExam]; if (!ex) return;
+    readPlanEditor();
+    const sid = managingChildId;
+    addPaperInsightsCss();
+    openPaperInsights({ studentUid: sid, exam: ex, me: parentUid, adult: true, studentName: childrenData[sid]?.name || '', toast: showToast,
+      onSaved: (plan, ins) => {
+        if (managingChildId !== sid) return;
+        manageInsights = { ...manageInsights, [examKeyOf(ex)]: ins };
+        // Keep the saved result in the open window, so Save doesn't undo it
+        readPlanEditor();
+        const f = (plan.exams || []).find(x => x && x.id && x.id === ex.id);
+        if (f) { managePlan.exams = managePlan.exams.map(x => x.id === f.id ? { ...x, result: f.result || null, resultBy: f.resultBy || null, resultAt: f.resultAt || null } : x); manageResultsWas[f.id] = f.result || null; }
+        renderPlanEditor();
+      } });
   });
   // Use a past exam again: a new upcoming row with the same subject and topics, ready for new dates
   box.querySelectorAll('[data-again-exam]').forEach(b => b.onclick = () => {
@@ -1683,8 +1707,11 @@ window._openManageModal = function(uid, tab = 'packs') {
   manageResultsWas = Object.fromEntries(managePlan.exams.filter(e => e && e.id).map(e => [e.id, e.result || null]));
   manageSubjectGroups = null;
   managePastAll = false; managePastOpen = false;
+  manageInsights = {};
   initManageExtras();
   renderPlanEditor();
+  // Marked papers added to past exams (on the student's own record)
+  getDoc(doc(db, 'users', uid)).then(sn => { if (managingChildId !== uid) return; manageInsights = sn.data()?.examInsights || {}; if (Object.keys(manageInsights).length) { readPlanEditor(); renderPlanEditor(); } }).catch(() => {});
   loadPlanSubjects(child, { content: false }).then(r => { if (managingChildId !== uid) return; manageSubjectGroups = r.groups; readPlanEditor(); renderPlanEditor(); }).catch(() => {});
   document.getElementById('btn-day-plan').onclick = () => openPlanFor(uid);
   document.getElementById('btn-manage-add-test').onclick = () => { closeModal('modal-manage'); openAddTestFor(uid); };
@@ -2078,6 +2105,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261202a"></script>
+<script src="site.js?v=20261202b"></script>
 </body>
 </html>

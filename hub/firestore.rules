@@ -29,6 +29,8 @@ rules_version = '2';
 //   Private packs given to a student also need the pack's owner to be one
 //   of that student's parents or teachers (not just the id in packIds).
 //   aiUsage: written by the AI Worker; admins and the person read it.
+//   aiPapers / aiPaperTrial: test papers read with AI, in pages (Worker only);
+//   admins read them.
 //   aiUsageFamily: a Plus family's shared monthly AI use (Worker only);
 //   admins, the person who pays and everyone their Plus covers read it.
 //   plusRequests: a person asks for Plus; admins read, switch on, clear.
@@ -498,6 +500,18 @@ service cloud.firestore {
     match /aiMarks/{id} {
       allow get: if signedIn() && (isAdmin() || id.split('_')[0] == me());
       allow list: if isAdmin();
+      allow write: if false;
+    }
+    // Test papers read with AI (Worker only): pages and cost a month per Plus
+    // family (aiPapers/{payerUid}_{YYYY-MM}, or trial-{uid}_… for a free try),
+    // and each family's free try (aiPaperTrial/{uid}). People see what's left
+    // through the Worker (action paperPages); admins read these in Settings.
+    match /aiPapers/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /aiPaperTrial/{id} {
+      allow read: if isAdmin();
       allow write: if false;
     }
     match /rateLimits/{id} { allow read, write: if false; }

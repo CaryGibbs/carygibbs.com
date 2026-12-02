@@ -112,6 +112,52 @@ async function pagePictures(file, onProgress) {
   return { pics, total };
 }
 
+/* ── Pages for reading a marked test paper (paper-insights.js) ──
+   A PDF's pages as pictures, with the teacher's marking that sits on top of
+   the page as annotations (ink, ticks, comments added in Teams, Google
+   Classroom or on an iPad) drawn in. Returns { pics: [base64 JPEG], total }. */
+export async function pdfPagePictures(file, { max = AI_MAX_PAGES, long = 1568, onProgress } = {}) {
+  if (file.size > MAX_FILE) throw new Error('That file is too big (over 30 MB).');
+  await loadScript(PDFJS);
+  const lib = window.pdfjsLib;
+  lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+  const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const total = pdf.numPages, n = Math.min(total, max);
+  const pics = [];
+  for (let i = 1; i <= n; i++) {
+    onProgress && onProgress(`Preparing page ${i} of ${n}…`);
+    const page = await pdf.getPage(i);
+    const base = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: Math.min(2.5, long / Math.max(base.width, base.height)) });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // AnnotationMode.ENABLE (1): draw annotations, including the marking, onto the page
+    await page.render({ canvasContext: ctx, viewport: vp, annotationMode: lib.AnnotationMode?.ENABLE ?? 1 }).promise;
+    pics.push(canvas.toDataURL('image/jpeg', 0.82).split(',')[1]);
+    canvas.width = canvas.height = 0;
+  }
+  return { pics, total };
+}
+
+/* A Word file's text and its pictures (a scanned page or a marked diagram
+   pasted in). Returns { text, images: [{ type, data }] } (base64, at most 30). */
+export async function docxParts(file) {
+  if (file.size > MAX_FILE) throw new Error('That file is too big (over 30 MB).');
+  await loadScript(MAMMOTH);
+  const m = window.mammoth, images = [];
+  const ab = await file.arrayBuffer();
+  await m.convertToHtml({ arrayBuffer: ab }, {
+    convertImage: m.images.imgElement(img => img.read('base64').then(data => {
+      if (images.length < AI_MAX_PAGES) images.push({ type: img.contentType || 'image/png', data });
+      return { src: '' };
+    })),
+  });
+  const r = await m.extractRawText({ arrayBuffer: ab });
+  return { text: tidy(r.value), images };
+}
+
 // askClaude: from ai.js (passed in, so this file has no AI dependency)
 export async function readDocumentWithAI(file, askClaude, onProgress) {
   if (!file) throw new Error('No file chosen');

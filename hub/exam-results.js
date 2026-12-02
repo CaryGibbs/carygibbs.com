@@ -7,11 +7,15 @@
 // in Manage student → Study plan. Hub: a "How did it go?" card for an exam
 // that finished in the last 3 weeks with no result yet (Not now hides it on
 // this device), and a "Past exams" link on the plan card.
+// Each past exam can also have its marked paper added (paper-insights.js):
+// strengths, areas to work on and a "Practise these" quiz.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202a';
-import { logEvent } from './log.js?v=20261202a';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202a';
+import { db } from './firebase-config.js?v=20261202b';
+import { logEvent } from './log.js?v=20261202b';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261202b';
+import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261202b';
+import { examKeyOf } from './paper-insights-core.js?v=20261202b';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -78,7 +82,7 @@ export function mountResultNudge(el, profile, { uid, preview = false, toast = ()
   el.innerHTML = `<div class="next-card" id="result-nudge">
     <div class="nc-e">📝</div>
     <div class="nc-t"><div class="nc-k">Exam done</div><div class="nc-h">How did ${esc(e.name || 'your exams')} go?</div>
-      <div class="nc-s">Add your mark or grade if you have it, so you can see how you're getting on. You can add it later too.</div></div>
+      <div class="nc-s">Add your mark or grade if you have it, or add the marked paper to see your strengths and what to work on next. You can add it later too.</div></div>
     <button class="btn btn-primary" data-rn="add">Add result</button><button class="btn btn-secondary" data-rn="skip">Not now</button>
   </div>`;
   el.querySelector('[data-rn="skip"]').onclick = () => { skip(examKey(e)); el.innerHTML = ''; };
@@ -88,7 +92,7 @@ export function mountResultNudge(el, profile, { uid, preview = false, toast = ()
 
 // The Past exams window
 export function openPastExams({ uid, profile, preview = false, toast = () => {}, focus = '', onSaved = () => {} }) {
-  injectWizardStyle(); addCss();
+  injectWizardStyle(); addCss(); addPaperCss();
   document.getElementById('px')?.remove();
   let showAll = false;
   document.body.insertAdjacentHTML('beforeend', `
@@ -102,6 +106,12 @@ export function openPastExams({ uid, profile, preview = false, toast = () => {},
   const close = () => box.remove();
   box.querySelector('.tw-x').onclick = close;
   box.addEventListener('click', ev => { if (ev.target === box) close(); });
+  // The marked paper: what it showed, or a button to add it
+  const paperHtml = e => {
+    const ins = insightsFor(profile, e), href = practiseHref(ins);
+    if (!ins) return preview ? '' : `<div class="px-paper"><button class="px-link" data-paper>📄 Add the marked paper</button><small>See strengths and areas to work on</small></div>`;
+    return `<div class="px-paper">${insightsLineHtml(ins)}<span class="px-pbtns">${href && !preview ? `<a class="btn btn-primary btn-sm" href="${esc(href)}">Practise these</a>` : ''}<button class="px-link" data-paper>See the paper's results</button></span></div>`;
+  };
   const render = () => {
     const past = pastExams(profile);
     const shown = showAll || focus ? past : past.slice(0, 5);
@@ -115,6 +125,7 @@ export function openPastExams({ uid, profile, preview = false, toast = () => {},
             ${canEdit(e, uid)
               ? `<div class="px-edit"><input maxlength="30" value="${esc(e.result || '')}" placeholder="e.g. 68% or Grade 6" aria-label="How did ${esc(e.name || 'it')} go?"><button class="btn btn-primary btn-sm" data-save>${e.result ? 'Update' : 'Save'}</button></div>`
               : `<div class="px-res"><b>${esc(e.result)}</b> <span>added by ${esc(from)}</span></div>`}
+            ${paperHtml(e)}
           </div>`;
         }).join('')}
         ${past.length > shown.length ? `<button class="px-more" data-all>Show all ${past.length}</button>` : ''}`;
@@ -134,6 +145,12 @@ export function openPastExams({ uid, profile, preview = false, toast = () => {},
     });
     box.querySelectorAll('.px-edit input').forEach(inp => inp.onkeydown = ev => { if (ev.key === 'Enter') inp.nextElementSibling.click(); });
     box.querySelector('[data-all]')?.addEventListener('click', () => { showAll = true; render(); });
+    box.querySelectorAll('[data-paper]').forEach(b => b.onclick = () => {
+      const k = b.closest('.px-row').dataset.k, e = past.find(x => examKey(x.e) === k)?.e;
+      if (!e) return;
+      openPaperInsights({ studentUid: uid, exam: e, me: uid, adult: false, studentName: profile.name, preview, toast,
+        onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [examKeyOf(e)]: ins }; render(); onSaved(plan); } });
+    });
     const f = box.querySelector('.px-focus input');
     if (f) { f.focus(); f.scrollIntoView({ block: 'center' }); }
   };
@@ -155,6 +172,11 @@ function addCss() {
   .px-edit input { flex: 1; min-width: 0; padding: 7px 10px; font-size: 0.9rem; }
   .px-res { font-size: 0.9rem; }
   .px-res span { color: var(--color-text-muted); font-size: 0.8rem; margin-left: 4px; }
+  .px-paper { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; border-top: 1px dashed var(--color-border); padding-top: 8px; }
+  .px-paper small { color: var(--color-text-muted); font-size: 0.78rem; }
+  .px-paper .pi-line { flex: 1 1 100%; margin: 0; }
+  .px-pbtns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .px-link { background: none; border: none; color: var(--color-primary); font-weight: 600; cursor: pointer; padding: 2px 0; font-size: 0.86rem; }
   .px-more { background: none; border: none; color: var(--color-primary); font-weight: 600; cursor: pointer; padding: 4px 0; font-size: 0.88rem; }
   `;
   document.head.appendChild(s);

@@ -107,8 +107,13 @@ function apply(target, data, merge) {
 }
 const changed = () => setTimeout(() => listeners.forEach(f => f()), 5);
 export async function setDoc(ref, data, opts) { store.set(ref.path, apply(store.get(ref.path), data, !!opts?.merge)); changed(); }
+export class FieldPath { constructor(...segs) { this.segs = segs; } }
 export async function updateDoc(ref, data, ...more) {
-  if (typeof data === 'string') { const o = {}; const a = [data, ...more]; for (let i = 0; i < a.length; i += 2) o[a[i]] = a[i + 1]; data = o; }
+  if (typeof data === 'string' || data instanceof FieldPath) {
+    const o = {}; const a = [data, ...more];
+    for (let i = 0; i < a.length; i += 2) o[a[i] instanceof FieldPath ? a[i].segs.join('.') : a[i]] = a[i + 1];
+    data = o;
+  }
   store.set(ref.path, apply(store.get(ref.path), data, true)); changed();
 }
 export async function addDoc(col, data) { const r = doc(col); await setDoc(r, data); return r; }

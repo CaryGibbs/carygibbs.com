@@ -6,7 +6,7 @@
 // app has always used, so nothing breaks.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261202a';
+import { db, auth } from './firebase-config.js?v=20261202b';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const PROXY_URL = 'https://curly-recipe-8b84.clasp-hub-app.workers.dev';
@@ -25,7 +25,10 @@ export const TASKS = {
   generation: { label: 'Writing questions and key points', help: 'Used in the admin panel when generating content. Quality matters most here, and it runs rarely.', recommended: 'claude-sonnet-5-5' },
   learning:   { label: 'Learning notes and cheat sheets',   help: 'Written once per point or topic, then saved for everyone.',                                   recommended: 'claude-sonnet-5-5' },
   marking:    { label: 'Marking written answers',           help: 'Runs on every written answer in a quiz, so speed and cost matter most.',                       recommended: 'claude-haiku-5-5' },
+  papers:     { label: 'Reading marked test papers',        help: 'Reads the marks and comments on a school test paper (photos, PDF or Word), a few pages at a time. Try Haiku on a real paper: if it reads the marks as well as Sonnet, it costs about 15 times less.', recommended: 'claude-sonnet-5-5' },
 };
+// Used when a job has no saved choice yet (instead of FALLBACK_MODEL)
+export const TASK_DEFAULTS = { papers: 'claude-sonnet-5-5' };
 
 let settingsPromise = null;
 export function loadAiSettings(force = false) {
@@ -39,7 +42,7 @@ export function loadAiSettings(force = false) {
 
 export async function modelFor(task) {
   const s = await loadAiSettings();
-  return s[task] || FALLBACK_MODEL;
+  return s[task] || TASK_DEFAULTS[task] || FALLBACK_MODEL;
 }
 
 // Send a prompt; returns the raw API response (with .content and .model)
@@ -52,17 +55,18 @@ async function authHeaders(task) {
   return h;
 }
 
-export async function askClaude(task, prompt, maxTokens = 1500, { model, noFallback = false } = {}) {
+// extra: more fields for the Worker (e.g. paper: { id, pages } for task 'papers')
+export async function askClaude(task, prompt, maxTokens = 1500, { model, noFallback = false, extra = null } = {}) {
   const chosen = model || await modelFor(task);
   const headers = await authHeaders(task);
   const send = m => fetch(PROXY_URL, {
     method: 'POST', headers,
     // prompt: text, or a list of content blocks (e.g. page pictures and text)
-    body: JSON.stringify({ model: m, max_tokens: maxTokens, messages: [{ role: 'user', content: prompt }] })
+    body: JSON.stringify({ ...(extra || {}), model: m, max_tokens: maxTokens, messages: [{ role: 'user', content: prompt }] })
   }).then(async r => {
     const data = await r.json().catch(() => ({}));
     if (!r.ok || data.error || !data.content) {
-      const e = new Error(data.error?.message || `Request failed (${r.status})`); e.status = r.status; e.code = data.error?.code || ''; e.cap = data.error?.cap; throw e;
+      const e = new Error(data.error?.message || `Request failed (${r.status})`); e.status = r.status; e.code = data.error?.code || ''; e.cap = data.error?.cap; e.left = data.error?.left; throw e;
     }
     // Newer models think before they reply; if the thinking used up a short
     // marking reply, it's cut off. Treat that as a failure so the fallback

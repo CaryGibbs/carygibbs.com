@@ -16,6 +16,13 @@
 //                      without Plus, a number of marks a week (aiMarks/{uid}_{monday},
 //                      settings/aiLimits.freeMarksWeek, default 15, 0 = no limit)
 //   (generation may include page pictures, to read scanned PDFs and diagrams)
+//   task 'papers'      reading a marked school test paper    Plus (pages a month per
+//                      family: aiPapers/{payerUid}_{YYYY-MM}, settings/aiLimits.
+//                      paperPagesMonth, default 100, 0 = no limit), or one paper on the
+//                      family's free try (aiPaperTrial/{uid}). Body: paper { id, pages }.
+//                      Counted in pages and kept apart from the token allowances, so
+//                      a burst of results can't stop revision. Admins unlimited.
+//   action 'paperPages'  pages left this month for test papers   any signed-in user
 //   action 'checkLinks'  checking resource links load        any signed-in user
 //   action 'readPage'    the words of up to 3 web pages, for  parents, teachers, admins
 //                        Create with AI (one page a link, as  and Plus; 40 pages a day;
@@ -176,7 +183,14 @@ const TASKS = {
   generation: { maxTokens: 16000, maxPrompt: 120000, needsPlus: true },
   learning:   { maxTokens: 4000,  maxPrompt: 40000,  needsPlus: false },
   marking:    { maxTokens: 1000,  maxPrompt: 20000,  needsPlus: false },
+  // Reading a marked school test paper (pages as pictures, or a Word file's text):
+  // Plus, or one paper on a family's free try. Counted in pages, not tokens.
+  papers:     { maxTokens: 8000,  maxPrompt: 60000,  needsPlus: true },
 };
+// Test papers: pages a month per Plus family (settings/aiLimits.paperPagesMonth,
+// 0 = no limit), and the most pages one paper can have (also the free try's size)
+const PAPER_PAGES_DEFAULT = 100;
+const PAPER_MAX_PAGES = 30;
 const MAX_LINKS = 20;
 // Page pictures (reading scanned PDFs and diagrams): generation only, so Plus only
 const MAX_IMAGES = 8;                    // per request
@@ -469,6 +483,13 @@ export default {
       catch (e) { return fail(e.status || 500, e.message || 'Could not read that page'); }
     }
 
+    // ── Test papers: pages left this month (or the free try) ──
+    if (body.action === 'paperPages') {
+      if (!user) return fail(401, 'Please sign in to use this');
+      try { return reply(200, await paperPagesFor(env, user)); }
+      catch (e) { return fail(e.status || 500, e.message || 'Could not check'); }
+    }
+
     // ── AI request ──
     // Unsigned (only while ALLOW_ANON is on): behave as the old Worker did
     const taskName = String(request.headers.get('X-Task') || body.task || (user ? '' : 'generation'));
@@ -501,7 +522,7 @@ export default {
     if (who) who._familyPlus = familyPlus;   // (shown in usage as "plus (family)")
     const isPlus = isAdmin || ownPlus(who) || familyPlus;
     let onTrial = false, trialUid = null;
-    if (task.needsPlus && user) {
+    if (task.needsPlus && user && taskName !== 'papers') {
       const allowed = who ? isPlus : await hasPlus(user, token);
       if (!allowed) {
         // Parents, teachers and students get a one-off free try (counted here, not in the browser);
@@ -539,7 +560,7 @@ export default {
         }
       }
     }
-    if (user && who && !isAdmin) {
+    if (user && who && !isAdmin && taskName !== 'papers') {
       const lim = { ...LIMIT_DEFAULTS, ...(limits || {}) };
       const cap = Number(who.aiLimit) > 0 ? Number(who.aiLimit) : Number(isPlus ? lim.plus : lim.free);
       if (cap > 0 && (used?.tokens || 0) >= cap) {
@@ -574,9 +595,39 @@ export default {
         return { type: 'text', text: '' };
       }) };
     });
-    if (images && taskName !== 'generation') return fail(403, 'Reading pictures is part of Lobe Limpet Plus');
+    if (images && taskName !== 'generation' && taskName !== 'papers') return fail(403, 'Reading pictures is part of Lobe Limpet Plus');
     if (bad) return fail(413, 'A page picture was too big or not a picture');
     if (images > MAX_IMAGES) return fail(413, `Send at most ${MAX_IMAGES} pages at a time`);
+    // Test papers: counted in pages (pictures sent, or the pages a Word file's text
+    // stands for), against the family's monthly pages or the free try's one paper
+    let paperUse = null;
+    if (taskName === 'papers') {
+      if (!user) return fail(401, 'Please sign in to use this');
+      const id = String(body.paper?.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+      if (!id && !isAdmin) return fail(400, 'Which paper is this?');
+      const pages = images > 0 ? images : Math.max(1, Math.min(MAX_IMAGES, Math.round(Number(body.paper?.pages) || 1)));
+      if (!svc && !isAdmin) return fail(503, "Reading test papers isn't available right now. Please try again later.");
+      const st = await paperState(svc, user, who, { isAdmin, isPlus, familyPlus, limits, month });
+      if (st.kind === 'plus' && st.cap > 0 && st.used + pages > st.cap) {
+        return reply(429, { error: { code: 'pages_used_up', cap: st.cap, left: Math.max(0, st.cap - st.used),
+          message: st.used >= st.cap
+            ? `You've used this month's ${st.cap} pages for test papers. They start again on ${nextMonthText()}.`
+            : `That's more pages than you have left this month (${st.cap - st.used} of ${st.cap}). Take out some pages, such as the cover or blank pages, and try again.` } });
+      }
+      if (st.kind === 'trial') {
+        if (st.trialPaperId && st.trialPaperId !== id) return fail(403, "You've used your free try. Reading marked test papers is part of Lobe Limpet Plus.");
+        if (st.trialPages + pages > PAPER_MAX_PAGES) return fail(403, `Your free try covers one paper of up to ${PAPER_MAX_PAGES} pages.`);
+        const acct = await authAccount(svc, st.key).catch(() => null);
+        if (acct && !acct.emailVerified) {
+          const sentTo = await sendConfirmEmail(env, svc, st.key, acct.email, origin, st.key === user.uid ? token : '').catch(() => '');
+          return fail(403, st.key === user.uid
+            ? `Please confirm your email address first. ${sentTo ? `We've sent a link to ${sentTo}: tap it, then try again.` : 'Check your inbox for the link we sent, then try again.'}`
+            : `Your family's free try needs your parent to confirm their email address first. ${sentTo ? "We've emailed them a link." : "We've already emailed them a link."} Once they've tapped it, try again.`);
+        }
+      }
+      if (st.kind === 'none') return fail(403, 'Reading marked test papers is part of Lobe Limpet Plus.');
+      paperUse = { ...st, id: id || 'admin', pages };
+    }
     const size = JSON.stringify(textOnly).length;
     if (size > task.maxPrompt) return fail(413, 'That is too much text in one go. Try a smaller piece.');
     const maxTokens = Math.max(1, Math.min(Number(body.max_tokens) || 1000, task.maxTokens));
@@ -612,7 +663,8 @@ export default {
         const u = JSON.parse(text).usage || {};
         const input = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
         const output = u.output_tokens || 0;
-        ctx.waitUntil(recordUsage(svc, user, who, day, taskName, model, input, output).catch(e => console.warn('Usage not saved:', e.message)));
+        if (paperUse) ctx.waitUntil(recordPaper(svc, user, who, paperUse, month, model, input, output).catch(e => console.warn('Paper use not saved:', e.message)));
+        else ctx.waitUntil(recordUsage(svc, user, who, day, taskName, model, input, output).catch(e => console.warn('Usage not saved:', e.message)));
         if (onTrial) ctx.waitUntil(recordTrial(svc, user, who, input + output, trialUid).catch(e => console.warn('Trial not saved:', e.message)));
         if (marksWeek) ctx.waitUntil(recordMark(svc, user, who, marksWeek, marksCap).catch(e => console.warn('Mark not counted:', e.message)));
         // Creating with AI on Plus: noted once a day, so a refund request can be checked
@@ -1401,6 +1453,70 @@ async function authBackupAction(env, user) {
      requests, tasks.{task}, models.{model}, lastAt, expireAt }
    ============================================================ */
 const tsv = d => ({ timestampValue: d.toISOString() });
+/* ── Test papers (task 'papers'): pages a month per Plus family, or the
+   free try's one paper. Kept apart from the token allowances. ── */
+async function familyPlusOf(svc, who, uid) {
+  if (!who || ownPlus(who)) return false;
+  if (familyOf(who)) return fsGet(svc, `users/${who.plusFrom}`).then(isPlusRecord).catch(() => false);
+  if (coParentOf(who, uid)) {
+    return Promise.all([fsGet(svc, `users/${who.plusVia}`), fsGet(svc, `users/${who.plusFrom}`)])
+      .then(([s, p]) => parentsOfRec(s).includes(uid) && parentsOfRec(s).includes(who.plusFrom) && isPlusRecord(p))
+      .catch(() => false);
+  }
+  return false;
+}
+// kind: 'admin' (no limit), 'plus' (key = the payer, used / cap pages this month),
+// 'trial' (key = whose try, trialPaperId / trialPages), or 'none'
+async function paperState(svc, user, who, { isAdmin, isPlus, familyPlus, limits, month }) {
+  if (isAdmin) return { kind: 'admin', key: user.uid, used: 0, cap: 0 };
+  if (isPlus) {
+    const key = familyPlus ? who.plusFrom : user.uid;
+    const rec = await fsGet(svc, `aiPapers/${key}_${month}`).catch(() => null);
+    const cap = Number(limits?.paperPagesMonth ?? PAPER_PAGES_DEFAULT);
+    return { kind: 'plus', key, used: Number(rec?.pages) || 0, cap: cap > 0 ? cap : 0 };
+  }
+  const r = rolesOf(who);
+  if (!(who && (r.has('parent') || r.has('teacher') || r.has('student')))) return { kind: 'none' };
+  const key = trialOwner(who, user.uid);
+  const t = await fsGet(svc, `aiPaperTrial/${key}`).catch(() => null);
+  return { kind: 'trial', key, trialPaperId: t?.paperId || '', trialPages: Number(t?.pages) || 0 };
+}
+async function paperPagesFor(env, user) {
+  if (!env.FIREBASE_SERVICE_ACCOUNT) return { kind: 'unknown' };
+  const svc = await serviceToken(env);
+  const [who, limits] = await Promise.all([fsGet(svc, `users/${user.uid}`), fsGet(svc, 'settings/aiLimits').catch(() => null)]);
+  const isAdmin = user.uid === OWNER_UID || rolesOf(who).has('admin');
+  const familyPlus = await familyPlusOf(svc, who, user.uid);
+  const isPlus = isAdmin || ownPlus(who) || familyPlus;
+  const st = await paperState(svc, user, who, { isAdmin, isPlus, familyPlus, limits, month: londonMonth() });
+  const out = { kind: st.kind, maxPerPaper: PAPER_MAX_PAGES, resets: nextMonthText() };
+  if (st.kind === 'plus') Object.assign(out, { used: st.used, cap: st.cap, left: st.cap ? Math.max(0, st.cap - st.used) : null, shared: !!familyPlus || null });
+  if (st.kind === 'trial') Object.assign(out, { trialUsed: !!st.trialPaperId, trialPaperId: st.trialPaperId || null, trialPages: st.trialPages });
+  return out;
+}
+async function recordPaper(tok, user, who, use, month, model, input, output) {
+  const inc = (fieldPath, n) => ({ fieldPath, increment: { integerValue: String(n) } });
+  const key = use.kind === 'trial' ? `trial-${use.key}` : use.key;
+  const writes = [{
+    // Pages and cost this month, per family (or per free try, or admin), for the allowance and Admin
+    update: { name: `${DOCS}/aiPapers/${key}_${month}`, fields: {
+      family: { stringValue: use.key }, month: { stringValue: month }, kind: { stringValue: use.kind },
+      lastAt: tsv(new Date()), expireAt: tsv(new Date(Date.now() + 400 * 86400000)),
+    } },
+    updateMask: { fieldPaths: ['family', 'month', 'kind', 'lastAt', 'expireAt'] },
+    updateTransforms: [inc('pages', use.pages), inc('tokens', input + output), inc('inputTokens', input), inc('outputTokens', output),
+      inc('requests', 1), inc(`models.${bt(model)}`, input + output), inc(`members.${bt(user.uid)}`, use.pages), inc(`papers.${bt(use.id)}`, use.pages)],
+  }];
+  if (use.kind === 'trial') writes.push({
+    update: { name: `${DOCS}/aiPaperTrial/${use.key}`, fields: {
+      uid: { stringValue: use.key }, paperId: { stringValue: use.trialPaperId || use.id }, lastAt: tsv(new Date()),
+    } },
+    updateMask: { fieldPaths: ['uid', 'paperId', 'lastAt'] },
+    updateTransforms: [inc('pages', use.pages), inc('tokens', input + output)],
+  });
+  await fsCommit(tok, writes);
+}
+
 async function recordUsage(tok, user, who, day, task, model, input, output) {
   const path = `aiUsage/${user.uid}_${day}`;
   const name = `${DOCS}/${path}`;

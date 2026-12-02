@@ -1,0 +1,138 @@
+// ============================================================
+// LOBE LIMPET: test paper insights, the parts with no Firebase or page
+// (so they can be tested on their own). Used by paper-insights.js.
+//   readingPrompt   what the AI is asked for each batch of pages
+//   mergeBatches    the batches' replies as one list of questions
+//   topicStats      marks per topic, and a first sort into Strengths,
+//                   Getting there and Areas to work on
+//   resultText      "34/50 (68%)" for the exam's "How did it go?"
+// ============================================================
+
+export const MIN_MARKS = 3;        // a topic needs at least this many marks before it's sorted
+export const STRONG = 0.7;         // 70% or more of its marks: a strength
+export const WEAK = 0.5;           // under 50%: an area to work on
+export const FOCUS_DAYS = 14;      // areas to work on are focused on for two weeks
+
+const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+const num = v => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.round(n * 2) / 2 : null; };
+
+// The question label as printed, tidied so the same question from two batches matches: "Q3 (b)" -> "3b"
+export const qKey = q => String(q ?? '').toLowerCase().replace(/^q(uestion)?\s*/, '').replace(/[^a-z0-9.]/g, '');
+
+const ROLE_TEXT = { answers: 'marked answers', questions: 'question paper', scheme: 'mark scheme' };
+
+// pages: [{ n, role }] for this batch (n counts from 1 across the whole paper)
+export function readingPrompt({ subject = '', level = '', test = '', topics = [], testTopicIds = [], pages = [], total = 0 }) {
+  const inTest = new Set(testTopicIds || []);
+  const list = topics.map(t => `${t.id}: ${clip(t.name, 80)}${inTest.has(t.id) ? ' (in this test)' : ''}`).join('\n');
+  const first = pages[0]?.n || 1, last = pages[pages.length - 1]?.n || first;
+  return `You're helping a UK family understand how a student did on a marked school test.
+Subject: ${clip(subject, 80) || 'not given'}${level ? ` (${clip(level, 40)})` : ''}. Test: ${clip(test, 80) || 'a school test'}.
+These are page${first === last ? ` ${first}` : `s ${first} to ${last}`} of ${total || last}. Each page is labelled: "marked answers" (the student's work with the teacher's marking), "question paper" (questions only) or "mark scheme".
+
+The student's topics for this subject (id: name):
+${list || '(none listed)'}
+
+Read the teacher's marking. For each question or part whose marks are shown on these pages, give:
+- "q": the question number as printed, e.g. "3b"
+- "got": the marks the teacher gave
+- "of": the marks it was worth (often printed like [4] or (4 marks)); 0 if you can't tell
+- "topic": the id of the topic above it belongs to, or "" if none fits
+- "newTopic": if no topic fits, a short name for what it's about (3 to 6 words), otherwise ""
+- "note": what went well or was missing, from the marking or the teacher's comments, in under 15 words, or ""
+Only include questions where you can see the marks given. Don't guess marks. Question paper and mark scheme pages help you work out what a question is about and what it's worth, but only list a question when the student's marks for it are visible.
+
+Also give:
+- "total": {"got": n, "of": n} if an overall total is written on these pages (often on the front), otherwise null
+- "grade": a grade or level the teacher wrote (e.g. "6", "B", "Working towards"), otherwise ""
+- "comments": up to 3 of the teacher's written comments to the student, each under 25 words. Leave out the names of the student, the teacher and the school.
+
+Reply with JSON only: {"questions":[{"q":"1a","got":2,"of":3,"topic":"","newTopic":"","note":""}],"total":null,"grade":"","comments":[]}`;
+}
+
+// replies: the parsed JSON of each batch, in page order. topicIds: valid ids.
+// Returns { questions: [{ q, got, of, topic, newTopic, note }], total, grade, comments }
+export function mergeBatches(replies = [], topicIds = []) {
+  const valid = new Set(topicIds);
+  const byKey = new Map(), order = [];
+  let total = null, grade = '';
+  const comments = [];
+  replies.forEach(r => {
+    if (!r || typeof r !== 'object') return;
+    const qs = Array.isArray(r.questions) ? r.questions : Array.isArray(r) ? r : [];
+    qs.forEach(x => {
+      const k = qKey(x?.q); const got = num(x?.got); let of = num(x?.of);
+      if (!k || got === null) return;
+      if (of !== null && of > 0 && got > of) of = got;   // a misread "of": never less than the marks given
+      const item = { q: clip(x.q, 12), got, of: of || 0, topic: valid.has(String(x.topic || '')) ? String(x.topic) : '',
+        newTopic: valid.has(String(x.topic || '')) ? '' : clip(x.newTopic, 60), note: clip(x.note, 140) };
+      const had = byKey.get(k);
+      if (!had) { byKey.set(k, item); order.push(k); return; }
+      // The same question seen twice (it ran across two batches): keep the fuller one
+      if ((item.of && !had.of) || (item.of === had.of && item.got > had.got)) byKey.set(k, { ...item, note: item.note || had.note, topic: item.topic || had.topic });
+      else if (!had.topic && item.topic) byKey.set(k, { ...had, topic: item.topic, newTopic: '' });
+    });
+    const t = r.total;
+    if (!total && t && num(t.got) !== null && num(t.of) > 0 && num(t.got) <= num(t.of)) total = { got: num(t.got), of: num(t.of) };
+    if (!grade && r.grade) grade = clip(r.grade, 20);
+    (Array.isArray(r.comments) ? r.comments : []).forEach(c => { const v = clip(c, 160); if (v && comments.length < 3 && !comments.includes(v)) comments.push(v); });
+  });
+  return { questions: order.map(k => byKey.get(k)), total, grade, comments };
+}
+
+// Marks added up from the questions (only those with a known "of")
+export function sumQuestions(questions = []) {
+  return questions.reduce((a, x) => (x.of > 0 ? { got: a.got + x.got, of: a.of + x.of } : a), { got: 0, of: 0 });
+}
+
+// Per topic: [{ key, id, name, got, of, n, pct, group }], group 'strength' | 'getting' | 'focus' | 'few'
+// topics: [{ id, name }]. Questions with no matching topic are grouped by newTopic (id '').
+export function topicStats(questions = [], topics = []) {
+  const nameOf = Object.fromEntries(topics.map(t => [t.id, t.name]));
+  const m = new Map();
+  questions.forEach(x => {
+    if (!(x.of > 0)) return;
+    const key = x.topic ? `t:${x.topic}` : x.newTopic ? `n:${x.newTopic.toLowerCase()}` : '';
+    if (!key) return;
+    const s = m.get(key) || { key, id: x.topic || '', name: x.topic ? (nameOf[x.topic] || 'Topic') : x.newTopic, got: 0, of: 0, n: 0, notes: [] };
+    s.got += x.got; s.of += x.of; s.n++;
+    if (x.note && s.notes.length < 3) s.notes.push(x.note);
+    m.set(key, s);
+  });
+  return [...m.values()].map(s => {
+    const pct = s.of ? s.got / s.of : 0;
+    const group = s.of < MIN_MARKS ? 'few' : pct >= STRONG ? 'strength' : pct < WEAK ? 'focus' : 'getting';
+    return { ...s, pct, group };
+  }).sort((a, b) => a.pct - b.pct || b.of - a.of);
+}
+
+// "34/50 (68%)", with a grade if there is one, at most 30 characters
+export function resultText({ got = null, of = null, grade = '' } = {}) {
+  const g0 = clip(grade, 20);
+  const g = /^[A-Z0-9*+-]{1,3}$/i.test(g0) ? `Grade ${g0}` : g0;   // "6" -> "Grade 6"; "Working towards" as it is
+  const marks = got !== null && of > 0 ? `${got}/${of} (${Math.round(got / of * 100)}%)` : '';
+  const t = marks && g ? `${marks} · ${g}` : marks || g;
+  return t.length <= 30 ? t : marks || t.slice(0, 30);
+}
+
+// A key for an exam row that's safe as a map key (older rows have no id)
+export const examKeyOf = e => String(e?.id || `${e?.name || ''}_${e?.start || ''}`).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 60) || 'exam';
+
+// Split long text (a Word file) into page-sized pieces, so it's counted fairly
+export function textPages(text, per = 4000) {
+  const t = String(text || '').trim(); if (!t) return [];
+  const out = []; let rest = t;
+  while (rest.length > per) {
+    let cut = rest.lastIndexOf('\n', per); if (cut < per * 0.5) cut = rest.lastIndexOf(' ', per); if (cut < per * 0.5) cut = per;
+    out.push(rest.slice(0, cut).trim()); rest = rest.slice(cut).trim();
+  }
+  if (rest) out.push(rest);
+  return out;
+}
+
+// Pages into batches of up to `size` pages each, keeping their order
+export function batchesOf(pages = [], size = 4) {
+  const out = [];
+  for (let i = 0; i < pages.length; i += size) out.push(pages.slice(i, i + size));
+  return out;
+}
