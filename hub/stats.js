@@ -3,11 +3,11 @@
 // Next goals, revision time, time by subject, badge collection.
 // ============================================================
 
-import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261202h';
-import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261202h';
-import { inOrder } from './order.js?v=20261202h';
-import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261202h';
-import { pastTests, latestTest } from './paper-insights-core.js?v=20261202h';
+import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261202i';
+import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261202i';
+import { inOrder } from './order.js?v=20261202i';
+import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261202i';
+import { pastTests, latestTest } from './paper-insights-core.js?v=20261202i';
 
 /* ── Markup ──────────────────────────────────────────────── */
 // Section ids (goals, time, subjects, badges) are the jump-link targets.
@@ -112,7 +112,7 @@ function renderTests(profile, paper = null) {
   if (paper) sec.querySelectorAll('[data-tr]').forEach(el => {
     const open = async () => {
       const t = rows.find(x => x.key === el.dataset.tr); if (!t) return;
-      const m = await import('./paper-insights.js?v=20261202h');
+      const m = await import('./paper-insights.js?v=20261202i');
       m.openPaperInsights({ ...paper, exam: t.e, studentName: profile.name || '',
         onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [t.key]: ins }; renderTests(profile, paper); } });
     };
@@ -475,10 +475,10 @@ async function renderCoverage(profile) {
   const slots = [...document.querySelectorAll('#subject-list .tr-cov')];
   if (!slots.length) return;
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261202h'),
+    import('./firebase-config.js?v=20261202i'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
-  const { hasPlus } = await import('./auth.js?v=20261202h');
+  const { hasPlus } = await import('./auth.js?v=20261202i');
   const plus = hasPlus(profile);
   await Promise.all(slots.map(async slot => {
     const p = slot.dataset.p, sid = slot.dataset.s;
@@ -558,7 +558,7 @@ async function onTopicToggle(e) {
     box.innerHTML = '<div class="tr-note">Loading…</div>';
     try {
       const [{ db }, fs] = await Promise.all([
-        import('./firebase-config.js?v=20261202h'),
+        import('./firebase-config.js?v=20261202i'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
       ]);
       await Promise.all(missed.map(async ([id]) => {
