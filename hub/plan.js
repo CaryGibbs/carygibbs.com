@@ -19,10 +19,10 @@
 // Targets can be changed by an admin (settings/plans).
 // ============================================================
 
-import { focusForSubject } from './focus.js?v=20261202l';
-import { db } from './firebase-config.js?v=20261202l';
+import { focusForSubject } from './focus.js?v=20261202m';
+import { db } from './firebase-config.js?v=20261202m';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { dueEntries } from './srs.js?v=20261202l';
+import { dueEntries } from './srs.js?v=20261202m';
 
 export const LEVEL_DEFAULTS = {
   relaxed: { label: 'Relaxed',   emoji: '🌱', mins: 15, quizzes: 1, reviews: false, either: true,  days: 4, blurb: 'A little and often' },
@@ -257,7 +257,9 @@ export function planSchedule(profile, subjects = [], packId = null, { back = 3, 
   const need = Object.fromEntries(pool.map(s => [subjectKey(s), subjectNeed(profile, s, s.packId || packId, today)]));
   const ranked = pool.map(s => ({ s, ...need[subjectKey(s)] })).sort((a, b) => b.score - a.score);
   const nextPaper = (s, day) => papers.filter(p => paperIs(p, s) && p.start > day).sort((a, b) => (a.start < b.start ? -1 : 1))[0] || null;
-  const finished = (s, day) => papers.some(p => paperIs(p, s)) && !nextPaper(s, day);
+  // Done with its exams: only during the current (or next) run of exams. Papers from
+  // a run that's over don't count, or every subject examined then would stay out of the plan.
+  const finished = (s, day) => !!ex && ex.exams.some(p => paperIs(p, s)) && !nextPaper(s, day);
   const lastPick = {};
   const score = (s, day) => {
     const k = subjectKey(s);
