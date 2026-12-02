@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261202b"></script>
+  <script src="dev-flag.js?v=20261202c"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Hub</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261202b">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261202b">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261202b">
-  <link rel="manifest" href="manifest.webmanifest?v=20261202b">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261202c">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261202c">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261202c">
+  <link rel="manifest" href="manifest.webmanifest?v=20261202c">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261202b">
-  <script src="icons.js?v=20261202b"></script>
-  <link rel="stylesheet" href="stats.css?v=20261202b">
+  <link rel="stylesheet" href="theme.css?v=20261202c">
+  <script src="icons.js?v=20261202c"></script>
+  <link rel="stylesheet" href="stats.css?v=20261202c">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -189,7 +189,6 @@
     .review-sub { font-size: 0.86rem; color: var(--color-text-muted); }
     .review-card .btn { flex-shrink: 0; }
     @media (max-width: 600px) { .review-card .btn { width: 100%; } }
-    /* ── Win your streak back ─────────────────────────────── */
     /* ── Study plan ───────────────────────────────────────── */
     .plan-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card);
       padding: var(--space-md) var(--space-lg); margin-bottom: var(--space-lg); box-shadow: var(--shadow-card); }
@@ -217,11 +216,6 @@
     @keyframes planWait { from { opacity: 0.45; } to { opacity: 1; } }
     .plan-focus small { display: block; color: var(--color-text-muted); font-size: 0.8rem; }
     .plan-focus .btn { padding: 7px 14px; font-size: 0.82rem; }
-    .repair-card { border-color: color-mix(in srgb, var(--color-streak) 55%, var(--color-border)) !important; }
-    .repair-card .review-icon { background: color-mix(in srgb, var(--color-streak) 16%, transparent); color: var(--color-streak); font-size: 1.4rem; }
-    .repair-bar { height: 8px; border-radius: 99px; background: var(--color-surface-2); overflow: hidden; margin-top: 8px; }
-    .repair-bar span { display: block; height: 100%; background: var(--color-streak); border-radius: 99px; transition: width .6s ease; }
-    .repair-meta { display: flex; justify-content: space-between; font-family: var(--font-ui); font-size: 0.78rem; color: var(--color-text-muted); margin-top: 4px; }
     .xp-level-info { flex: 1; min-width: 0; }
     .xp-level-name {
       font-family: var(--font-heading); font-size: 1rem; font-weight: 700;
@@ -265,15 +259,15 @@
       color: var(--color-text); display: flex; align-items: center; gap: 5px;
     }
 
-    /* ── Jump bar (links down to stats sections) ─────────── */
+    /* ── Tab bar: Today / Revise / Progress, plus More ────── */
     html { scroll-behavior: smooth; }
     .jumpbar {
       position: sticky; top: 64px; z-index: 90;
       background: var(--color-bg); border-bottom: 1px solid var(--color-border);
       display: flex; gap: 6px; padding: 8px var(--space-xl);
-      overflow-x: auto; scrollbar-width: none; justify-content: center;
+      justify-content: center; align-items: center;
     }
-    .jumpbar::-webkit-scrollbar { display: none; }
+    .hub-tabs { display: flex; gap: 6px; }
     .jump-link {
       flex-shrink: 0; text-decoration: none; white-space: nowrap;
       font-family: var(--font-ui); font-size: 0.8rem; font-weight: 700; color: var(--color-text);
@@ -281,16 +275,35 @@
       border-radius: var(--radius-pill); padding: 6px 12px; transition: border-color .15s, color .15s;
     }
     .jump-link:hover { border-color: var(--color-primary); color: var(--color-primary); }
+    button.jump-link { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .hub-tab[aria-selected="true"] { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary, #fff); box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+    .jump-link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+    .more-wrap { position: relative; display: inline-flex; }
+    .more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 95; min-width: 200px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.16); padding: 6px; display: flex; flex-direction: column; }
+    .more-menu[hidden] { display: none; }
+    .more-menu a { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 6px; font: 500 0.88rem var(--font-ui); color: var(--color-text); text-decoration: none; white-space: nowrap; }
+    .more-menu a:hover, .more-menu a:focus-visible { background: var(--color-surface-2); outline: none; }
+    /* Panels: all shown until the tabs switch on (new students, previews) */
+    .page.tabbed .hub-panel:not(.on) { display: none; }
+    .page.tabbed .hub-panel.on { animation: fadeIn 0.25s ease both; }
+    .hub-panel { scroll-margin-top: 120px; }
+    .hub-panel .st-section { scroll-margin-top: 120px; }
+    .hub-tab-next { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 var(--space-lg); background: none; border: none; padding: 0; cursor: pointer; font: 600 0.9rem var(--font-ui); color: var(--color-primary); }
+    #tab-progress > #gamification-wrap { margin-top: 0; }
     #hub-content { scroll-margin-top: 120px; }
     .stats-divider { border: none; border-top: 1px solid var(--color-border); margin: var(--space-2xl) 0 var(--space-xl); }
+    .page.tabbed .stats-divider { display: none; }
     @media (max-width: 600px) {
-      .jumpbar { justify-content: flex-start; padding: 8px var(--space-md); }
+      .jumpbar { justify-content: space-between; gap: 4px; padding: 8px var(--space-md); }
+      .hub-tabs { gap: 4px; }
+      .jump-link { padding: 6px 10px; font-size: 0.78rem; }
       .nav-user { display: none; }
       .xp-bar-wrap { flex-wrap: wrap; gap: var(--space-md); padding: var(--space-md); }
       .xp-level-info { flex: 1 1 calc(100% - 60px); }
       .xp-stats { width: 100%; justify-content: space-around; border-top: 1px solid var(--color-border); padding-top: var(--space-sm); }
       .xp-level-num { white-space: nowrap; }
     }
+    @media (max-width: 380px) { .jumpbar .jump-link > i, .jumpbar .jump-link > svg { display: none; } }
 
     /* ── No group assigned ───────────────────────────────── */
     .no-group-banner {
@@ -311,7 +324,7 @@
     .join-msg.err { color: #e03131; }
     .join-msg.ok { color: #0ca678; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261202b">
+  <link rel="stylesheet" href="ui.css?v=20261202c">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -330,17 +343,22 @@
   </div>
 </nav>
 <div class="jumpbar" id="jumpbar" style="display:none;">
-  <a class="jump-link" href="#hub-content"><i data-icon="book-open"></i> Revise</a>
-  <a class="jump-link" href="#goals"><i data-icon="target"></i> Goals</a>
-  <a class="jump-link" href="#time"><i data-icon="clock"></i> Time</a>
-  <a class="jump-link" href="#subjects"><i data-icon="library"></i> By subject</a>
-  <a class="jump-link" href="#badges"><i data-icon="award"></i> Badges</a>
-  <a class="jump-link" href="cards.html"><i data-icon="layers"></i> My flashcards</a>
-  <a class="jump-link" href="paper-results.html"><i data-icon="printer"></i> Paper quizzes</a>
-  <a class="jump-link" href="admin.html?mine=student" data-own-packs><i data-icon="folder"></i> My packs</a>
-  <a class="jump-link" href="profile.html"><i data-icon="user"></i> Full profile</a>
-  <a class="jump-link" href="help.html#menu-student"><i data-icon="circle-help"></i> Help</a>
-  <a class="jump-link" href="./"><i data-icon="globe"></i> Website</a>
+  <div class="hub-tabs" role="tablist" aria-label="Your hub">
+    <button type="button" class="jump-link hub-tab" role="tab" id="tabbtn-today" data-tab="today" aria-controls="tab-today" aria-selected="true"><i data-icon="calendar"></i> Today</button>
+    <button type="button" class="jump-link hub-tab" role="tab" id="tabbtn-revise" data-tab="revise" aria-controls="tab-revise" aria-selected="false" tabindex="-1"><i data-icon="book-open"></i> Revise</button>
+    <button type="button" class="jump-link hub-tab" role="tab" id="tabbtn-progress" data-tab="progress" aria-controls="tab-progress" aria-selected="false" tabindex="-1"><i data-icon="trending-up"></i> Progress</button>
+  </div>
+  <div class="more-wrap">
+    <button type="button" class="jump-link" id="hub-more-btn" aria-haspopup="menu" aria-expanded="false">More ▾</button>
+    <div class="more-menu" id="hub-more" role="menu" hidden>
+      <a role="menuitem" href="cards.html"><i data-icon="layers"></i> My flashcards</a>
+      <a role="menuitem" href="paper-results.html"><i data-icon="printer"></i> Paper quizzes</a>
+      <a role="menuitem" href="admin.html?mine=student" data-own-packs><i data-icon="folder"></i> My packs</a>
+      <a role="menuitem" href="profile.html"><i data-icon="user"></i> Full profile</a>
+      <a role="menuitem" href="help.html#menu-student"><i data-icon="circle-help"></i> Help</a>
+      <a role="menuitem" href="./"><i data-icon="globe"></i> Website</a>
+    </div>
+  </div>
 </div>
 
 <div class="page page-fade">
@@ -350,52 +368,60 @@
     <div id="join-wrap"></div>
   </div>
   <div id="top-wrap"></div>
-  <div id="tests-wrap"></div>
-  <div id="result-wrap"></div>
-  <div id="first-steps"></div>
 
-  <div id="gamification-wrap" style="display:none;">
-    <div class="xp-bar-wrap" id="xp-bar-wrap">
-      <div class="xp-level-badge" id="xp-level-badge">🌱</div>
-      <div class="xp-level-info">
-        <div class="xp-level-name">
-          <span id="xp-level-name">Beginner</span>
-          <span class="xp-level-num" id="xp-level-num">Level 1</span>
-        </div>
-        <div class="xp-bar-track"><div class="xp-bar-fill" id="xp-bar-fill" style="width:0%"></div></div>
-        <div class="xp-bar-label">
-          <span id="xp-bar-left"></span>
-          <span id="xp-bar-right"></span>
-        </div>
-      </div>
-      <div class="xp-stats">
-        <div class="xp-stat">
-          <a href="profile.html#weekly-goal" style="text-decoration:none;color:inherit" title="Your weekly goal: change it in your Profile">
-          <div class="xp-stat-val" id="xp-streak-val">0 <i data-icon="flame"></i></div>
-          <div class="xp-stat-label" id="xp-streak-label">This week</div></a>
-        </div>
-        <div class="xp-stat">
-          <div class="xp-stat-val" id="xp-total-val">0</div>
-          <div class="xp-stat-label">Total XP</div>
+  <!-- Today / Revise / Progress (tabs once the student has started; all shown otherwise) -->
+  <section class="hub-panel on" id="tab-today" role="tabpanel" aria-labelledby="tabbtn-today">
+    <div id="lobey-streak"></div>
+    <div id="tests-wrap"></div>
+    <div id="result-wrap"></div>
+    <div id="first-steps"></div>
+    <div id="plan-wrap"></div>
+    <div id="review-wrap"></div>
+    <button type="button" class="hub-tab-next" id="today-to-revise" hidden><i data-icon="book-open"></i> See all your subjects</button>
+  </section>
+  <section class="hub-panel on" id="tab-revise" role="tabpanel" aria-labelledby="tabbtn-revise">
+    <div id="pack-wrap"></div>
+    <div id="hub-content">
+      <div class="subjects-grid">
+        <div class="empty-state">
+          <div class="spinner" style="margin:0 auto var(--space-md);"></div>
         </div>
       </div>
     </div>
-  </div>
-  <div id="plan-wrap"></div>
-  <div id="streak-wrap"></div>
-  <div id="lobey-streak"></div>
-  <div id="review-wrap"></div>
-  <div id="hub-content">
-    <div class="subjects-grid">
-      <div class="empty-state">
-        <div class="spinner" style="margin:0 auto var(--space-md);"></div>
+  </section>
+  <section class="hub-panel on" id="tab-progress" role="tabpanel" aria-labelledby="tabbtn-progress">
+    <div id="gamification-wrap" style="display:none;">
+      <div class="xp-bar-wrap" id="xp-bar-wrap">
+        <div class="xp-level-badge" id="xp-level-badge">🌱</div>
+        <div class="xp-level-info">
+          <div class="xp-level-name">
+            <span id="xp-level-name">Beginner</span>
+            <span class="xp-level-num" id="xp-level-num">Level 1</span>
+          </div>
+          <div class="xp-bar-track"><div class="xp-bar-fill" id="xp-bar-fill" style="width:0%"></div></div>
+          <div class="xp-bar-label">
+            <span id="xp-bar-left"></span>
+            <span id="xp-bar-right"></span>
+          </div>
+        </div>
+        <div class="xp-stats">
+          <div class="xp-stat">
+            <a href="profile.html#weekly-goal" style="text-decoration:none;color:inherit" title="Your weekly goal: change it in your Profile">
+            <div class="xp-stat-val" id="xp-streak-val">0 <i data-icon="flame"></i></div>
+            <div class="xp-stat-label" id="xp-streak-label">This week</div></a>
+          </div>
+          <div class="xp-stat">
+            <div class="xp-stat-val" id="xp-total-val">0</div>
+            <div class="xp-stat-label">Total XP</div>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
-  <div id="stats-wrap" style="display:none;">
-    <hr class="stats-divider">
-    <div id="stats-root"></div>
-  </div>
+    <div id="stats-wrap" style="display:none;">
+      <hr class="stats-divider">
+      <div id="stats-root"></div>
+    </div>
+  </section>
   </div>
 </div>
 
@@ -408,31 +434,31 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261202b';
-import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole, hasPlus, canUseAI } from './auth.js?v=20261202b';
-import { mountUpcomingTests } from './tests.js?v=20261202b';
-import { mountResultNudge, openPastExams, pastExams } from './exam-results.js?v=20261202b';
-import { openAddTest } from './add-test.js?v=20261202b';
-import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261202b';
-import { getLevelInfo, currentStreak, streakStatus, repairOffer, REPAIR, awardXp, loadStreakSettings } from './gamification.js?v=20261202b';
-import { statsSectionsHtml, renderStats } from './stats.js?v=20261202b';
-import { freshenNames } from './fresh-names.js?v=20261202b';
-import { findClass, joinClass, cleanCode } from './join-class.js?v=20261202b';
-import { listPacks, samePackIds } from './packs.js?v=20261202b';
-import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261202b';
-import { inOrder } from './order.js?v=20261202b';
-import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261202b';
-import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261202b';
-import { showLinkRequests } from './parent-link.js?v=20261202b';
-import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261202b';
-import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261202b';
-import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261202b';
-import { logEvent } from './log.js?v=20261202b';
-import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261202b';
-import { loadCardSets } from './card-sets.js?v=20261202b';
-import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261202b';
-import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES } from './weekly.js?v=20261202b';
-import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261202b';
+import { auth, db } from './firebase-config.js?v=20261202c';
+import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole, hasPlus, canUseAI } from './auth.js?v=20261202c';
+import { mountUpcomingTests } from './tests.js?v=20261202c';
+import { mountResultNudge, openPastExams, pastExams } from './exam-results.js?v=20261202c';
+import { openAddTest } from './add-test.js?v=20261202c';
+import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261202c';
+import { getLevelInfo, streakStatus, loadStreakSettings } from './gamification.js?v=20261202c';
+import { statsSectionsHtml, renderStats } from './stats.js?v=20261202c';
+import { freshenNames } from './fresh-names.js?v=20261202c';
+import { findClass, joinClass, cleanCode } from './join-class.js?v=20261202c';
+import { listPacks, samePackIds } from './packs.js?v=20261202c';
+import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261202c';
+import { inOrder } from './order.js?v=20261202c';
+import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261202c';
+import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261202c';
+import { showLinkRequests } from './parent-link.js?v=20261202c';
+import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261202c';
+import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261202c';
+import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261202c';
+import { logEvent } from './log.js?v=20261202c';
+import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261202c';
+import { loadCardSets } from './card-sets.js?v=20261202c';
+import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261202c';
+import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES } from './weekly.js?v=20261202c';
+import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261202c';
 import {
   collection, getDocs, doc, getDoc, updateDoc, query, orderBy
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -463,7 +489,7 @@ window._toggleTopics = (btn) => {
 
 requireAuth(async (user, profile) => {
   hubProfile = profile; hubUser = user;
-  import('./confirm-note.js?v=20261202b').then(m => m.showConfirmNote(document.querySelector('.welcome-banner'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261202c').then(m => m.showConfirmNote(document.querySelector('.welcome-banner'), profile)).catch(() => {});
   await Promise.all([loadStreakSettings(), loadPlanSettings()]);   // admin's streak and study plan rules
   // Allow student, parent, admin — parents/admins can preview hub
   const firstName = (profile.name || 'there').split(' ')[0];
@@ -479,7 +505,7 @@ requireAuth(async (user, profile) => {
     const left = young ? Math.max(0, Math.ceil(((Number(profile.trialEnds) || 0) - Date.now()) / 86400000)) : null;
     if (young && left <= 0) {
       document.querySelector('.page').innerHTML = inviteParentGateHtml(firstName);
-      document.getElementById('jump-bar')?.remove?.();
+      document.getElementById('jumpbar')?.remove?.();
       return;
     }
     document.querySelector('.welcome-banner').insertAdjacentHTML('afterend', inviteParentCardHtml({ trialLeft: left }));
@@ -527,10 +553,10 @@ requireAuth(async (user, profile) => {
     return;
   }
 
-  // Small "Join a class" link under the welcome line (once they've started)
+  // "Add revision" under the welcome line (once they've started); flashcards and packs are in More
   const jw = document.getElementById('join-wrap');
   if (jw && !isPreview() && !fresh) {
-    jw.innerHTML = `<a class="join-toggle" href="cards.html" style="margin-right:16px;text-decoration:none;"><i data-icon="layers"></i> My flashcards</a><a class="join-toggle" href="admin.html?mine=student" style="margin-right:16px;text-decoration:none;"><i data-icon="folder"></i> My packs</a><button class="join-toggle" type="button" data-add-revision><i data-icon="plus"></i> Add revision</button>`;
+    jw.innerHTML = `<button class="join-toggle" type="button" data-add-revision><i data-icon="plus"></i> Add revision</button>`;
     jw.querySelector('[data-add-revision]').onclick = () => openAddRevision({ uid: user.uid, profile, toast: showToast,
       joinForm: joinFormHtml(), wireJoin: () => wireJoinForm(user, profile), onDone: () => location.reload(), onAddTest: () => addTest(user, profile) });
   }
@@ -545,8 +571,8 @@ requireAuth(async (user, profile) => {
     uid: user.uid, profile, preview: isPreview(), toast: showToast, cardSets,
     source: SOURCE_TEXT[packSource(profile, groupId === ALL ? groupIds[0] : groupId)] || '',
     actions: {
-      quiz: () => { const b = firstBtn('goQuiz'); b ? b.click() : document.getElementById('hub-content').scrollIntoView({ behavior: 'smooth' }); },
-      learn: () => { const b = firstBtn('goMindmap'); b ? b.click() : document.getElementById('hub-content').scrollIntoView({ behavior: 'smooth' }); },
+      quiz: () => { const b = firstBtn('goQuiz'); b ? b.click() : showTab('revise', true); },
+      learn: () => { const b = firstBtn('goMindmap'); b ? b.click() : showTab('revise', true); },
       cards: () => { location.href = 'cards.html'; },
     },
   });
@@ -587,7 +613,7 @@ function tuckAway() {
   det.innerHTML = '<summary>More to explore</summary>';
   const first = document.getElementById('first-steps');
   first.before(det);
-  ['first-steps', 'plan-wrap', 'review-wrap', 'hub-content'].forEach(id => { const el = document.getElementById(id); if (el) det.appendChild(el); });
+  ['first-steps', 'plan-wrap', 'review-wrap', 'pack-wrap', 'hub-content'].forEach(id => { const el = document.getElementById(id); if (el) det.appendChild(el); });
 }
 // The card at the top: Start here (new) or one clear Next action
 function renderTopCard(groupId, subjects, planFocus = [], loading = false) {
@@ -692,8 +718,8 @@ async function renderPackPicker(user, ids, current) {
   packCount = options.length;
   if (!options.length) return;
   if (options.length > 1) options.unshift({ id: ALL, name: 'All' });
-  // An "All" pill first, then one per pack, the current one filled in
-  const sub = document.getElementById('welcome-sub');
+  // An "All" pill first, then one per pack, the current one filled in (top of Revise)
+  const sub = document.getElementById('pack-wrap');
   sub.innerHTML = `<div class="pack-tabs"><div class="pack-tabs-label">${packCount > 1 ? 'Your revision packs' : 'Your revision pack'}</div>
     <div class="pack-tabs-row" role="tablist" aria-label="Show subjects from">${options.map(o => `<button type="button" class="pack-tab" role="tab" data-pack="${o.id}" aria-selected="${o.id === current}" title="${o.id === ALL ? 'All your packs' : esc(o.name)}">${esc(o.name)}</button>`).join('')}</div></div>`;
   sub.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -792,47 +818,6 @@ function renderPlanCard(groupId, subjects) {
   }
 }
 
-/* ── Win your streak back ─────────────────────────────────── */
-function durationText(m) {
-  if (m === 60) return 'an hour';
-  if (m === 90) return 'an hour and a half';
-  if (m % 60 === 0) return `${m / 60} hours`;
-  return `${m} minutes`;
-}
-function renderRepairCard(profile) {
-  const wrap = document.getElementById('streak-wrap');
-  if (!wrap) return;
-  // The weekly goal is the headline now, so a lost run of days isn't
-  // brought up. Winning a run back still works quietly (an hour of
-  // revision after a missed day) if it's switched on in Admin → Settings.
-  const r = isStudent(profile) ? repairOffer(profile) : null;
-  if (r && r.started && !r.done && r.progress.done && !isPreview() && hubUser) {
-    awardXp(hubUser.uid, 'time', { minutes: 0 }).catch(() => {});
-  }
-  wrap.innerHTML = '';
-  return;
-  if (!r) { wrap.innerHTML = ''; return; }
-  // Hour reached but not yet confirmed (e.g. they stopped right on it): confirm now
-  if (r.started && !r.done && r.progress.done && !isPreview() && hubUser) {
-    awardXp(hubUser.uid, 'time', { minutes: 0 }).then(res => { if (res?.repaired) { profile.streak = res.streak; profile.streakRepair = { ...profile.streakRepair, done: true }; renderRepairCard(profile); renderGamification(profile, hubUser); } }).catch(() => {});
-  }
-  if (r.done) {
-    wrap.innerHTML = `<div class="review-card repair-card"><div class="review-icon">🦸</div>
-      <div class="review-text"><div class="review-title">Streak won back!</div>
-      <div class="review-sub">Your ${r.from + 1}-day streak is back on. Keep it going tomorrow.</div></div></div>`;
-    return;
-  }
-  const p = r.progress, pct = Math.round(p.mins / REPAIR.MINUTES * 100);
-  wrap.innerHTML = `<div class="review-card repair-card">
-    <div class="review-icon">🔥</div>
-    <div class="review-text">
-      <div class="review-title">Win back your ${r.from}-day streak</div>
-      <div class="review-sub">Revise for ${durationText(REPAIR.MINUTES)} today: study time counts minute for minute, and each quiz or review scoring ${REPAIR.QUIZ_PASS}%+ counts as ${REPAIR.QUIZ_MINUTES} minutes.</div>
-      <div class="repair-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${REPAIR.MINUTES}" aria-valuenow="${p.mins}"><span style="width:${pct}%"></span></div>
-      <div class="repair-meta"><span>${p.mins} / ${REPAIR.MINUTES} minutes</span><span>${p.studyMins} min study · ${p.quizzes} quiz${p.quizzes === 1 ? '' : 'zes'}</span></div>
-    </div></div>`;
-}
-
 /* ── Lobey and the weekly goal ─────────────────────────────── */
 // Goal hit this week (and revised today): Lobey celebrates, more so at
 // a milestone. New week with nothing yet: a fresh start. Otherwise a run
@@ -898,13 +883,13 @@ async function loadSubjects(user, groupId) {
   // Pack names (a pack that no longer exists is skipped)
   const names = await Promise.all(packs.map(packName));
   const live = packs.filter((id, i) => names[i] !== null);
+  if (isStudent(hubProfile)) document.getElementById('welcome-sub').textContent = welcomeLine(hubProfile);
   if (!live.length) {
     grid.innerHTML = `<div class="no-group-banner"><h3>Revision pack not found</h3><p>Ask your parent or teacher to choose another pack for you.</p></div>`;
     return;
   }
 
   currentPackName = all ? '' : (packNames[groupId] || '');
-  document.getElementById('welcome-sub').textContent = all ? 'Revising: all your packs' : `Revising: ${currentPackName}`;
 
   // Subjects from each pack, in pack order, each tagged with its pack
   // All subjects (orderBy('order') would leave out any without an order number), then sorted
@@ -1056,7 +1041,6 @@ async function renderGamification(profile, user) {
   const valEl = document.getElementById('xp-streak-val');
   valEl.innerHTML = w.paused ? '⏸' : `${w.done}<span style="font-size:0.6em;opacity:.7">/${w.target}</span> <span style="font-size:0.55em;letter-spacing:1px" aria-hidden="true">${goalDots(w)}</span>`;
   valEl.title = w.paused ? 'Your weekly goal is paused this week' : `${w.done} of ${w.target} days revised this week`;
-  renderRepairCard(profile);
   renderLobeyStreak(profile, st);
   document.getElementById('xp-streak-label').textContent = w.paused
     ? (w.weekStreak ? `Paused · ${w.weekStreak}-week streak safe` : 'Weekly goal paused')
@@ -1077,8 +1061,10 @@ async function renderGamification(profile, user) {
     document.getElementById('xp-bar-right').textContent = '';
   }
 
-  // Goals, time, subjects and badges (shared with profile.html)
+  // Today / Revise / Progress tabs (the bar is the old jump bar)
   document.getElementById('jumpbar').style.display = 'flex';
+  initTabs();
+  // Goals, time, subjects and badges (shared with profile.html)
   if (isPreview()) document.querySelector('#jumpbar [data-own-packs]')?.remove();   // (a student's own builder, not while viewing as them)
   document.getElementById('stats-root').innerHTML = statsSectionsHtml();
   document.getElementById('stats-wrap').style.display = 'block';
@@ -1088,8 +1074,82 @@ async function renderGamification(profile, user) {
     updateDoc(doc(db, 'users', user.uid), { badges: [...(profile.badges || []), ...owed] }).catch(() => {});
     showToast(`${owed.length} new badge${owed.length !== 1 ? 's' : ''} unlocked!`, 'success');
   }
-  // Arrived via a jump link from another page? Scroll now the sections exist.
-  if (location.hash && !/^#subj-/.test(location.hash)) { try { document.querySelector(location.hash)?.scrollIntoView(); } catch (e) {} }
+  // Arrived via a link to a section (#goals, #badges...)? Scroll now the sections exist.
+  const sec = sectionFromHash();
+  if (sec) setTimeout(() => sec.scrollIntoView(), 50);
+}
+
+/* ── Today / Revise / Progress tabs ───────────────────────── */
+// Opens on Today every visit, unless a link names a tab or section:
+// #today #revise #progress, #subj-… (back from a quiz) and #hub-content open
+// Revise; #goals #time #subjects #flashcards #badges open Progress.
+const TABS = ['today', 'revise', 'progress'];
+function tabFromHash() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (TABS.includes(h)) return h;
+  if (/^subj-/.test(h) || h === 'hub-content') return 'revise';
+  if (sectionFromHash()) return 'progress';
+  return 'today';
+}
+function sectionFromHash() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!h || TABS.includes(h) || /^subj-/.test(h)) return null;
+  const el = document.getElementById(h);
+  return el && el.closest('#tab-progress') ? el : null;
+}
+function showTab(name, focusTop) {
+  if (!TABS.includes(name)) name = 'today';
+  const page = document.querySelector('.page');
+  if (!page.classList.contains('tabbed')) { document.getElementById('tab-' + name)?.scrollIntoView({ behavior: 'smooth' }); return; }
+  TABS.forEach(t => {
+    const on = t === name, btn = document.getElementById('tabbtn-' + t);
+    document.getElementById('tab-' + t)?.classList.toggle('on', on);
+    btn.setAttribute('aria-selected', on); btn.tabIndex = on ? 0 : -1;
+  });
+  // Remember the tab in the address (a reload stays put), without a history entry
+  const keep = /^#subj-/.test(location.hash) && name === 'revise';
+  if (!keep) history.replaceState(null, '', name === 'today' ? location.pathname + location.search : '#' + name);
+  if (focusTop) {
+    const bar = document.getElementById('jumpbar');
+    if (bar.getBoundingClientRect().top <= 70) window.scrollTo({ top: Math.max(0, document.getElementById('tab-' + name).getBoundingClientRect().top + scrollY - 130), behavior: 'smooth' });
+  }
+}
+window.showTab = showTab;
+function initTabs() {
+  const page = document.querySelector('.page');
+  if (page.classList.contains('tabbed')) return;
+  page.classList.add('tabbed');
+  const btns = TABS.map(t => document.getElementById('tabbtn-' + t));
+  btns.forEach((b, i) => {
+    b.onclick = () => showTab(b.dataset.tab, true);
+    b.onkeydown = e => {   // arrow keys move between the tabs
+      const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (k) { e.preventDefault(); const n = btns[(i + k + btns.length) % btns.length]; n.focus(); n.click(); }
+      else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); const n = btns[e.key === 'Home' ? 0 : btns.length - 1]; n.focus(); n.click(); }
+    };
+  });
+  const toRevise = document.getElementById('today-to-revise');
+  toRevise.hidden = false; toRevise.onclick = () => showTab('revise', true);
+  // More menu (flashcards, paper quizzes, my packs, profile, help, website)
+  const mb = document.getElementById('hub-more-btn'), menu = document.getElementById('hub-more');
+  const close = () => { menu.hidden = true; mb.setAttribute('aria-expanded', 'false'); };
+  mb.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; mb.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) menu.querySelector('a')?.focus(); };
+  document.addEventListener('click', e => { if (!e.target.closest('.more-wrap')) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { close(); mb.focus(); } });
+  showTab(tabFromHash());
+  // Back from a quiz (#subj-…): the subject is on Revise, so go to it again now the tabs are on
+  const back = /^#subj-/.test(location.hash) && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (back) setTimeout(() => back.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
+  window.addEventListener('hashchange', () => showTab(tabFromHash()));
+}
+
+// The line under "Hey, …": this week's goal once they've started
+function welcomeLine(profile) {
+  if (!hasStarted(profile)) return "Let's get you started.";
+  const w = weekInfo(profile);
+  if (w.paused) return 'Your weekly goal is paused this week.';
+  if (w.met) return `Weekly goal done: ${w.done} of ${w.target} days this week. Nice work.`;
+  return `${w.done} of ${w.target} days revised this week.`;
 }
 
 function esc(str) {
@@ -1110,6 +1170,6 @@ window.showToast = function(msg, type='info') {
 window.addEventListener('error',function(e){if(e&&e.target&&e.target.tagName==='SCRIPT'||/import|export|module/i.test(String(e&&e.message)))setTimeout(offer,1500);},true);
 setTimeout(function(){var w=document.getElementById('welcome-sub');if(w&&/Loading/.test(w.textContent))offer();},12000);})();
 </script>
-<script src="site.js?v=20261202b"></script>
+<script src="site.js?v=20261202c"></script>
 </body>
 </html>
