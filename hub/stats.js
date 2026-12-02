@@ -3,11 +3,11 @@
 // Next goals, revision time, time by subject, badge collection.
 // ============================================================
 
-import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261202g';
-import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261202g';
-import { inOrder } from './order.js?v=20261202g';
-import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261202g';
-import { pastTests, latestTest } from './paper-insights-core.js?v=20261202g';
+import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261202h';
+import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261202h';
+import { inOrder } from './order.js?v=20261202h';
+import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261202h';
+import { pastTests, latestTest } from './paper-insights-core.js?v=20261202h';
 
 /* ── Markup ──────────────────────────────────────────────── */
 // Section ids (goals, time, subjects, badges) are the jump-link targets.
@@ -39,8 +39,8 @@ export function statsSectionsHtml() {
   </section>
 
   <section class="st-section" id="tests" hidden>
-    <div class="st-title"><i data-icon="file-text"></i> Test results <small id="tests-count"></small></div>
-    <div id="tests-wrap"></div>
+    <div class="st-title"><i data-icon="file-text"></i> Test results <small id="tr-count"></small></div>
+    <div id="tr-wrap"></div>
   </section>
 
   <section class="st-section" id="flashcards" hidden>
@@ -106,13 +106,13 @@ function renderTests(profile, paper = null) {
   };
   const rest = rows.filter(t => !latest || t.key !== latest.key);
   const shown = rest.slice(0, latest ? 4 : 6);
-  document.getElementById('tests-count').textContent = `${rows.length} test${rows.length === 1 ? '' : 's'}`;
-  document.getElementById('tests-wrap').innerHTML = `${latest ? feat(latest) : ''}${shown.length ? `<div class="tr-list">${shown.map(row).join('')}</div>` : ''}${rest.length > shown.length ? `<p class="tr-more">And ${rest.length - shown.length} older. All of them are in Past exams.</p>` : ''}`;
+  sec.querySelector('#tr-count').textContent = `${rows.length} test${rows.length === 1 ? '' : 's'}`;
+  sec.querySelector('#tr-wrap').innerHTML = `${latest ? feat(latest) : ''}${shown.length ? `<div class="tr-list">${shown.map(row).join('')}</div>` : ''}${rest.length > shown.length ? `<p class="tr-more">And ${rest.length - shown.length} older. All of them are in Past exams.</p>` : ''}`;
   // Tap a test: its marked paper (details, fixes, teacher's comments), or add one
   if (paper) sec.querySelectorAll('[data-tr]').forEach(el => {
     const open = async () => {
       const t = rows.find(x => x.key === el.dataset.tr); if (!t) return;
-      const m = await import('./paper-insights.js?v=20261202g');
+      const m = await import('./paper-insights.js?v=20261202h');
       m.openPaperInsights({ ...paper, exam: t.e, studentName: profile.name || '',
         onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [t.key]: ins }; renderTests(profile, paper); } });
     };
@@ -475,10 +475,10 @@ async function renderCoverage(profile) {
   const slots = [...document.querySelectorAll('#subject-list .tr-cov')];
   if (!slots.length) return;
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261202g'),
+    import('./firebase-config.js?v=20261202h'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
-  const { hasPlus } = await import('./auth.js?v=20261202g');
+  const { hasPlus } = await import('./auth.js?v=20261202h');
   const plus = hasPlus(profile);
   await Promise.all(slots.map(async slot => {
     const p = slot.dataset.p, sid = slot.dataset.s;
@@ -558,7 +558,7 @@ async function onTopicToggle(e) {
     box.innerHTML = '<div class="tr-note">Loading…</div>';
     try {
       const [{ db }, fs] = await Promise.all([
-        import('./firebase-config.js?v=20261202g'),
+        import('./firebase-config.js?v=20261202h'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
       ]);
       await Promise.all(missed.map(async ([id]) => {
