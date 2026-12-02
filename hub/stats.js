@@ -3,11 +3,11 @@
 // Next goals, revision time, time by subject, badge collection.
 // ============================================================
 
-import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261202q';
-import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261202q';
-import { inOrder } from './order.js?v=20261202q';
-import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261202q';
-import { pastTests, latestTest } from './paper-insights-core.js?v=20261202q';
+import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261202r';
+import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261202r';
+import { inOrder } from './order.js?v=20261202r';
+import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261202r';
+import { pastTests, latestTest } from './paper-insights-core.js?v=20261202r';
 
 /* ── Markup ──────────────────────────────────────────────── */
 // Section ids (goals, time, subjects, badges) are the jump-link targets.
@@ -82,43 +82,55 @@ function renderTests(profile, paper = null) {
   const chips = (l, cls) => (l || []).map(t => `<span class="tr-chip ${cls}">${esc(t.name)}</span>`).join('');
   const whenOf = t => new Date(t.day + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const resOf = t => esc(t.e.result || (t.ins && t.ins.of ? `${t.ins.got}/${t.ins.of}` : ''));
-  const feat = t => {
+  // The full picture for one test: chips, marks lost, tip, and a link to its marked paper
+  const detail = t => {
     const i = t.ins, lost = (i?.lost || []).slice(0, 3), focusOn = i && Number(i.focusUntil) > Date.now();
-    return `<div class="tr-feat"${paper ? ` role="button" tabindex="0" data-tr="${esc(t.key)}" title="See the details"` : ''}>
-      <div class="tr-fk">📄 Latest test${t.ins?.subject ? ` · ${esc(t.ins.subject)}` : ''}</div>
-      <div class="tr-fh"><strong>${esc(t.e.name || 'Test')}</strong><small>${esc(whenOf(t))}</small></div>
-      <div class="tr-fscore">${resOf(t) || 'No mark yet'}${t.delta !== null ? ` <span class="tr-delta ${t.delta > 0 ? 'up' : t.delta < 0 ? 'down' : ''}">${t.delta > 0 ? '▲' : t.delta < 0 ? '▼' : '='} ${Math.abs(t.delta)}% on ${esc(t.prev.e.name || 'the last one')}</span>` : ''}</div>
-      ${(i?.strengths || []).length ? `<div class="tr-fl"><b class="s">Going well</b><span>${chips(i.strengths, 's')}</span></div>` : ''}
+    return `${(i?.strengths || []).length ? `<div class="tr-fl"><b class="s">Going well</b><span>${chips(i.strengths, 's')}</span></div>` : ''}
       ${(i?.getting || []).length ? `<div class="tr-fl"><b class="g">Getting there${focusOn && !(i.focus || []).length ? ' · in focus' : ''}</b><span>${chips(i.getting, 'g')}</span></div>` : ''}
       ${(i?.focus || []).length ? `<div class="tr-fl"><b class="f">To work on${focusOn ? ' · in focus' : ''}</b><span>${chips(i.focus, 'f')}</span></div>` : ''}
       ${lost.length ? `<div class="tr-l"><b>Marks lost</b> ${lost.map(x => `${x.marks} ${esc(String(x.name).toLowerCase())}`).join(' · ')}</div>` : ''}
       ${i?.tip ? `<div class="tr-l"><b>Tip</b> ${esc(i.tip)}</div>` : ''}
-      ${paper ? `<div class="tr-go">${i ? 'See the details, fixes and teacher\'s comments' : 'Add the marked paper'} ›</div>` : ''}
-    </div>`;
+      ${paper ? `<button type="button" class="tr-go" data-tr-open="${esc(t.key)}">${i ? 'See the details, fixes and teacher\'s comments' : 'Add the marked paper'} ›</button>` : ''}`;
   };
+  const feat = t => `<div class="tr-feat">
+      <div class="tr-fk">📄 Latest test${t.ins?.subject ? ` · ${esc(t.ins.subject)}` : ''}</div>
+      <div class="tr-fh"><strong>${esc(t.e.name || 'Test')}</strong><small>${esc(whenOf(t))}</small></div>
+      <div class="tr-fscore">${resOf(t) || 'No mark yet'}${t.delta !== null ? ` <span class="tr-delta ${t.delta > 0 ? 'up' : t.delta < 0 ? 'down' : ''}">${t.delta > 0 ? '▲' : t.delta < 0 ? '▼' : '='} ${Math.abs(t.delta)}% on ${esc(t.prev.e.name || 'the last one')}</span>` : ''}</div>
+      ${detail(t)}
+    </div>`;
+  // Older tests: a one-line summary; tap to open out the same detail as the latest
   const row = t => {
-    const i = t.ins, focusOn = i && Number(i.focusUntil) > Date.now() && (i.focus || []).length;
-    return `<div class="tr-row"${paper ? ` role="button" tabindex="0" data-tr="${esc(t.key)}" title="See the details"` : ''}>
-      <div class="tr-top"><div><strong>${esc(t.e.name || 'Test')}</strong>${i?.subject && i.subject !== t.e.name ? ` <span class="tr-sub">${esc(i.subject)}</span>` : ''}<small>${esc(whenOf(t))}</small></div>
-        <div class="tr-res">${resOf(t) || '<span class="tr-sub">No mark</span>'}</div></div>
-      ${(i?.strengths || []).length ? `<div class="tr-l"><b class="s">Going well</b> ${names(i.strengths)}</div>` : ''}
-      ${(i?.focus || []).length ? `<div class="tr-l"><b class="f">To work on</b> ${names(i.focus)}${focusOn ? ' <span class="tr-tag">in focus</span>' : ''}</div>` : ''}
+    const i = t.ins, focusOn = i && Number(i.focusUntil) > Date.now();
+    const summary = (i?.focus || []).length ? `<b class="f">To work on</b> ${names(i.focus)}${focusOn ? ' <span class="tr-tag">in focus</span>' : ''}`
+      : (i?.getting || []).length ? `<b class="g">Getting there</b> ${names(i.getting)}${focusOn ? ' <span class="tr-tag">in focus</span>' : ''}`
+      : (i?.strengths || []).length ? `<b class="s">Going well</b> ${names(i.strengths)}` : '';
+    const hasMore = !!i || !!paper;
+    return `<div class="tr-row" data-row="${esc(t.key)}">
+      <div class="tr-top"${hasMore ? ` role="button" tabindex="0" aria-expanded="false" data-tr-toggle title="Show more"` : ''}><div><strong>${esc(t.e.name || 'Test')}</strong>${i?.subject && i.subject !== t.e.name ? ` <span class="tr-sub">${esc(i.subject)}</span>` : ''}<small>${esc(whenOf(t))}</small></div>
+        <div class="tr-res">${resOf(t) || '<span class="tr-sub">No mark</span>'}${hasMore ? '<span class="tr-chev" aria-hidden="true">▾</span>' : ''}</div></div>
+      ${summary ? `<div class="tr-l tr-sum">${summary}</div>` : ''}
+      ${hasMore ? `<div class="tr-body" hidden>${detail(t)}</div>` : ''}
     </div>`;
   };
   const rest = rows.filter(t => !latest || t.key !== latest.key);
   const shown = rest.slice(0, latest ? 4 : 6);
   sec.querySelector('#tr-count').textContent = `${rows.length} test${rows.length === 1 ? '' : 's'}`;
   sec.querySelector('#tr-wrap').innerHTML = `${latest ? feat(latest) : ''}${shown.length ? `<div class="tr-list">${shown.map(row).join('')}</div>` : ''}${rest.length > shown.length ? `<p class="tr-more">And ${rest.length - shown.length} older. All of them are in Past exams.</p>` : ''}`;
-  // Tap a test: its marked paper (details, fixes, teacher's comments), or add one
-  if (paper) sec.querySelectorAll('[data-tr]').forEach(el => {
-    const open = async () => {
-      const t = rows.find(x => x.key === el.dataset.tr); if (!t) return;
-      const m = await import('./paper-insights.js?v=20261202q');
-      m.openPaperInsights({ ...paper, exam: t.e, studentName: profile.name || '',
-        onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [t.key]: ins }; renderTests(profile, paper); } });
+  // Open out a row (tap, or Enter / Space)
+  sec.querySelectorAll('[data-tr-toggle]').forEach(h => {
+    const toggle = () => {
+      const row = h.closest('.tr-row'), body = row.querySelector('.tr-body'), open = body.hidden;
+      body.hidden = !open; row.classList.toggle('open', open); h.setAttribute('aria-expanded', String(open)); h.title = open ? 'Show less' : 'Show more';
     };
-    el.onclick = open;
-    el.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); } };
+    h.onclick = toggle;
+    h.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); } };
+  });
+  // A test's marked paper: details, fixes, teacher's comments (or add one)
+  if (paper) sec.querySelectorAll('[data-tr-open]').forEach(b => b.onclick = async () => {
+    const t = rows.find(x => x.key === b.dataset.trOpen); if (!t) return;
+    const m = await import('./paper-insights.js?v=20261202r');
+    m.openPaperInsights({ ...paper, exam: t.e, studentName: profile.name || '',
+      onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [t.key]: ins }; renderTests(profile, paper); } });
   });
   // Recent: first thing in Progress
   sec.classList.toggle('tr-featured', !!latest);
@@ -476,10 +488,10 @@ async function renderCoverage(profile) {
   const slots = [...document.querySelectorAll('#subject-list .tr-cov')];
   if (!slots.length) return;
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261202q'),
+    import('./firebase-config.js?v=20261202r'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
-  const { hasPlus } = await import('./auth.js?v=20261202q');
+  const { hasPlus } = await import('./auth.js?v=20261202r');
   const plus = hasPlus(profile);
   await Promise.all(slots.map(async slot => {
     const p = slot.dataset.p, sid = slot.dataset.s;
@@ -559,7 +571,7 @@ async function onTopicToggle(e) {
     box.innerHTML = '<div class="tr-note">Loading…</div>';
     try {
       const [{ db }, fs] = await Promise.all([
-        import('./firebase-config.js?v=20261202q'),
+        import('./firebase-config.js?v=20261202r'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
       ]);
       await Promise.all(missed.map(async ([id]) => {
