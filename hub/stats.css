@@ -200,3 +200,5 @@ details.tr-topic > summary:hover { background: var(--color-surface-2); }
 [data-tr] { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 [data-tr]:hover, [data-tr]:focus-visible { border-color: var(--color-primary); box-shadow: 0 2px 10px color-mix(in srgb, var(--color-primary) 18%, transparent); outline: none; }
 .tr-go { margin-top: 10px; font-family: var(--font-ui); font-size: 0.84rem; font-weight: 700; color: var(--color-primary); }
+
+.tr-fl b.g { color: #b97a14; } .tr-chip.g { border-color: rgba(233,162,59,.6); background: rgba(233,162,59,.1); }

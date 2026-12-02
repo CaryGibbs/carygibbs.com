@@ -7,18 +7,26 @@
 // file can use it.
 // ============================================================
 
-// Insights still being focused on, newest first (only those with topics to work on)
+// The topics a paper focuses on: its areas to work on, or if it has none,
+// the ones "getting there" (so a paper with no weak topics still gets practised)
+export function focusTopics(ins) {
+  const work = (ins?.focus || []).filter(t => t && t.id);
+  return work.length ? work : (ins?.getting || []).filter(t => t && t.id);
+}
+export const focusIsGetting = ins => !(ins?.focus || []).some(t => t && t.id) && focusTopics(ins).length > 0;
+
+// Insights still being focused on, newest first (only those with topics to focus on)
 export function activeFocus(profile, now = Date.now()) {
   return Object.entries(profile?.examInsights || {})
     .map(([key, ins]) => ({ key, ...ins }))
-    .filter(ins => ins && Number(ins.focusUntil) > now && ins.packId && ins.subjectId && (ins.focus || []).some(t => t.id))
+    .filter(ins => ins && Number(ins.focusUntil) > now && ins.packId && ins.subjectId && focusTopics(ins).length)
     .sort((a, b) => (b.at || 0) - (a.at || 0));
 }
 
 // "pack/subject/topic" for every topic being worked on
 export function focusTopicKeys(profile, now = Date.now()) {
   const out = new Set();
-  activeFocus(profile, now).forEach(ins => (ins.focus || []).forEach(t => { if (t.id) out.add(`${ins.packId}/${ins.subjectId}/${t.id}`); }));
+  activeFocus(profile, now).forEach(ins => focusTopics(ins).forEach(t => out.add(`${ins.packId}/${ins.subjectId}/${t.id}`)));
   return out;
 }
 
@@ -29,7 +37,7 @@ export function focusForSubject(profile, subjectId, packId = null, now = Date.no
 
 // Has the student quizzed any of these topics since the paper was added?
 export function practisedSince(profile, ins) {
-  const ids = new Set((ins?.focus || []).map(t => t.id).filter(Boolean));
+  const ids = new Set(focusTopics(ins).map(t => t.id));
   return (profile?.sessions || []).filter(x => x && x.date > (ins?.at || 0) && x.subjectId === ins.subjectId
     && ((x.topicId && ids.has(x.topicId)) || (Array.isArray(x.tids) && x.tids.some(t => ids.has(t))))).length;
 }

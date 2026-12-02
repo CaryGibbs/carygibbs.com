@@ -3,11 +3,11 @@
 // Next goals, revision time, time by subject, badge collection.
 // ============================================================
 
-import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261202i';
-import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261202i';
-import { inOrder } from './order.js?v=20261202i';
-import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261202i';
-import { pastTests, latestTest } from './paper-insights-core.js?v=20261202i';
+import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261202j';
+import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261202j';
+import { inOrder } from './order.js?v=20261202j';
+import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261202j';
+import { pastTests, latestTest } from './paper-insights-core.js?v=20261202j';
 
 /* ── Markup ──────────────────────────────────────────────── */
 // Section ids (goals, time, subjects, badges) are the jump-link targets.
@@ -89,6 +89,7 @@ function renderTests(profile, paper = null) {
       <div class="tr-fh"><strong>${esc(t.e.name || 'Test')}</strong><small>${esc(whenOf(t))}</small></div>
       <div class="tr-fscore">${resOf(t) || 'No mark yet'}${t.delta !== null ? ` <span class="tr-delta ${t.delta > 0 ? 'up' : t.delta < 0 ? 'down' : ''}">${t.delta > 0 ? '▲' : t.delta < 0 ? '▼' : '='} ${Math.abs(t.delta)}% on ${esc(t.prev.e.name || 'the last one')}</span>` : ''}</div>
       ${(i?.strengths || []).length ? `<div class="tr-fl"><b class="s">Going well</b><span>${chips(i.strengths, 's')}</span></div>` : ''}
+      ${(i?.getting || []).length ? `<div class="tr-fl"><b class="g">Getting there${focusOn && !(i.focus || []).length ? ' · in focus' : ''}</b><span>${chips(i.getting, 'g')}</span></div>` : ''}
       ${(i?.focus || []).length ? `<div class="tr-fl"><b class="f">To work on${focusOn ? ' · in focus' : ''}</b><span>${chips(i.focus, 'f')}</span></div>` : ''}
       ${lost.length ? `<div class="tr-l"><b>Marks lost</b> ${lost.map(x => `${x.marks} ${esc(String(x.name).toLowerCase())}`).join(' · ')}</div>` : ''}
       ${i?.tip ? `<div class="tr-l"><b>Tip</b> ${esc(i.tip)}</div>` : ''}
@@ -112,7 +113,7 @@ function renderTests(profile, paper = null) {
   if (paper) sec.querySelectorAll('[data-tr]').forEach(el => {
     const open = async () => {
       const t = rows.find(x => x.key === el.dataset.tr); if (!t) return;
-      const m = await import('./paper-insights.js?v=20261202i');
+      const m = await import('./paper-insights.js?v=20261202j');
       m.openPaperInsights({ ...paper, exam: t.e, studentName: profile.name || '',
         onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [t.key]: ins }; renderTests(profile, paper); } });
     };
@@ -475,10 +476,10 @@ async function renderCoverage(profile) {
   const slots = [...document.querySelectorAll('#subject-list .tr-cov')];
   if (!slots.length) return;
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261202i'),
+    import('./firebase-config.js?v=20261202j'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
-  const { hasPlus } = await import('./auth.js?v=20261202i');
+  const { hasPlus } = await import('./auth.js?v=20261202j');
   const plus = hasPlus(profile);
   await Promise.all(slots.map(async slot => {
     const p = slot.dataset.p, sid = slot.dataset.s;
@@ -558,7 +559,7 @@ async function onTopicToggle(e) {
     box.innerHTML = '<div class="tr-note">Loading…</div>';
     try {
       const [{ db }, fs] = await Promise.all([
-        import('./firebase-config.js?v=20261202i'),
+        import('./firebase-config.js?v=20261202j'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
       ]);
       await Promise.all(missed.map(async ([id]) => {

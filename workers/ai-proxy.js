@@ -3017,14 +3017,18 @@ function studentWeek(st, today) {
   const nowMs = Date.now(), weekAgo = nowMs - 7 * 86400000;
   const papers = Object.values(st.examInsights || {}).filter(i => i && typeof i === 'object' && (Number(i.at) > weekAgo || Number(i.focusUntil) > nowMs))
     .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)).slice(0, 2).map(i => {
-      const ids = new Set((i.focus || []).map(t => t && t.id).filter(Boolean));
+      // Areas to work on, or if there are none, the topics "getting there" (as the app focuses on)
+      const workOn = (Array.isArray(i.focus) ? i.focus : []).filter(t => t && t.id);
+      const focusList = workOn.length ? workOn : (Array.isArray(i.getting) ? i.getting : []).filter(t => t && t.id);
+      const ids = new Set(focusList.map(t => t.id));
       const practised = ids.size ? sessions.filter(x => x.date > Number(i.at) && x.subjectId === i.subjectId
         && ((x.topicId && ids.has(x.topicId)) || (Array.isArray(x.tids) && x.tids.some(t => ids.has(t))))).length : 0;
       const ex = (st.plan?.exams || []).find(e => e && ((i.examId && e.id === i.examId) || (!i.examId && e.name === i.exam)));
       const names = l => (Array.isArray(l) ? l : []).map(t => String(t?.name || '')).filter(Boolean);
       return { exam: String(i.exam || 'A test'), subject: String(i.subject || ''), isNew: Number(i.at) > weekAgo,
-        result: String(ex?.result || (Number(i.of) > 0 ? `${i.got}/${i.of}` : '')), strengths: names(i.strengths).slice(0, 3), focus: names(i.focus).slice(0, 3),
-        inFocus: Number(i.focusUntil) > nowMs && names(i.focus).length > 0, practised, tip: String(i.tip || '') };
+        result: String(ex?.result || (Number(i.of) > 0 ? `${i.got}/${i.of}` : '')), strengths: names(i.strengths).slice(0, 3),
+        focus: names(workOn.length ? i.focus : focusList).slice(0, 3), focusLabel: workOn.length ? 'To work on' : 'Getting there',
+        inFocus: Number(i.focusUntil) > nowMs && focusList.length > 0, practised, tip: String(i.tip || '') };
     });
   return { mins, prevMins, days: days.size, quizzes: quizzes.length, reviews, avg, good, weak, topics, streak, waiting, goal, papers,
     lastDay, lastSubject: lastSession?.subject || '', exam, goals, recent: !!lastDay && dayGap(lastDay, today) <= 28 };
@@ -3086,7 +3090,7 @@ function paperLine(p, first, html) {
   const head = `${p.isNew ? 'New test result' : 'Working on'}${p.subject ? ` (${e(p.subject)})` : ''}:`;
   const parts = [`${e(p.exam)}${p.result ? `, ${e(p.result)}` : ''}.`];
   if (p.strengths.length && p.isNew) parts.push(`Went well: ${e(p.strengths.join(', '))}.`);
-  if (p.focus.length) parts.push(`To work on: ${e(p.focus.join(', '))}.`);
+  if (p.focus.length) parts.push(`${p.focusLabel || 'To work on'}: ${e(p.focus.join(', '))}.`);
   if (p.inFocus) parts.push(p.practised ? `${e(first)} has practised these ${p.practised === 1 ? 'once' : `${p.practised} times`} since.` : `Not practised yet: "Practise these" is on ${e(first)}'s Past exams.`);
   return html ? `<strong style="color:#123a4a;">${head}</strong> ${parts.join(' ')}` : `${head} ${parts.join(' ')}`;
 }
