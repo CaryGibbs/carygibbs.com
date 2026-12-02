@@ -9,13 +9,13 @@
 // wizard and the older screens write notes and questions the same way.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261201t';
-import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261201t';
-import { mergeReads, siteOf } from './videos.js?v=20261201t';
-import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261201t';
-import { logEvent } from './log.js?v=20261201t';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261201t';
-import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261201t';
+import { db } from './firebase-config.js?v=20261202a';
+import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261202a';
+import { mergeReads, siteOf } from './videos.js?v=20261202a';
+import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261202a';
+import { logEvent } from './log.js?v=20261202a';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261202a';
+import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261202a';
 import {
   doc, getDoc, getDocs, updateDoc, addDoc, collection, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -104,6 +104,12 @@ export function questionsPrompt(content, qty, types = QUESTION_TYPES.map(t => t.
 Do NOT ask about exam admin (marks, timings, word counts, assessment objectives, how many questions or tasks there are, how the paper is laid out), even if the content mentions it. Every question must test the subject or skill itself.
 If the content is about a skill (e.g. descriptive or narrative writing, analysing a text, essay technique) rather than facts, still write questions: test the techniques, terms, features, structures and when and why to use them, with short examples you make up.
 Use these types in roughly equal proportions from: ${types.join(', ')}.
+Every question must make sense on its own: a student sees only that question (and any short extract written into it), never the revision content, the notes or other questions. So:
+- If a question asks why a character acts, how they feel or what will happen, the extract must contain the clues that lead to the answer. Don't rely on anything that is only in your head (e.g. who made a mistake, or why it matters to them).
+- Only put an extract in a question if the question actually uses it. Questions about technique or how to answer (e.g. matching question types to methods) need no extract.
+- Never refer to something the student can't see: a picture, diagram, bold or underlined word, earlier text, or "the passage" / "the notes".
+- The correct answer must be clearly right from what is shown, and say exactly what it means (e.g. "He doesn't want his sister to know he burnt the toast", not "He doesn't want anyone to find out").
+Before returning, reread each question as a student who has seen nothing else, and fix or drop any that don't pass.
 
 For MCQ questions: make all options similar in length (avoid answer-length giveaways). 4 options per MCQ.
 For True/False: make roughly HALF the answers true and HALF false (e.g. 5 of 10), in a random order, not alternating. Build each false statement from a real fact with one key detail changed (a number, term, place, cause or direction) so it is a plausible misconception, not obviously silly. Don't give away the answer through wording: avoid putting words like "always", "never" or "only" mostly in the false ones, and keep true and false statements similar in length.
