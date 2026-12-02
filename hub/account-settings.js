@@ -5,16 +5,16 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261202t';
+import { auth, db } from './firebase-config.js?v=20261202u';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261202t';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261202t';
-import { openDeleteAccount } from './account.js?v=20261202t';
-import { formatAccountNo } from './account-no.js?v=20261202t';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261202t';
-import { sendPasswordEmail } from './mail.js?v=20261202t';
-import { openEmailChange } from './email-change.js?v=20261202t';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261202t';
+import { workerAction } from './ai.js?v=20261202u';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261202u';
+import { openDeleteAccount } from './account.js?v=20261202u';
+import { formatAccountNo } from './account-no.js?v=20261202u';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261202u';
+import { sendPasswordEmail } from './mail.js?v=20261202u';
+import { openEmailChange } from './email-change.js?v=20261202u';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261202u';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -231,7 +231,7 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
 async function fillShare(user) {
   const el = document.getElementById('as-share');
   if (!el || user.isPreview) return;
-  const { getReferralSettings, referralsLive, myCode, shareLink, shareMessage } = await import('./referral.js?v=20261202t');
+  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage } = await import('./referral.js?v=20261202u');
   if (!referralsLive(await getReferralSettings())) return;
   const r = await myCode();
   if (!r?.on || !r.code || !el.isConnected) return;
@@ -244,7 +244,9 @@ async function fillShare(user) {
     <p>Know a family who might find it useful? Share your code and they'll get <strong>${r.pct}% off their first year</strong> of Plus.</p>
     <div class="as-code"><span class="as-code-val">${esc(r.code)}</span>
       <button class="as-copy" data-copy="${esc(r.code)}">Copy code</button>
-      <button class="as-copy" data-copy="${esc(link)}">Copy link</button></div>
+      <button class="as-copy" data-copy="${esc(link)}">Copy link</button>
+      <button class="as-copy" data-copy="${esc(demoLink(r.code))}">Copy demo link</button></div>
+    <p class="as-hint">The demo link lets them look around with an example student first, no sign-up needed, and keeps your code for them.</p>
     <div class="as-share-btns">
       <a class="btn btn-secondary" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a>
       ${navigator.share ? '<button class="btn btn-secondary" id="as-share-more">More ways to share</button>' : ''}

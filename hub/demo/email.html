@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <script src="../dev-flag.js?v=20261202t"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>The Sunday email · Lobe Limpet demo</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/images/brand/favicon.svg?v=20261202t">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; background: #eef5f6; font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #123a4a; }
+    .top { background: #123a4a; color: #fff; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: center; font-size: 14px; }
+    .top a { color: #fff; text-decoration: none; font-weight: 600; }
+    .top .go { background: #ff7a59; padding: 9px 14px; border-radius: 999px; font-weight: 700; }
+    .tag { background: #d4f1ea; color: #123a4a; font-weight: 700; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; }
+    .intro { max-width: 560px; margin: 18px auto 0; padding: 0 16px; font-size: 15px; line-height: 1.5; }
+    .intro h1 { font-size: 22px; margin: 0 0 6px; }
+    .intro p { margin: 0; color: #4f6b76; }
+    iframe { display: block; width: 100%; max-width: 640px; margin: 0 auto; border: 0; min-height: 900px; background: transparent; }
+  </style>
+</head>
+<body>
+  <div class="top"><span class="tag">Demo</span><a href="../parent.html" id="back">← Back to the demo</a><a class="go" href="../login.html?signup=parent" id="start">Start free →</a></div>
+  <div class="intro">
+    <h1>The Sunday email</h1>
+    <p>Every parent gets this at 6pm on Sundays (it's easy to turn off). Here's Alex's, about Sam's week.</p>
+  </div>
+  <iframe id="mail" title="Example of the Sunday email" sandbox="allow-same-origin allow-top-navigation-by-user-activation"></iframe>
+  <script src="count.js?v=20261202t"></script>
+  <script>
+    // Same sign-up link as the demo bar: carries a friend's code, and ends the demo in this tab
+    (function () {
+      var ss = window.sessionStorage, ref = '';
+      try { ref = ss.getItem('ll_demo_ref') || ''; } catch (e) {}
+      var s = document.getElementById('start');
+      if (ref) s.href += '&ref=' + encodeURIComponent(ref);
+      s.addEventListener('click', function () { try { ss.removeItem('ll_demo'); ss.removeItem('ll_demo_view'); } catch (e) {} window.LLDemoCount && window.LLDemoCount('start', 'email'); });
+      // Came straight here (not from the demo)? "Back" starts it as a parent
+      try { if (ss.getItem('ll_demo') !== '1') { ss.setItem('ll_demo', '1'); ss.setItem('ll_demo_view', 'parent'); } } catch (e) {}
+    })();
+  </script>
+  <script src="demo-data.js?v=20261202t"></script>
+  <script type="module">
+    import { studentWeek, weeklyEmail } from './weekly-email.js?v=20261202t';
+    const D = window.__DEMO;
+    // The most recent Sunday email: today after 6pm on a Sunday, otherwise last Sunday
+    const london = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', hour12: false })
+      .formatToParts(new Date()).reduce((o, p) => (o[p.type] = p.value, o), {});
+    const todayKey = `${london.year}-${london.month}-${london.day}`;
+    const back = ({ Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 })[london.weekday] || 0;
+    const shift = back === 0 && Number(london.hour) < 18 ? 7 : back;
+    const [y, m, d] = todayKey.split('-').map(Number);
+    const sunday = new Date(Date.UTC(y, m - 1, d - shift)).toISOString().slice(0, 10);
+
+    const st = { id: 'demo-sam', ...D['users/demo-sam'] };
+    const parent = { id: 'demo-parent', ...D['users/demo-parent'] };
+    const w = studentWeek(st, sunday);
+    // Topics not quizzed in 3 weeks (as the Worker works out, from the demo pack)
+    w.gaps = [];
+    const subs = Object.keys(D).filter(k => /^content\/demo-y10\/subjects\/[^/]+$/.test(k));
+    const last = {};
+    (st.sessions || []).forEach(s => { (s.tids || [s.topicId]).forEach(t => { if (t && s.date > (last[t] || 0)) last[t] = s.date; }); });
+    for (const sk of subs) {
+      if (w.gaps.length >= 2) break;
+      const topics = Object.keys(D).filter(k => k.startsWith(sk + '/topics/') && k.split('/').length === 6)
+        .filter(k => Object.keys(D).some(q => q.startsWith(k + '/questions/')))
+        .map(k => ({ id: k.split('/').pop(), name: D[k].name, order: D[k].order }));
+      const gaps = topics.filter(t => !last[t.id] || Date.now() - last[t.id] > 21 * 86400000);
+      if (!gaps.length || gaps.length === topics.length || topics.length < 2) continue;
+      w.gaps.push({ subject: D[sk].name, names: gaps.slice(0, 3).map(t => t.name), more: Math.max(0, gaps.length - 3), never: gaps.filter(t => !last[t.id]).length, of: topics.length });
+    }
+    const env = { FIREBASE_SERVICE_ACCOUNT: JSON.stringify({ private_key: 'demo', private_key_id: 'demo' }) };
+    const mail = await weeklyEmail(env, parent, [{ st, w }], sunday);
+    // Links in the email stay in the demo
+    const html = mail.html
+      .replace(/href="https:\/\/lobelimpet\.com\/parent\.html[^"]*"/g, 'href="../parent.html" target="_top"')
+      .replace(/href="https:\/\/lobelimpet\.com\/unsubscribe\.html[^"]*"/g, 'href="#"');
+    const f = document.getElementById('mail');
+    f.srcdoc = html.replace('<body ', '<body data-subject="' + mail.subject.replace(/"/g, '&quot;') + '" ');
+    f.onload = () => { f.style.height = (f.contentDocument.documentElement.scrollHeight + 20) + 'px'; };
+  </script>
+</body>
+</html>

@@ -18,3 +18,4 @@
 #lldemo-note.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #lldemo-note a { color: #ffb39e; font-weight: 700; white-space: nowrap; text-decoration: none; }
 @media print { #lldemo-bar, #lldemo-note { display: none; } }
+#lldemo-bar .lldemo-txt a { color: #ffb39e; font-weight: 700; text-decoration: underline; white-space: nowrap; }

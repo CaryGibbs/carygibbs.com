@@ -161,6 +161,37 @@
       });
     });
   });
+  // Cheat sheets already made for two topics, as they would be in a real pack
+  // (the others are laid out from the notes by demo-ai.js when opened)
+  var sheetFor = function (pid, name, sheet) { D['content/' + PACK + '/subjects/' + SUBJ[pid] + '/topics/' + TOP[pid].filter(function (t) { return t.name === name; })[0].id].cheatSheet = sheet; };
+  sheetFor('demo-geo', 'The challenge of natural hazards', {
+    summary: 'Natural hazards put people and property at risk. Where plates meet, earthquakes and volcanoes happen; over warm seas, tropical storms form. The effects depend on how well places can prepare and respond.',
+    sections: [
+      { heading: 'Plate margins', points: ['Constructive: plates move apart; magma rises; gentle shield volcanoes', 'Destructive: oceanic plate sinks under continental; explosive volcanoes and strong earthquakes', 'Conservative: plates slide past; stick, then slip; earthquakes but no volcanoes', 'Collision: two continental plates push together; fold mountains'] },
+      { heading: 'Reducing the risk', points: ['Monitoring: seismometers, tiltmeters, gas sensors', 'Prediction: warning signs give time to evacuate', 'Protection: cross-bracing, deep foundations, shock absorbers', 'Planning: hazard maps, evacuation routes, drills'] },
+      { heading: 'Tropical storms', points: ['Form over seas warmer than 27°C', 'Need low wind shear and the Coriolis effect to spin', 'Lose energy over land or cooler water', 'Climate change may make them more intense'] },
+    ],
+    keyTerms: [{ term: 'Natural hazard', definition: 'A natural event that threatens people or property' }, { term: 'Hazard risk', definition: 'The chance of being affected by a hazard' },
+               { term: 'Primary effects', definition: 'The immediate effects, e.g. buildings collapsing' }, { term: 'Secondary effects', definition: 'Effects that follow, e.g. fires, disease, job losses' },
+               { term: 'Immediate responses', definition: 'Rescue, shelter, food and water in the first days' }, { term: 'Long-term responses', definition: 'Rebuilding, new building rules, restoring jobs' }],
+    remember: ['Con-STRUCT-ive builds new crust; DE-structive destroys it', 'Monitor, Predict, Protect, Plan: the 4 Ps of reducing risk'],
+    examTips: ['Use named examples with facts: one in a higher-income country and one in a lower-income country', 'For "explain" questions, add "which means…" to develop each point', 'Read the command word: describe says what, explain says why'],
+    mistakes: ['Saying conservative margins cause volcanoes: they don’t', 'Mixing up primary and secondary effects'],
+  });
+  sheetFor('demo-chem', 'Rates of reaction', {
+    summary: 'A reaction goes faster when particles collide more often, or with more energy. Temperature, concentration or pressure, surface area and catalysts all change the rate.',
+    sections: [
+      { heading: 'Measuring rate', points: ['Mean rate = quantity used or made ÷ time', 'Units: g/s or cm³/s', 'Follow mass lost, gas made, or time for a cross to disappear', 'Steeper graph = faster reaction'] },
+      { heading: 'Collision theory', points: ['Particles must collide with enough energy', 'Activation energy: the minimum energy needed', 'More frequent collisions = faster rate', 'More energetic collisions = more successful'] },
+      { heading: 'What changes the rate', points: ['Temperature up: faster particles, more and harder collisions', 'Concentration or pressure up: more particles in the same space', 'Smaller pieces: larger surface area', 'Catalyst: lower activation energy, not used up'] },
+    ],
+    keyTerms: [{ term: 'Rate of reaction', definition: 'How fast reactants are used up or products made' }, { term: 'Activation energy', definition: 'The minimum energy needed for particles to react' },
+               { term: 'Catalyst', definition: 'Speeds up a reaction without being used up' }, { term: 'Surface area', definition: 'The area of a solid that particles can collide with' }],
+    remember: ['Hotter, stronger, smaller, catalyst: four ways to go faster'],
+    examTips: ['When explaining a change, mention both how often particles collide and how much energy they have', 'On graphs, the reaction has finished when the line goes flat', 'Show your working and units in rate calculations'],
+    mistakes: ['Saying particles "get more energy" with concentration: it’s more collisions, not more energy', 'Saying a catalyst is used up'],
+  });
+
   var topicOf = function (pid, name) { return TOP[pid].filter(function (t) { return t.name === name; })[0].id; };
 
   // ── Sam's own flashcards (cards.html) ──
@@ -244,6 +275,7 @@
     cheatSheetsViewed: [], mindmapsViewed: 4, firstSteps: { hidden: true },
     weeklyGoal: { log: [{ from: monday(NOW - 35 * DAY), days: 4, by: PARENT, byName: 'Alex', at: NOW - 35 * DAY }], pauses: [] }, weeklyGoalMin: 4,
     plan: { mode: 'auto', overrides: {}, exams: [geoTest, chemTest, mocks] }, examInsights: insights,
+    planGoals: (function () { var o = {}; [2, 4, 5, 8].forEach(function (n) { o[dayKey(NOW - n * DAY)] = 'steady'; }); return o; })(),
   };
   D['users/' + PARENT + '/children/' + SAM] = { name: 'Sam Morgan', email: 'sam.morgan@example.com', groupIds: [PACK], theme: 'spark',
     createdAt: NOW - 38 * DAY, sharedBy: PARENT, sessions: sessions };

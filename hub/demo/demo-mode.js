@@ -15,7 +15,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  var V = '20261202t';
+  var V = '20261202u';
   var SS = window.sessionStorage;
   var realLocal = null;
   try { realLocal = window.localStorage; } catch (e) { /* blocked */ }
@@ -107,10 +107,11 @@
       // AI: a ready-made example where we have one (demo-ai.js), otherwise a polite no
       var ex = window.LLDemoAI && window.LLDemoAI(task, body);
       if (ex) return json({ model: 'demo', stop_reason: 'end_turn', content: [{ type: 'text', text: typeof ex === 'string' ? ex : JSON.stringify(ex) }] });
-      note('In the demo this shows a ready-made example. Start free to try it on your own revision.');
-      return json({ error: { message: 'This is a demo, so AI is switched off here.', code: 'demo' } }, 403);
+      note('In the app this makes notes, flashcards and questions from your own revision, like Sam\u2019s. Start free to try it.');
+      return json({ error: { message: 'This is a demo, so this is switched off here.', code: 'demo' } }, 403);
     }
     if (body.action && READS[body.action]) return json(READS[body.action]);
+    console.info('[demo] Worker action switched off:', body.action);
     note(OFF);
     return json({ ok: false, error: { message: OFF, code: 'demo' } }, 403);
   }
@@ -120,6 +121,7 @@
     return /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|static\.cloudflareinsights\.com|cloudflareinsights\.com)\//.test(u);
   }
   var realFetch = window.fetch ? window.fetch.bind(window) : null;
+  window.__llRealFetch = realFetch;   // demo/count.js counts visits and Start free clicks with it
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : (input && input.url) || String(input);
     var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
@@ -156,7 +158,8 @@
   map.imports[G + 'firebase-storage.js'] = stub('app');
   map.imports[G + 'firebase-auth.js'] = stub('auth');
   map.imports[G + 'firebase-firestore.js'] = stub('firestore');
-  document.write('<script src="' + DEMO_HOME + 'demo-data.js?v=' + V + '"><\/script>' +
+  document.write('<script src="' + DEMO_HOME + 'count.js?v=' + V + '"><\/script>' +
+                 '<script src="' + DEMO_HOME + 'demo-data.js?v=' + V + '"><\/script>' +
                  '<script src="' + DEMO_HOME + 'demo-ai.js?v=' + V + '"><\/script>' +
                  '<script type="importmap">' + JSON.stringify(map) + '<\/script>' +
                  '<script type="module" src="' + DEMO_HOME + 'demo-ready.js?v=' + V + '"><\/script>' +
@@ -170,7 +173,8 @@
     b.id = 'lldemo-bar';
     b.innerHTML =
       '<span class="lldemo-tag">Demo</span>' +
-      '<span class="lldemo-txt">Sam’s an example student. Nothing you do here is saved.</span>' +
+      '<span class="lldemo-txt">Sam’s an example student. Nothing you do here is saved.' +
+        (view === 'parent' ? ' <a href="' + DEMO_HOME + 'email.html">See Alex’s Sunday email</a>' : '') + '</span>' +
       '<span class="lldemo-switch" role="group" aria-label="Choose a view">' +
         '<button type="button" data-v="parent"' + (view === 'parent' ? ' aria-pressed="true"' : '') + '>Parent view</button>' +
         '<button type="button" data-v="student"' + (view === 'student' ? ' aria-pressed="true"' : '') + '>Student view</button>' +

@@ -43,6 +43,10 @@
 //                       authBackup/{uid} now (also every morning, same Cron Trigger)
 //   action 'logSignedOut'   log a failed sign-in or password reset  anyone (no sign-in),
 //                       at most 30 a day from one internet address
+//   action 'demoCount'   the read-only demo (lobelimpet.com/demo): count a visit   anyone (no sign-in),
+//                       or a "Start free" click, per friend's code, for the February   at most 60 a day from
+//                       review. demoStats/{live|dev}_{CODE} (unknown codes: _other,   one internet address
+//                       no code: _none) { visits, starts, firstMs, lastAt }. No personal data.
 //   action 'setPassword'  give someone a new password       admins (only the owner for
 //                       other admins; never the owner's), or the parent or
 //                       teacher who made a student's account
@@ -283,6 +287,12 @@ export default {
     // ── Signed out: a failed sign-in or a password reset, for the activity log ──
     if (body.action === 'logSignedOut') {
       try { return reply(200, await logSignedOut(env, request, body)); }
+      catch (e) { return reply(200, { ok: false }); }
+    }
+
+    // ── Signed out: the read-only demo counts visits and Start free clicks per code ──
+    if (body.action === 'demoCount') {
+      try { return reply(200, await demoCount(env, request, body, origin)); }
       catch (e) { return reply(200, { ok: false }); }
     }
 
@@ -1651,6 +1661,33 @@ async function logSignedOut(env, request, body) {
       updateMask: { fieldPaths: ['expireAt'] },
       updateTransforms: [{ fieldPath: 'count', increment: { integerValue: '1' } }] },
   ]);
+  return { ok: true };
+}
+
+/* ── The read-only demo: visits and "Start free" clicks per friend's code ──
+   demoStats/{live|dev}_{CODE}: real codes (referralCodes, or the founding
+   code) by name, anything else as _other, no code as _none. Counts only:
+   no personal data, no cookies. Admin → Friend's codes shows them. */
+const DEMO_COUNTS_PER_DAY = 60;
+async function demoCount(env, request, body, origin) {
+  const kind = body.kind === 'start' ? 'starts' : body.kind === 'visit' ? 'visits' : null;
+  if (!kind) return { ok: false };
+  const tok = await serviceToken(env);
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const rl = `rateLimits/demo_${await sha(ip + PROJECT_ID)}_${londonDay()}`;
+  if ((await bumpCounter(tok, rl)) >= DEMO_COUNTS_PER_DAY) return { ok: false, limited: true };
+  const code = String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+  let key = '_none';
+  if (code) {
+    const refs = await fsGet(tok, `settings/${LIVE_ORIGINS.includes(origin) ? 'referrals' : 'referralsDev'}`).catch(() => null);
+    const founding = String(refs?.foundingCode || 'FOUNDING').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    key = code === founding || (await fsGet(tok, `referralCodes/${code}`).catch(() => null)) ? code : '_other';
+  }
+  const id = `${LIVE_ORIGINS.includes(origin) ? 'live' : 'dev'}_${key}`;
+  const now = new Date();
+  await fsCommit(tok, [{ update: { name: `${DOCS}/demoStats/${id}`, fields: { code: { stringValue: key }, lastAt: tsv(now) } },
+    updateMask: { fieldPaths: ['code', 'lastAt'] },
+    updateTransforms: [{ fieldPath: kind, increment: { integerValue: '1' } }, { fieldPath: 'firstMs', minimum: { integerValue: String(now.getTime()) } }] }]);
   return { ok: true };
 }
 

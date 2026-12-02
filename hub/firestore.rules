@@ -714,6 +714,12 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow write: if false;
     }
+    // The read-only demo's counts (visits and Start free clicks per code),
+    // written only by the AI Worker; Admin → Friend's codes shows them
+    match /demoStats/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
 
     // ── News email draft (Admin → News email) ──
     match /newsDrafts/{id} {

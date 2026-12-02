@@ -8,10 +8,10 @@
 // referralsDev on the dev site). With "on" false, none of this shows.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261202t';
+import { db } from './firebase-config.js?v=20261202u';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261202t';
-import { IS_DEV } from './billing.js?v=20261202t';
+import { workerAction } from './ai.js?v=20261202u';
+import { IS_DEV } from './billing.js?v=20261202u';
 
 export const REFERRALS_DOC = IS_DEV ? 'referralsDev' : 'referrals';
 export const REF_DEFAULTS = {
@@ -19,7 +19,7 @@ export const REF_DEFAULTS = {
   foundingCode: 'FOUNDING', foundingLimit: 100, rewardMonths: 2, rewardCap: 12, shareText: '',
 };
 // Used when Admin hasn't saved its own wording. {pct} {code} {link} are filled in.
-export const DEFAULT_SHARE_TEXT = "We've been using Lobe Limpet for revision at home. It turns the sheets that come home from school into short quizzes and flashcards, and I can see what's been done. It's free to start, and if you go for Plus, my code {code} gives you {pct}% off your first year: {link}";
+export const DEFAULT_SHARE_TEXT = "We've been using Lobe Limpet for revision at home. It turns the sheets that come home from school into short quizzes and flashcards, and I can see what's been done. You can have a look around first, no sign-up needed: {demo}\n\nIt's free to start, and if you go for Plus, my code {code} gives you {pct}% off your first year.";
 
 const KEY = 'll_ref';
 const DAYS30 = 30 * 86400000;
@@ -62,6 +62,11 @@ export function shareLink(code) {
   const home = location.origin + location.pathname.replace(/[^/]*$/, '');
   return `${home}?ref=${encodeURIComponent(code)}`;
 }
+// The read-only demo (demo/), with the code, so it's kept for sign-up and counted
+export function demoLink(code) {
+  const home = location.origin + location.pathname.replace(/[^/]*$/, '');
+  return `${home}demo/?ref=${encodeURIComponent(code)}`;
+}
 export function shareMessage(text, { code, pct }) {
-  return String(text || DEFAULT_SHARE_TEXT).replace(/\{code\}/g, code).replace(/\{pct\}/g, String(pct)).replace(/\{link\}/g, shareLink(code));
+  return String(text || DEFAULT_SHARE_TEXT).replace(/\{code\}/g, code).replace(/\{pct\}/g, String(pct)).replace(/\{link\}/g, shareLink(code)).replace(/\{demo\}/g, demoLink(code));
 }

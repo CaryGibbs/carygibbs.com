@@ -12,7 +12,7 @@
     var m = location.pathname.match(/([^/]*)\.html$/), page = m ? m[1] : 'index';
     var base = location.pathname.replace(/[^/]*$/, '');
     if (/^(parent|hub|quiz|mindmap|cards|profile|paper-results)$/.test(page)) {
-      document.write('<script src="' + base + 'demo/demo-mode.js?v=20261202t"><\/script>');
+      document.write('<script src="' + base + 'demo/demo-mode.js?v=20261202u"><\/script>');
       return;
     }
     var ref = ss.getItem('ll_demo_ref') || '';
