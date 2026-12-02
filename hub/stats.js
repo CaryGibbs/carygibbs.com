@@ -3,11 +3,11 @@
 // Next goals, revision time, time by subject, badge collection.
 // ============================================================
 
-import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261202r';
-import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261202r';
-import { inOrder } from './order.js?v=20261202r';
-import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261202r';
-import { pastTests, latestTest } from './paper-insights-core.js?v=20261202r';
+import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261202s';
+import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261202s';
+import { inOrder } from './order.js?v=20261202s';
+import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261202s';
+import { pastTests, latestTest } from './paper-insights-core.js?v=20261202s';
 
 /* ── Markup ──────────────────────────────────────────────── */
 // Section ids (goals, time, subjects, badges) are the jump-link targets.
@@ -92,18 +92,26 @@ function renderTests(profile, paper = null) {
       ${i?.tip ? `<div class="tr-l"><b>Tip</b> ${esc(i.tip)}</div>` : ''}
       ${paper ? `<button type="button" class="tr-go" data-tr-open="${esc(t.key)}">${i ? 'See the details, fixes and teacher\'s comments' : 'Add the marked paper'} ›</button>` : ''}`;
   };
-  const feat = t => `<div class="tr-feat">
-      <div class="tr-fk">📄 Latest test${t.ins?.subject ? ` · ${esc(t.ins.subject)}` : ''}</div>
-      <div class="tr-fh"><strong>${esc(t.e.name || 'Test')}</strong><small>${esc(whenOf(t))}</small></div>
-      <div class="tr-fscore">${resOf(t) || 'No mark yet'}${t.delta !== null ? ` <span class="tr-delta ${t.delta > 0 ? 'up' : t.delta < 0 ? 'down' : ''}">${t.delta > 0 ? '▲' : t.delta < 0 ? '▼' : '='} ${Math.abs(t.delta)}% on ${esc(t.prev.e.name || 'the last one')}</span>` : ''}</div>
-      ${detail(t)}
-    </div>`;
-  // Older tests: a one-line summary; tap to open out the same detail as the latest
-  const row = t => {
+  // One line for a closed test: what to work on, or what's going well
+  const summaryOf = t => {
     const i = t.ins, focusOn = i && Number(i.focusUntil) > Date.now();
-    const summary = (i?.focus || []).length ? `<b class="f">To work on</b> ${names(i.focus)}${focusOn ? ' <span class="tr-tag">in focus</span>' : ''}`
+    return (i?.focus || []).length ? `<b class="f">To work on</b> ${names(i.focus)}${focusOn ? ' <span class="tr-tag">in focus</span>' : ''}`
       : (i?.getting || []).length ? `<b class="g">Getting there</b> ${names(i.getting)}${focusOn ? ' <span class="tr-tag">in focus</span>' : ''}`
       : (i?.strengths || []).length ? `<b class="s">Going well</b> ${names(i.strengths)}` : '';
+  };
+  // The latest test: large, and open to start with (it can be closed like the others)
+  const feat = t => { const sum = summaryOf(t); return `<div class="tr-feat open" data-row="${esc(t.key)}">
+      <div class="tr-fhead" role="button" tabindex="0" aria-expanded="true" data-tr-toggle title="Show less">
+        <div class="tr-fk">📄 Latest test${t.ins?.subject ? ` · ${esc(t.ins.subject)}` : ''}<span class="tr-chev" aria-hidden="true">▾</span></div>
+        <div class="tr-fh"><strong>${esc(t.e.name || 'Test')}</strong><small>${esc(whenOf(t))}</small></div>
+        <div class="tr-fscore">${resOf(t) || 'No mark yet'}${t.delta !== null ? ` <span class="tr-delta ${t.delta > 0 ? 'up' : t.delta < 0 ? 'down' : ''}">${t.delta > 0 ? '▲' : t.delta < 0 ? '▼' : '='} ${Math.abs(t.delta)}% on ${esc(t.prev.e.name || 'the last one')}</span>` : ''}</div>
+      </div>
+      ${sum ? `<div class="tr-l tr-sum">${sum}</div>` : ''}
+      <div class="tr-body">${detail(t)}</div>
+    </div>`; };
+  // Older tests: a one-line summary; tap to open out the same detail as the latest
+  const row = t => {
+    const i = t.ins, summary = summaryOf(t);
     const hasMore = !!i || !!paper;
     return `<div class="tr-row" data-row="${esc(t.key)}">
       <div class="tr-top"${hasMore ? ` role="button" tabindex="0" aria-expanded="false" data-tr-toggle title="Show more"` : ''}><div><strong>${esc(t.e.name || 'Test')}</strong>${i?.subject && i.subject !== t.e.name ? ` <span class="tr-sub">${esc(i.subject)}</span>` : ''}<small>${esc(whenOf(t))}</small></div>
@@ -119,7 +127,7 @@ function renderTests(profile, paper = null) {
   // Open out a row (tap, or Enter / Space)
   sec.querySelectorAll('[data-tr-toggle]').forEach(h => {
     const toggle = () => {
-      const row = h.closest('.tr-row'), body = row.querySelector('.tr-body'), open = body.hidden;
+      const row = h.closest('.tr-row, .tr-feat'), body = row.querySelector('.tr-body'), open = body.hidden;
       body.hidden = !open; row.classList.toggle('open', open); h.setAttribute('aria-expanded', String(open)); h.title = open ? 'Show less' : 'Show more';
     };
     h.onclick = toggle;
@@ -128,7 +136,7 @@ function renderTests(profile, paper = null) {
   // A test's marked paper: details, fixes, teacher's comments (or add one)
   if (paper) sec.querySelectorAll('[data-tr-open]').forEach(b => b.onclick = async () => {
     const t = rows.find(x => x.key === b.dataset.trOpen); if (!t) return;
-    const m = await import('./paper-insights.js?v=20261202r');
+    const m = await import('./paper-insights.js?v=20261202s');
     m.openPaperInsights({ ...paper, exam: t.e, studentName: profile.name || '',
       onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [t.key]: ins }; renderTests(profile, paper); } });
   });
@@ -488,10 +496,10 @@ async function renderCoverage(profile) {
   const slots = [...document.querySelectorAll('#subject-list .tr-cov')];
   if (!slots.length) return;
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261202r'),
+    import('./firebase-config.js?v=20261202s'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
-  const { hasPlus } = await import('./auth.js?v=20261202r');
+  const { hasPlus } = await import('./auth.js?v=20261202s');
   const plus = hasPlus(profile);
   await Promise.all(slots.map(async slot => {
     const p = slot.dataset.p, sid = slot.dataset.s;
@@ -571,7 +579,7 @@ async function onTopicToggle(e) {
     box.innerHTML = '<div class="tr-note">Loading…</div>';
     try {
       const [{ db }, fs] = await Promise.all([
-        import('./firebase-config.js?v=20261202r'),
+        import('./firebase-config.js?v=20261202s'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
       ]);
       await Promise.all(missed.map(async ([id]) => {
