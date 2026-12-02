@@ -1062,21 +1062,22 @@ async function renderGamification(profile, user) {
     document.getElementById('xp-bar-right').textContent = '';
   }
 
-  // Today / Revise / Progress tabs (the bar is the old jump bar)
-  document.getElementById('jumpbar').style.display = 'flex';
-  initTabs();
   // Goals, time, subjects and badges (shared with profile.html)
-  if (isPreview()) document.querySelector('#jumpbar [data-own-packs]')?.remove();   // (a student's own builder, not while viewing as them)
   document.getElementById('stats-root').innerHTML = statsSectionsHtml();
   document.getElementById('stats-wrap').style.display = 'block';
+  // Today / Revise / Progress tabs (the bar is the old jump bar), once the
+  // sections exist so a link to #badges etc. can open Progress
+  const sec = sectionFromHash();
+  document.getElementById('jumpbar').style.display = 'flex';
+  if (isPreview()) document.querySelector('#jumpbar [data-own-packs]')?.remove();   // (a student's own builder, not while viewing as them)
+  initTabs();
   await freshenNames(profile).catch(() => {});
   const owed = renderStats(profile, { goalLimit: 4 });
   if (owed.length && user && !isPreview()) {
     updateDoc(doc(db, 'users', user.uid), { badges: [...(profile.badges || []), ...owed] }).catch(() => {});
     showToast(`${owed.length} new badge${owed.length !== 1 ? 's' : ''} unlocked!`, 'success');
   }
-  // Arrived via a link to a section (#goals, #badges...)? Scroll now the sections exist.
-  const sec = sectionFromHash();
+  // Arrived via a link to a section (#goals, #badges...)? Scroll now they're filled in.
   if (sec) setTimeout(() => sec.scrollIntoView(), 50);
 }
 
@@ -1108,7 +1109,7 @@ function showTab(name, focusTop) {
     btn.setAttribute('aria-selected', on); btn.tabIndex = on ? 0 : -1;
   });
   // Remember the tab in the address (a reload stays put), without a history entry
-  const keep = /^#subj-/.test(location.hash) && name === 'revise';
+  const keep = (/^#subj-/.test(location.hash) && name === 'revise') || (name === 'progress' && sectionFromHash());
   if (!keep) history.replaceState(null, '', name === 'today' ? location.pathname + location.search : '#' + name);
   if (focusTop) {
     const bar = document.getElementById('jumpbar');
