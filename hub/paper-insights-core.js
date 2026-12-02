@@ -172,3 +172,35 @@ export function lostStats(questions = []) {
   questions.forEach(x => { const lost = (x.of || 0) - (x.got || 0); if (!(x.of > 0) || lost <= 0) return; const k = REASONS[x.lost] ? x.lost : 'knowledge'; m[k] = (m[k] || 0) + lost; });
   return Object.entries(m).map(([reason, marks]) => ({ reason, name: REASONS[reason], marks })).sort((a, b) => b.marks - a.marks);
 }
+
+/* ── Past tests with a result or a marked paper, for Progress, the parent's
+   home and the hub (no Firebase). ── */
+const todayLondon = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+// A result as a fraction (0 to 1): from the paper's marks, or "34/50", "68%" in the result text
+export function pctOf(e, ins) {
+  if (ins && Number(ins.of) > 0 && ins.got !== null && ins.got !== undefined) return Number(ins.got) / Number(ins.of);
+  const r = String(e?.result || '');
+  let m = r.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/); if (m && Number(m[2]) > 0) return Number(m[1]) / Number(m[2]);
+  m = r.match(/(\d+(?:\.\d+)?)\s*%/); if (m) return Number(m[1]) / 100;
+  return null;
+}
+// [{ e, ins, key, pct, day, subjectId, at }], latest first
+export function pastTests(profile, today = todayLondon()) {
+  const all = profile?.examInsights || {};
+  return (profile?.plan?.exams || []).filter(e => e && e.start && (e.end || e.start) < today)
+    .map(e => { const key = examKeyOf(e), ins = all[key] || null; return { e, ins, key, pct: pctOf(e, ins), day: e.end || e.start, subjectId: ins?.subjectId || e.subjectId || '', at: Number(ins?.at) || Number(e.resultAt) || 0 }; })
+    .filter(t => t.e.result || t.ins)
+    .sort((a, b) => (b.day > a.day ? 1 : b.day < a.day ? -1 : b.at - a.at));
+}
+// The newest test, if it's recent (its date, or when its paper or result was added, in the last `days`
+// days) or its areas to work on are still in focus. Adds prev: the test before it in the same subject.
+export function latestTest(profile, days = 30, now = Date.now()) {
+  const list = pastTests(profile);
+  const t = list.find(x => {
+    const dayMs = new Date(x.day + 'T12:00:00').getTime();
+    return now - Math.max(dayMs, x.at) < days * 86400000 || Number(x.ins?.focusUntil) > now;
+  });
+  if (!t) return null;
+  const prev = t.subjectId && t.pct !== null ? list.find(x => x !== t && x.subjectId === t.subjectId && x.pct !== null && x.day <= t.day) : null;
+  return { ...t, prev: prev || null, delta: prev ? Math.round((t.pct - prev.pct) * 100) : null };
+}
