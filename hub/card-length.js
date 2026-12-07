@@ -9,8 +9,9 @@
 // student shares them. Until they're ready, a simple cut-down is shown.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207g';
-import { askClaude, jsonOf } from './ai.js?v=20261207g';
+import { db } from './firebase-config.js?v=20261207h';
+import { askClaude, jsonOf } from './ai.js?v=20261207h';
+import { studentFor } from './level-of.js?v=20261207h';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const LENGTHS = [
@@ -71,7 +72,7 @@ export function cardQuestion(topic, card) {
   return topic?.shortAnswers?.[questionKey(card)]?.q || null;
 }
 const qInFlight = new Map();
-export function ensureCardQuestions(loc, topic, cards, { subjectName = '', canSave = true } = {}) {
+export function ensureCardQuestions(loc, topic, cards, { subjectName = '', level = 'GCSE', canSave = true } = {}) {
   const missing = [], seen = new Set();
   cards.forEach(c => {
     if (!c.kp || !c.back) return;
@@ -86,13 +87,13 @@ export function ensureCardQuestions(loc, topic, cards, { subjectName = '', canSa
     let added = false;
     for (let i = 0; i < missing.length; i += 30) {
       const batch = missing.slice(i, i + 30);
-      const prompt = `You are writing flashcards for a GCSE student${subjectName ? ` revising ${subjectName}` : ''}, topic "${topic.name || ''}".
+      const prompt = `You are writing flashcards for a ${studentFor(level)}${subjectName ? ` revising ${subjectName}` : ''}, topic "${topic.name || ''}".
 Each item is a key point from their notes: the section it sits in, the point's short label, and the answer that goes on the back of the card.
 For each item, write the question for the FRONT of the card:
 - A clear, complete question that makes sense on its own, without seeing the section or label. Name the specific thing being asked about (the case study, place, event, process or term), e.g. "When did the Haiti earthquake happen?", not "Date?".
 - Its correct answer must be the given answer.
 - Don't give away the answer in the question.
-- 20 words or fewer, British English, plain language for 13 to 16 year olds.
+- 20 words or fewer, British English, plain language for that age.
 Return ONLY JSON in this form: {"items":[{"id":"...","q":"..."}]}
 
 Items:
@@ -121,7 +122,7 @@ ${JSON.stringify(batch)}`;
 // Make sure a topic has short versions for these cards. Returns true if
 // anything new was written. cards: [{ front, back }]
 const inFlight = new Map();
-export function ensureShortAnswers(loc, topic, cards, { subjectName = '', canSave = true } = {}) {
+export function ensureShortAnswers(loc, topic, cards, { subjectName = '', level = 'GCSE', canSave = true } = {}) {
   const missing = [];
   const seen = new Set();
   cards.forEach(c => {
@@ -138,7 +139,7 @@ export function ensureShortAnswers(loc, topic, cards, { subjectName = '', canSav
     let added = false;
     for (let i = 0; i < missing.length; i += 25) {
       const batch = missing.slice(i, i + 25);
-      const prompt = `You are helping a GCSE student revise with flashcards${subjectName ? ` for ${subjectName}` : ''}, topic "${topic.name || ''}".
+      const prompt = `You are helping a ${studentFor(level)} revise with flashcards${subjectName ? ` for ${subjectName}` : ''}, topic "${topic.name || ''}".
 For each flashcard answer below, write:
 - "s": a shorter version of ${SHORT_WORDS} words or fewer that keeps the key fact and any key terms, in simple, clear language.
 - "k": only the key words, 2 to ${KEY_WORDS} words or a very short phrase, that would jog the student's memory.

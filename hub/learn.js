@@ -6,11 +6,13 @@
 // with the topic so it loads instantly for everyone afterwards.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207g';
-import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261207g';
-import { awardXp, BADGES } from './gamification.js?v=20261207g';
-import { askClaude, jsonOf } from './ai.js?v=20261207g';
-import { showBadgePops } from './badge-pop.js?v=20261207g';
+import { db } from './firebase-config.js?v=20261207h';
+import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261207h';
+import { awardXp, BADGES } from './gamification.js?v=20261207h';
+import { askClaude, jsonOf } from './ai.js?v=20261207h';
+import { showBadgePops } from './badge-pop.js?v=20261207h';
+import { studentFor } from './level-of.js?v=20261207h';
+import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261207h';
 import { doc, getDoc, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 
@@ -188,7 +190,7 @@ async function getNote(topic, p, id, force = false) {
     if (snap?.exists()) return snap.data();
   }
   const siblings = flatPoints(topic).filter(x => x !== p && !(x.term === p.term && x.group === p.group)).slice(0, 30).map(x => `- ${x.term}: ${x.explanation}`).join('\n');
-  const prompt = `You are a friendly, accurate GCSE tutor in the UK helping a student aged 13 to 16 learn one point from their revision notes.
+  const prompt = `You are a friendly, accurate tutor in the UK helping a ${studentFor(ctx.level)} learn one point from their revision notes.
 
 Subject: ${ctx.subjectName}
 Topic: ${topic.name}${p.group ? `\nSection: ${p.group}` : ''}
@@ -198,7 +200,7 @@ What their notes say: ${p.explanation}
 Other points in this topic (for context only):
 ${siblings || '(none)'}
 
-Write a short lesson on this one point. Use British English and plain, encouraging language. Stay at GCSE level and consistent with their notes. Do not invent statistics, dates or case-study details you are not sure of; if in doubt, keep it general.
+Write a short lesson on this one point. Use British English and plain, encouraging language. Stay at ${ctx.level || 'GCSE'} level and consistent with their notes. Do not invent statistics, dates or case-study details you are not sure of; if in doubt, keep it general.
 
 Respond ONLY with a JSON object, no markdown, in exactly this shape:
 {"simple":"2 to 3 sentences explaining it simply","keyFacts":["3 to 5 short facts worth remembering"],"example":"one concrete example or well-known case study, 1 to 2 sentences","mistake":"one common misconception and the correct idea, 1 sentence","examTip":"how this tends to come up in exams and what to include, 1 to 2 sentences","check":{"question":"one quick question to test understanding","answer":"the answer in 1 sentence"}}`;
@@ -323,7 +325,7 @@ async function makeCheatSheet(topic) {
     }).join('\n');
   }
   if (!source) throw new Error('No content for this topic yet');
-  const prompt = `You are making a one-page revision cheat sheet for a UK GCSE student (aged 13 to 16).
+  const prompt = `You are making a one-page revision cheat sheet for a ${studentFor(ctx.level)}.
 
 Subject: ${ctx.subjectName}
 Topic: ${topic.name}
@@ -331,7 +333,7 @@ Topic: ${topic.name}
 Their revision notes:
 ${source}
 
-Make a concise, accurate cheat sheet using only GCSE-level content consistent with these notes. British English. Short phrases, not paragraphs. Do not invent statistics or case-study details you are not sure of.
+Make a concise, accurate cheat sheet using only ${ctx.level || 'GCSE'}-level content consistent with these notes. British English. Short phrases, not paragraphs. Do not invent statistics or case-study details you are not sure of.
 
 Respond ONLY with a JSON object, no markdown, in exactly this shape:
 {"summary":"the big idea of the topic in 1 to 2 sentences","sections":[{"heading":"section name","points":["short must-know fact"]}],"keyTerms":[{"term":"word","definition":"short definition"}],"remember":["1 to 3 memory aids or must-remember lines"],"examTips":["2 to 4 exam tips"],"mistakes":["2 to 3 common mistakes to avoid"]}
@@ -341,8 +343,6 @@ Use 2 to 5 sections with 3 to 6 points each, and 4 to 10 key terms.`;
   return sheet;
 }
 
-// A small, quiet Lobe Limpet mark for the foot of cheat sheets (inline, so it prints from the print window)
-const CS_LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="cs-logo" aria-hidden="true"><g transform="translate(0 -1) scale(0.64)"><path d="M2 89 Q5 81 16 81 H84 Q95 81 98 89 V93 a4 4 0 0 1 -4 4 H6 a4 4 0 0 1 -4 -4 Z" fill="#5d7c89"/><path d="M8 83 C7 42 26 14 50 13 C74 14 93 42 92 83 Q87 88 82 83 Q77 88 72 83 Q67 88 61.5 83 Q56 88 50 83 Q44 88 38.5 83 Q33 88 28 83 Q23 88 18 83 Q13 88 8 83 Z" fill="#ff7a59"/><path d="M20 54 C21 40 27 30 35 23" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="5" stroke-linecap="round"/><g fill="none" stroke="#c94a28" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M50 15 C46 23 54 30 50 37 C47 42 52 45 50 48"/><path d="M24 47 C25 41 31 40 33 44 C35 48 41 46 40 40"/><path d="M31 30 C34 25 40 26 40 30 C40 34 45 34 45 28"/><path d="M76 47 C75 41 69 40 67 44 C65 48 59 46 60 40"/><path d="M69 30 C66 25 60 26 60 30 C60 34 55 34 55 28"/></g><ellipse cx="28" cy="70" rx="5.5" ry="3.4" fill="#ffc2b0"/><ellipse cx="72" cy="70" rx="5.5" ry="3.4" fill="#ffc2b0"/><circle cx="39" cy="62" r="7.5" fill="#123a4a"/><circle cx="61" cy="62" r="7.5" fill="#123a4a"/><circle cx="36.5" cy="59" r="2.8" fill="#fff"/><circle cx="58.5" cy="59" r="2.8" fill="#fff"/><circle cx="41.5" cy="65" r="1.2" fill="#fff"/><circle cx="63.5" cy="65" r="1.2" fill="#fff"/><path d="M45.5 70 Q50 74.5 54.5 70" fill="none" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round"/></g></svg>`;
 // Printed sheets say whose they are and when: "Abi · 7 Dec 2026" (students only)
 function sheetFor() {
   const first = isStudent(ctx?.profile) ? String(ctx.profile.name || '').trim().split(/\s+/)[0] : '';

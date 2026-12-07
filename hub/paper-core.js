@@ -11,8 +11,9 @@
 // The page is opened in its own window to print (see paper.js).
 // ============================================================
 
-import { marksOf } from './question-marks.js?v=20261207g';
-import { chartHtml, CHART_CSS } from './q-chart.js?v=20261207g';
+import { marksOf } from './question-marks.js?v=20261207h';
+import { chartHtml, CHART_CSS } from './q-chart.js?v=20261207h';
+import { BRAND_MARK } from './brand-mark.js?v=20261207h';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
@@ -249,7 +250,7 @@ function leitnerHtml({ subject }) {
     </section>`;
 }
 
-const head = (subject, kind, name) => `<header class="ph"><div class="kick">${esc(subject)} · ${esc(kind)}</div><h2>${esc(name)}</h2><div class="brand">Lobe Limpet</div></header>`;
+const head = (subject, kind, name) => `<header class="ph"><div class="kick">${esc(subject)} · ${esc(kind)}</div><h2>${esc(name)}</h2><div class="brand">${BRAND_MARK}<span>Lobe Limpet · lobelimpet.com</span></div></header>`;
 const empty = what => `<section class="sheet"><p class="how">${what === 'quiz' ? 'There are no questions to print for this yet.' : what === 'cards' ? 'There are no flashcards to print for this yet.' : 'There are no notes to print for this yet.'}</p></section>`;
 
 /* ── The whole printable page ─────────────────────────────
@@ -284,7 +285,8 @@ const PAPER_CSS = `
   .ph { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; border-bottom: 2px solid ACCENT; padding-bottom: 6px; margin-bottom: 10px; }
   .ph .kick { width: 100%; font-size: 8.5pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: ACCENT; }
   .ph h2 { flex: 1; font-size: 17pt; letter-spacing: -.01em; }
-  .ph .brand { font-size: 8pt; color: #888; }
+  .ph .brand { display: inline-flex; align-items: center; gap: 4px; font-size: 8pt; color: #888; }
+  .ph .brand .cs-logo { width: 12px; height: 12px; }
   .how { color: #444; font-size: 9.5pt; margin-bottom: 10px; }
   .notes .cols { column-count: 2; column-gap: 8mm; }
   .notes .group { break-inside: avoid-column; margin-bottom: 8px; }

@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261207g"></script>
+  <script src="dev-flag.js?v=20261207h"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Learn</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207g">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207g">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207g">
-  <link rel="manifest" href="manifest.webmanifest?v=20261207g">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207h">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207h">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207h">
+  <link rel="manifest" href="manifest.webmanifest?v=20261207h">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261207g">
-  <script src="icons.js?v=20261207g"></script>
-  <script src="help-sheet.js?v=20261207g" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261207h">
+  <script src="icons.js?v=20261207h"></script>
+  <script src="help-sheet.js?v=20261207h" defer></script>
   <style>
     body { height: 100vh; height: 100dvh; background: var(--color-bg); overflow: hidden; display: flex; flex-direction: column; }
 
@@ -366,8 +366,8 @@
     }
     .empty-state h3 { font-family: var(--font-heading); margin-bottom: var(--space-sm); }
   </style>
-  <link rel="stylesheet" href="learn.css?v=20261207g">
-  <link rel="stylesheet" href="ui.css?v=20261207g">
+  <link rel="stylesheet" href="learn.css?v=20261207h">
+  <link rel="stylesheet" href="ui.css?v=20261207h">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -474,18 +474,19 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261207g';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261207g';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf } from './auth.js?v=20261207g';
-import { awardXp } from './gamification.js?v=20261207g';
-import { lobeySays, LINES } from './lobey.js?v=20261207g';
-import { initLearn, openPoint, renderCheatSheet, flatPoints, isLearned, learnedCount, markLearned, noteId, celebrate } from './learn.js?v=20261207g';
-import { startStudyTimer } from './study-timer.js?v=20261207g';
-import { inOrder } from './order.js?v=20261207g';
-import { openPaper } from './paper.js?v=20261207g';
-import { videosOf, watchStripHtml, WATCH_CSS, readsOf, readStripHtml, readLinksHtml } from './videos.js?v=20261207g';
-import { topicMastery, routeOrder, hasLinks, nextUp, upcomingTest, shortDate, STATUS } from './topic-mastery.js?v=20261207g';
-import { LENGTHS, lengthOf, displayAnswer, ensureShortAnswers, cardQuestion, ensureCardQuestions } from './card-length.js?v=20261207g';
+import { auth, db } from './firebase-config.js?v=20261207h';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261207h';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf } from './auth.js?v=20261207h';
+import { awardXp } from './gamification.js?v=20261207h';
+import { lobeySays, LINES } from './lobey.js?v=20261207h';
+import { initLearn, openPoint, renderCheatSheet, flatPoints, isLearned, learnedCount, markLearned, noteId, celebrate } from './learn.js?v=20261207h';
+import { startStudyTimer } from './study-timer.js?v=20261207h';
+import { inOrder } from './order.js?v=20261207h';
+import { openPaper } from './paper.js?v=20261207h';
+import { videosOf, watchStripHtml, WATCH_CSS, readsOf, readStripHtml, readLinksHtml } from './videos.js?v=20261207h';
+import { levelOf } from './level-of.js?v=20261207h';
+import { topicMastery, routeOrder, hasLinks, nextUp, upcomingTest, shortDate, STATUS } from './topic-mastery.js?v=20261207h';
+import { LENGTHS, lengthOf, displayAnswer, ensureShortAnswers, cardQuestion, ensureCardQuestions } from './card-length.js?v=20261207h';
 import {
   collection, getDocs, doc, getDoc, updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -517,6 +518,7 @@ let spiderEdges = [];
 let spiderLinks = [];       // "builds on" arrows between topics (subject map)
 let mastery = {};           // topicId -> how strong the student is (topic-mastery.js)
 let subjectTopics = [];     // every topic in the subject (kept when drilling into one)
+let subjectLevel = 'GCSE';  // GCSE, A level, KS3, Year 6 (KS2 SATs)... for AI prompts (level-of.js)
 let testAhead = null;       // the next test for this subject that names its topics
 let testFocusOn = true;     // fade topics that aren't in that test
 let nextTopicId = null;     // "Next up" / "Start here"
@@ -731,9 +733,16 @@ async function loadData() {
         ws.outerHTML = `<div id="watch-strip" style="flex-shrink:0">${html}</div>`;
       }
     }
+    // The level AI writing should aim at, from the subject (or its pack)
+    try {
+      const sd = (await getDoc(doc(db, `content/${groupId}/subjects/${subjectId}`))).data() || {};
+      let lv = sd.level || '';
+      if (!lv) lv = ((await getDoc(doc(db, `content/${groupId}`))).data() || {}).level || '';
+      subjectLevel = levelOf(`${lv} ${sd.examBoard || ''} ${sd.name || subjectName}`.trim());
+    } catch (e) { /* GCSE, as before */ }
     buildFlashcards();
     document.getElementById('loading-wrap').style.display = 'none';
-    initLearn({ groupId, subjectId, subjectName: subjects[0]?.name || subjectName, user: _currentUser, profile: _currentProfile });
+    initLearn({ groupId, subjectId, subjectName: subjects[0]?.name || subjectName, level: subjectLevel, user: _currentUser, profile: _currentProfile });
     // Count active study time on this page (students only, not in preview)
     startStudyTimer({ user: _currentUser, profile: _currentProfile, subjectId, subjectName: subjects[0]?.name || subjectName,
                       onBadges: ids => celebrate({ newlyEarned: ids }) });
@@ -1918,7 +1927,7 @@ async function setCardMode(mode) {
 async function prepareCardQuestions() {
   const byTopic = new Map();
   allFlashcards.forEach(c => { if (c.kp && c.tref) (byTopic.get(c.tref) || byTopic.set(c.tref, []).get(c.tref)).push(c); });
-  const jobs = [...byTopic].map(([t, cards]) => ensureCardQuestions({ p: groupId, s: subjectId }, t, cards, { subjectName }));
+  const jobs = [...byTopic].map(([t, cards]) => ensureCardQuestions({ p: groupId, s: subjectId }, t, cards, { subjectName, level: subjectLevel }));
   if (!jobs.length) return;
   const results = await Promise.allSettled(jobs);
   if (results.some(r => r.value)) renderFlashcard(true);
@@ -1929,7 +1938,7 @@ async function prepareShortAnswers() {
   const note = document.getElementById('fc-length-note');
   const byTopic = new Map();
   flattenFlashcards().forEach(c => { if (c.tref) (byTopic.get(c.tref) || byTopic.set(c.tref, []).get(c.tref)).push(c); });
-  const jobs = [...byTopic].map(([t, cards]) => ensureShortAnswers({ p: groupId, s: subjectId }, t, cards, { subjectName }));
+  const jobs = [...byTopic].map(([t, cards]) => ensureShortAnswers({ p: groupId, s: subjectId }, t, cards, { subjectName, level: subjectLevel }));
   if (!jobs.length) return;
   note.textContent = 'Making shorter answers…';
   const results = await Promise.allSettled(jobs);

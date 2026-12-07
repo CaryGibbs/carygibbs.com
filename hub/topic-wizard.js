@@ -9,13 +9,13 @@
 // wizard and the older screens write notes and questions the same way.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207g';
-import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261207g';
-import { mergeReads, siteOf } from './videos.js?v=20261207g';
-import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261207g';
-import { logEvent } from './log.js?v=20261207g';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261207g';
-import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261207g';
+import { db } from './firebase-config.js?v=20261207h';
+import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261207h';
+import { mergeReads, siteOf } from './videos.js?v=20261207h';
+import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261207h';
+import { logEvent } from './log.js?v=20261207h';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261207h';
+import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261207h';
 import {
   doc, getDoc, getDocs, updateDoc, addDoc, collection, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -29,23 +29,8 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 const NOTES_JSON = `Leave out exam admin (marks, timings, word counts, assessment objectives, how many questions or tasks, how the paper is laid out): teach the subject itself. Exam technique is fine as advice on how to do it well, without numbers.
 Return ONLY a JSON array of groups, no markdown, no backticks, no preamble. Use between 3 and 12 groups, with no more than 12 points in a group. Every group MUST have a clear descriptive name about the SUBJECT (e.g. "Atoms and Elements", "Balancing Equations"), never about the document (not "Revision Checklist Format" or "Row 3"). Keep each explanation under 30 words. Write each fact ONCE: merge points that overlap, never repeat a fact in another group, and don't pad with filler. But cover everything a student needs: don't leave out content to keep it short.
 [{"group":"Grid References","points":[{"term":"4-figure grid reference","explanation":"Identifies a 1km grid square using 4 digits: 2 for easting, 2 for northing"},{"term":"Easting","explanation":"The horizontal value, read first"}]},{"group":"Scale & Distance","points":[{"term":"Map scale","explanation":"The ratio between map distance and real-world distance"}]}]`;
-// The level to write for, read from the context ("A level AQA Economics: …").
-// Defaults to GCSE, as before.
-export function levelOf(context = '') {
-  const c = String(context);
-  if (/\bAS[ -][Ll]evel\b/.test(c)) return 'AS level';
-  if (/\bA[ -][Ll]evel\b/.test(c)) return 'A level';
-  // Beyond GCSE (the context starts with the subject's level, e.g. "Driving DVSA Driving Theory Test: Road signs")
-  if (/^Driving\b|driving theory|theory test/i.test(c)) return 'driving theory test';
-  if (/^Professional\b/.test(c)) return 'professional qualification';
-  if (/^University\b/.test(c)) return 'university';
-  // Year 6 / end of primary (England's KS2 SATs): written for 10 and 11 year olds
-  if (/\bKS2\b|\bYear 6\b|\bSATs\b/i.test(c)) return 'Year 6 (KS2 SATs)';
-  if (/\bKS3\b/.test(c)) return 'KS3';
-  if (/^National 5\b/.test(c)) return 'National 5';
-  if (/^Higher\b/.test(c)) return 'SQA Higher';
-  return 'GCSE';
-}
+export { levelOf } from './level-of.js?v=20261207h';
+import { levelOf } from './level-of.js?v=20261207h';
 const IGNORE_LAYOUT = `Ignore everything about how the document is laid out or used, and never make notes about it: tables and columns, row numbers, tick boxes, confidence or traffic-light columns, smiley faces, page headers and footers, logos, instructions to the student (e.g. "tick when revised"), and messages like "Good luck".`;
 // opts.fromWeb: the content is a published web page (e.g. BBC Bitesize), so
 // the notes are written in our own words and the page's extras are skipped
