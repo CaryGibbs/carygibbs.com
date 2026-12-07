@@ -12,8 +12,8 @@
 // topic.mixed = true for a "mixed practice" topic that draws on all the others.
 // ============================================================
 
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261207e';
-import { STRONG, WEAK, MIN_MARKS } from './paper-insights-core.js?v=20261207e';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261207f';
+import { STRONG, WEAK, MIN_MARKS } from './paper-insights-core.js?v=20261207f';
 
 export const STATUS = {
   never:   { label: 'Not started',   colour: '#8a8f98', tint: 'rgba(138,143,152,0.14)' },
@@ -43,7 +43,7 @@ export function testByTopic(profile, subjectId, packId = null) {
   return out;
 }
 
-// { topicId: { status, label, colour, tint, answered, right, pct, last, lastText, stale, test, quizzedSinceTest } }
+// { topicId: { status, label, colour, tint, answered, right, pct, last, lastText, stale, test, quizzedSinceTest, lastQuiz } }
 export function topicMastery(profile, subjectId, packId, topics = [], now = Date.now()) {
   const srs = profile?.srs || {};
   const last = topicLastQuizzed(profile, subjectId, packId);
@@ -54,14 +54,22 @@ export function topicMastery(profile, subjectId, packId, topics = [], now = Date
     const a = byTopic[e.t] = byTopic[e.t] || { n: 0, right: 0, score: 0 };
     a.n++; if (e.b >= 1) a.right++; a.score += boxScore(e.b);
   });
+  // Older quizzes (before reviews) only have a score: the newest one on just this topic
+  const lastScore = {};
+  (profile?.sessions || []).forEach(x => {
+    if (!x || x.subjectId !== subjectId || !(x.total > 0)) return;
+    const tid = x.topicId || (Array.isArray(x.tids) && x.tids.length === 1 ? x.tids[0] : null);
+    if (tid && (!lastScore[tid] || x.date > lastScore[tid].date)) lastScore[tid] = { date: x.date, score: x.score || 0, total: x.total };
+  });
   const out = {};
   topics.forEach(t => {
     const q = byTopic[t.id] || { n: 0, right: 0, score: 0 };
-    const qPct = q.n ? q.score / q.n : null;
+    const ls = lastScore[t.id] || null;
+    const qPct = q.n ? q.score / q.n : ls ? ls.score / ls.total : null;
     const test = tests[t.id] || null;
     const when = last[t.id] || 0;
     const quizzedSinceTest = !!(test && when > test.at);
-    let status = q.n ? statusOf(qPct) : 'never';
+    let status = qPct !== null ? statusOf(qPct) : 'never';
     if (test && test.of >= MIN_MARKS && !quizzedSinceTest) {
       const ts = statusOf(test.pct);
       // a recent test can only pull a topic down, never mark it strong on its own quizzes' behalf
@@ -70,7 +78,7 @@ export function topicMastery(profile, subjectId, packId, topics = [], now = Date
     out[t.id] = {
       status, ...STATUS[status], answered: q.n, right: q.right, pct: qPct,
       last: when, lastText: lastText(when, now), stale: coverageStatus(when, now) === 'stale',
-      test, quizzedSinceTest,
+      test, quizzedSinceTest, lastQuiz: q.n ? null : ls,
     };
   });
   return out;
