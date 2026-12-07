@@ -6,6 +6,9 @@
 // Scanned PDFs (pictures of pages) have no text to read: the user is told.
 // ============================================================
 
+// isEvalSupported: false on every getDocument call closes CVE-2024-4367
+// (a crafted PDF could run script through pdf.js font handling). Keep it
+// when upgrading, or move to pdfjs-dist 4.2.67+ where the flaw is fixed.
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js';
 const PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js';
 const MAMMOTH = 'https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js';
@@ -33,7 +36,7 @@ async function pdfText(file, onProgress) {
   await loadScript(PDFJS);
   const lib = window.pdfjsLib;
   lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
-  const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
   const pages = [];
   for (let i = 1; i <= pdf.numPages; i++) {
     onProgress && onProgress(`Reading page ${i} of ${pdf.numPages}…`);
@@ -92,7 +95,7 @@ async function pagePictures(file, onProgress) {
   await loadScript(PDFJS);
   const lib = window.pdfjsLib;
   lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
-  const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
   const total = pdf.numPages, n = Math.min(total, AI_MAX_PAGES);
   const pics = [];
   for (let i = 1; i <= n; i++) {
@@ -121,7 +124,7 @@ export async function pdfPagePictures(file, { max = AI_MAX_PAGES, long = 1568, o
   await loadScript(PDFJS);
   const lib = window.pdfjsLib;
   lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
-  const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
   const total = pdf.numPages, n = Math.min(total, max);
   const pics = [];
   for (let i = 1; i <= n; i++) {

@@ -2,8 +2,8 @@ rules_version = '2';
 // ============================================================
 // LOBE LIMPET: Storage security rules (question images, news email pictures)
 // Signed-in users can view. Admins can upload to any pack; parents and
-// teachers can upload to their own packs (made in My packs). Images only,
-// under 5 MB.
+// teachers can upload to their own packs (made in My packs). PNG, JPEG, GIF
+// and WebP pictures only (no SVG: it can carry script), under 5 MB.
 // Paste into Firebase console > Storage > Rules, then Publish.
 // ============================================================
 service firebase.storage {
@@ -22,7 +22,7 @@ service firebase.storage {
       allow read: if request.auth != null;
       allow write: if request.auth != null && (isAdmin() || ownsPack(packId))
         && request.resource.size < 5 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*');
+        && request.resource.contentType.matches('image/(png|jpeg|gif|webp)');
       allow delete: if request.auth != null && (isAdmin() || ownsPack(packId));
     }
     // Pictures in the news email (Admin → News email → Insert a picture).
@@ -31,7 +31,7 @@ service firebase.storage {
       allow read: if request.auth != null;
       allow write: if request.auth != null && isAdmin()
         && request.resource.size < 5 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*');
+        && request.resource.contentType.matches('image/(png|jpeg|gif|webp)');
       allow delete: if request.auth != null && isAdmin();
     }
     match /{allPaths=**} {
