@@ -15,8 +15,8 @@
 // The security rules check each step against the request (lastParentLink).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207r';
-import { logEvent } from './log.js?v=20261207r';
+import { db } from './firebase-config.js?v=20261207s';
+import { logEvent } from './log.js?v=20261207s';
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, arrayUnion, arrayRemove,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";

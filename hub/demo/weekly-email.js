@@ -14,7 +14,9 @@ const WEEKLY_CRON = '0 17,18 * * SUN';
 const WORKER_URL = 'https://curly-recipe-8b84.clasp-hub-app.workers.dev';
 const WEEKLY_FIELDS = ['name', 'email', 'role', 'roles', 'parentUid', 'guardianIds', 'sessions', 'study', 'streak',
   'lastRevisionDate', 'shields', 'srs', 'plan', 'planGoals', 'emailPrefs', 'createdAt', 'teacherIds', 'deleted', 'weeklyGoal', 'weeklyGoalMin',
-  'betaTester', 'tier', 'plusUntil', 'plusFrom', 'examInsights'];
+  'betaTester', 'tier', 'plusUntil', 'plusFrom', 'examInsights',
+  // ageBand: news and beta updates go to student-only accounts only when it's '16+' (newsAgeOK)
+  'ageBand'];
 
 const dayAdd = (day, n) => { const [y, m, d] = day.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 const dayGap = (a, b) => { const t = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((t(b) - t(a)) / 86400000); };
@@ -170,7 +172,7 @@ function studentCard(st, w, today) {
   const g = w.goal;
   const fourth = g.paused
     ? tile('Paused', `weekly goal<br>${g.weekStreak ? `${g.weekStreak}-week streak safe` : 'this week'}`, '#123a4a')
-    : tile(`${g.done} of ${g.target}`, `weekly goal<br>${g.met ? (g.weekStreak >= 2 ? `✓ ${g.weekStreak} weeks running` : '✓ hit') : g.weekStreak ? `${g.weekStreak}-week streak` : '&nbsp;'}`, g.met ? '#1d7a4f' : '#123a4a');
+    : tile(`${Math.min(g.done, g.target)} of ${g.target}`, `weekly goal<br>${g.met ? (g.weekStreak >= 2 ? `✓ ${g.weekStreak} weeks running` : '✓ hit') : g.weekStreak ? `${g.weekStreak}-week streak` : '&nbsp;'}`, g.met ? '#1d7a4f' : '#123a4a');
   const lines = [];
   if (g.change) lines.push(`<strong style="color:#123a4a;">Weekly goal:</strong> ${escH(goalChangeText(firstName(st.name) || 'Your student', g.change))}`);
   if (g.pauses && g.pauses.length) lines.push(`<strong style="color:#123a4a;">Weekly goal:</strong> ${escH(pauseText(firstName(st.name) || 'Your student', g.pauses, today))}`);
@@ -203,7 +205,7 @@ ${tip ? `<tr><td style="padding:${lines.length ? 0 : 10}px 18px 18px;"><table ro
 </table></td></tr>`;
 }
 function studentText(st, w, today) {
-  const out = [`${firstName(st.name) || 'Your student'}: ${fmtMins(w.mins)} revising on ${w.days} of 7 days, ${w.quizzes} quiz${w.quizzes === 1 ? '' : 'zes'}${w.avg !== null ? ` (${w.avg}% average)` : ''}, weekly goal ${w.goal.paused ? 'paused' : `${w.goal.done} of ${w.goal.target} days`}${w.goal.met ? ' (hit)' : ''}${w.goal.weekStreak >= 2 ? `, ${w.goal.weekStreak} weeks in a row` : ''}${w.waiting ? `, ${w.waiting} reviews waiting` : ''}.`];
+  const out = [`${firstName(st.name) || 'Your student'}: ${fmtMins(w.mins)} revising on ${w.days} of 7 days, ${w.quizzes} quiz${w.quizzes === 1 ? '' : 'zes'}${w.avg !== null ? ` (${w.avg}% average)` : ''}, weekly goal ${w.goal.paused ? 'paused' : `${Math.min(w.goal.done, w.goal.target)} of ${w.goal.target} days`}${w.goal.met ? ' (hit)' : ''}${w.goal.weekStreak >= 2 ? `, ${w.goal.weekStreak} weeks in a row` : ''}${w.waiting ? `, ${w.waiting} reviews waiting` : ''}.`];
   if (w.goal.change) out.push(goalChangeText(firstName(st.name) || 'Your student', w.goal.change));
   if (w.goal.pauses && w.goal.pauses.length) out.push(pauseText(firstName(st.name) || 'Your student', w.goal.pauses, today));
   if (w.good.length) out.push(`Going well: ${w.good.map(t => `${t.name} (${t.pct}%)`).join(', ')}`);

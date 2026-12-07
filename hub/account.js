@@ -16,9 +16,9 @@
 // only parent, or an admin (only the owner can delete an admin).
 // ============================================================
 
-import { auth } from './firebase-config.js?v=20261207r';
-import { PROXY_URL } from './ai.js?v=20261207r';
-import { showUndo } from './pack-bin.js?v=20261207r';
+import { auth } from './firebase-config.js?v=20261207s';
+import { PROXY_URL } from './ai.js?v=20261207s';
+import { showUndo } from './pack-bin.js?v=20261207s';
 import { signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 export const ACCOUNT_BIN_DAYS = 14;

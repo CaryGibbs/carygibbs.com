@@ -485,3 +485,34 @@ section[id] { scroll-margin-top: 80px; }
 .usp.usp-wide { grid-column: 1 / -1; display: flex; gap: 16px; align-items: flex-start; text-decoration: none; color: inherit; }
 .usp.usp-wide .e { flex-shrink: 0; }
 .usp.usp-wide:hover { border-color: var(--coral); }
+
+/* ── Website videos (video.js) ── */
+.video-sec { padding: 8px 0 40px; }
+.llv { position: relative; max-width: 880px; margin: 0 auto; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: var(--deep); box-shadow: 0 18px 44px rgba(18,58,74,0.22); }
+.llv video, .llv img { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--deep); }
+.llv-start { all: unset; position: absolute; inset: 0; cursor: pointer; display: block; }
+.llv-start:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; border-radius: 18px; }
+.llv-play { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; background: var(--coral); color: #fff; display: flex; align-items: center; justify-content: center; padding-left: 4px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); transition: transform .15s ease; }
+.llv-start:hover .llv-play { transform: scale(1.07); }
+.llv-len { position: absolute; right: 14px; bottom: 12px; background: rgba(18,58,74,0.85); color: #fff; font: 600 0.82rem 'Inter', sans-serif; padding: 4px 9px; border-radius: 999px; }
+.video-note { max-width: 880px; margin: 14px auto 0; text-align: center; color: var(--muted); font-size: 0.95rem; }
+.video-note details { display: inline-block; text-align: left; }
+.video-note summary { cursor: pointer; color: var(--deep); font-weight: 600; }
+.video-note ul { margin: 8px 0 0 20px; }
+.btn-watch { background: transparent; color: var(--deep); padding-left: 6px; padding-right: 6px; }
+.btn-watch:hover { color: var(--coral-dark, #e0603f); }
+.btn-watch .tri { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: var(--coral); color: #fff; align-items: center; justify-content: center; font-size: 0.7rem; padding-left: 2px; }
+.llv-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(8,28,36,0.78); display: flex; align-items: center; justify-content: center; padding: 18px; }
+.llv-dialog { position: relative; width: min(960px, 100%); background: #fff; border-radius: 20px; padding: 22px; box-shadow: 0 30px 80px rgba(0,0,0,0.35); }
+.llv-close { position: absolute; right: 10px; top: 6px; border: 0; background: none; font-size: 2rem; line-height: 1; color: var(--deep); cursor: pointer; padding: 4px 10px; z-index: 2; }
+.llv-choose { text-align: center; padding: 28px 10px 18px; }
+.llv-choose h2 { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 1.6rem; margin-bottom: 6px; color: var(--deep); }
+.llv-choose p { color: var(--muted); margin-bottom: 18px; }
+.llv-pick { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.llv-in-modal { max-width: none; box-shadow: none; margin-top: 26px; }
+.llv-swap { text-align: center; margin-top: 12px; font-size: 0.92rem; color: var(--muted); }
+.llv-swap button { border: 0; background: none; color: var(--deep); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+@media (max-width: 600px) { .llv { border-radius: 12px; } .llv-play { width: 60px; height: 60px; margin: -30px 0 0 -30px; } .llv-dialog { padding: 14px; } }
+.asset-grid.vids { grid-template-columns: repeat(2, 1fr); }
+.asset-grid.vids img, .asset-grid.vids video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; padding: 0; background: var(--deep); }
+@media (max-width: 640px) { .asset-grid.vids { grid-template-columns: 1fr; } }

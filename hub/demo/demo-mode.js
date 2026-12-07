@@ -15,7 +15,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  var V = '20261207r';
+  var V = '20261207s';
   var SS = window.sessionStorage;
   var realLocal = null;
   try { realLocal = window.localStorage; } catch (e) { /* blocked */ }
@@ -129,6 +129,8 @@
       return json({ ok: true, pages: (body.urls || ['https://example.com']).slice(0, 1).map(function (u) { return { url: u, finalUrl: u, title: 'Example page', site: 'Example', words: ex.split(/\s+/).length, text: ex }; }) });
     }
     if (body.action === 'paperPages') return json({ kind: 'plus', key: 'demo', used: 0, cap: 100, left: 100 });
+    // Send a nudge: shows as sent (nothing leaves the demo)
+    if (body.action === 'sendNudge') { note('Demo: nothing is really sent. In the app, Sam sees your nudge on their hub, and on their phone if reminders are on.'); return json({ ok: true, delivery: 'hub' }); }
     // Calendar link: quietly "off" when a page just checks or saves settings, and a word on what it does when asked for one
     if (body.action === 'calFeed') {
       if (body.mode === 'make' || body.mode === 'file') { note('In the app this gives a link that puts Sam’s exams and revision time in your phone’s calendar.'); return json({ ok: false, error: { message: 'Not in the demo.', code: 'demo' } }, 403); }
