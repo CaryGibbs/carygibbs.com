@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261207c"></script>
+  <script src="dev-flag.js?v=20261207d"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Learn</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207c">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207c">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207c">
-  <link rel="manifest" href="manifest.webmanifest?v=20261207c">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207d">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207d">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207d">
+  <link rel="manifest" href="manifest.webmanifest?v=20261207d">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261207c">
-  <script src="icons.js?v=20261207c"></script>
-  <script src="help-sheet.js?v=20261207c" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261207d">
+  <script src="icons.js?v=20261207d"></script>
+  <script src="help-sheet.js?v=20261207d" defer></script>
   <style>
     body { height: 100vh; height: 100dvh; background: var(--color-bg); overflow: hidden; display: flex; flex-direction: column; }
 
@@ -204,6 +204,43 @@
       pointer-events: none; transition: opacity 0.3s ease;
     }
 
+    /* ── Subject map: topic sheet, key and test switch ───── */
+    .topic-sheet { border-top: 4px solid var(--ts-col, var(--color-primary)); }
+    @media (min-width: 761px) {
+      .topic-sheet { left: auto; right: var(--space-md); bottom: var(--space-md); width: 400px; max-height: calc(100% - 90px);
+        border: 1px solid var(--color-border); border-top: 4px solid var(--ts-col, var(--color-primary)); border-radius: var(--radius-card);
+        transform: translateY(calc(100% + 40px)); }
+      .topic-sheet.open { transform: translateY(0); }
+    }
+    .ts-status { display: flex; align-items: center; gap: 7px; font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    .ts-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .ts-title { font-family: var(--font-heading); font-size: 1.2rem; margin: 4px 40px 10px 0; }
+    .ts-facts { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
+    .ts-facts li { display: flex; gap: 8px; align-items: baseline; }
+    .ts-facts li .icon { color: var(--color-text-muted); flex-shrink: 0; }
+    .ts-facts small { color: var(--color-text-muted); }
+    .ts-facts .ts-warn { color: #a8741a; font-weight: 600; }
+    .ts-tip { font-size: 0.86rem; background: var(--color-surface-2); border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; }
+    .ts-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .ts-links > span { font-size: 0.76rem; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-right: 2px; }
+    .ts-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 0.8rem; color: var(--color-text); cursor: pointer; }
+    .ts-chip .ts-dot { width: 8px; height: 8px; }
+    .ts-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .ts-actions .btn { font-size: 0.85rem; padding: 8px 14px; }
+    .map-top { position: absolute; top: var(--space-md); left: var(--space-md); z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: calc(100% - 260px); pointer-events: none; }
+    .map-top > * { pointer-events: auto; }
+    .map-key { display: flex; flex-wrap: wrap; gap: 4px 12px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; padding: 6px 12px; font-family: var(--font-ui); font-size: 0.74rem; color: var(--color-text-muted); }
+    .map-key:empty { display: none; }
+    .map-key span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .map-key .ts-dot { width: 9px; height: 9px; }
+    .map-test { display: inline-flex; align-items: center; gap: 6px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 999px; padding: 6px 12px; font-family: var(--font-ui); font-size: 0.78rem; font-weight: 600; color: var(--color-text); cursor: pointer; }
+    .map-test.on { background: var(--color-text); color: var(--color-bg); border-color: var(--color-text); }
+    @media (max-width: 760px) {
+      .map-top { max-width: calc(100% - 24px); top: 56px; left: 12px; }
+      .map-key { font-size: 0.7rem; padding: 5px 10px; }
+    }
+    .ol-status { font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+
     /* ══════════════════════════════════════════════════════
        VIEW 3: FLASHCARDS
     ══════════════════════════════════════════════════════ */
@@ -310,8 +347,8 @@
     }
     .empty-state h3 { font-family: var(--font-heading); margin-bottom: var(--space-sm); }
   </style>
-  <link rel="stylesheet" href="learn.css?v=20261207c">
-  <link rel="stylesheet" href="ui.css?v=20261207c">
+  <link rel="stylesheet" href="learn.css?v=20261207d">
+  <link rel="stylesheet" href="ui.css?v=20261207d">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -347,6 +384,11 @@
     <button class="spider-zoom-btn" onclick="spiderZoom(1/1.4)" aria-label="Zoom out">−</button>
     <button class="spider-zoom-btn" onclick="spiderZoom(1.4)" aria-label="Zoom in">+</button>
     <button onclick="resetSpiderView()" style="background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-pill);padding:6px 14px;font-family:var(--font-ui);font-size:0.78rem;font-weight:600;color:var(--color-text-muted);cursor:pointer;">⊙ Fit</button>
+  </div>
+  <div class="map-top" id="map-top"></div>
+  <div class="spider-detail topic-sheet" id="topic-sheet" role="dialog" aria-labelledby="ts-title">
+    <button class="spider-detail-close" onclick="window._closeTopicSheet && window._closeTopicSheet()" aria-label="Close"><i data-icon="x"></i></button>
+    <div id="ts-body"></div>
   </div>
   <div class="spider-detail" id="spider-detail">
     <button class="spider-detail-close" onclick="closeSpiderDetail()" aria-label="Close"><i data-icon="x"></i></button>
@@ -412,17 +454,18 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261207c';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261207c';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf } from './auth.js?v=20261207c';
-import { awardXp } from './gamification.js?v=20261207c';
-import { lobeySays, LINES } from './lobey.js?v=20261207c';
-import { initLearn, openPoint, renderCheatSheet, flatPoints, isLearned, learnedCount, noteId, celebrate } from './learn.js?v=20261207c';
-import { startStudyTimer } from './study-timer.js?v=20261207c';
-import { inOrder } from './order.js?v=20261207c';
-import { openPaper } from './paper.js?v=20261207c';
-import { videosOf, watchStripHtml, WATCH_CSS, readsOf, readStripHtml, readLinksHtml } from './videos.js?v=20261207c';
-import { LENGTHS, lengthOf, displayAnswer, ensureShortAnswers, cardQuestion, ensureCardQuestions } from './card-length.js?v=20261207c';
+import { auth, db } from './firebase-config.js?v=20261207d';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261207d';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf } from './auth.js?v=20261207d';
+import { awardXp } from './gamification.js?v=20261207d';
+import { lobeySays, LINES } from './lobey.js?v=20261207d';
+import { initLearn, openPoint, renderCheatSheet, flatPoints, isLearned, learnedCount, noteId, celebrate } from './learn.js?v=20261207d';
+import { startStudyTimer } from './study-timer.js?v=20261207d';
+import { inOrder } from './order.js?v=20261207d';
+import { openPaper } from './paper.js?v=20261207d';
+import { videosOf, watchStripHtml, WATCH_CSS, readsOf, readStripHtml, readLinksHtml } from './videos.js?v=20261207d';
+import { topicMastery, routeOrder, hasLinks, nextUp, upcomingTest, shortDate, STATUS } from './topic-mastery.js?v=20261207d';
+import { LENGTHS, lengthOf, displayAnswer, ensureShortAnswers, cardQuestion, ensureCardQuestions } from './card-length.js?v=20261207d';
 import {
   collection, getDocs, doc, getDoc, updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -451,6 +494,14 @@ let spiderNodes = [];
 let selectedLeaf = null;
 let focusedGroupIdx = null; // index into spiderNodes for focused group
 let spiderEdges = [];
+let spiderLinks = [];       // "builds on" arrows between topics (subject map)
+let mastery = {};           // topicId -> how strong the student is (topic-mastery.js)
+let subjectTopics = [];     // every topic in the subject (kept when drilling into one)
+let testAhead = null;       // the next test for this subject that names its topics
+let testFocusOn = true;     // fade topics that aren't in that test
+let nextTopicId = null;     // "Next up" / "Start here"
+let selectedTopicId = null; // topic whose sheet is open
+let showMastery = false;    // students (and View as) only; adults viewing content see plain topics
 let panX = 0, panY = 0, zoom = 1;
 // The map is laid out on a "virtual" sheet at least 900px across, so on a
 // phone nothing has to be squashed together. It then starts zoomed to fit
@@ -467,7 +518,7 @@ function clampZoom(z) { return Math.max(minZoom(), Math.min(MAX_ZOOM, z)); }
 function ringLayout(labels, minR, extraGap = () => 0) {
   const mctx = document.createElement('canvas').getContext('2d');
   mctx.font = '12px sans-serif';
-  const half = labels.map(l => ({ hw: Math.max(mctx.measureText(l.term || l.label || '').width + 20, 60) / 2 + 6, hh: 14 + 6 }));
+  const half = labels.map(l => l._hw ? { hw: l._hw + 10, hh: l._hh + 10 } : ({ hw: Math.max(mctx.measureText(l.term || l.label || '').width + 20, 60) / 2 + 6, hh: 14 + 6 }));
   const n = labels.length;
   if (!n) return { R: minR, angles: [] };
   const need = (i, t) => half[i].hw * Math.abs(Math.sin(t)) + half[i].hh * Math.abs(Math.cos(t));
@@ -498,6 +549,7 @@ function spreadOverlaps() {
   mctx.font = '12px sans-serif';
   const PAD = 8;
   const items = spiderNodes.map((n, i) => {
+    if (n.pill) return { n, rect: true, hw: n._hw + PAD, hh: n._hh + PAD + 6, fixed: false };
     if (n.type === 'leaf') {
       const sf = n.scaleFactor || 1;
       const pw = Math.max(mctx.measureText(n.label || '').width + 20, 60) * sf;
@@ -570,6 +622,7 @@ requireAuth(async (user, profile) => {
   if (!isStudent(profile) && !viewsOf(profile).length) { location.href = 'hub.html'; return; }
   _currentUser = user;
   _currentProfile = profile;
+  showMastery = isStudent(profile);
   // Set smart back link
   if (!isStudent(profile)) {
     // An adult looking at content: "Back" returns to their dashboard
@@ -635,6 +688,8 @@ async function loadData() {
         emoji: subSnap.exists() ? subSnap.data().emoji || '📚' : '📚',
         topics: topicsWithQ
       }];
+      subjectTopics = topicsWithQ;
+      computeMastery();
     }
 
     // "Watch first" links for a single topic (set in the builder)
@@ -721,7 +776,7 @@ function questionToFlashcard(q, topicName) {
 /* ── View switching ──────────────────────────────────────── */
 window._spiderBack = async function() {
   document.getElementById('btn-spider-back').style.display = 'none';
-  document.getElementById('spider-hint').textContent = 'Tap a topic to explore · Drag to pan · Pinch to zoom';
+  document.getElementById('spider-hint').textContent = showMastery ? 'Tap a topic to see how you\'re doing · Pinch or + to zoom' : 'Tap a topic to explore · Drag to pan · Pinch to zoom';
   await loadData();
   buildSpider();
 };
@@ -770,6 +825,109 @@ window._switchView = function(v) {
 
 /* ── Learning helpers ─────────────────────────────────────── */
 function allTopics() { return (subjects[0]?.topics) || []; }
+
+/* ── How the student is doing, topic by topic (subject map) ── */
+function computeMastery() {
+  mastery = showMastery ? topicMastery(_currentProfile, subjectId, groupId, subjectTopics) : {};
+  testAhead = showMastery ? upcomingTest(_currentProfile, subjectId, groupId) : null;
+  if (testAhead) testAhead = { ...testAhead, topicIds: testAhead.topicIds.filter(id => subjectTopics.some(t => t.id === id)) };
+  if (testAhead && !testAhead.topicIds.length) testAhead = null;
+  const nu = showMastery ? nextUp(routeOrder(subjectTopics), mastery) : null;
+  nextTopicId = nu ? nu.id : null;
+}
+
+// Subject map → one topic's key points (the old tap-a-topic behaviour)
+function drillInto(t) {
+  closeTopicSheet(true);
+  subjects[0] = { ...subjects[0], topics: [t] };
+  focusedGroupIdx = null;
+  buildSpider();
+  document.getElementById('btn-spider-back').style.display = 'block';
+  document.getElementById('spider-hint').style.opacity = '1';
+  document.getElementById('spider-hint').textContent = 'Tap a key point to see details · Drag to pan';
+}
+
+function quizHref(t) {
+  const u = new URL('quiz.html', location.href);
+  Object.entries({ groupId, subjectId, subjectName: subjects[0]?.name || subjectName, topicId: t.id, topicName: t.name })
+    .forEach(([k, v]) => u.searchParams.set(k, v));
+  return u.toString();
+}
+
+function openTopicSheet(t) {
+  selectedTopicId = t.id;
+  const m = showMastery ? mastery[t.id] : null;
+  const name = id => subjectTopics.find(x => x.id === id);
+  const chip = x => {
+    const mm = mastery[x.id];
+    return `<button class="ts-chip" data-ts-topic="${x.id}"><span class="ts-dot" style="background:${mm ? mm.colour : 'var(--color-primary)'}"></span>${esc(x.name)}</button>`;
+  };
+  const before = (t.buildsOn || []).map(name).filter(Boolean);
+  const after = subjectTopics.filter(x => (x.buildsOn || []).includes(t.id));
+  const facts = [];
+  if (m) {
+    if (m.test) facts.push(`<li><i data-icon="file-text"></i> ${esc(m.test.exam)}: <b>${m.test.got}/${m.test.of}</b> on this topic${m.quizzedSinceTest ? ' <small>(quizzed again since)</small>' : ''}</li>`);
+    if (m.answered) facts.push(`<li><i data-icon="circle-check"></i> Got <b>${m.right} of ${m.answered}</b> questions right last time you saw them</li>`);
+    facts.push(`<li class="${m.stale ? 'ts-warn' : ''}"><i data-icon="clock"></i> ${esc(m.lastText)}</li>`);
+  }
+  const pts = flatPoints(t).length;
+  if (pts) facts.push(`<li><i data-icon="book-open"></i> Key points learnt: <b>${learnedCount(t)} of ${pts}</b></li>`);
+  if (testAhead && testAhead.topicIds.includes(t.id)) facts.push(`<li><i data-icon="calendar"></i> In your test: ${esc(testAhead.name || 'Test')}, ${esc(shortDate(testAhead.start))}</li>`);
+  // A gentle pointer back to what this builds on, if that isn't strong yet
+  const shaky = m && m.status !== 'strong' ? before.filter(x => ['focus', 'never'].includes(mastery[x.id]?.status)) : [];
+  const tip = shaky.length ? `<p class="ts-tip"><b>Tip:</b> this builds on ${shaky.map(x => esc(x.name)).join(' and ')}, which ${shaky.length > 1 ? "aren't" : "isn't"} strong yet. It may help to start there.</p>` : '';
+  const col = m ? m.colour : 'var(--color-primary)';
+  const sheet = document.getElementById('topic-sheet');
+  sheet.style.setProperty('--ts-col', col);
+  document.getElementById('ts-body').innerHTML = `
+    ${m ? `<div class="ts-status" style="color:${m.status === 'never' ? 'var(--color-text-muted)' : col}"><span class="ts-dot" style="background:${col}"></span>${t.id === nextTopicId ? (Object.values(mastery).some(v => v.status !== 'never') ? 'Next up · ' : 'Start here · ') : ''}${esc(m.label)}</div>` : ''}
+    <h3 class="ts-title" id="ts-title">${esc(t.name)}</h3>
+    ${facts.length ? `<ul class="ts-facts">${facts.join('')}</ul>` : ''}
+    ${tip}
+    ${before.length ? `<div class="ts-links"><span>Builds on</span>${before.map(chip).join('')}</div>` : ''}
+    ${after.length ? `<div class="ts-links"><span>Leads to</span>${after.map(chip).join('')}</div>` : ''}
+    <div class="ts-actions">
+      <a class="btn btn-primary" href="${esc(quizHref(t))}"><i data-icon="zap"></i> Quiz this topic</a>
+      ${pts ? `<button class="btn btn-secondary" data-ts-act="learn"><i data-icon="network"></i> Key points</button>` : ''}
+      ${pts || (t.questions || []).length ? `<button class="btn btn-secondary" data-ts-act="cheat"><i data-icon="file-text"></i> Cheat sheet</button>` : ''}
+    </div>`;
+  sheet.querySelectorAll('[data-ts-topic]').forEach(b => b.onclick = () => { const x = name(b.dataset.tsTopic); if (x) openTopicSheet(x); });
+  sheet.querySelector('[data-ts-act="learn"]')?.addEventListener('click', () => drillInto(t));
+  sheet.querySelector('[data-ts-act="cheat"]')?.addEventListener('click', () => { closeTopicSheet(true); csTopicId = t.id; window._switchView('cheatsheet'); });
+  window.renderIcons?.(sheet);
+  sheet.classList.add('open');
+  document.getElementById('spider-hint').style.opacity = '0';
+  const canvas = document.getElementById('spider-canvas');
+  drawSpider(canvas.getContext('2d'), canvas);
+}
+function closeTopicSheet(quiet = false) {
+  selectedTopicId = null;
+  document.getElementById('topic-sheet')?.classList.remove('open');
+  document.getElementById('spider-hint').style.opacity = '1';
+  if (quiet) return;
+  const canvas = document.getElementById('spider-canvas');
+  drawSpider(canvas.getContext('2d'), canvas);
+}
+window._closeTopicSheet = () => closeTopicSheet();
+
+// Key, and the "test coming up" switch, over the subject map
+function renderMapOverlays(on) {
+  const el = document.getElementById('map-top');
+  if (!el) return;
+  if (!on || !showMastery) { el.innerHTML = ''; return; }
+  const key = ['strong', 'getting', 'focus', 'never'].map(k => `<span><i class="ts-dot" style="background:${STATUS[k].colour}"></i>${STATUS[k].label}</span>`).join('');
+  const test = testAhead ? `<button class="map-test ${testFocusOn ? 'on' : ''}" id="map-test-btn" aria-pressed="${testFocusOn}">
+      <i data-icon="calendar"></i> ${esc(testAhead.name || 'Test')} · ${esc(shortDate(testAhead.start))}: ${testFocusOn ? 'showing its ' + testAhead.topicIds.length + ' topics' : 'show its topics'}</button>` : '';
+  el.innerHTML = `<div class="map-key">${key}</div>${test}`;
+  document.getElementById('map-test-btn')?.addEventListener('click', () => {
+    testFocusOn = !testFocusOn;
+    renderMapOverlays(true);
+    const canvas = document.getElementById('spider-canvas');
+    drawSpider(canvas.getContext('2d'), canvas);
+  });
+  window.renderIcons?.(el);
+  document.getElementById('spider-hint').textContent = 'Tap a topic to see how you\'re doing · Pinch or + to zoom';
+}
 function topicForTerm(term) {
   return allTopics().find(t => flatPoints(t).some(p => p.term === term)) || null;
 }
@@ -859,6 +1017,7 @@ function buildSpider() {
   // If multiple topics: show subject at centre, topics as mid-nodes, key points as leaves
   spiderNodes = [];
   spiderEdges = [];
+  spiderLinks = [];
 
   const cx = w / 2, cy = h / 2;
   const C = spiderColors();
@@ -908,30 +1067,32 @@ function buildSpider() {
       layoutBranches(cx, cy, items, 0, C, w, h);
     }
   } else {
-    // ── Subject view: centre = subject, ring = topics, leaves per topic ──
+    // ── Subject view: centre = subject, ring = topics in learning order ──
+    // Each topic is a labelled card coloured by how strong the student is
+    // on it, with arrows for "builds on" links (topic-mastery.js).
     spiderNodes.push({ x: cx, y: cy, label: (sub.emoji||'📚') + ' ' + sub.name, type: 'root', r: 56 });
-
-    // How many leaves per topic — limit to keep it readable (max 6 per topic)
-    const maxLeavesPerTopic = 6;
-    // Topic ring radius — push out further if many topics
-    const topicR = Math.min(w, h) * Math.max(0.22, Math.min(0.32, 0.18 + allTopics.length * 0.02));
-
-    allTopics.forEach((t, i) => {
-      const angle = (i / allTopics.length) * Math.PI * 2 - Math.PI / 2;
-      const tx = cx + Math.cos(angle) * topicR;
-      const ty = cy + Math.sin(angle) * topicR;
-      const topicIdx = spiderNodes.length;
-      // Store topic data for click navigation
-      spiderNodes.push({ x: tx, y: ty, label: t.name, type: 'topic', r: 42, topicData: t });
-      spiderEdges.push({ from: 0, to: topicIdx });
-
-      // Show key point count as a small label on the topic node
-      const kpCount = (t.keyPoints||[]).length || (t.questions||[]).length;
-      if (kpCount) {
-        spiderNodes[topicIdx].countLabel = kpCount + ' pts';
-      }
+    const ordered = routeOrder(allTopics);
+    const linked = hasLinks(allTopics);
+    const pills = ordered.map(t => topicPillSize(t));
+    const ring = ringLayout(pills, 56 + 170);
+    ordered.forEach((t, i) => {
+      const p = pills[i];
+      spiderNodes.push({
+        x: cx + Math.cos(ring.angles[i]) * ring.R, y: cy + Math.sin(ring.angles[i]) * ring.R,
+        label: t.name, type: 'topic', pill: true, r: 0, _hw: p._hw, _hh: p._hh, lines: p.lines,
+        topicData: t, step: linked && !t.mixed ? i + 1 : 0,
+      });
+      spiderEdges.push({ from: 0, to: spiderNodes.length - 1 });
     });
+    if (linked) {
+      const at = id => spiderNodes.findIndex(n => n.topicData && n.topicData.id === id);
+      ordered.forEach(t => (t.buildsOn || []).forEach(d => {
+        const a = at(d), b = at(t.id);
+        if (a > 0 && b > 0 && a !== b) spiderLinks.push({ from: a, to: b });
+      }));
+    }
   }
+  renderMapOverlays(allTopics.length > 1);
 
   focusedGroupIdx = null;
   spreadOverlaps();
@@ -1050,12 +1211,16 @@ function drawSpider(ctx, canvas) {
     });
   }
 
+  // Topics not in the coming test fade back (when that's switched on)
+  const testSet = testAhead && testFocusOn && spiderNodes.some(n => n.pill) ? new Set(testAhead.topicIds) : null;
+  const faded = n => !!(testSet && n.pill && !testSet.has(n.topicData.id));
+
   // Draw edges first
   spiderEdges.forEach((e, ei) => {
     const a = spiderNodes[e.from];
     const b = spiderNodes[e.to];
     const edgeDimmed = focusedNodeSet && (!focusedNodeSet.has(e.from) || !focusedNodeSet.has(e.to));
-    ctx.globalAlpha = edgeDimmed ? 0.08 : 1.0;
+    ctx.globalAlpha = edgeDimmed ? 0.08 : b.pill ? (faded(b) ? 0.12 : spiderLinks.length ? 0.35 : 0.6) : 1.0;
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
     // Curved line for leaves
@@ -1070,6 +1235,16 @@ function drawSpider(ctx, canvas) {
     ctx.lineWidth = b.type === 'leaf' ? 1.5 : 2.5;
     ctx.setLineDash([]);
     ctx.stroke();
+  });
+  ctx.globalAlpha = 1.0;
+
+  // "Builds on" arrows between topics, bowed towards the middle of the ring
+  const root = spiderNodes[0];
+  spiderLinks.forEach(l => {
+    const a = spiderNodes[l.from], b = spiderNodes[l.to];
+    const hot = selectedTopicId && (a.topicData.id === selectedTopicId || b.topicData.id === selectedTopicId);
+    ctx.globalAlpha = (faded(a) || faded(b)) && !hot ? 0.15 : hot ? 1 : 0.75;
+    drawLink(ctx, a, b, root, hot ? C.primary : C.muted, hot);
   });
   ctx.globalAlpha = 1.0;
 
@@ -1095,6 +1270,10 @@ function drawSpider(ctx, canvas) {
       ctx.fill();
       // Label
       drawWrappedText(ctx, n.label, n.x, n.y, n.r * 1.5, '#ffffff', 'bold 14px sans-serif', 16);
+
+    } else if (n.pill) {
+      if (faded(n)) ctx.globalAlpha = 0.3;
+      drawTopicPill(ctx, n, C);
 
     } else if (n.type === 'topic') {
       // Topic mid-node
@@ -1179,6 +1358,107 @@ function drawSpider(ctx, canvas) {
   }
 }
 
+/* ── Topic cards on the subject map ─────────────────────── */
+const PILL_MAX_W = 150;
+function wrapLines(ctx, text, maxW, maxLines) {
+  const words = String(text || '').split(/\s+/).filter(Boolean), lines = [];
+  let cur = '';
+  words.forEach(w => {
+    const test = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; } else cur = test;
+  });
+  if (cur) lines.push(cur);
+  if (lines.length > maxLines) {
+    const keep = lines.slice(0, maxLines);
+    let last = keep[maxLines - 1] + ' ' + lines.slice(maxLines).join(' ');
+    while (ctx.measureText(last + '…').width > maxW && last.length > 1) last = last.slice(0, -1);
+    keep[maxLines - 1] = last.trimEnd() + '…';
+    return keep;
+  }
+  return lines;
+}
+function agoShort(ms) {
+  if (!ms) return '';
+  const d = Math.floor((Date.now() - ms) / 86400000);
+  return d < 1 ? 'today' : d < 14 ? `${d}d ago` : d < 60 ? `${Math.round(d / 7)}w ago` : `${Math.round(d / 30)}mo ago`;
+}
+// The short line under a topic's name
+function statusLine(t) {
+  const m = mastery[t.id];
+  if (!m) return '';
+  if (t.mixed && m.status === 'never') return 'Mixed practice';
+  if (m.test && !m.quizzedSinceTest) return `${m.label} · test ${m.test.got}/${m.test.of}`;
+  if (m.status === 'never') return m.label;
+  return `${m.label} · ${agoShort(m.last)}`;
+}
+function topicPillSize(t) {
+  const mctx = document.createElement('canvas').getContext('2d');
+  mctx.font = '700 13px sans-serif';
+  const lines = wrapLines(mctx, t.name, PILL_MAX_W, 3);
+  let w = Math.max(...lines.map(l => mctx.measureText(l).width));
+  if (showMastery) { mctx.font = '600 11px sans-serif'; w = Math.max(w, mctx.measureText(statusLine(t)).width); }
+  const pw = Math.max(w + 30, 112), ph = lines.length * 16 + (showMastery ? 34 : 18);
+  return { _hw: pw / 2, _hh: ph / 2, lines };
+}
+function drawTopicPill(ctx, n, C) {
+  const t = n.topicData, m = showMastery ? mastery[t.id] : null;
+  const w = n._hw * 2, h = n._hh * 2, x = n.x - n._hw, y = n.y - n._hh;
+  const col = m ? m.colour : C.primary;
+  const isNext = m && t.id === nextTopicId, sel = t.id === selectedTopicId;
+  ctx.beginPath(); roundRect(ctx, x, y, w, h, 14); ctx.fillStyle = C.surface2; ctx.fill();
+  if (m) { ctx.beginPath(); roundRect(ctx, x, y, w, h, 14); ctx.fillStyle = m.tint; ctx.fill(); }
+  ctx.beginPath(); roundRect(ctx, x, y, w, h, 14);
+  ctx.setLineDash(t.mixed ? [6, 4] : []);
+  ctx.lineWidth = sel ? 4 : isNext ? 3 : 2; ctx.strokeStyle = col; ctx.stroke();
+  ctx.setLineDash([]);
+  // name
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = C.text; ctx.font = '700 13px sans-serif';
+  n.lines.forEach((l, i) => ctx.fillText(l, n.x, y + 17 + i * 16));
+  if (m) {
+    // status, then a bar showing how far along (quiz score, or the test while it still counts)
+    ctx.font = '600 11px sans-serif'; ctx.fillStyle = m.status === 'never' ? C.muted : col;
+    ctx.fillText(statusLine(t), n.x, y + 17 + n.lines.length * 16 + 1);
+    const pct = m.test && !m.quizzedSinceTest ? m.test.pct : (m.pct ?? 0);
+    const bx = x + 14, bw = w - 28, by = y + h - 9;
+    ctx.beginPath(); roundRect(ctx, bx, by, bw, 4, 2); ctx.fillStyle = C.border; ctx.fill();
+    if (pct > 0) { ctx.beginPath(); roundRect(ctx, bx, by, Math.max(bw * Math.min(pct, 1), 4), 4, 2); ctx.fillStyle = col; ctx.fill(); }
+  }
+  // step number in the learning order
+  if (n.step) {
+    ctx.beginPath(); ctx.arc(x + 6, y + 6, 11, 0, Math.PI * 2);
+    ctx.fillStyle = C.surface; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke();
+    ctx.fillStyle = C.text; ctx.font = 'bold 11px sans-serif'; ctx.fillText(String(n.step), x + 6, y + 6.5);
+  }
+  // "Next up" tag on top, "In test" tag underneath
+  const tag = (text, ty, bg, fg) => {
+    ctx.font = 'bold 10.5px sans-serif';
+    const tw = ctx.measureText(text).width + 16;
+    ctx.beginPath(); roundRect(ctx, n.x - tw / 2, ty - 9, tw, 18, 9); ctx.fillStyle = bg; ctx.fill();
+    ctx.fillStyle = fg; ctx.fillText(text, n.x, ty + 0.5);
+  };
+  if (isNext) tag(Object.values(mastery).some(v => v.status !== 'never') ? 'Next up' : 'Start here', y - 2, C.primary, '#fff');
+  if (testAhead && testAhead.topicIds.includes(t.id)) tag('In your test', y + h + 1, C.text, C.bg);
+}
+// Where a line from a card's centre towards (tx, ty) leaves the card
+function edgePoint(n, tx, ty) {
+  const dx = tx - n.x, dy = ty - n.y;
+  const s = Math.min(dx ? n._hw / Math.abs(dx) : Infinity, dy ? n._hh / Math.abs(dy) : Infinity, 1);
+  return { x: n.x + dx * s, y: n.y + dy * s };
+}
+function drawLink(ctx, a, b, root, colour, hot) {
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  const qx = mx + (root.x - mx) * 0.45, qy = my + (root.y - my) * 0.45;
+  const p0 = edgePoint(a, qx, qy), p1 = edgePoint(b, qx, qy);
+  ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.quadraticCurveTo(qx, qy, p1.x, p1.y);
+  ctx.strokeStyle = colour; ctx.lineWidth = hot ? 2.5 : 1.6; ctx.setLineDash(hot ? [] : [5, 4]); ctx.stroke(); ctx.setLineDash([]);
+  const ang = Math.atan2(p1.y - qy, p1.x - qx), L = 10;
+  ctx.beginPath(); ctx.moveTo(p1.x, p1.y);
+  ctx.lineTo(p1.x - L * Math.cos(ang - 0.4), p1.y - L * Math.sin(ang - 0.4));
+  ctx.lineTo(p1.x - L * Math.cos(ang + 0.4), p1.y - L * Math.sin(ang + 0.4));
+  ctx.closePath(); ctx.fillStyle = colour; ctx.fill();
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   ctx.moveTo(x + r, y);
   ctx.lineTo(x + w - r, y);
@@ -1254,16 +1534,13 @@ function handleSpiderClick(clientX, clientY, canvas) {
   for (let ni = 0; ni < spiderNodes.length; ni++) {
     const n = spiderNodes[ni];
     if (n.type !== 'topic') continue;
-    const dist = Math.hypot(cx - n.x, cy2 - n.y);
-    if (dist <= n.r) {
+    const hitIt = n.pill
+      ? Math.abs(cx - n.x) <= n._hw + 4 && Math.abs(cy2 - n.y) <= n._hh + 4
+      : Math.hypot(cx - n.x, cy2 - n.y) <= n.r;
+    if (hitIt) {
       if (n.topicData) {
-        // Subject view: drill into topic
-        subjects[0] = { ...subjects[0], topics: [n.topicData] };
-        focusedGroupIdx = null;
-        buildSpider();
-        document.getElementById('btn-spider-back').style.display = 'block';
-        document.getElementById('spider-hint').style.opacity = '1';
-        document.getElementById('spider-hint').textContent = 'Tap a key point to see details · Drag to pan';
+        // Subject view: show how the student is doing on this topic, and what to do next
+        openTopicSheet(n.topicData);
       } else {
         // Three-level grouped view: toggle focus on this group
         const spiderCanvas = document.getElementById('spider-canvas');
@@ -1307,6 +1584,7 @@ function handleSpiderClick(clientX, clientY, canvas) {
   }
 
   // Click on empty space — close detail and reset focus
+  if (selectedTopicId) { closeTopicSheet(); return; }
   const spiderCanvas2 = document.getElementById('spider-canvas');
   if (focusedGroupIdx !== null) {
     focusedGroupIdx = null;
@@ -1479,6 +1757,7 @@ function buildOutline() {
       topicEl.innerHTML = `
         <div class="outline-topic-header" data-action="toggle-topic">
           <span class="outline-topic-name">${esc(t.name)}</span>
+          ${mastery[t.id] && topics.length > 1 ? `<span class="ol-status" style="--c:${mastery[t.id].colour}">${esc(mastery[t.id].label)}</span>` : ''}
           <span class="outline-learn-progress" data-learn-progress="${t.id}" style="display:none;"></span>
           <span class="outline-topic-count">${kps.length ? (isGroupedKps(kps) ? kps.reduce((a,g)=>a+(g.points||[]).length,0)+' pts' : kps.length+' pts') : qs.length+' Q'}</span>
           <span class="outline-topic-chevron">›</span>
