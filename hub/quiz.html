@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261207n"></script>
+  <script src="dev-flag.js?v=20261207o"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207n">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207n">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207n">
-  <link rel="manifest" href="manifest.webmanifest?v=20261207n">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207o">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207o">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207o">
+  <link rel="manifest" href="manifest.webmanifest?v=20261207o">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261207n">
-  <script src="icons.js?v=20261207n"></script>
-  <script src="help-sheet.js?v=20261207n" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261207o">
+  <script src="icons.js?v=20261207o"></script>
+  <script src="help-sheet.js?v=20261207o" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -39,6 +39,10 @@
     .nav-progress {
       font-family: var(--font-ui); font-size: 0.85rem; color: var(--color-text-muted);
     }
+    /* Topic pages: the subject in small letters above the topic, so you know where you are */
+    .nav-title .nav-kicker { display: block; font-family: var(--font-ui); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); line-height: 1.2; }
+    .nav-title .nav-main { display: block; line-height: 1.25; }
+
     /* Running score: right and wrong so far */
     .nav-tally { display: none; gap: 6px; font-family: var(--font-ui); font-size: 0.82rem; font-weight: 700; }
     .nav-tally.on { display: inline-flex; }
@@ -410,7 +414,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261207n">
+  <link rel="stylesheet" href="ui.css?v=20261207o">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -651,22 +655,22 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261207n';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261207n';
-import { marksLeft, marksLeftText } from './marks.js?v=20261207n';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261207n';
-import { showPlusUpsell } from './plus.js?v=20261207n';
-import { askClaude, jsonOf } from './ai.js?v=20261207n';
-import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261207n';
-import { logEvent } from './log.js?v=20261207n';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261207n';
-import { showBadgePops } from './badge-pop.js?v=20261207n';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261207n';
-import { inOrder } from './order.js?v=20261207n';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261207n';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261207n';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261207n';
-import { chartHtml, addChartStyles } from './q-chart.js?v=20261207n';
+import { auth, db } from './firebase-config.js?v=20261207o';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261207o';
+import { marksLeft, marksLeftText } from './marks.js?v=20261207o';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261207o';
+import { showPlusUpsell } from './plus.js?v=20261207o';
+import { askClaude, jsonOf } from './ai.js?v=20261207o';
+import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261207o';
+import { logEvent } from './log.js?v=20261207o';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261207o';
+import { showBadgePops } from './badge-pop.js?v=20261207o';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261207o';
+import { inOrder } from './order.js?v=20261207o';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261207o';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261207o';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261207o';
+import { chartHtml, addChartStyles } from './q-chart.js?v=20261207o';
 addChartStyles();
 import {
   collection, getDocs, getDoc, query, orderBy,
@@ -798,8 +802,11 @@ requireAuth(async (user, profile) => {
     return;
   }
   if (!groupId || !subjectId) { location.href = 'hub.html'; return; }
-  document.getElementById('nav-title').textContent =
-    topicName ? `${topicName}` : subjectName;
+  // A topic quiz shows its subject above it ("GEOGRAPHY / The living world")
+  const navEsc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  document.getElementById('nav-title').innerHTML = topicName && subjectName && subjectName !== 'Quiz' && subjectName !== topicName
+    ? `<span class="nav-kicker">${navEsc(subjectName)}</span><span class="nav-main">${navEsc(topicName)}</span>`
+    : navEsc(topicName || subjectName);
   await loadQuestions();
 });
 
@@ -1902,7 +1909,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261207n');
+    const { openSupport } = await import('./support.js?v=20261207o');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,
