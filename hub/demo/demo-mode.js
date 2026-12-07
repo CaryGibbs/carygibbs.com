@@ -122,6 +122,13 @@
       return json({ error: { message: 'This is a demo, so this is switched off here.', code: 'demo' } }, 403);
     }
     if (body.action && READS[body.action]) return json(READS[body.action]);
+    // Reading a web page for notes: an example page's words in its place
+    if (body.action === 'readPage') {
+      note('Demo example: the demo can\u2019t read web pages, so here are an example page\u2019s words. In the app, it reads the page you give it.');
+      var ex = window.LLDemoExampleSheet ? window.LLDemoExampleSheet('') : 'Example page';
+      return json({ ok: true, pages: (body.urls || ['https://example.com']).slice(0, 1).map(function (u) { return { url: u, finalUrl: u, title: 'Example page', site: 'Example', words: ex.split(/\s+/).length, text: ex }; }) });
+    }
+    if (body.action === 'paperPages') return json({ kind: 'plus', key: 'demo', used: 0, cap: 100, left: 100 });
     // Calendar link: quietly "off" when a page just checks or saves settings, and a word on what it does when asked for one
     if (body.action === 'calFeed') {
       if (body.mode === 'make' || body.mode === 'file') { note('In the app this gives a link that puts Sam’s exams and revision time in your phone’s calendar.'); return json({ ok: false, error: { message: 'Not in the demo.', code: 'demo' } }, 403); }

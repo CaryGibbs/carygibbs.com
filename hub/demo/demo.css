@@ -14,7 +14,9 @@ html.lldemo body.app-layout { flex-wrap: wrap; }
 #lldemo-bar .lldemo-go:hover { background: #e85f3d; }
 @media (max-width: 560px) {
   #lldemo-bar { font-size: 13px; padding: 8px 10px; }
-  #lldemo-bar .lldemo-txt { flex-basis: 100%; order: 3; font-size: 12px; }
+  /* On phones the bar keeps to two rows: the explainer is on the demo's front page, and
+     Alex's Sunday email is a step in Things to try */
+  #lldemo-bar .lldemo-txt { display: none; }
 }
 #lldemo-note { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 30px); opacity: 0; pointer-events: none; z-index: 99997;
   width: min(92vw, 440px); box-sizing: border-box; display: flex; gap: 12px; align-items: center; background: #123a4a; color: #fff; padding: 12px 14px; border-radius: 14px;
