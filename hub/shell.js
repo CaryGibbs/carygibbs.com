@@ -9,14 +9,14 @@
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261207z';
-import { themeColour } from './themes.js?v=20261207z';
+import { db } from './firebase-config.js?v=20261207z2';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261207z2';
+import { themeColour } from './themes.js?v=20261207z2';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings } from './account-settings.js?v=20261207z';
-import { plusPillHtml } from './plus.js?v=20261207z';
+import { openAccountSettings } from './account-settings.js?v=20261207z2';
+import { plusPillHtml } from './plus.js?v=20261207z2';
 
-const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
 // "My packs": the pack builder, opened for a parent or teacher
 const myPacksLink = (view, active) => `<a class="nav-item${active === 'packs' ? ' active' : ''}" href="admin.html?mine=${view}">

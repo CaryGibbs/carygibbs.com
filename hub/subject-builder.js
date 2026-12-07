@@ -13,17 +13,17 @@
 // without sending the whole document again and again (cost).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z';
-import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261207z';
-import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261207z';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261207z';
-import { notesPromptFromText, notesPromptResearch, questionsPrompt, notesToText, QUESTION_TYPES, injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261207z';
-import { logEvent } from './log.js?v=20261207z';
+import { db } from './firebase-config.js?v=20261207z2';
+import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261207z2';
+import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261207z2';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261207z2';
+import { notesPromptFromText, notesPromptResearch, questionsPrompt, notesToText, QUESTION_TYPES, injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261207z2';
+import { logEvent } from './log.js?v=20261207z2';
 import {
   doc, getDocs, updateDoc, addDoc, collection, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const MAX_TOPICS = 15;
 const MAX_LINES = 300;         // numbered lines sent to the AI (long documents are grouped)
 const AT_ONCE = 3;             // topics built side by side

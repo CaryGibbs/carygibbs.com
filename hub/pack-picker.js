@@ -12,7 +12,7 @@
 // like "GCSE Biology (AQA 8461)" or "A level Economics A (Edexcel 9EC0)".
 // ============================================================
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const LEVELS = ['Year 6', 'KS3', 'GCSE', 'AS level', 'A level', 'National 5', 'Higher', 'University', 'Professional', 'Driving'];
 const LEVEL_LABEL = { 'Year 6': 'Year 6 (SATs)', Professional: 'Professional qualifications', Driving: 'Driving test' };
 const normLevel = l => {

@@ -12,15 +12,15 @@
 // No security-rules change: owners already update their own pack.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z';
-import { updateStudentPacks } from './packs.js?v=20261207z';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261207z';
-import { logEvent } from './log.js?v=20261207z';
+import { db } from './firebase-config.js?v=20261207z2';
+import { updateStudentPacks } from './packs.js?v=20261207z2';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261207z2';
+import { logEvent } from './log.js?v=20261207z2';
 import {
   doc, getDoc, getDocs, updateDoc, setDoc, addDoc, deleteDoc, collection, query, where, deleteField, getCountFromServer, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 export const BIN_DAYS = 30;
 const DAY = 86400000;
 export const isBinned = p => !!(p && p.binned && p.binned.at);

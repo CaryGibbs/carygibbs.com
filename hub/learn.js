@@ -6,13 +6,13 @@
 // with the topic so it loads instantly for everyone afterwards.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z';
-import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261207z';
-import { awardXp, BADGES } from './gamification.js?v=20261207z';
-import { askClaude, jsonOf } from './ai.js?v=20261207z';
-import { showBadgePops } from './badge-pop.js?v=20261207z';
-import { studentFor } from './level-of.js?v=20261207z';
-import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261207z';
+import { db } from './firebase-config.js?v=20261207z2';
+import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261207z2';
+import { awardXp, BADGES } from './gamification.js?v=20261207z2';
+import { askClaude, jsonOf } from './ai.js?v=20261207z2';
+import { showBadgePops } from './badge-pop.js?v=20261207z2';
+import { studentFor } from './level-of.js?v=20261207z2';
+import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261207z2';
 import { doc, getDoc, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 
@@ -20,7 +20,7 @@ let ctx = null;        // { groupId, subjectId, subjectName, user, profile }
 let current = null;    // { topic, list, index }
 let learned = {};      // topicId -> Set(noteId)
 
-const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const topicPath = t => `content/${ctx.groupId}/subjects/${ctx.subjectId}/topics/${t.id}`;
 // Admins (including an admin using "View as") can rewrite saved content
 const canEditContent = () => hasRole(ctx?.profile, 'admin') || hasRole(previewInfo()?.viewerProfile, 'admin');

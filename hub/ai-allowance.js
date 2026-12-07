@@ -12,16 +12,16 @@
 // Admins have no limit, so nothing is shown for them.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261207z';
+import { auth, db } from './firebase-config.js?v=20261207z2';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { marksLeft } from './marks.js?v=20261207z';
+import { marksLeft } from './marks.js?v=20261207z2';
 
 // Same defaults as the Worker (LIMIT_DEFAULTS)
 const DEFAULTS = { free: 50000, plus: 200000, freeMonth: 150000, plusMonth: 400000, familyMonth: 600000 };
 const TOKENS_PER_TOPIC = 20000;   // notes and 30 questions for one topic
 const NOTE_FROM = 80;              // heads-up in the AI tools from this % used
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const londonMonth = () => londonDay().slice(0, 7);
 export function resetText() {

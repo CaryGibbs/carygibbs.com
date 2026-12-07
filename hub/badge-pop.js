@@ -10,10 +10,10 @@
 // Everything stays still for people who prefer reduced motion.
 // ═══════════════════════════════════════════════════════════
 
-import { BADGES, BADGE_FAMILIES, TIERS } from './gamification.js?v=20261207z';
-import { lobeyShows } from './lobey.js?v=20261207z';
+import { BADGES, BADGE_FAMILIES, TIERS } from './gamification.js?v=20261207z2';
+import { lobeyShows } from './lobey.js?v=20261207z2';
 
-const SVG_URL = 'assets/images/brand/mascot/limpet-reveal.svg?v=20261207z';
+const SVG_URL = 'assets/images/brand/mascot/limpet-reveal.svg?v=20261207z2';
 let svgText = null;
 const loadSvg = () => svgText ? Promise.resolve(svgText)
   : fetch(SVG_URL).then(r => r.ok ? r.text() : '').then(t => (svgText = t)).catch(() => '');
@@ -28,7 +28,7 @@ const MOTION = {
 const CHEERS = ['Look what I found under my shell!', 'Ta-da! A new badge!', 'Ooh, this one\'s shiny!',
   'You earned this one!', 'Fresh out of the rock pool!'];
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 let cssDone = false;
 function css() {

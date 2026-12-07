@@ -14,18 +14,18 @@
 // See claude/test-paper-insights.md.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z';
-import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261207z';
-import { logEvent } from './log.js?v=20261207z';
-import { showPlusUpsell } from './plus.js?v=20261207z';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261207z';
-import { pdfPagePictures, docxParts } from './doc-text.js?v=20261207z';
+import { db } from './firebase-config.js?v=20261207z2';
+import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261207z2';
+import { logEvent } from './log.js?v=20261207z2';
+import { showPlusUpsell } from './plus.js?v=20261207z2';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261207z2';
+import { pdfPagePictures, docxParts } from './doc-text.js?v=20261207z2';
 import { readingPrompt, mergeBatches, sumQuestions, topicStats, skillStats, lostStats, resultText, examKeyOf, textPages, batchesOf, FOCUS_DAYS }
-  from './paper-insights-core.js?v=20261207z';
+  from './paper-insights-core.js?v=20261207z2';
 import { doc, getDoc, getDocs, collection, updateDoc, FieldPath }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const first = n => String(n || '').trim().split(/\s+/)[0] || '';
 const MAX_PAGES = 30;      // the Worker's limit for one paper
 const BATCH = 16;          // pages per AI request (the Worker's most for papers): most papers, working pages included, are read in one go

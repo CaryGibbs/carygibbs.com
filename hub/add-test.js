@@ -16,17 +16,17 @@
 // role: 'parent' (adding for their students) or 'student' (for themselves).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261207z';
-import { openSubjectBuilder } from './subject-builder.js?v=20261207z';
-import { emojiFor, SUBJECTS } from './make-revision.js?v=20261207z';
-import { isLanguageSubject } from './spelling.js?v=20261207z';
-import { schoolYearOptions, findYearPack, ensureYearPack, setSchoolYear } from './school-year.js?v=20261207z';
-import { genericTopicName } from './names.js?v=20261207z';
-import { logEvent } from './log.js?v=20261207z';
+import { db } from './firebase-config.js?v=20261207z2';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261207z2';
+import { openSubjectBuilder } from './subject-builder.js?v=20261207z2';
+import { emojiFor, SUBJECTS } from './make-revision.js?v=20261207z2';
+import { isLanguageSubject } from './spelling.js?v=20261207z2';
+import { schoolYearOptions, findYearPack, ensureYearPack, setSchoolYear } from './school-year.js?v=20261207z2';
+import { genericTopicName } from './names.js?v=20261207z2';
+import { logEvent } from './log.js?v=20261207z2';
 import { doc, getDoc, getDocs, addDoc, updateDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const norm = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
 const inOrder = list => list.sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
 const fmtDay = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';

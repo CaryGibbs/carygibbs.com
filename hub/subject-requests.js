@@ -13,13 +13,13 @@
 // samples) and marks them built.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z';
-import { listPacks } from './packs.js?v=20261207z';
-import { matchPick, normSubject } from './subject-setup.js?v=20261207z';
-import { logEvent } from './log.js?v=20261207z';
+import { db } from './firebase-config.js?v=20261207z2';
+import { listPacks } from './packs.js?v=20261207z2';
+import { matchPick, normSubject } from './subject-setup.js?v=20261207z2';
+import { logEvent } from './log.js?v=20261207z2';
 import { collection, getDocs, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const ms = x => x?.toMillis ? x.toMillis() : (Number(x) || 0);
 const day = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
 const LEVEL_ORDER = ['Year 6', 'KS3', 'GCSE', 'A level', 'National 5', 'Higher', 'Other'];

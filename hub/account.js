@@ -16,13 +16,13 @@
 // only parent, or an admin (only the owner can delete an admin).
 // ============================================================
 
-import { auth } from './firebase-config.js?v=20261207z';
-import { PROXY_URL } from './ai.js?v=20261207z';
-import { showUndo } from './pack-bin.js?v=20261207z';
+import { auth } from './firebase-config.js?v=20261207z2';
+import { PROXY_URL } from './ai.js?v=20261207z2';
+import { showUndo } from './pack-bin.js?v=20261207z2';
 import { signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 export const ACCOUNT_BIN_DAYS = 14;
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 async function worker(action, uid, extra = {}) {
   const me = auth.currentUser;

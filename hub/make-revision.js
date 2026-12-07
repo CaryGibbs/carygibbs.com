@@ -19,20 +19,20 @@
 // (a student's flashcard pack).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z';
-import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261207z';
-import { packMeta } from './pack-picker.js?v=20261207z';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261207z';
-import { isLanguageSubject } from './spelling.js?v=20261207z';
-import { yearPackName } from './school-year.js?v=20261207z';
-import { packNameHint, topicNameHint } from './names.js?v=20261207z';
-import { logEvent } from './log.js?v=20261207z';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261207z';
+import { db } from './firebase-config.js?v=20261207z2';
+import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261207z2';
+import { packMeta } from './pack-picker.js?v=20261207z2';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261207z2';
+import { isLanguageSubject } from './spelling.js?v=20261207z2';
+import { yearPackName } from './school-year.js?v=20261207z2';
+import { packNameHint, topicNameHint } from './names.js?v=20261207z2';
+import { logEvent } from './log.js?v=20261207z2';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261207z2';
 import {
   doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const norm = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
 const NEW = '__new';
 export const LEVELS = ['KS3', 'GCSE', 'AS level', 'A level', 'National 5', 'Higher', 'University', 'Professional', 'Driving', 'Other'];

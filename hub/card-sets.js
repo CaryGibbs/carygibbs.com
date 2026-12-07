@@ -9,10 +9,10 @@
 // (groupId = the pack, topicId = the set).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z';
+import { db } from './firebase-config.js?v=20261207z2';
 import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const ms = t => t?.toMillis?.() || (typeof t === 'number' ? t : 0);
 const ago = t => {
   if (!t) return '';

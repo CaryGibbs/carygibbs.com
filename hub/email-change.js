@@ -8,9 +8,9 @@
 // (confirm-email.html). The old address, and a student's parents, are told.
 // ============================================================
 
-import { workerAction } from './ai.js?v=20261207z';
+import { workerAction } from './ai.js?v=20261207z2';
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const VALID = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // The form: a new email box, a button and a message line

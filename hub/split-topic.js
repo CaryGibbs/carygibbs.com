@@ -20,13 +20,13 @@
 //     whole old topic) and are made again when next opened.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z';
-import { logEvent } from './log.js?v=20261207z';
+import { db } from './firebase-config.js?v=20261207z2';
+import { logEvent } from './log.js?v=20261207z2';
 import {
   doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, collection, query, where, serverTimestamp, deleteField, writeBatch,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const asGroups = kps => !kps?.length ? [] : ('group' in (kps[0] || {}) ? kps : [{ group: 'Notes', points: kps }]);
 const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 // Same as learn.js noteId (Learn notes are saved under this id)

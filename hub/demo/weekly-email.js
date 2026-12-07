@@ -8,7 +8,7 @@ const rolesOf = d => { const r = new Set(Array.isArray(d?.roles) ? d.roles : [])
 const EMAIL_FROM_DEFAULT = 'Lobe Limpet <hello@lobelimpet.com>';
 const EMAIL_REPLY_TO = 'support@lobelimpet.com';
 const LOGO_URL = 'https://lobelimpet.com/assets/images/brand/email-logo.png';   // transparent Lobey (no tile)
-const escH = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const escH = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const firstName = n => String(n || '').trim().split(/\s+/)[0] || '';
 const WEEKLY_CRON = '0 17,18 * * SUN';
 const WORKER_URL = 'https://curly-recipe-8b84.clasp-hub-app.workers.dev';

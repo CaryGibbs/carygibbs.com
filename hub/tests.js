@@ -7,11 +7,11 @@
 // test", a quiz with just those topics chosen (quiz.html ?topics=…&test=…).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261207z';
+import { db } from './firebase-config.js?v=20261207z2';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261207z2';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const AHEAD_DAYS = 35;
 

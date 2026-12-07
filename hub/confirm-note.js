@@ -9,13 +9,13 @@
 //   showConfirmNote(beforeEl, profile)
 // ============================================================
 
-import { auth } from './firebase-config.js?v=20261207z';
-import { hasPlus, aiTrialLeft, isPreview, rolesOf } from './auth.js?v=20261207z';
-import { workerAction } from './ai.js?v=20261207z';
+import { auth } from './firebase-config.js?v=20261207z2';
+import { hasPlus, aiTrialLeft, isPreview, rolesOf } from './auth.js?v=20261207z2';
+import { workerAction } from './ai.js?v=20261207z2';
 import { sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 const KEY = 'll_confirm_note_closed';
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function sharesFamilyTry(profile) {
   const r = rolesOf(profile);

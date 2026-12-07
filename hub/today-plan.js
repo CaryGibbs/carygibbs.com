@@ -12,12 +12,12 @@
 // Nothing is saved. See claude/today-plan.md.
 // ============================================================
 
-import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261207z';
-import { activeFocus, focusTopics } from './focus.js?v=20261207z';
-import { practiseHref } from './paper-insights.js?v=20261207z';
-import { upcomingTests } from './tests.js?v=20261207z';
+import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261207z2';
+import { activeFocus, focusTopics } from './focus.js?v=20261207z2';
+import { practiseHref } from './paper-insights.js?v=20261207z2';
+import { upcomingTests } from './tests.js?v=20261207z2';
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const isToday = ms => ms && londonDay(new Date(ms)) === londonDay();
 const url = (page, params) => `${page}?${new URLSearchParams(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== ''))}`;

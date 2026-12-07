@@ -9,11 +9,11 @@
 //             topicIds, parts: { notes, recall, cards, quiz }, forName })
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261207z';
-import { topicLocked } from './access.js?v=20261207z';
-import { inOrder } from './order.js?v=20261207z';
-import { logEvent } from './log.js?v=20261207z';
-import { paperPage, pickQuestions, planQuiz, questionText, PAPER_TYPES } from './paper-core.js?v=20261207z';
+import { db, auth } from './firebase-config.js?v=20261207z2';
+import { topicLocked } from './access.js?v=20261207z2';
+import { inOrder } from './order.js?v=20261207z2';
+import { logEvent } from './log.js?v=20261207z2';
+import { paperPage, pickQuestions, planQuiz, questionText, PAPER_TYPES } from './paper-core.js?v=20261207z2';
 import { collection, getDocs, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // Where to log a printed quiz (dev or live, whichever this is)
@@ -42,7 +42,7 @@ async function saveQuiz({ plan, packId, subjectId, subject, title, studentUid, s
   return '';
 }
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const MAX_CARDS = 240;   // 30 sheets double-sided is plenty for one go
 
 const CSS = `

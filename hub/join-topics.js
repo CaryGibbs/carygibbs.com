@@ -20,14 +20,14 @@
 // split can be undone in one go.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z';
-import { logEvent } from './log.js?v=20261207z';
-import { inOrder } from './order.js?v=20261207z';
+import { db } from './firebase-config.js?v=20261207z2';
+import { logEvent } from './log.js?v=20261207z2';
+import { inOrder } from './order.js?v=20261207z2';
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, deleteField, writeBatch,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const asGroups = (kps, name) => !kps?.length ? [] : ('group' in (kps[0] || {}) ? kps : [{ group: name || 'Notes', points: kps }]);
 const noteCount = kps => (kps || []).reduce((a, x) => a + (x && x.points ? x.points.length : 1), 0);
 

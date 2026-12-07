@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261207z"></script>
+  <script src="dev-flag.js?v=20261207z2"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Learn</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207z">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207z">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207z">
-  <link rel="manifest" href="manifest.webmanifest?v=20261207z">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207z2">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207z2">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207z2">
+  <link rel="manifest" href="manifest.webmanifest?v=20261207z2">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261207z">
-  <script src="icons.js?v=20261207z"></script>
-  <script src="help-sheet.js?v=20261207z" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261207z2">
+  <script src="icons.js?v=20261207z2"></script>
+  <script src="help-sheet.js?v=20261207z2" defer></script>
   <style>
     body { height: 100vh; height: 100dvh; background: var(--color-bg); overflow: hidden; display: flex; flex-direction: column; }
 
@@ -369,8 +369,8 @@
     }
     .empty-state h3 { font-family: var(--font-heading); margin-bottom: var(--space-sm); }
   </style>
-  <link rel="stylesheet" href="learn.css?v=20261207z">
-  <link rel="stylesheet" href="ui.css?v=20261207z">
+  <link rel="stylesheet" href="learn.css?v=20261207z2">
+  <link rel="stylesheet" href="ui.css?v=20261207z2">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -477,19 +477,19 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261207z';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261207z';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf } from './auth.js?v=20261207z';
-import { awardXp } from './gamification.js?v=20261207z';
-import { lobeySays, LINES } from './lobey.js?v=20261207z';
-import { initLearn, openPoint, renderCheatSheet, flatPoints, isLearned, learnedCount, markLearned, noteId, celebrate } from './learn.js?v=20261207z';
-import { startStudyTimer } from './study-timer.js?v=20261207z';
-import { inOrder } from './order.js?v=20261207z';
-import { openPaper } from './paper.js?v=20261207z';
-import { videosOf, watchStripHtml, WATCH_CSS, readsOf, readStripHtml, readLinksHtml } from './videos.js?v=20261207z';
-import { levelOf } from './level-of.js?v=20261207z';
-import { topicMastery, routeOrder, hasLinks, nextUp, upcomingTest, shortDate, STATUS } from './topic-mastery.js?v=20261207z';
-import { LENGTHS, lengthOf, displayAnswer, ensureShortAnswers, cardQuestion, ensureCardQuestions } from './card-length.js?v=20261207z';
+import { auth, db } from './firebase-config.js?v=20261207z2';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261207z2';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf } from './auth.js?v=20261207z2';
+import { awardXp } from './gamification.js?v=20261207z2';
+import { lobeySays, LINES } from './lobey.js?v=20261207z2';
+import { initLearn, openPoint, renderCheatSheet, flatPoints, isLearned, learnedCount, markLearned, noteId, celebrate } from './learn.js?v=20261207z2';
+import { startStudyTimer } from './study-timer.js?v=20261207z2';
+import { inOrder } from './order.js?v=20261207z2';
+import { openPaper } from './paper.js?v=20261207z2';
+import { videosOf, watchStripHtml, WATCH_CSS, readsOf, readStripHtml, readLinksHtml } from './videos.js?v=20261207z2';
+import { levelOf } from './level-of.js?v=20261207z2';
+import { topicMastery, routeOrder, hasLinks, nextUp, upcomingTest, shortDate, STATUS } from './topic-mastery.js?v=20261207z2';
+import { LENGTHS, lengthOf, displayAnswer, ensureShortAnswers, cardQuestion, ensureCardQuestions } from './card-length.js?v=20261207z2';
 import {
   collection, getDocs, doc, getDoc, updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -665,7 +665,7 @@ requireAuth(async (user, profile) => {
   }
   if (!groupId || !subjectId) { location.href = 'hub.html'; return; }
   // A single topic shows its subject above it, as in quizzes
-  const navEsc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const navEsc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   document.getElementById('nav-title').innerHTML = topicName && subjectName && subjectName !== 'Subject' && subjectName !== topicName
     ? `<span class="nav-kicker">${navEsc(subjectName)}</span><span class="nav-main">${navEsc(topicName)}</span>`
     : navEsc(topicName || subjectName);
@@ -1822,7 +1822,7 @@ function buildOutline() {
     const metaLabel = totalPts ? `${topics.length} topics · ${totalPts} key points` : `${topics.length} topics · ${totalQ} questions`;
     subEl.innerHTML = `
       <div class="outline-subject-header" data-action="toggle-subject">
-        <span class="outline-subject-emoji">${s.emoji || '📚'}</span>
+        <span class="outline-subject-emoji">${esc(s.emoji || '📚')}</span>
         <span class="outline-subject-name">${esc(s.name)}</span>
         <span style="font-size:0.8rem;color:var(--color-text-muted);margin-right:8px;">${metaLabel}</span>
         <span class="outline-chevron">›</span>
@@ -2132,7 +2132,7 @@ function outlineWatch(t) {
   return `<div class="outline-watch">${readLinksHtml(reads)}${vids.map(v => `<a class="watch-link" href="${esc(v.url)}" target="_blank" rel="noopener">▶ ${esc(v.label)} ↗</a>`).join('')}</div>`;
 }
 function esc(str) {
-  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 </script>
 <script>

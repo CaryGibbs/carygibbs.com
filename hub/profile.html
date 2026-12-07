@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261207z"></script>
+  <script src="dev-flag.js?v=20261207z2"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — My Profile</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207z">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207z">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207z">
-  <link rel="manifest" href="manifest.webmanifest?v=20261207z">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207z2">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207z2">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207z2">
+  <link rel="manifest" href="manifest.webmanifest?v=20261207z2">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261207z">
-  <script src="icons.js?v=20261207z"></script>
-  <link rel="stylesheet" href="stats.css?v=20261207z">
+  <link rel="stylesheet" href="theme.css?v=20261207z2">
+  <script src="icons.js?v=20261207z2"></script>
+  <link rel="stylesheet" href="stats.css?v=20261207z2">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -156,7 +156,7 @@
     .card-length-opt span { font-size: 0.78rem; color: var(--color-text-muted); }
     .card-length-opt.on { border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-glow); }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261207z">
+  <link rel="stylesheet" href="ui.css?v=20261207z2">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -317,27 +317,27 @@
 </div>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261207z';
-import { requireAuth, handleSignOut, isPreview, isStudent } from './auth.js?v=20261207z';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261207z';
-import { formatAccountNo } from './account-no.js?v=20261207z';
-import { getLevelInfo, LEVELS, BADGES, currentStreak, streakStatus, bestStreak } from './gamification.js?v=20261207z';
-import { weekInfo, weeklyCardHtml, mountWeeklyGoal, mountPauses, weeksText, WEEKLY_CSS, loadWeeklySettings } from './weekly.js?v=20261207z';
-import { statsSectionsHtml, renderStats } from './stats.js?v=20261207z';
-import { freshenNames } from './fresh-names.js?v=20261207z';
-import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS, themeColour } from './themes.js?v=20261207z';
-import { LENGTHS, lengthOf } from './card-length.js?v=20261207z';
-import { openDeleteAccount } from './account.js?v=20261207z';
-import { plusPillHtml } from './plus.js?v=20261207z';
-import { linksForStudent, removeLinkedParent } from './parent-link.js?v=20261207z';
+import { auth, db } from './firebase-config.js?v=20261207z2';
+import { requireAuth, handleSignOut, isPreview, isStudent } from './auth.js?v=20261207z2';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261207z2';
+import { formatAccountNo } from './account-no.js?v=20261207z2';
+import { getLevelInfo, LEVELS, BADGES, currentStreak, streakStatus, bestStreak } from './gamification.js?v=20261207z2';
+import { weekInfo, weeklyCardHtml, mountWeeklyGoal, mountPauses, weeksText, WEEKLY_CSS, loadWeeklySettings } from './weekly.js?v=20261207z2';
+import { statsSectionsHtml, renderStats } from './stats.js?v=20261207z2';
+import { freshenNames } from './fresh-names.js?v=20261207z2';
+import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS, themeColour } from './themes.js?v=20261207z2';
+import { LENGTHS, lengthOf } from './card-length.js?v=20261207z2';
+import { openDeleteAccount } from './account.js?v=20261207z2';
+import { plusPillHtml } from './plus.js?v=20261207z2';
+import { linksForStudent, removeLinkedParent } from './parent-link.js?v=20261207z2';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { packNames, flatPackIds } from './packs.js?v=20261207z';
-import { openChoosePacks, removeChosenPack, packSource, SOURCE_TEXT } from './student-start.js?v=20261207z';
-import { firstStepsState, saveFirstSteps } from './first-steps.js?v=20261207z';
-import { LOBEY_LEVELS, lobeyLevel, setLobeyLevel, syncLobey, lobeyImg } from './lobey.js?v=20261207z';
-import { mountReminders } from './reminders.js?v=20261207z';
-import { mountCalendar } from './calendar.js?v=20261207z';
-import { openEmailChange } from './email-change.js?v=20261207z';
+import { packNames, flatPackIds } from './packs.js?v=20261207z2';
+import { openChoosePacks, removeChosenPack, packSource, SOURCE_TEXT } from './student-start.js?v=20261207z2';
+import { firstStepsState, saveFirstSteps } from './first-steps.js?v=20261207z2';
+import { LOBEY_LEVELS, lobeyLevel, setLobeyLevel, syncLobey, lobeyImg } from './lobey.js?v=20261207z2';
+import { mountReminders } from './reminders.js?v=20261207z2';
+import { mountCalendar } from './calendar.js?v=20261207z2';
+import { openEmailChange } from './email-change.js?v=20261207z2';
 
 async function showPacks(user, profile) {
   if (!isStudent(profile)) return;
@@ -345,7 +345,7 @@ async function showPacks(user, profile) {
   sec.hidden = false;
   const ids = flatPackIds(profile).filter(id => id !== profile.myPackId);
   const names = await packNames(ids).catch(() => ({}));
-  const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const box = document.getElementById('packs-list');
   box.innerHTML = ids.length ? ids.map(id => {
     const src = packSource(profile, id);
@@ -440,7 +440,7 @@ function renderThemePicker(user, profile) {
 // Parents and teachers linked to this account. Parents who linked by a
 // request the student accepted can be removed here; others are shown only.
 async function showPeople(user, profile) {
-  const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const ids = [...new Set([profile.parentUid, ...(profile.guardianIds || [])].filter(Boolean))];
   const tids = [...new Set(profile.teacherIds || [])];
   if (!ids.length && !tids.length) return;
@@ -604,7 +604,7 @@ requireAuth(async (user, profile) => {
 });
 
 function esc(str) {
-  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return String(str||'').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 </script>
 <script>
@@ -615,6 +615,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261207z"></script>
+<script src="site.js?v=20261207z2"></script>
 </body>
 </html>
