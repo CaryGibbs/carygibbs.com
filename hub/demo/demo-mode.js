@@ -15,7 +15,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  var V = '20261207b';
+  var V = '20261207c';
   var SS = window.sessionStorage;
   var realLocal = null;
   try { realLocal = window.localStorage; } catch (e) { /* blocked */ }

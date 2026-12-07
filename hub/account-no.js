@@ -12,7 +12,7 @@
 // everyone still without one.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207b';
+import { db } from './firebase-config.js?v=20261207c';
 import { doc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
