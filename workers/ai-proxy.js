@@ -2928,7 +2928,9 @@ const WEEKLY_CRON = '0 17,18 * * SUN';
 const WORKER_URL = 'https://curly-recipe-8b84.clasp-hub-app.workers.dev';
 const WEEKLY_FIELDS = ['name', 'email', 'role', 'roles', 'parentUid', 'guardianIds', 'sessions', 'study', 'streak',
   'lastRevisionDate', 'shields', 'srs', 'plan', 'planGoals', 'emailPrefs', 'createdAt', 'teacherIds', 'deleted', 'weeklyGoal', 'weeklyGoalMin',
-  'betaTester', 'tier', 'plusUntil', 'plusFrom', 'examInsights'];
+  'betaTester', 'tier', 'plusUntil', 'plusFrom', 'examInsights',
+  // ageBand: news and beta updates go to student-only accounts only when it's '16+' (newsAgeOK)
+  'ageBand'];
 
 const dayAdd = (day, n) => { const [y, m, d] = day.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 const dayGap = (a, b) => { const t = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((t(b) - t(a)) / 86400000); };
@@ -3785,7 +3787,8 @@ async function newsAction(env, user, body) {
     if (note.length < 3) throw oops(400, 'Say how they agreed, for example "Said yes by text, 23 Nov"');
     const acc = await accountByEmail(tok, body.email);
     if (!acc) throw oops(404, 'No Lobe Limpet account uses that email address');
-    if (rolesOf(acc).has('student') && rolesOf(acc).size === 1) throw oops(400, "That's a student account. News and tips are only for parents, teachers and adult learners.");
+    // Student-only accounts: only those who signed up themselves as 16 or over (same rule as the list)
+    if (!newsAgeOK(acc)) throw oops(400, "That's a student account for someone under 16, or one a parent made. News and tips only go to adults and students who signed up as 16 or over.");
     if (acc.emailPrefs?.news === true) return { ok: true, already: true, name: acc.name || '' };
     await fsCommit(tok, [{ update: { name: `${DOCS}/users/${acc.id}`, fields: { emailPrefs: fsVal({ news: true, newsAt: Date.now(), newsHow: 'admin', newsNote: note, newsBy: me?.name || user.email || '' }) } },
       updateMask: { fieldPaths: ['emailPrefs.news', 'emailPrefs.newsAt', 'emailPrefs.newsHow', 'emailPrefs.newsNote', 'emailPrefs.newsBy'] }, currentDocument: { exists: true } }]);
