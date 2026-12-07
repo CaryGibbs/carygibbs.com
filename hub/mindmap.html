@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261207k"></script>
+  <script src="dev-flag.js?v=20261207l"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Learn</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207k">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207k">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207k">
-  <link rel="manifest" href="manifest.webmanifest?v=20261207k">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207l">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207l">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207l">
+  <link rel="manifest" href="manifest.webmanifest?v=20261207l">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261207k">
-  <script src="icons.js?v=20261207k"></script>
-  <script src="help-sheet.js?v=20261207k" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261207l">
+  <script src="icons.js?v=20261207l"></script>
+  <script src="help-sheet.js?v=20261207l" defer></script>
   <style>
     body { height: 100vh; height: 100dvh; background: var(--color-bg); overflow: hidden; display: flex; flex-direction: column; }
 
@@ -366,8 +366,8 @@
     }
     .empty-state h3 { font-family: var(--font-heading); margin-bottom: var(--space-sm); }
   </style>
-  <link rel="stylesheet" href="learn.css?v=20261207k">
-  <link rel="stylesheet" href="ui.css?v=20261207k">
+  <link rel="stylesheet" href="learn.css?v=20261207l">
+  <link rel="stylesheet" href="ui.css?v=20261207l">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -474,19 +474,19 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261207k';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261207k';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf } from './auth.js?v=20261207k';
-import { awardXp } from './gamification.js?v=20261207k';
-import { lobeySays, LINES } from './lobey.js?v=20261207k';
-import { initLearn, openPoint, renderCheatSheet, flatPoints, isLearned, learnedCount, markLearned, noteId, celebrate } from './learn.js?v=20261207k';
-import { startStudyTimer } from './study-timer.js?v=20261207k';
-import { inOrder } from './order.js?v=20261207k';
-import { openPaper } from './paper.js?v=20261207k';
-import { videosOf, watchStripHtml, WATCH_CSS, readsOf, readStripHtml, readLinksHtml } from './videos.js?v=20261207k';
-import { levelOf } from './level-of.js?v=20261207k';
-import { topicMastery, routeOrder, hasLinks, nextUp, upcomingTest, shortDate, STATUS } from './topic-mastery.js?v=20261207k';
-import { LENGTHS, lengthOf, displayAnswer, ensureShortAnswers, cardQuestion, ensureCardQuestions } from './card-length.js?v=20261207k';
+import { auth, db } from './firebase-config.js?v=20261207l';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261207l';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf } from './auth.js?v=20261207l';
+import { awardXp } from './gamification.js?v=20261207l';
+import { lobeySays, LINES } from './lobey.js?v=20261207l';
+import { initLearn, openPoint, renderCheatSheet, flatPoints, isLearned, learnedCount, markLearned, noteId, celebrate } from './learn.js?v=20261207l';
+import { startStudyTimer } from './study-timer.js?v=20261207l';
+import { inOrder } from './order.js?v=20261207l';
+import { openPaper } from './paper.js?v=20261207l';
+import { videosOf, watchStripHtml, WATCH_CSS, readsOf, readStripHtml, readLinksHtml } from './videos.js?v=20261207l';
+import { levelOf } from './level-of.js?v=20261207l';
+import { topicMastery, routeOrder, hasLinks, nextUp, upcomingTest, shortDate, STATUS } from './topic-mastery.js?v=20261207l';
+import { LENGTHS, lengthOf, displayAnswer, ensureShortAnswers, cardQuestion, ensureCardQuestions } from './card-length.js?v=20261207l';
 import {
   collection, getDocs, doc, getDoc, updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -878,7 +878,8 @@ function computeMastery() {
   if (testAhead) testAhead = { ...testAhead, topicIds: testAhead.topicIds.filter(id => subjectTopics.some(t => t.id === id)) };
   if (testAhead && !testAhead.topicIds.length) testAhead = null;
   // With a test coming up, pick from its topics first (unless they're all strong)
-  const ordered = routeOrder(subjectTopics);
+  // Only topics with something in them can be next up (empty topics in a pack wait)
+  const ordered = routeOrder(subjectTopics).filter(t => (t.keyPoints || []).length || (t.questions || []).length || mastery[t.id]?.answered || mastery[t.id]?.last);
   const inTest = testAhead ? ordered.filter(t => testAhead.topicIds.includes(t.id)) : [];
   const testWork = inTest.some(t => mastery[t.id] && mastery[t.id].status !== 'strong');
   const nu = showMastery ? nextUp(testWork ? inTest : ordered, mastery) : null;
@@ -963,14 +964,14 @@ function openTopicSheet(t) {
   const after = subjectTopics.filter(x => (x.buildsOn || []).includes(t.id));
   const facts = [];
   if (m) {
-    if (m.test) facts.push(`<li><i data-icon="file-text"></i> ${esc(m.test.exam)}: <b>${m.test.got}/${m.test.of}</b> on this topic${m.quizzedSinceTest ? ' <small>(quizzed again since)</small>' : ''}</li>`);
-    if (!m.answered && m.lastQuiz) facts.push(`<li><i data-icon="circle-check"></i> Last quiz: <b>${m.lastQuiz.score} out of ${m.lastQuiz.total}</b></li>`);
-    if (m.answered) facts.push(`<li><i data-icon="circle-check"></i> Got <b>${m.right} of ${m.answered}</b> questions right last time you saw them</li>`);
-    facts.push(`<li class="${m.stale ? 'ts-warn' : ''}"><i data-icon="clock"></i> ${esc(m.lastText)}</li>`);
+    if (m.test) facts.push(`<li><i data-icon="file-text"></i><span>${esc(m.test.exam)}: <b>${m.test.got}/${m.test.of}</b> on this topic${m.quizzedSinceTest ? ' <small>(quizzed again since)</small>' : ''}</span></li>`);
+    if (!m.answered && m.lastQuiz) facts.push(`<li><i data-icon="circle-check"></i><span>Last quiz: <b>${m.lastQuiz.score} out of ${m.lastQuiz.total}</b></span></li>`);
+    if (m.answered) facts.push(`<li><i data-icon="circle-check"></i><span>Got <b>${m.right} of ${m.answered}</b> questions right last time you saw them</span></li>`);
+    facts.push(`<li class="${m.stale ? 'ts-warn' : ''}"><i data-icon="clock"></i><span>${esc(m.lastText)}</span></li>`);
   }
   const pts = flatPoints(t).length;
-  if (pts) facts.push(`<li><i data-icon="book-open"></i> Key points learnt: <b>${learnedCount(t)} of ${pts}</b></li>`);
-  if (testAhead && testAhead.topicIds.includes(t.id)) facts.push(`<li><i data-icon="calendar"></i> In your test: ${esc(testAhead.name || 'Test')}, ${esc(shortDate(testAhead.start))}</li>`);
+  if (pts) facts.push(`<li><i data-icon="book-open"></i><span>Key points learnt: <b>${learnedCount(t)} of ${pts}</b></span></li>`);
+  if (testAhead && testAhead.topicIds.includes(t.id)) facts.push(`<li><i data-icon="calendar"></i><span>In your test: ${esc(testAhead.name || 'Test')}, ${esc(shortDate(testAhead.start))}</span></li>`);
   // A gentle pointer back to what this builds on, if that isn't strong yet
   const shaky = m && m.status !== 'strong' ? before.filter(x => ['focus', 'never'].includes(mastery[x.id]?.status)) : [];
   const tip = shaky.length ? `<p class="ts-tip"><b>Tip:</b> this builds on ${shaky.map(x => esc(x.name)).join(' and ')}, which ${shaky.length > 1 ? "aren't" : "isn't"} strong yet. It may help to start there.</p>` : '';

@@ -19,10 +19,10 @@
 // Targets can be changed by an admin (settings/plans).
 // ============================================================
 
-import { focusForSubject } from './focus.js?v=20261207k';
-import { db } from './firebase-config.js?v=20261207k';
+import { focusForSubject } from './focus.js?v=20261207l';
+import { db } from './firebase-config.js?v=20261207l';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { dueEntries } from './srs.js?v=20261207k';
+import { dueEntries } from './srs.js?v=20261207l';
 
 export const LEVEL_DEFAULTS = {
   relaxed: { label: 'Relaxed',   emoji: '🌱', mins: 15, quizzes: 1, reviews: false, either: true,  days: 4, blurb: 'A little and often' },

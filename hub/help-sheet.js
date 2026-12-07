@@ -14,7 +14,7 @@
     var b = e.target.closest && e.target.closest('[data-get-help]');
     if (!b) return;
     e.preventDefault();
-    import('./support.js?v=20261207k').then(function (m) {
+    import('./support.js?v=20261207l').then(function (m) {
       m.openSupport({ topic: b.getAttribute('data-get-help') || '' });
     }).catch(function () { location.href = 'contact.html'; });
   });
@@ -85,7 +85,7 @@
   var MENU = {
     parent:  ['setup', 'revision-list', 'link-own', 'whats-free', 'plus-family', 'password'],
     teacher: ['teachers', 'setup', 'revision-list', 'whats-free', 'ai-allowance', 'password'],
-    student: ['start', 'hub-tabs', 'review', 'make-cards', 'marking', 'rewards', 'password'],
+    student: ['start', 'hub-tabs', 'learn', 'map-colours', 'review', 'make-cards', 'marking', 'rewards', 'password'],
     admin:   ['setup', 'plus-cancel', 'plus-refund', 'ai-allowance', 'password'],
   };
   var menuFor = function (doc, view) {

@@ -7,9 +7,11 @@ from playwright.async_api import async_playwright
 HUB = 'http://localhost:8766'
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEMO = open(f'{HERE}/demo.json').read()
-STUB = {'firebase-firestore.js': open(f'{HERE}/stubs/firestore.js').read(),
-        'firebase-auth.js': open(f'{HERE}/stubs/auth.js').read(),
-        'firebase-app.js': open(f'{HERE}/stubs/other.js').read(),
+# The in-app demo's stand-ins (hub/demo/stubs) are the newer ones; storage still uses ours
+DEMO_STUBS = f'{HERE}/../../hub/demo/stubs'
+STUB = {'firebase-firestore.js': open(f'{DEMO_STUBS}/firestore.js').read(),
+        'firebase-auth.js': open(f'{DEMO_STUBS}/auth.js').read(),
+        'firebase-app.js': open(f'{DEMO_STUBS}/app.js').read(),
         'firebase-storage.js': open(f'{HERE}/stubs/other.js').read()}
 FONTS_CSS = open(f'{HERE}/fonts.css').read()
 OUT = f'{HERE}/out'; os.makedirs(OUT, exist_ok=True)
@@ -82,6 +84,7 @@ async def parent_home(b):
 async def hub(b):
     ctx, pg = await page_for(b, 'demo-sam', 430, 932, mobile=True)
     await pg.goto(f'{HUB}/hub.html'); await settle(pg, 2500)
+    await pg.evaluate("window.scrollTo(0, 0)"); await pg.wait_for_timeout(400)
     await pg.screenshot(path=f'{OUT}/student-hub.png'); await ctx.close()
 
 @scenario
@@ -143,6 +146,31 @@ async def learn(b):
     await pg.screenshot(path=f'{OUT}/learn-map.png'); await ctx.close()
 
 @scenario
+async def learn_map(b):
+    # Subject Map (7 Dec 2026): Chemistry coloured by how Sam is doing, links in learning order, test switch
+    ctx, pg = await page_for(b, 'demo-sam', 1280, 860)
+    await pg.goto(f'{HUB}/mindmap.html?groupId=demo-y10&subjectId=demo-chem-s&subjectName=Chemistry'); await settle(pg, 3000)
+    await pg.screenshot(path=f'{OUT}/learn-map.png')
+    # Geography: colours from his marked test, then a topic's sheet open
+    await pg.goto(f'{HUB}/mindmap.html?groupId=demo-y10&subjectId=demo-geo-s&subjectName=Geography'); await settle(pg, 3000)
+    await pg.screenshot(path=f'{OUT}/learn-map-geo.png')
+    n = await pg.evaluate("(window.__spider().nodes.find(n => n.pill && /living world/i.test(n.label)) || {})")
+    if n.get('x') is not None:
+        sp = await pg.evaluate("window.__spider()")
+        box = await pg.evaluate("(() => { const r = document.getElementById('spider-canvas').getBoundingClientRect(); return [r.left, r.top]; })()")
+        await pg.mouse.click(box[0] + sp['panX'] + n['x'] * sp['zoom'], box[1] + sp['panY'] + n['y'] * sp['zoom']); await settle(pg, 900)
+        await pg.screenshot(path=f'{OUT}/learn-map-sheet.png')
+    await ctx.close()
+
+@scenario
+async def today(b):
+    # Today's plan and Your subjects (phone)
+    ctx, pg = await page_for(b, 'demo-sam', 430, 932, mobile=True)
+    await pg.goto(f'{HUB}/hub.html'); await settle(pg, 3000)
+    await pg.evaluate("document.getElementById('plan-wrap').scrollIntoView({block:'start'}); window.scrollBy(0, -70)"); await pg.wait_for_timeout(500)
+    await pg.screenshot(path=f'{OUT}/student-today.png'); await ctx.close()
+
+@scenario
 async def badge_video(b):
     import shutil
     ctx, pg = await page_for(b, 'demo-sam', 430, 760, mobile=True)
@@ -168,7 +196,7 @@ async def badge(b):
 
 async def main(names):
     async with async_playwright() as p:
-        b = await p.chromium.launch()
+        b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
         for n in names:
             print('scenario', n)
             await SCEN[n](b)

@@ -12,10 +12,10 @@
 // Nothing is saved. See claude/today-plan.md.
 // ============================================================
 
-import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261207k';
-import { activeFocus, focusTopics } from './focus.js?v=20261207k';
-import { practiseHref } from './paper-insights.js?v=20261207k';
-import { upcomingTests } from './tests.js?v=20261207k';
+import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261207l';
+import { activeFocus, focusTopics } from './focus.js?v=20261207l';
+import { practiseHref } from './paper-insights.js?v=20261207l';
+import { upcomingTests } from './tests.js?v=20261207l';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
@@ -109,7 +109,9 @@ export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, r
     const p = pic(f.s.packId, f.s.id);
     const t = p ? nextUp(p.ready.filter(x => !usedTopics.has(x.id)), p.mastery) : null;
     if (t) {
-      const st = topicStep(p, t, { kind: 'plan', why: p.mastery[t.id]?.status === 'never' ? 'next in your plan' : `next up · ${p.mastery[t.id]?.label.toLowerCase()}` });
+      const mt = p.mastery[t.id] || {};
+      const why = mt.status === 'never' ? 'next in your plan' : mt.status === 'strong' ? `a quick refresher${mt.last ? ` · ${mt.lastText.toLowerCase()}` : ''}` : `next up · ${mt.label.toLowerCase()}`;
+      const st = topicStep(p, t, { kind: 'plan', why });
       st.done = quizzedToday(profile, p.sub.id, [t.id]);
       steps.push(st);
     } else if (f.s) {
@@ -206,6 +208,9 @@ export const TODAY_CSS = `
 .ss-next { font-size: 0.8rem; color: var(--color-text-muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ss-go { width: 16px; height: 16px; color: var(--color-text-muted); }
 @media (max-width: 600px) {
+  .today-plan .plan-head { flex: 1; min-width: 0; }
+  .today-plan .plan-count { display: flex; align-items: baseline; gap: 6px; width: 100%; text-align: left; background: var(--color-surface-2); border-radius: 10px; padding: 6px 12px; }
+  .today-plan .plan-count b { display: inline; font-size: 1.3rem; }
   .ss-row { grid-template-columns: 1fr 16px; grid-template-areas: "name go" "bar go" "next go"; gap: 4px 10px; }
   .ss-name { grid-area: name; } .ss-bar { grid-area: bar; } .ss-next { grid-area: next; } .ss-go { grid-area: go; }
   .tp-alt { display: none; }
