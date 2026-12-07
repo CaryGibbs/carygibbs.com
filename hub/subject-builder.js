@@ -13,12 +13,12 @@
 // without sending the whole document again and again (cost).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207p';
-import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261207p';
-import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261207p';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261207p';
-import { notesPromptFromText, notesPromptResearch, questionsPrompt, notesToText, QUESTION_TYPES, injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261207p';
-import { logEvent } from './log.js?v=20261207p';
+import { db } from './firebase-config.js?v=20261207r';
+import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261207r';
+import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261207r';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261207r';
+import { notesPromptFromText, notesPromptResearch, questionsPrompt, notesToText, QUESTION_TYPES, injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261207r';
+import { logEvent } from './log.js?v=20261207r';
 import {
   doc, getDocs, updateDoc, addDoc, collection, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -211,6 +211,7 @@ export async function openSubjectBuilder({ pack, subject, mode = 'sheet', trialT
         </div>
         <label class="tw-check"><input type="checkbox" id="sb-pics" ${st.pics ? 'checked' : ''}> It's a scan, or has diagrams or tables to read (slower; photos are always read this way)</label>
         <p class="tw-hint tw-up-hint">Several pages? Choose them all at once, or add them one at a time. Or paste the words into the box.</p>
+        ${window.LLDemoExampleSheet ? `<button type="button" class="tw-link" id="sb-example" style="margin:2px 0 8px">📋 No sheet to hand? Use an example sheet</button>` : ''}
         <textarea id="sb-text" class="tw-text" placeholder="The words from your sheet appear here, so you can check them. You can also paste them in.">${esc(st.text)}</textarea>
       </div>
       <div class="tw-kind"><span class="tw-label-s" style="width:auto">What kind of sheet is it?</span>
@@ -223,6 +224,9 @@ export async function openSubjectBuilder({ pack, subject, mode = 'sheet', trialT
     box.querySelector('#sb-photo').onchange = e => readFiles([...e.target.files]);
     box.querySelectorAll('[name="sb-kind"]').forEach(r => r.onchange = () => { st.kind = r.value; });
     box.querySelector('#sb-text').oninput = e => { st.text = e.target.value; };
+    // The demo only (demo/demo-ai.js): a ready-made sheet, as if it had been photographed
+    const ex = box.querySelector('#sb-example');
+    if (ex) ex.onclick = () => { st.text = window.LLDemoExampleSheet(subject.name || context); st.kind = 'extract'; st.note = 'An example sheet, as if you had taken a photo of it. Next, find the topics.'; step1(); };
     if (st.note) msg(st.note);
     foot().innerHTML = `${firstLeft()}
       <button class="btn btn-primary" data-go="next">Next: find the topics →</button>`;

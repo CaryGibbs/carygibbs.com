@@ -21,5 +21,20 @@ html.lldemo body.app-layout { flex-wrap: wrap; }
   font: 500 14px/1.35 'Inter', system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.25); transition: opacity .2s, transform .2s; }
 #lldemo-note.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 #lldemo-note a { color: #ffb39e; font-weight: 700; white-space: nowrap; text-decoration: none; }
-@media print { #lldemo-bar, #lldemo-note { display: none; } }
+@media print { #lldemo-bar, #lldemo-note, #lldemo-try { display: none; } }
+#lldemo-bar .lldemo-try { appearance: none; border: 1px solid rgba(255,255,255,.45); background: transparent; color: #fff; font: 600 13px/1 'Inter', system-ui, sans-serif; padding: 9px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; min-height: 34px; }
+#lldemo-bar .lldemo-try[aria-expanded="true"] { background: #fff; color: #123a4a; }
+#lldemo-try { position: fixed; right: 14px; top: 64px; z-index: 99996; width: min(92vw, 360px); box-sizing: border-box; background: #fff; color: #123a4a; border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(18,58,74,.28); padding: 14px 14px 12px; font: 500 14px/1.35 'Inter', system-ui, sans-serif; text-align: left; }
+#lldemo-try .lldemo-try-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 16px; }
+#lldemo-try .lldemo-try-x { appearance: none; border: 0; background: none; font-size: 16px; cursor: pointer; color: #4f6b76; padding: 4px 6px; }
+#lldemo-try ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+#lldemo-try li a { display: flex; gap: 10px; align-items: flex-start; text-decoration: none; color: inherit; padding: 8px; border-radius: 12px; background: #f1faf7; }
+#lldemo-try li a:hover { background: #e2f4ee; }
+#lldemo-try li b { display: block; font-weight: 700; }
+#lldemo-try li small { display: block; color: #4f6b76; font-size: 12.5px; margin-top: 2px; }
+#lldemo-try .lldemo-tick { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #9fd8c8; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #fff; margin-top: 1px; }
+#lldemo-try li.done .lldemo-tick { background: #2a9d7f; border-color: #2a9d7f; }
+#lldemo-try .lldemo-try-f { margin: 10px 2px 0; font-size: 12px; color: #4f6b76; }
+@media (max-width: 560px) { #lldemo-try { left: 50%; right: auto; transform: translateX(-50%); top: auto; bottom: 12px; max-height: 75vh; overflow: auto; } }
 #lldemo-bar .lldemo-txt a { color: #ffb39e; font-weight: 700; text-decoration: underline; white-space: nowrap; }

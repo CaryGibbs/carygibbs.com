@@ -15,7 +15,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  var V = '20261207p';
+  var V = '20261207r';
   var SS = window.sessionStorage;
   var realLocal = null;
   try { realLocal = window.localStorage; } catch (e) { /* blocked */ }
@@ -122,6 +122,11 @@
       return json({ error: { message: 'This is a demo, so this is switched off here.', code: 'demo' } }, 403);
     }
     if (body.action && READS[body.action]) return json(READS[body.action]);
+    // Calendar link: quietly "off" when a page just checks or saves settings, and a word on what it does when asked for one
+    if (body.action === 'calFeed') {
+      if (body.mode === 'make' || body.mode === 'file') { note('In the app this gives a link that puts Sam’s exams and revision time in your phone’s calendar.'); return json({ ok: false, error: { message: 'Not in the demo.', code: 'demo' } }, 403); }
+      return json({ ok: true, on: false });
+    }
     console.info('[demo] Worker action switched off:', body.action);
     note(OFF);
     return json({ ok: false, error: { message: OFF, code: 'demo' } }, 403);
@@ -170,6 +175,7 @@
   map.imports[G + 'firebase-auth.js'] = stub('auth');
   map.imports[G + 'firebase-firestore.js'] = stub('firestore');
   document.write('<script src="' + DEMO_HOME + 'count.js?v=' + V + '"><\/script>' +
+                 '<script src="' + DEMO_HOME + 'demo-content.js?v=' + V + '"><\/script>' +
                  '<script src="' + DEMO_HOME + 'demo-data.js?v=' + V + '"><\/script>' +
                  '<script src="' + DEMO_HOME + 'demo-ai.js?v=' + V + '"><\/script>' +
                  '<script type="importmap">' + JSON.stringify(map) + '<\/script>' +
@@ -190,11 +196,74 @@
         '<button type="button" data-v="parent"' + (view === 'parent' ? ' aria-pressed="true"' : '') + '>Parent view</button>' +
         '<button type="button" data-v="student"' + (view === 'student' ? ' aria-pressed="true"' : '') + '>Student view</button>' +
       '</span>' +
+      '<button type="button" class="lldemo-try" aria-expanded="false">✨ Things to try</button>' +
       '<a class="lldemo-go" href="#">Start free →</a>';
     b.querySelectorAll('[data-v]').forEach(function (x) { x.onclick = function () { switchView(x.getAttribute('data-v')); }; });
     b.querySelector('.lldemo-go').onclick = function (e) { e.preventDefault(); startFree('bar'); };
+    b.querySelector('.lldemo-try').onclick = function () { tryPanel(!document.getElementById('lldemo-try')); };
     document.body.insertBefore(b, document.body.firstChild);
     document.documentElement.classList.add('lldemo');
+    markTried();
+    // Open the list once, on the first app page of the visit
+    if (!SS.getItem('lldemo:tryShown')) { SS.setItem('lldemo:tryShown', '1'); setTimeout(function () { tryPanel(true); }, 900); }
+  }
+
+  // ── Things to try: a short tour of the best bits, ticked off as they're seen ──
+  function topicLink(subj, topic) {
+    var D = window.__DEMO || {}, k = Object.keys(D).filter(function (x) { return /^content\/demo-y10\/subjects\/[^/]+\/topics\/[^/]+$/.test(x) && D[x].name === topic && x.indexOf(subj) !== -1; })[0];
+    if (!k) return BASE + 'hub.html#revise';
+    var parts = k.split('/'), sname = (D['content/demo-y10/subjects/' + parts[3]] || {}).name || '';
+    return BASE + 'quiz.html?groupId=demo-y10&subjectId=' + parts[3] + '&subjectName=' + encodeURIComponent(sname) + '&topicId=' + parts[5] + '&topicName=' + encodeURIComponent(topic);
+  }
+  function trySteps() {
+    if (view === 'parent') return [
+      { id: 'p-home', t: 'Sam’s week at a glance', d: 'Revision time, the weekly goal and what needs your attention.', href: BASE + 'parent.html', on: /parent\.html$/ },
+      { id: 'p-email', t: 'Read Alex’s Sunday email', d: 'The summary parents get every Sunday at 6pm.', href: DEMO_HOME + 'email.html', on: /demo\/email\.html/ },
+      { id: 'p-nudge', t: 'Send Sam a nudge', d: 'A short, encouraging message to their phone.', href: BASE + 'parent.html?nudge=demo-sam', on: /nudge=/ },
+      { id: 'p-make', t: 'Make revision from a sheet', d: 'Tap ＋ Make revision, then From a sheet, then the example sheet.', href: BASE + 'admin.html?mine=parent', on: /admin\.html\?mine=parent/ },
+      { id: 'p-sam', t: 'See it as Sam', d: 'Today’s plan, the subject map and a quiz.', go: 'student' },
+    ];
+    return [
+      { id: 's-today', t: 'Today’s plan', d: 'What to do today, in order, with how long it takes.', href: BASE + 'hub.html#today', on: /hub\.html(#today)?$/ },
+      { id: 's-map', t: 'The Chemistry map', d: 'Every topic coloured by how well Sam knows it, in learning order.', href: BASE + 'mindmap.html?groupId=demo-y10&subjectId=demo-chem-s&subjectName=Chemistry', on: /mindmap\.html/ },
+      { id: 's-quiz', t: 'Do a quiz', d: 'Rates of reaction: try a written answer and see it marked.', href: topicLink('demo-chem', 'Rates of reaction'), on: /quiz\.html/ },
+      { id: 's-test', t: 'Sam’s test results', d: 'A marked test paper turned into strengths and areas to work on.', href: BASE + 'hub.html#progress', on: /hub\.html#progress/ },
+      { id: 's-make', t: 'Make a pack from a sheet', d: 'Tap ＋ Make revision, then From a sheet, then the example sheet.', href: BASE + 'admin.html?mine=student', on: /admin\.html\?mine=student/ },
+    ];
+  }
+  function tried() { try { return JSON.parse(SS.getItem('lldemo:tried') || '{}'); } catch (e) { return {}; } }
+  function markTried() {
+    var t = tried(), here = location.pathname.replace(/^.*\//, '') + location.search + location.hash;
+    trySteps().forEach(function (s) { if (s.on && s.on.test(here)) t[s.id] = 1; });
+    try { SS.setItem('lldemo:tried', JSON.stringify(t)); } catch (e) { /* fine */ }
+    var n = trySteps().filter(function (s) { return t[s.id]; }).length, btn = document.querySelector('#lldemo-bar .lldemo-try');
+    if (btn) btn.textContent = '✨ Things to try' + (n ? ' ' + n + '/' + trySteps().length : '');
+  }
+  window.addEventListener('hashchange', markTried);
+  function tryPanel(open) {
+    var old = document.getElementById('lldemo-try'), btn = document.querySelector('#lldemo-bar .lldemo-try');
+    if (old) old.remove();
+    if (btn) btn.setAttribute('aria-expanded', String(!!open));
+    if (!open) return;
+    var t = tried(), p = document.createElement('div');
+    p.id = 'lldemo-try'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Things to try');
+    p.innerHTML = '<div class="lldemo-try-h"><strong>Things to try</strong><button type="button" class="lldemo-try-x" aria-label="Close">✕</button></div>' +
+      '<ol>' + trySteps().map(function (s) {
+        return '<li class="' + (t[s.id] ? 'done' : '') + '"><a href="' + (s.href || '#') + '" data-id="' + s.id + '"' + (s.go ? ' data-go="' + s.go + '"' : '') + '><span class="lldemo-tick">' + (t[s.id] ? '✓' : '') + '</span><span><b></b><small></small></span></a></li>';
+      }).join('') + '</ol>' +
+      '<p class="lldemo-try-f">Sam’s topics show notes and 10 questions each from our ready-made AQA packs. The full packs have 30 or more questions per topic, with Plus.</p>';
+    var steps = trySteps();
+    p.querySelectorAll('li').forEach(function (li, i) { li.querySelector('b').textContent = steps[i].t; li.querySelector('small').textContent = steps[i].d; });
+    p.querySelector('.lldemo-try-x').onclick = function () { tryPanel(false); };
+    p.querySelectorAll('a[data-id]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        var x = tried(); x[a.getAttribute('data-id')] = 1; try { SS.setItem('lldemo:tried', JSON.stringify(x)); } catch (err) { /* fine */ }
+        if (a.getAttribute('data-go')) { e.preventDefault(); switchView(a.getAttribute('data-go')); return; }
+        // Same page, another tab: the page's own hash handling switches tab
+        if (a.href.split('#')[0] === location.href.split('#')[0] && a.hash) { tryPanel(false); setTimeout(markTried, 50); }
+      });
+    });
+    document.body.appendChild(p);
   }
   document.addEventListener('DOMContentLoaded', bar);
 })();

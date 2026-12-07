@@ -3,10 +3,10 @@
 // XP, levels, badges, streaks
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207p';
-import { logEvent } from './log.js?v=20261207p';
-import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261207p';
-import { weekInfo, loadWeeklySettings } from './weekly.js?v=20261207p';
+import { db } from './firebase-config.js?v=20261207r';
+import { logEvent } from './log.js?v=20261207r';
+import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261207r';
+import { weekInfo, loadWeeklySettings } from './weekly.js?v=20261207r';
 import {
   doc, getDoc, updateDoc, arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";

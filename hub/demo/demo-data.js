@@ -80,7 +80,7 @@
              TF('Group 1 metals get less reactive going down the group.', false, 'They get more reactive: the outer electron is further from the nucleus.'),
              MATCH('Match each particle to its charge', [['Proton', '+1'], ['Neutron', '0'], ['Electron', '−1']]),
              SHORT('Explain why the noble gases are unreactive.', 2, 'Key points: 1) They have a full outer shell of electrons 2) So they do not easily gain, lose or share electrons')] },
-      { name: '*Bonding, structure and properties', kp: KP({
+      { name: '*Bonding, structure and the properties of matter', kp: KP({
           'Types of bonding': [['Ionic', 'Between a metal and a non-metal: electrons are transferred, making oppositely charged ions.'], ['Covalent', 'Between non-metals: pairs of electrons are shared.'], ['Metallic', 'Positive ions in a sea of delocalised electrons.']],
           'Properties': [['High melting points', 'Ionic compounds and giant covalent structures need lots of energy to break strong bonds.'], ['Conducting', 'Metals conduct because delocalised electrons can move.']] }),
         qs: [MCQ('What happens to electrons in ionic bonding?', 'They are transferred from a metal to a non-metal', ['They are shared between two non-metals', 'They become delocalised', 'They are destroyed'], ''),
@@ -143,16 +143,36 @@
       { name: 'Statistics' }] },
   ];
 
+  // ── Every topic from the official AQA packs (demo-content.js): notes and 10 questions each ──
+  // Sam's own topics (marked *) keep their questions first and their history; the rest are
+  // in his pack with content he hasn't started yet, so every topic can be learnt and quizzed.
+  // A topic of Sam's that isn't in the official pack keeps what it has.
+  var OFFICIAL = window.__DEMO_CONTENT || {};
+  var normName = function (n) { return String(n).replace(/^\*/, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
+  SUBJECTS.forEach(function (s) {
+    var off = OFFICIAL[s.name]; if (!off || !off.length) return;
+    var mine = s.topics.slice(), used = {};
+    s.topics = off.map(function (o) {
+      var m = mine.filter(function (t) { return normName(t.name) === normName(o.name); })[0];
+      if (m) used[m.name] = true;
+      var own = (m && m.qs) || [];
+      var extra = (o.qs || []).filter(function (q) { return own.every(function (x) { return (x.question || x.sentence || x.instruction) !== (q.question || q.sentence || q.instruction); }); });
+      return { name: (m && m.name.charAt(0) === '*' ? '*' : '') + o.name, kp: (o.kp && o.kp.length) ? o.kp : (m && m.kp) || [],
+        qs: own.concat(extra.map(function (q) { return JSON.parse(JSON.stringify(q)); })).slice(0, Math.max(10, own.length + 6)), started: !!(m && m.name.charAt(0) === '*'), full: o.total || 0 };
+    }).concat(mine.filter(function (t) { return !used[t.name] && t.qs; }));
+  });
+
   var SUBJ = {}, TOP = {}, FILLED = {}, QIDS = {};
   SUBJECTS.forEach(function (s, order) {
     var sid = s.id + '-s'; SUBJ[s.id] = sid; TOP[s.id] = []; FILLED[s.id] = [];
     D['content/' + PACK + '/subjects/' + sid] = { name: s.name, emoji: s.emoji, order: order, examBoard: 'AQA', specCode: s.spec, level: 'GCSE', createdAt: TS(NOW - 40 * DAY) };
     s.topics.forEach(function (t, i) {
+      // started (*): Sam has quizzed it (history, reviews); any topic with questions can be quizzed
       var filled = t.name.charAt(0) === '*', name = filled ? t.name.slice(1) : t.name, tid = s.id + '-t' + i;
       TOP[s.id].push({ id: tid, name: name });
       D['content/' + PACK + '/subjects/' + sid + '/topics/' + tid] = { name: name, order: i, plusOnly: false, createdAt: TS(NOW - 40 * DAY), keyPoints: t.kp || [] };
-      if (!filled) return;
-      FILLED[s.id].push({ id: tid, name: name });
+      if (filled) FILLED[s.id].push({ id: tid, name: name });
+      if (!(t.qs || []).length) return;
       QIDS[tid] = [];
       (t.qs || []).forEach(function (q, k) {
         var qid = tid + '-q' + k; QIDS[tid].push(qid);
@@ -167,12 +187,16 @@
     var doc = D['content/' + PACK + '/subjects/' + SUBJ[pid] + '/topics/' + id(name)];
     if (doc) doc.buildsOn = after.map(id).filter(Boolean);
   };
-  linkTopics('demo-chem', 'Bonding, structure and properties', ['Atomic structure and the periodic table']);
+  linkTopics('demo-chem', 'Bonding, structure and the properties of matter', ['Atomic structure and the periodic table']);
   linkTopics('demo-chem', 'Quantitative chemistry', ['Atomic structure and the periodic table']);
-  linkTopics('demo-chem', 'Chemical changes', ['Bonding, structure and properties', 'Quantitative chemistry']);
+  linkTopics('demo-chem', 'Chemical changes', ['Bonding, structure and the properties of matter', 'Quantitative chemistry']);
   linkTopics('demo-chem', 'Energy changes', ['Chemical changes']);
   linkTopics('demo-chem', 'Rates of reaction', ['Energy changes', 'Quantitative chemistry']);
   linkTopics('demo-chem', 'Chemistry of the atmosphere', ['Chemical changes']);
+  linkTopics('demo-chem', 'Reversible reactions and equilibrium', ['Energy changes', 'Rates of reaction']);
+  linkTopics('demo-chem', 'Organic chemistry: crude oil, hydrocarbons and alkenes', ['Bonding, structure and the properties of matter']);
+  linkTopics('demo-chem', 'Chemical analysis', ['Chemical changes']);
+  linkTopics('demo-chem', 'Using resources', ['Chemistry of the atmosphere']);
 
   // Cheat sheets already made for two topics, as they would be in a real pack
   // (the others are laid out from the notes by demo-ai.js when opened)
@@ -213,7 +237,23 @@
   D['content/' + OWN + '/subjects/demo-span/topics/demo-span-town'] = { name: 'Spanish: around town', order: 0, cardSet: true, shared: false, createdAt: TS(NOW - 20 * DAY), updatedAt: TS(NOW - 6 * DAY),
     cards: [['el ayuntamiento', 'the town hall'], ['la biblioteca', 'the library'], ['el polideportivo', 'the sports centre'], ['la estación de tren', 'the train station'], ['el mercado', 'the market'],
             ['la plaza', 'the square'], ['el museo', 'the museum'], ['la piscina', 'the swimming pool'], ['el centro comercial', 'the shopping centre'], ['la iglesia', 'the church'],
-            ['a la derecha', 'on the right'], ['todo recto', 'straight on']].map(function (c) { return { term: c[0], definition: c[1] }; }) };
+            ['a la derecha', 'on the right'], ['todo recto', 'straight on']].map(function (c, i) { return { id: 'dc' + i, term: c[0], definition: c[1] }; }) };
+  // The quiz questions the app makes from a set when it's saved (cards-core.js questionsFromCards),
+  // so Quiz on Sam's set works: pick the word, type it, true or false, and match the pairs
+  (function () {
+    var setPath = 'content/' + OWN + '/subjects/demo-span/topics/demo-span-town', cards = D[setPath].cards;
+    cards.forEach(function (c, i) {
+      var wrong = cards.filter(function (o) { return o !== c; }).sort(function () { return rnd() - 0.5; }).slice(0, 3).map(function (o) { return o.term; });
+      var opts = wrong.map(function (t) { return { text: t, correct: false }; }); opts.splice(int(0, 3), 0, { text: c.term, correct: true });
+      var why = c.term + ': ' + c.definition, base = { source: 'cards', cardId: c.id, createdAt: TS(NOW - 20 * DAY) };
+      D[setPath + '/questions/c_' + c.id + '_mcq'] = Object.assign({ type: 'mcq', question: 'Which term matches this? ' + c.definition, options: opts, explanation: why }, base);
+      D[setPath + '/questions/c_' + c.id + '_fill'] = Object.assign({ type: 'fill', sentence: c.definition + ' → _____', answer: c.term, alternatives: [], explanation: why }, base);
+      var other = cards[(i + 3) % cards.length], falseOne = i % 2 === 1;
+      D[setPath + '/questions/c_' + c.id + '_tf'] = Object.assign({ type: 'tf', question: '"' + c.term + '" means: ' + (falseOne ? other.definition : c.definition), answer: !falseOne, explanation: why }, base);
+    });
+    for (var g = 0; g < cards.length; g += 4) D[setPath + '/questions/m_' + (g / 4)] = { type: 'match', source: 'cards', instruction: 'Match each term to its meaning', createdAt: TS(NOW - 20 * DAY),
+      pairs: cards.slice(g, g + 4).map(function (c) { return { left: c.term, right: c.definition }; }) };
+  })();
 
   // ── Settings the pages read ──
   D['settings/ai'] = { learning: 'claude-sonnet-5-5', marking: 'claude-haiku-5-5', generation: 'claude-sonnet-5-5' };
@@ -245,7 +285,8 @@
 
   // Questions due for review today, and some coming up
   var srs = {};
-  var put = function (pid, tid, due, box) { (QIDS[tid] || []).forEach(function (qid) { srs[qid] = { d: due, t: tid, s: SUBJ[pid], p: PACK, b: box }; }); };
+  // (six questions a topic, so reviews due stay a sensible number now topics have 10+)
+  var put = function (pid, tid, due, box) { (QIDS[tid] || []).slice(0, 6).forEach(function (qid) { srs[qid] = { d: due, t: tid, s: SUBJ[pid], p: PACK, b: box }; }); };
   put('demo-bio', topicOf('demo-bio', 'Cell biology'), dayKey(NOW), 2);
   put('demo-geo', topicOf('demo-geo', 'The challenge of natural hazards'), dayKey(NOW - DAY), 1);
   put('demo-chem', topicOf('demo-chem', 'Rates of reaction'), dayKey(NOW), 2);
@@ -256,7 +297,7 @@
 
   // ── Study plan: mocks coming up, a Chemistry test with its topics, and a past Geography test ──
   var chemTest = { id: 'demo-chem-test', name: 'Chemistry test', start: dayKey(NOW + 9 * DAY), end: dayKey(NOW + 9 * DAY), packId: PACK, subjectId: SUBJ['demo-chem'], subjectPackId: PACK,
-    topicIds: [topicOf('demo-chem', 'Atomic structure and the periodic table'), topicOf('demo-chem', 'Bonding, structure and properties'), topicOf('demo-chem', 'Rates of reaction')] };
+    topicIds: [topicOf('demo-chem', 'Atomic structure and the periodic table'), topicOf('demo-chem', 'Bonding, structure and the properties of matter'), topicOf('demo-chem', 'Rates of reaction')] };
   var mocks = { id: 'demo-mocks', name: 'Year 10 mocks', start: dayKey(NOW + 24 * DAY), end: dayKey(NOW + 28 * DAY), packId: PACK };
   var geoTest = { id: 'demo-geo-test', name: 'Geography test', start: dayKey(NOW - 10 * DAY), end: dayKey(NOW - 10 * DAY), packId: PACK, subjectId: SUBJ['demo-geo'], subjectPackId: PACK,
     topicIds: FILLED['demo-geo'].map(function (t) { return t.id; }), result: '29/44 (66%)', resultBy: PARENT, resultAt: NOW - 3 * DAY };
