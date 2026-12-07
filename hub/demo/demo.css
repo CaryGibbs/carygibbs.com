@@ -1,5 +1,7 @@
 /* LOBE LIMPET DEMO: the demo bar and notes (only on demo pages) */
-#lldemo-bar { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px;
+/* Pages laid out as a row (the parent dashboard: sidebar + main) let the bar take a full row of its own */
+html.lldemo body { flex-wrap: wrap; }
+#lldemo-bar { flex: 0 0 100%; width: 100%; box-sizing: border-box; position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px;
   padding: 8px 12px; background: #123a4a; color: #fff; font: 500 14px/1.3 'Inter', system-ui, -apple-system, sans-serif; text-align: center; }
 #lldemo-bar .lldemo-tag { background: #d4f1ea; color: #123a4a; font-weight: 700; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; }
 #lldemo-bar .lldemo-txt { opacity: .92; }
