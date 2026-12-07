@@ -11,8 +11,8 @@
     if (ss.getItem('ll_demo') !== '1' || /\/demo\/[^/]*$/.test(location.pathname)) return;
     var m = location.pathname.match(/([^/]*)\.html$/), page = m ? m[1] : 'index';
     var base = location.pathname.replace(/[^/]*$/, '');
-    if (/^(parent|hub|quiz|mindmap|cards|profile|paper-results)$/.test(page) ||
-        (page === 'admin' && /[?&]mine=(parent|student)\b/.test(location.search))) {   // the pack builder
+    if (/^(parent|hub|quiz|mindmap|cards|profile|paper-results|teacher-dashboard)$/.test(page) ||
+        (page === 'admin' && /[?&]mine=(parent|student|teacher)\b/.test(location.search))) {   // the pack builder
 
       document.write('<script src="' + base + 'demo/demo-mode.js?v=20261207u"><\/script>');
       return;

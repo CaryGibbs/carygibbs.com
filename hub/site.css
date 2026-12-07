@@ -516,3 +516,8 @@ section[id] { scroll-margin-top: 80px; }
 .asset-grid.vids { grid-template-columns: repeat(2, 1fr); }
 .asset-grid.vids img, .asset-grid.vids video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; padding: 0; background: var(--deep); }
 @media (max-width: 640px) { .asset-grid.vids { grid-template-columns: 1fr; } }
+
+.btn-outline { background: #fff; color: var(--deep); border: 2px solid var(--deep); padding: 7px 16px; font-size: 0.9rem; }
+.asset-grid.vids { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 900px) { .asset-grid.vids { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .asset-grid.vids { grid-template-columns: 1fr; } }

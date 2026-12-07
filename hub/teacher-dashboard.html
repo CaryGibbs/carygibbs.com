@@ -664,6 +664,22 @@
     }));
     renderClasses();
     loadStudentProfiles().then(renderTeacherHome);
+    openFromLink();
+  }
+
+  // Links straight to a class: ?progress=<classId>, ?students=<classId>, ?code=<classId> (join code), ?packs=<classId>
+  // (from the demo's Things to try; handy for emails too). Once per page load.
+  let linkDone = false;
+  function openFromLink() {
+    if (linkDone) return;
+    const q = new URLSearchParams(location.search);
+    const [k, id] = ['progress', 'students', 'code', 'packs'].map(x => [x, q.get(x)]).find(([, v]) => v) || [];
+    if (!k) return;
+    linkDone = true;
+    if (!classesData[id]) return;
+    try { history.replaceState(null, '', 'teacher-dashboard.html' + location.hash); } catch (e) {}
+    if (k === 'code') { openStudentsModal(id); switchStudentsTab('code'); return; }
+    ({ progress: openProgress, students: openStudentsModal, packs: openPacks })[k](id);
   }
 
   /* ── Home / My classes sections (#home, #classes) ─────────── */

@@ -334,5 +334,79 @@
   D['users/' + PARENT + '/children/' + SAM] = { name: 'Sam Morgan', email: 'sam.morgan@example.com', groupIds: [PACK], theme: 'spark',
     createdAt: NOW - 38 * DAY, sharedBy: PARENT, sessions: sessions };
 
+  // ── The teacher view: Ms Bennett and her two Year 10 Chemistry classes ──
+  // Her own pack is a copy of the Chemistry above; 10C has Sam in it, so "View" on
+  // his row shows the student side. Everyone else is invented here, with each
+  // student's quizzes spread over the topics the class has covered so far, so the
+  // class grid has strong, middling and weak spots, a few who've gone quiet and
+  // a couple who need help. Same "random" class every time.
+  var TEACHER = 'demo-teacher', TPACK = 'demo-t10';
+  D['content/' + TPACK] = { name: 'Year 10 Chemistry (AQA)', visibility: 'private', ownerUid: TEACHER, level: 'GCSE', schoolYear: 'Year 10', schoolYearAcad: ACAD,
+    description: 'AQA GCSE Chemistry for Year 10', createdAt: TS(NOW - 60 * DAY) };
+  var chemSid = SUBJ['demo-chem'];
+  Object.keys(D).forEach(function (k) {
+    var pre = 'content/' + PACK + '/subjects/' + chemSid;
+    if (k === pre || k.indexOf(pre + '/') === 0) D['content/' + TPACK + k.slice(('content/' + PACK).length)] = JSON.parse(JSON.stringify(D[k]));
+  });
+  D['users/' + TEACHER] = { name: 'Jo Bennett', email: 'j.bennett@example.com', role: 'teacher', roles: ['teacher'], school: 'Northfield Academy', theme: 'parent',
+    createdAt: NOW - 70 * DAY, accountNo: 'LL-DEMO3', emailConfirmed: true, firstSteps: { hidden: true, doneAt: NOW - 65 * DAY }, appInstalled: true, weeklyEmail: true };
+  var chemTopics = TOP['demo-chem'];          // in the pack's order
+  var CLASSES = [
+    { id: 'demo-10c', name: '10C Chemistry', code: 'LIM7QX', made: 58, covered: 6, names: ['Aisha Khan', 'Ben Carter', 'Chloe Evans', 'Daniel Okoro', 'Ella Hughes', 'Finn Murphy', 'Grace Lewis',
+      'Harry Patel', 'Isla Roberts', 'Jack Thompson', 'Leah Davies', 'Mason Wright', 'Mia Turner', 'Noah Ahmed', 'Olivia Price', 'Oscar Green', 'Poppy Walsh', 'Reuben Clarke', 'Ruby Shah',
+      'Theo Morris', 'Zara Ali', 'Alfie Brooks', 'Amelia Ward', 'Kai Foster', 'Lily Bennett-Cole'] },
+    { id: 'demo-10b', name: '10B Chemistry', code: 'ROK4PZ', made: 57, covered: 5, names: ['Adam Kelly', 'Bella Stone', 'Charlie Hall', 'Darcy Fox', 'Elliot Shaw', 'Freya Mills', 'George Bell',
+      'Hannah Webb', 'Isaac Long', 'Jasmine Ray', 'Leo Barker', 'Maya Doyle', 'Nathan Cross', 'Phoebe Lane', 'Rosie Kemp', 'Sami Haddad', 'Toby Marsh', 'Una Byrne', 'Will Fraser', 'Yusuf Demir'] },
+  ];
+  CLASSES.forEach(function (c, ci) {
+    D['users/' + TEACHER + '/classes/' + c.id] = { name: c.name, subject: 'Chemistry', joinCode: c.code, packIds: [TPACK], createdAt: NOW - c.made * DAY };
+    D['classCodes/' + c.code] = { classId: c.id, teacherUid: TEACHER, className: c.name, packIds: [TPACK] };
+    var roster = c.names.map(function (n, i) { return { id: 'demo-' + c.id.slice(5) + '-' + i, name: n }; });
+    if (ci === 0) roster.splice(17, 0, { id: SAM, name: 'Sam Morgan', email: 'sam.morgan@example.com' });
+    roster.forEach(function (r, i) {
+      var joined = NOW - (c.made - int(1, 4)) * DAY;
+      if (ci === 0 && (i === 6 || i === 21)) joined = NOW - int(2, 5) * DAY;          // two new this week
+      D['users/' + TEACHER + '/classes/' + c.id + '/students/' + r.id] = { name: r.name, email: r.email || r.name.toLowerCase().replace(/[^a-z]+/g, '.') + '@example.com', joinedAt: joined };
+      if (r.id === SAM) return;                                                       // Sam has his own record
+      var ability = 0.46 + rnd() * 0.48, quiet = rnd() < 0.1, keen = rnd() < 0.3;
+      if (i === 3 || i === 12) ability = 0.32 + rnd() * 0.1;                           // a couple who need help
+      var lastDay = quiet ? int(9, 16) : int(0, 3), sess = [], studyR = {};
+      var nSess = quiet ? int(2, 5) : keen ? int(10, 16) : int(4, 9);
+      for (var k = 0; k < nSess; k++) {
+        var back = Math.min(40, lastDay + Math.floor(Math.pow(rnd(), 1.4) * 34));
+        if (k === 0) back = lastDay;
+        // earlier topics have been taught longer, so more students have quizzed them
+        var ti = Math.min(c.covered - 1, Math.floor(Math.pow(rnd(), 1.3) * c.covered)), t = chemTopics[ti];
+        var p = Math.round(Math.max(10, Math.min(100, (ability + (ti < 2 ? 0.08 : ti > 3 ? -0.08 : 0)) * 100 + (rnd() * 24 - 12))) / 10) * 10;
+        var secs = int(240, 720), when = back === 0 ? NOW - int(30, 300) * 60000 : at(back, pick([16, 17, 18, 19, 20]), int(0, 59));
+        sess.push({ date: when, subject: 'Chemistry', topic: t.name, score: p / 10, total: 10, pct: p, minutesSpent: Math.round(secs / 60), secondsSpent: secs,
+          types: TYPES.slice().sort(function () { return rnd() - 0.5; }).slice(0, 3), qs: (QIDS[t.id] || []).map(function (id) { return { id: id }; }), tids: [t.id],
+          groupId: TPACK, subjectId: chemSid, topicId: t.id });
+        if (rnd() < 0.4) { var dk2 = dayKey(when); (studyR[dk2] = studyR[dk2] || {})[chemSid] = int(180, 900); }
+      }
+      sess.sort(function (a, b) { return a.date - b.date; });
+      var streak = quiet ? 0 : keen ? int(3, 14) : int(0, 4);
+      D['users/' + r.id] = { name: r.name, email: D['users/' + TEACHER + '/classes/' + c.id + '/students/' + r.id].email, role: 'student', roles: ['student'], theme: pick(['spark', 'ocean', 'forest']),
+        classes: (function () { var o = {}; o[c.id] = true; return o; })(), createdAt: joined, tier: 'free', schoolYear: 'Year 10', schoolYearAcad: ACAD, ageBand: '13-15', teacherIds: [TEACHER], groupIds: [TPACK], groupId: TPACK, packIds: [TPACK], currentPackId: TPACK,
+        sessions: sess, streak: streak, xp: sess.length * 90, level: 1 + Math.floor(sess.length / 4), lastRevisionDate: sess.length ? sess[sess.length - 1].date : 0, study: studyR,
+        studySubjects: (function () { var o = {}; o[chemSid] = 'Chemistry'; return o; })(), badges: ['first_quiz'] };
+    });
+  });
+  // Flashcard sets students in 10C have shared with the class
+  D['users/' + TEACHER + '/classes/demo-10c/sharedSets/demo-set-1'] = { name: 'Rates of reaction key words', ownerName: 'Aisha Khan', ownerUid: 'demo-10c-0', subject: 'Chemistry', sharedAt: NOW - 3 * DAY,
+    cards: [{ term: 'Rate of reaction', definition: 'How fast reactants are used up or products are made.' },
+      { term: 'Catalyst', definition: 'Speeds up a reaction without being used up, by giving a route with a lower activation energy.' },
+      { term: 'Activation energy', definition: 'The minimum energy particles need to collide and react.' },
+      { term: 'Collision theory', definition: 'Particles react only when they collide with enough energy.' },
+      { term: 'Surface area', definition: 'Smaller pieces have more surface area, so more collisions happen each second.' }] };
+  D['users/' + TEACHER + '/classes/demo-10c/sharedSets/demo-set-2'] = { name: 'Ionic vs covalent bonding', ownerName: 'Harry Patel', ownerUid: 'demo-10c-7', subject: 'Chemistry', sharedAt: NOW - 9 * DAY,
+    cards: [{ term: 'Ionic bond', definition: 'Electrostatic attraction between oppositely charged ions, made when a metal gives electrons to a non-metal.' },
+      { term: 'Covalent bond', definition: 'A shared pair of electrons between two non-metal atoms.' },
+      { term: 'Giant ionic lattice', definition: 'A regular 3D arrangement of ions held by strong forces, so it has a high melting point.' },
+      { term: 'Simple molecule', definition: 'Small covalent molecules with weak forces between them, so low melting and boiling points.' }] };
+  // Sam is in 10C too: his Chemistry quizzes show on the class grid
+  D['users/' + SAM].teacherIds = [TEACHER];
+  D['users/' + SAM].classes = { 'demo-10c': true };
+
   window.__DEMO = D;
 })();

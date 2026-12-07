@@ -1,10 +1,10 @@
 // ============================================================
-// LOBE LIMPET: website videos (students and parents)
-// - <div class="llv" data-video="parents|students"></div> becomes a poster
+// LOBE LIMPET: website videos (students, parents and teachers)
+// - <div class="llv" data-video="parents|students|teachers"></div> becomes a poster
 //   with a play button; nothing downloads until it's pressed.
 // - Phones and slow connections get the 720p file.
 // - [data-video-picker] buttons open a small player that asks
-//   "I'm a student / I'm a parent" first.
+//   "I'm a student / parent / teacher" first.
 // Captions are burnt into the videos, so they work muted.
 // ============================================================
 (function () {
@@ -18,6 +18,10 @@
     students: {
       title: 'Lobe Limpet for students, in under a minute',
       label: 'Watch the students video (57 seconds)'
+    },
+    teachers: {
+      title: 'Lobe Limpet for teachers, in under a minute',
+      label: 'Watch the teachers video (53 seconds)'
     }
   };
 
@@ -52,7 +56,7 @@
     box.innerHTML =
       '<button type="button" class="llv-start" aria-label="' + VIDEOS[key].label + '">' +
         '<img src="' + poster(key) + '" alt="" loading="lazy" width="1280" height="720">' +
-        '<span class="llv-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>Watch <b>' + (key === 'parents' ? '0:55' : '0:57') + '</b></span>' +
+        '<span class="llv-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>Watch <b>' + ({ parents: '0:55', students: '0:57', teachers: '0:53' })[key] + '</b></span>' +
       '</button>';
     box.querySelector('.llv-start').addEventListener('click', function () { play(box, key); });
   }
@@ -81,7 +85,8 @@
           '<h2>See it in under a minute</h2>' +
           '<p>Which fits you best?</p>' +
           '<div class="llv-pick"><button type="button" class="btn btn-coral" data-k="students">I\'m a student</button>' +
-          '<button type="button" class="btn btn-deep" data-k="parents">I\'m a parent</button></div>' +
+          '<button type="button" class="btn btn-deep" data-k="parents">I\'m a parent</button>' +
+          '<button type="button" class="btn btn-outline" data-k="teachers">I\'m a teacher</button></div>' +
         '</div>' +
       '</div>';
     document.body.appendChild(modal);
@@ -91,17 +96,20 @@
       b.addEventListener('click', function () {
         var key = b.getAttribute('data-k');
         var box = document.createElement('div'); box.className = 'llv llv-in-modal';
-        var other = key === 'parents' ? 'students' : 'parents';
         var swap = document.createElement('p'); swap.className = 'llv-swap';
-        swap.innerHTML = '<a href="' + other + '.html">More for ' + other + '</a> · <button type="button" data-k2="' + other + '">Watch the ' + other + ' video instead</button>';
         var ch = modal.querySelector('.llv-choose'); ch.replaceWith(box);
         box.after(swap);
-        play(box, key);
-        swap.querySelector('[data-k2]').addEventListener('click', function () {
-          swap.querySelector('a').href = key + '.html'; swap.querySelector('a').textContent = 'More for ' + key;
-          var k2 = this.getAttribute('data-k2'); this.setAttribute('data-k2', key); this.textContent = 'Watch the ' + key + ' video instead';
-          key = k2; play(box, k2);
-        });
+        // A link to the page for this audience, and the other two videos
+        function swaps() {
+          swap.innerHTML = '<a href="' + key + '.html">More for ' + key + '</a>' +
+            Object.keys(VIDEOS).filter(function (k) { return k !== key; }).map(function (k) {
+              return ' · <button type="button" data-k2="' + k + '">Watch the ' + k + ' video</button>';
+            }).join('');
+          swap.querySelectorAll('[data-k2]').forEach(function (x) {
+            x.addEventListener('click', function () { key = x.getAttribute('data-k2'); play(box, key); swaps(); });
+          });
+        }
+        play(box, key); swaps();
       });
     });
     document.addEventListener('keydown', onKey);

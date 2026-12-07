@@ -23,18 +23,22 @@
   // ── Where the demo starts (works on the dev site under /hub/ and live at the root) ──
   var BASE = location.pathname.replace(/[^/]*$/, '');      // the app folder, e.g. /hub/ or /
   var DEMO_HOME = BASE + 'demo/';
-  var view = SS.getItem('ll_demo_view') === 'student' ? 'student' : 'parent';
+  var view = ({ student: 'student', teacher: 'teacher' })[SS.getItem('ll_demo_view')] || 'parent';
+  var HOME = { parent: 'parent.html', student: 'hub.html', teacher: 'teacher-dashboard.html' };
   var ref = SS.getItem('ll_demo_ref') || '';
   window.LL_DEMO = true;
-  window.__DEMO_UID = view === 'student' ? 'demo-sam' : 'demo-parent';
+  window.__DEMO_UID = ({ student: 'demo-sam', teacher: 'demo-teacher' })[view] || 'demo-parent';
 
   // ── Each view has its own home page ──
   var page = (location.pathname.match(/([^/]*)\.html$/) || [])[1] || '';
-  if (view === 'student' && page === 'parent') { location.replace(BASE + 'hub.html'); return; }
-  if (view === 'parent' && page === 'hub') { location.replace(BASE + 'parent.html'); return; }
+  // (a teacher's "View" on a student opens hub.html?viewAs=…, which is fine)
+  var homePage = HOME[view].replace('.html', '');
+  if (/^(parent|hub|teacher-dashboard)$/.test(page) && page !== homePage && !(page === 'hub' && /[?&]viewAs=/.test(location.search))) {
+    location.replace(BASE + HOME[view]); return;
+  }
   // The pack builder: parents and students each have their own
   if (page === 'admin') {
-    var want = view === 'student' ? 'student' : 'parent';
+    var want = view;
     if ((location.search.match(/[?&]mine=([a-z]+)/) || [])[1] !== want) {
       location.replace(BASE + 'admin.html' + location.search.replace(/([?&]mine=)[a-z]+/, '$1' + want)); return;
     }
@@ -88,7 +92,7 @@
     window.LLDemoCount && window.LLDemoCount('start', where);
     leave();
     // The code also travels in the link, in case this is an in-app browser whose storage won't follow
-    location.href = BASE + 'login.html?signup=' + (view === 'student' ? 'student' : 'parent') + (code ? '&ref=' + encodeURIComponent(code) : '');
+    location.href = BASE + 'login.html?signup=' + view + (code ? '&ref=' + encodeURIComponent(code) : '');
   }
   // Exit demo: back to your own home if you're signed in on this browser
   // (ll_home is in the real storage), otherwise the website's home page
@@ -102,7 +106,7 @@
   function switchView(v) {
     if (v === view) return;
     SS.setItem('ll_demo_view', v);
-    location.href = BASE + (v === 'student' ? 'hub.html' : 'parent.html');
+    location.href = BASE + HOME[v];
   }
   window.LLDemo = { view: view, ref: ref, note: note, startFree: startFree, restart: restart, switchView: switchView, leave: leave, exit: exitDemo };
 
@@ -207,11 +211,12 @@
     b.id = 'lldemo-bar';
     b.innerHTML =
       '<span class="lldemo-tag">Demo</span>' +
-      '<span class="lldemo-txt">Sam’s an example student. Try anything: it’s all cleared when you close this tab.' +
+      '<span class="lldemo-txt">' + (view === 'teacher' ? 'Ms Bennett is an example teacher with two classes.' : 'Sam’s an example student.') + ' Try anything: it’s all cleared when you close this tab.' +
         (view === 'parent' ? ' <a href="' + DEMO_HOME + 'email.html">See Alex’s Sunday email</a>' : '') + '</span>' +
       '<span class="lldemo-switch" role="group" aria-label="Choose a view">' +
         '<button type="button" data-v="parent"' + (view === 'parent' ? ' aria-pressed="true"' : '') + '>Parent view</button>' +
         '<button type="button" data-v="student"' + (view === 'student' ? ' aria-pressed="true"' : '') + '>Student view</button>' +
+        '<button type="button" data-v="teacher"' + (view === 'teacher' ? ' aria-pressed="true"' : '') + '>Teacher view</button>' +
       '</span>' +
       '<button type="button" class="lldemo-try" aria-expanded="false">✨ Things to try</button>' +
       '<a class="lldemo-go" href="#">Start free →</a>' +
@@ -235,6 +240,14 @@
     return BASE + 'quiz.html?groupId=demo-y10&subjectId=' + parts[3] + '&subjectName=' + encodeURIComponent(sname) + '&topicId=' + parts[5] + '&topicName=' + encodeURIComponent(topic);
   }
   function trySteps() {
+    var TD = BASE + 'teacher-dashboard.html';
+    if (view === 'teacher') return [
+      { id: 't-home', t: 'Your classes at a glance', d: 'Who’s revising, who’s gone quiet and what needs your attention.', href: TD, on: /teacher-dashboard\.html(#home)?$/ },
+      { id: 't-grid', t: 'See the gaps in 10C', d: 'Every student against every topic, colour coded, with who needs a nudge.', href: TD + '?progress=demo-10c', on: /progress=/ },
+      { id: 't-code', t: 'The class join code', d: 'Students sign up with it and get the class’s revision.', href: TD + '?code=demo-10c', on: /code=/ },
+      { id: 't-make', t: 'Make revision from your own material', d: 'Tap ＋ Make revision, then From a sheet, then the example sheet.', href: BASE + 'admin.html?mine=teacher', on: /admin\.html\?mine=teacher/ },
+      { id: 't-sam', t: 'See it as a student', d: 'Sam is in 10C: his plan, the subject map and a quiz.', go: 'student' },
+    ];
     if (view === 'parent') return [
       { id: 'p-home', t: 'Sam’s week at a glance', d: 'Revision time, the weekly goal and what needs your attention.', href: BASE + 'parent.html', on: /parent\.html$/ },
       { id: 'p-email', t: 'Read Alex’s Sunday email', d: 'The summary parents get every Sunday at 6pm.', href: DEMO_HOME + 'email.html', on: /demo\/email\.html/ },
@@ -270,7 +283,7 @@
       '<ol>' + trySteps().map(function (s) {
         return '<li class="' + (t[s.id] ? 'done' : '') + '"><a href="' + (s.href || '#') + '" data-id="' + s.id + '"' + (s.go ? ' data-go="' + s.go + '"' : '') + '><span class="lldemo-tick">' + (t[s.id] ? '✓' : '') + '</span><span><b></b><small></small></span></a></li>';
       }).join('') + '</ol>' +
-      '<p class="lldemo-try-f">Sam’s topics show notes and 10 questions each from our ready-made AQA packs. The full packs have 30 or more questions per topic, with Plus.</p>';
+      '<p class="lldemo-try-f">' + (view === 'teacher' ? 'The classes and students are made up. ' : '') + 'Sam’s topics show notes and 10 questions each from our ready-made AQA packs. The full packs have 30 or more questions per topic, with Plus.</p>';
     var steps = trySteps();
     p.querySelectorAll('li').forEach(function (li, i) { li.querySelector('b').textContent = steps[i].t; li.querySelector('small').textContent = steps[i].d; });
     p.querySelector('.lldemo-try-x').onclick = function () { tryPanel(false); };

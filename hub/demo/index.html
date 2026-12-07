@@ -43,6 +43,7 @@
     .btn small { display: block; font-weight: 500; font-size: 13px; margin-top: 4px; opacity: .9; }
     .btn-parent { background: var(--deep); color: #fff; }
     .btn-student { background: var(--sea); color: var(--deep); }
+    .btn-teacher { background: #fff; color: var(--deep); border: 2px solid var(--sea); }
     .fine { font-size: 13px; margin-top: 16px; }
     .fine a { color: var(--coral-dark); font-weight: 600; }
     .more { margin: 12px 0 0; font-size: 14px; }
@@ -55,11 +56,12 @@
     <a class="logo" href="../"><img src="../assets/images/brand/favicon.svg" alt="">Lobe Limpet</a>
     <img class="lobey" src="../assets/images/brand/mascot/limpet-family.svg" alt="">
     <h1>Have a look around</h1>
-    <p>Meet Sam, an example Year 10 student revising for GCSEs. See what a parent sees, or try it as Sam: quizzes and flashcards work, and nothing you do is saved.</p>
+    <p>Meet Sam, an example Year 10 student revising for GCSEs. See what a parent or a teacher sees, or try it as Sam: quizzes and flashcards work, and nothing you do is saved.</p>
     <p class="code" id="code" hidden></p>
     <div class="btns">
       <a class="btn btn-parent" href="../parent.html" data-view="parent">See it as a parent<small>Progress, study plan and test results</small></a>
       <a class="btn btn-student" href="../hub.html" data-view="student">Try it as Sam<small>Today's revision, quizzes and flashcards</small></a>
+      <a class="btn btn-teacher" href="../teacher-dashboard.html" data-view="teacher">See it as a teacher<small>Two classes, the class grid and join codes</small></a>
     </div>
     <p class="more"><a href="../" id="learn" target="_blank" rel="noopener">Find out more about Lobe Limpet ›</a></p>
     <p class="fine">No sign-up needed. Like it? <a href="../login.html?signup=parent" id="start">Start free</a></p>
@@ -92,7 +94,7 @@
       window.LLDemoCount('visit', 'front');
       // A link straight into a view: demo/?view=student
       var v = q.get('view');
-      if ((v === 'parent' || v === 'student') && go(v)) location.replace(v === 'student' ? '../hub.html' : '../parent.html');
+      if ((v === 'parent' || v === 'student' || v === 'teacher') && go(v)) location.replace(({ student: '../hub.html', teacher: '../teacher-dashboard.html' })[v] || '../parent.html');
       // Leaving through Start free ends the demo in this tab
       document.getElementById('start').addEventListener('click', function () { window.LLDemoCount('start', 'front'); ss.removeItem('ll_demo'); ss.removeItem('ll_demo_view'); });
     })();
