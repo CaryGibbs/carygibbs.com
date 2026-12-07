@@ -8,7 +8,7 @@
 // Captions are burnt into the videos, so they work muted.
 // ============================================================
 (function () {
-  var V = '20261207t';
+  var V = '20261207u';
   var BASE = 'assets/video/';
   var VIDEOS = {
     parents: {
@@ -52,8 +52,7 @@
     box.innerHTML =
       '<button type="button" class="llv-start" aria-label="' + VIDEOS[key].label + '">' +
         '<img src="' + poster(key) + '" alt="" loading="lazy" width="1280" height="720">' +
-        '<span class="llv-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>' +
-        '<span class="llv-len">' + (key === 'parents' ? '0:55' : '0:57') + '</span>' +
+        '<span class="llv-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>Watch <b>' + (key === 'parents' ? '0:55' : '0:57') + '</b></span>' +
       '</button>';
     box.querySelector('.llv-start').addEventListener('click', function () { play(box, key); });
   }
