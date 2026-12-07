@@ -5,16 +5,16 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261207s';
+import { auth, db } from './firebase-config.js?v=20261207u';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261207s';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261207s';
-import { openDeleteAccount } from './account.js?v=20261207s';
-import { formatAccountNo } from './account-no.js?v=20261207s';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261207s';
-import { sendPasswordEmail } from './mail.js?v=20261207s';
-import { openEmailChange } from './email-change.js?v=20261207s';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261207s';
+import { workerAction } from './ai.js?v=20261207u';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261207u';
+import { openDeleteAccount } from './account.js?v=20261207u';
+import { formatAccountNo } from './account-no.js?v=20261207u';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261207u';
+import { sendPasswordEmail } from './mail.js?v=20261207u';
+import { openEmailChange } from './email-change.js?v=20261207u';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261207u';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -234,7 +234,7 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
 async function fillShare(user) {
   const el = document.getElementById('as-share');
   if (!el || user.isPreview) return;
-  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage } = await import('./referral.js?v=20261207s');
+  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage } = await import('./referral.js?v=20261207u');
   if (!referralsLive(await getReferralSettings())) return;
   const r = await myCode();
   if (!r?.on || !r.code || !el.isConnected) return;

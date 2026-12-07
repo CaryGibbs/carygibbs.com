@@ -15,7 +15,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  var V = '20261207s';
+  var V = '20261207u';
   var SS = window.sessionStorage;
   var realLocal = null;
   try { realLocal = window.localStorage; } catch (e) { /* blocked */ }
@@ -90,13 +90,21 @@
     // The code also travels in the link, in case this is an in-app browser whose storage won't follow
     location.href = BASE + 'login.html?signup=' + (view === 'student' ? 'student' : 'parent') + (code ? '&ref=' + encodeURIComponent(code) : '');
   }
+  // Exit demo: back to your own home if you're signed in on this browser
+  // (ll_home is in the real storage), otherwise the website's home page
+  function exitDemo() {
+    var home = '';
+    try { home = realLocal && realLocal.getItem('ll_home') || ''; } catch (e) { /* blocked */ }
+    leave();
+    location.href = BASE + (/^[a-z-]+\.html$/.test(home) ? home : 'index.html');
+  }
   function restart() { location.href = DEMO_HOME + (ref ? '?ref=' + encodeURIComponent(ref) : ''); }
   function switchView(v) {
     if (v === view) return;
     SS.setItem('ll_demo_view', v);
     location.href = BASE + (v === 'student' ? 'hub.html' : 'parent.html');
   }
-  window.LLDemo = { view: view, ref: ref, note: note, startFree: startFree, restart: restart, switchView: switchView, leave: leave };
+  window.LLDemo = { view: view, ref: ref, note: note, startFree: startFree, restart: restart, switchView: switchView, leave: leave, exit: exitDemo };
 
   // ── Outside requests: nothing leaves except page files on this site ──
   var WORKER = 'workers.dev';
@@ -206,9 +214,11 @@
         '<button type="button" data-v="student"' + (view === 'student' ? ' aria-pressed="true"' : '') + '>Student view</button>' +
       '</span>' +
       '<button type="button" class="lldemo-try" aria-expanded="false">✨ Things to try</button>' +
-      '<a class="lldemo-go" href="#">Start free →</a>';
+      '<a class="lldemo-go" href="#">Start free →</a>' +
+      '<a class="lldemo-exit" href="#">Exit demo</a>';
     b.querySelectorAll('[data-v]').forEach(function (x) { x.onclick = function () { switchView(x.getAttribute('data-v')); }; });
     b.querySelector('.lldemo-go').onclick = function (e) { e.preventDefault(); startFree('bar'); };
+    b.querySelector('.lldemo-exit').onclick = function (e) { e.preventDefault(); exitDemo(); };
     b.querySelector('.lldemo-try').onclick = function () { tryPanel(!document.getElementById('lldemo-try')); };
     document.body.insertBefore(b, document.body.firstChild);
     document.documentElement.classList.add('lldemo');

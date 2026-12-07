@@ -14,7 +14,7 @@
     if (/^(parent|hub|quiz|mindmap|cards|profile|paper-results)$/.test(page) ||
         (page === 'admin' && /[?&]mine=(parent|student)\b/.test(location.search))) {   // the pack builder
 
-      document.write('<script src="' + base + 'demo/demo-mode.js?v=20261207s"><\/script>');
+      document.write('<script src="' + base + 'demo/demo-mode.js?v=20261207u"><\/script>');
       return;
     }
     var ref = ss.getItem('ll_demo_ref') || '';
@@ -33,6 +33,15 @@
       a.href = base + 'parent.html'; a.textContent = '← Back to the demo';
       a.setAttribute('style', 'position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99998;background:#0f3d3e;color:#fff;font:600 14px/1 system-ui,sans-serif;padding:11px 16px;border-radius:999px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25)');
       document.body.appendChild(a);
+      var x = document.createElement('a');   // or leave the demo here
+      x.href = '#'; x.textContent = 'Exit demo';
+      x.setAttribute('style', 'position:fixed;right:14px;bottom:18px;z-index:99998;color:#0f3d3e;background:#fff;font:600 13px/1 system-ui,sans-serif;padding:9px 12px;border-radius:999px;text-decoration:underline;box-shadow:0 2px 8px rgba(0,0,0,.18)');
+      x.onclick = function (e) {
+        e.preventDefault();
+        for (var i = ss.length - 1; i >= 0; i--) { var k = ss.key(i); if (k && (k === 'll_demo' || k === 'll_demo_view' || k.indexOf('lldemo:') === 0)) ss.removeItem(k); }
+        location.reload();
+      };
+      document.body.appendChild(x);
     });
   } catch (e) { /* storage blocked: no demo */ }
 })();

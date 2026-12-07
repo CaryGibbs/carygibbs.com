@@ -12,6 +12,8 @@ html.lldemo body.app-layout { flex-wrap: wrap; }
 #lldemo-bar .lldemo-switch button[aria-pressed="true"] { background: #fff; color: #123a4a; }
 #lldemo-bar .lldemo-go { background: #ff7a59; color: #fff; font-weight: 700; text-decoration: none; padding: 9px 14px; border-radius: 999px; white-space: nowrap; }
 #lldemo-bar .lldemo-go:hover { background: #e85f3d; }
+#lldemo-bar .lldemo-exit { color: #fff; opacity: .85; font-weight: 600; text-decoration: underline; white-space: nowrap; }
+#lldemo-bar .lldemo-exit:hover { opacity: 1; }
 @media (max-width: 560px) {
   #lldemo-bar { font-size: 13px; padding: 8px 10px; }
   /* On phones the bar keeps to two rows: the explainer is on the demo's front page, and
