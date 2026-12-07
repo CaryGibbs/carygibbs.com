@@ -245,6 +245,12 @@
     .scope-bar select { font: inherit; font-weight: 600; color: var(--color-text); background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: 999px; padding: 5px 10px; max-width: min(420px, 100%); }
     .scope-clear { font: inherit; font-size: 0.78rem; background: none; border: none; color: var(--color-primary); font-weight: 600; cursor: pointer; text-decoration: underline; }
     @media (max-width: 760px) { .scope-bar { padding: 8px 12px; } .scope-bar select { flex: 1; min-width: 0; } }
+    @media (max-width: 760px) {
+      .outline-topic-header { flex-wrap: wrap; row-gap: 4px; column-gap: 8px; padding-left: var(--space-md); }
+      .outline-topic-name { flex: 1 1 55%; min-width: 0; }
+      .outline-topic-count { display: none; }
+      .outline-keypoints { padding-left: var(--space-md); }
+    }
     .ts-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; background: none; border: none; padding: 0; font: inherit; font-size: 0.8rem; color: var(--color-text-muted); cursor: pointer; text-decoration: underline; }
     .ol-step { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--c, var(--color-border)); font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; flex-shrink: 0; }
     .ol-next { font-family: var(--font-ui); font-size: 0.7rem; font-weight: 700; color: #fff; background: var(--color-primary); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
