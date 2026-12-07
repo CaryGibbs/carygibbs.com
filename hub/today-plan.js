@@ -12,10 +12,10 @@
 // Nothing is saved. See claude/today-plan.md.
 // ============================================================
 
-import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261207j';
-import { activeFocus, focusTopics } from './focus.js?v=20261207j';
-import { practiseHref } from './paper-insights.js?v=20261207j';
-import { upcomingTests } from './tests.js?v=20261207j';
+import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261207k';
+import { activeFocus, focusTopics } from './focus.js?v=20261207k';
+import { practiseHref } from './paper-insights.js?v=20261207k';
+import { upcomingTests } from './tests.js?v=20261207k';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
@@ -81,7 +81,8 @@ export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, r
   if (ins) {
     const list = focusTopics(ins);
     list.forEach(t => usedTopics.add(t.id));
-    steps.push({ kind: 'test-focus', icon: 'target', title: `Practise ${names(list)}`, sub: `${ins.subject || ''} · from ${ins.exam || 'your test'}`.replace(/^ · /, ''),
+    steps.push({ kind: 'test-focus', icon: 'target', title: list.length === 1 ? `Practise ${list[0].name}` : `Practise your ${list.length} test topics to work on`,
+      sub: [ins.subject, list.length > 1 ? names(list) : '', `from ${ins.exam || 'your test'}`].filter(Boolean).join(' · '),
       mins: 8, href: practiseHref(ins), done: quizzedToday(profile, ins.subjectId, list.map(t => t.id)) });
   }
 
@@ -137,7 +138,7 @@ export function todayPlanHtml({ steps, head = '', allDoneText = '' }) {
     </li>`;
   }).join('');
   const start = next
-    ? `<a class="btn btn-primary tp-start" href="${esc(next.href)}"><i data-icon="play"></i> ${steps.indexOf(next) === 0 || steps.slice(0, steps.indexOf(next)).every(s => !s.done) ? 'Start' : 'Carry on'}: ${esc(next.title)}</a>
+    ? `<a class="btn btn-primary tp-start" href="${esc(next.href)}"><i data-icon="play"></i> ${steps.some(s => s.done) ? 'Carry on' : 'Start'}${steps.filter(s => !s.done).length > 1 ? ` with step ${steps.indexOf(next) + 1}` : ''}</a>
        ${left ? `<span class="tp-left">About ${left} min${steps.filter(s => !s.done).length > 1 ? ' for the lot' : ''}</span>` : ''}`
     : `<div class="tp-done">${esc(allDoneText || 'All done for today. Anything more is a bonus!')}</div>`;
   return `<div class="today-plan">

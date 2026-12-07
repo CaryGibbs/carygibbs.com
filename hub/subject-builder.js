@@ -13,12 +13,12 @@
 // without sending the whole document again and again (cost).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207j';
-import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261207j';
-import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261207j';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261207j';
-import { notesPromptFromText, notesPromptResearch, questionsPrompt, notesToText, QUESTION_TYPES, injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261207j';
-import { logEvent } from './log.js?v=20261207j';
+import { db } from './firebase-config.js?v=20261207k';
+import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261207k';
+import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261207k';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261207k';
+import { notesPromptFromText, notesPromptResearch, questionsPrompt, notesToText, QUESTION_TYPES, injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261207k';
+import { logEvent } from './log.js?v=20261207k';
 import {
   doc, getDocs, updateDoc, addDoc, collection, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
