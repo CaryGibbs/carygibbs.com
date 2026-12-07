@@ -161,6 +161,19 @@
       });
     });
   });
+  // How Chemistry's topics build on each other, for the learning order and arrows on the Learn map (topic-mastery.js)
+  var linkTopics = function (pid, name, after) {
+    var id = function (n) { var t = TOP[pid].filter(function (x) { return x.name === n; })[0]; return t && t.id; };
+    var doc = D['content/' + PACK + '/subjects/' + SUBJ[pid] + '/topics/' + id(name)];
+    if (doc) doc.buildsOn = after.map(id).filter(Boolean);
+  };
+  linkTopics('demo-chem', 'Bonding, structure and properties', ['Atomic structure and the periodic table']);
+  linkTopics('demo-chem', 'Quantitative chemistry', ['Atomic structure and the periodic table']);
+  linkTopics('demo-chem', 'Chemical changes', ['Bonding, structure and properties', 'Quantitative chemistry']);
+  linkTopics('demo-chem', 'Energy changes', ['Chemical changes']);
+  linkTopics('demo-chem', 'Rates of reaction', ['Energy changes', 'Quantitative chemistry']);
+  linkTopics('demo-chem', 'Chemistry of the atmosphere', ['Chemical changes']);
+
   // Cheat sheets already made for two topics, as they would be in a real pack
   // (the others are laid out from the notes by demo-ai.js when opened)
   var sheetFor = function (pid, name, sheet) { D['content/' + PACK + '/subjects/' + SUBJ[pid] + '/topics/' + TOP[pid].filter(function (t) { return t.name === name; })[0].id].cheatSheet = sheet; };

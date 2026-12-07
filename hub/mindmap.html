@@ -601,11 +601,13 @@ function fitToContent(canvas) {
     y0 = Math.min(y0, n.y - ry); y1 = Math.max(y1, n.y + ry);
   });
   const pad = 24;
-  const z = Math.min((W - pad * 2) / (x1 - x0), (H - pad * 2 - 40) / (y1 - y0), 1.4);
+  // room for the key/test switch at the top and the hint at the bottom
+  const top = document.getElementById('map-top')?.offsetHeight ? 44 : 0;
+  const z = Math.min((W - pad * 2) / (x1 - x0), (H - pad * 2 - 60 - top) / (y1 - y0), 1.4);
   fitZoom = z;
   zoom = z;
   panX = W / 2 - ((x0 + x1) / 2) * z;
-  panY = H / 2 - ((y0 + y1) / 2) * z;
+  panY = (H + top - 20) / 2 - ((y0 + y1) / 2) * z;
 }
 function zoomAt(newZoom, sx, sy) {
   newZoom = clampZoom(newZoom);
