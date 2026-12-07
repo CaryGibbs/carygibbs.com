@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261207h"></script>
+  <script src="dev-flag.js?v=20261207i"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Hub</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207h">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207h">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207h">
-  <link rel="manifest" href="manifest.webmanifest?v=20261207h">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207i">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207i">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207i">
+  <link rel="manifest" href="manifest.webmanifest?v=20261207i">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261207h">
-  <script src="icons.js?v=20261207h"></script>
-  <link rel="stylesheet" href="stats.css?v=20261207h">
+  <link rel="stylesheet" href="theme.css?v=20261207i">
+  <script src="icons.js?v=20261207i"></script>
+  <link rel="stylesheet" href="stats.css?v=20261207i">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -327,7 +327,7 @@
     .join-msg.err { color: #e03131; }
     .join-msg.ok { color: #0ca678; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261207h">
+  <link rel="stylesheet" href="ui.css?v=20261207i">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -374,11 +374,12 @@
 
   <!-- Today / Revise / Progress (tabs once the student has started; all shown otherwise) -->
   <section class="hub-panel on" id="tab-today" role="tabpanel" aria-labelledby="tabbtn-today">
-    <div id="lobey-streak"></div>
-    <div id="tests-wrap"></div>
+    <div id="plan-wrap"></div>
+    <div id="subjects-strip"></div>
     <div id="result-wrap"></div>
     <div id="first-steps"></div>
-    <div id="plan-wrap"></div>
+    <div id="lobey-streak"></div>
+    <div id="tests-wrap"></div>
     <div id="review-wrap"></div>
     <button type="button" class="hub-tab-next" id="today-to-revise" hidden><i data-icon="book-open"></i> See all your subjects</button>
   </section>
@@ -437,31 +438,32 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261207h';
-import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole, hasPlus, canUseAI } from './auth.js?v=20261207h';
-import { mountUpcomingTests } from './tests.js?v=20261207h';
-import { mountResultNudge, openPastExams, pastExams } from './exam-results.js?v=20261207h';
-import { openAddTest } from './add-test.js?v=20261207h';
-import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261207h';
-import { getLevelInfo, streakStatus, loadStreakSettings } from './gamification.js?v=20261207h';
-import { statsSectionsHtml, renderStats } from './stats.js?v=20261207h';
-import { freshenNames } from './fresh-names.js?v=20261207h';
-import { findClass, joinClass, cleanCode } from './join-class.js?v=20261207h';
-import { listPacks, samePackIds } from './packs.js?v=20261207h';
-import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261207h';
-import { inOrder } from './order.js?v=20261207h';
-import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261207h';
-import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261207h';
-import { showLinkRequests } from './parent-link.js?v=20261207h';
-import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261207h';
-import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261207h';
-import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261207h';
-import { logEvent } from './log.js?v=20261207h';
-import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261207h';
-import { loadCardSets } from './card-sets.js?v=20261207h';
-import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261207h';
-import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES } from './weekly.js?v=20261207h';
-import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261207h';
+import { auth, db } from './firebase-config.js?v=20261207i';
+import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole, hasPlus, canUseAI } from './auth.js?v=20261207i';
+import { mountUpcomingTests } from './tests.js?v=20261207i';
+import { mountResultNudge, openPastExams, pastExams } from './exam-results.js?v=20261207i';
+import { openAddTest } from './add-test.js?v=20261207i';
+import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261207i';
+import { getLevelInfo, streakStatus, loadStreakSettings } from './gamification.js?v=20261207i';
+import { statsSectionsHtml, renderStats } from './stats.js?v=20261207i';
+import { freshenNames } from './fresh-names.js?v=20261207i';
+import { findClass, joinClass, cleanCode } from './join-class.js?v=20261207i';
+import { listPacks, samePackIds } from './packs.js?v=20261207i';
+import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261207i';
+import { inOrder } from './order.js?v=20261207i';
+import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261207i';
+import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261207i';
+import { showLinkRequests } from './parent-link.js?v=20261207i';
+import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261207i';
+import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261207i';
+import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261207i';
+import { logEvent } from './log.js?v=20261207i';
+import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261207i';
+import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261207i';
+import { loadCardSets } from './card-sets.js?v=20261207i';
+import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261207i';
+import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES } from './weekly.js?v=20261207i';
+import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261207i';
 import {
   collection, getDocs, doc, getDoc, updateDoc, query, orderBy
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -492,7 +494,7 @@ window._toggleTopics = (btn) => {
 
 requireAuth(async (user, profile) => {
   hubProfile = profile; hubUser = user;
-  import('./confirm-note.js?v=20261207h').then(m => m.showConfirmNote(document.querySelector('.welcome-banner'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261207i').then(m => m.showConfirmNote(document.querySelector('.welcome-banner'), profile)).catch(() => {});
   await Promise.all([loadStreakSettings(), loadPlanSettings()]);   // admin's streak and study plan rules
   // Allow student, parent, admin — parents/admins can preview hub
   const firstName = (profile.name || 'there').split(' ')[0];
@@ -736,6 +738,7 @@ async function renderPackPicker(user, ids, current) {
 }
 
 let hubProfile = null;   // the student whose hub this is (for Review today)
+let hubSubjects = [], hubTopics = {}, hubShowPack = false;   // what loadSubjects loaded (for Today's plan)
 let hubUser = null;
 
 /* ── Study plan: countdown, today's goal, what to focus on ───── */
@@ -783,6 +786,10 @@ function renderPlanCard(groupId, subjects) {
   // Once started, today's first focus is the Next card at the top (unless reviews come first)
   const focusIsNext = hasStarted(profile) && !dueAll(profile).length;
   const go = s => `{groupId:'${esc(s.packId || groupId)}',subjectId:'${s.id}',subjectName:'${esc(s.name)}'}`;
+  // Once started: one "Today's plan" card (today-plan.js) in place of Next, Focus today and the
+  // areas-to-work-on card, then "Your subjects" with a bar for each
+  if (hasStarted(profile)) renderTodayPlan({ g, L, pct, parts, sum, toExam, nextFocus, focusLoading, subjects, groupId });
+  else {
   wrap.innerHTML = `<div class="plan-card ${g.level}">
     <div class="plan-top">
       <div class="plan-ring${g.done ? ' done' : ''}" style="--p:${pct}"><span>${g.done ? '✓' : pct + '%'}</span></div>
@@ -807,6 +814,7 @@ function renderPlanCard(groupId, subjects) {
   // Tests coming up with their topics (tests.js)
   mountUpcomingTests(document.getElementById('tests-wrap'), profile, {
     packOf: sid => subjects.find(x => x.id === sid)?.packId || null, preview: isPreview() }).catch(e => console.warn('Tests', e.message));
+  }
   // A new school year (students who look after their own revision): moved up?
   if (!isPreview() && !profile.parentUid && !(profile.guardianIds || []).length && yearCheckDue(profile) && !document.getElementById('year-check')) {
     const yc = document.createElement('div');
@@ -819,6 +827,42 @@ function renderPlanCard(groupId, subjects) {
       catch (e) { showToast('Could not save: ' + e.message, 'error'); }
     });
   }
+}
+
+/* ── Today's plan (students who have started) ───────────────── */
+function renderTodayPlan({ g, L, pct, parts, sum, toExam, nextFocus, focusLoading, subjects, groupId }) {
+  const profile = hubProfile;
+  if (!document.getElementById('today-css')) document.head.insertAdjacentHTML('beforeend', `<style id="today-css">${TODAY_CSS}</style>`);
+  // How the student is doing in each subject (topics they can open; Plus-only ones left out without Plus)
+  const pictures = {};
+  hubSubjects.forEach(s => {
+    const topics = (hubTopics[s.packId + '/' + s.id] || []).filter(t => !topicLocked(t, profile));
+    if (!topics.length) return;
+    pictures[s.packId + '/' + s.id] = subjectPicture(profile, { ...s, packTag: hubShowPack ? s.packName : '' }, topics);
+  });
+  const steps = todaySteps({ profile, pictures, due: dueAll(profile).length, reviewSize: REVIEW_SIZE, reviewHref: reviewHref(),
+    planFocus: focusLoading ? [] : nextFocus });
+  const head = `<div class="plan-top">
+      <div class="plan-ring${g.done ? ' done' : ''}" style="--p:${pct}"><span>${g.done ? '✓' : pct + '%'}</span></div>
+      <div class="plan-head">
+        <div class="plan-level">${L.emoji} ${L.label}${L.either ? ` · ${targetText(L)}` : ''}</div>
+        <div class="plan-title">${g.rest ? 'Rest day 😴' : g.done ? 'Goal hit for today! 🎉' : "Today's plan"}</div>
+        <button type="button" class="plan-link" onclick="_openMyPlan()"><i data-icon="calendar"></i> See my plan</button>${pastExams(profile).length ? ` <button type="button" class="plan-link" onclick="_openPastExams()"><i data-icon="award"></i> Past exams</button>` : ''}
+      </div>
+      ${toExam !== null && toExam >= 0 ? `<div class="plan-count" role="button" tabindex="0" onclick="_openMyPlan()" style="cursor:pointer" title="See my plan to the exams"><b>${toExam === 0 ? 'Today' : toExam}</b><span>${toExam === 0 ? esc(sum.exam.name || 'Exams') : `day${toExam === 1 ? '' : 's'} to ${esc(sum.exam.name || 'exams')}`}</span></div>` : ''}
+    </div>
+    ${g.done || g.rest ? '' : `<div class="plan-parts">${parts.join('')}</div>`}`;
+  document.getElementById('plan-wrap').innerHTML = todayPlanHtml({ steps, head,
+    allDoneText: g.rest ? 'Rest day: nothing planned. Enjoy the break!' : focusLoading ? 'Picking today\'s subject…' : 'All done for today. Anything more is a bonus!' });
+  const strip = document.getElementById('subjects-strip');
+  const list = Object.values(pictures);
+  strip.innerHTML = subjectsStripHtml(Object.fromEntries(list.slice(0, 8).map(p => [p.sub.packId + '/' + p.sub.id, p])));
+  // The Next card and the review card are now steps in the plan
+  document.getElementById('top-wrap').innerHTML = '';
+  document.getElementById('review-wrap').innerHTML = '';
+  mountResultNudge(document.getElementById('result-wrap'), profile, { uid: hubUser.previewOf || hubUser.uid, preview: isPreview(), toast: showToast, noFocus: true });
+  mountUpcomingTests(document.getElementById('tests-wrap'), profile, {
+    packOf: sid => subjects.find(x => x.id === sid)?.packId || null, preview: isPreview() }).catch(e => console.warn('Tests', e.message));
 }
 
 /* ── Lobey and the weekly goal ─────────────────────────────── */
@@ -914,6 +958,7 @@ async function loadSubjects(user, groupId) {
     subjectTopics[s.packId + '/' + s.id] = [];
     if (tSnap) subjectTopics[s.packId + '/' + s.id] = inOrder(tSnap);
   }));
+  hubSubjects = subjects; hubTopics = subjectTopics; hubShowPack = showPack;
   renderPlanCard(groupId, subjects);
 
   grid.innerHTML = `
@@ -1174,6 +1219,6 @@ window.showToast = function(msg, type='info') {
 window.addEventListener('error',function(e){if(e&&e.target&&e.target.tagName==='SCRIPT'||/import|export|module/i.test(String(e&&e.message)))setTimeout(offer,1500);},true);
 setTimeout(function(){var w=document.getElementById('welcome-sub');if(w&&/Loading/.test(w.textContent))offer();},12000);})();
 </script>
-<script src="site.js?v=20261207h"></script>
+<script src="site.js?v=20261207i"></script>
 </body>
 </html>
