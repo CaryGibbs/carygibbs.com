@@ -45,6 +45,8 @@
     .btn-student { background: var(--sea); color: var(--deep); }
     .fine { font-size: 13px; margin-top: 16px; }
     .fine a { color: var(--coral-dark); font-weight: 600; }
+    .more { margin: 12px 0 0; font-size: 14px; }
+    .more a { color: var(--deep); font-weight: 600; }
     .code { display: inline-block; margin-top: 4px; background: #fff3ee; color: var(--coral-dark); font-weight: 600; font-size: 14px; padding: 6px 10px; border-radius: 999px; }
   </style>
 </head>
@@ -59,6 +61,7 @@
       <a class="btn btn-parent" href="../parent.html" data-view="parent">See it as a parent<small>Progress, study plan and test results</small></a>
       <a class="btn btn-student" href="../hub.html" data-view="student">Try it as Sam<small>Today's revision, quizzes and flashcards</small></a>
     </div>
+    <p class="more"><a href="../" id="learn">Find out more about Lobe Limpet ›</a></p>
     <p class="fine">No sign-up needed. Like it? <a href="../login.html?signup=parent" id="start">Start free</a></p>
   </main>
   <script src="count.js?v=20261207p"></script>
@@ -75,6 +78,8 @@
         try { localStorage.setItem('ll_ref', JSON.stringify({ code: ref, at: Date.now() })); } catch (e) {}
         var c = document.getElementById('code'); c.textContent = 'Friend’s code ' + ref + ' saved for later'; c.hidden = false;
         document.getElementById('start').href = '../login.html?signup=parent&ref=' + encodeURIComponent(ref);
+        // The website keeps the code too (site.js), so it's there if they sign up from there
+        document.getElementById('learn').href = '../?ref=' + encodeURIComponent(ref);
       }
       function go(view) {
         try { ss.setItem('ll_demo', '1'); ss.setItem('ll_demo_view', view); }
