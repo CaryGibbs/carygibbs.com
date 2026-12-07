@@ -1791,7 +1791,7 @@ function buildOutline() {
     const openId = topics.some(t => t.id === nextTopicId) ? nextTopicId : null;
     const totalQ = topics.reduce((acc, t) => acc + (t.questions||[]).length, 0);
 
-    const totalPts = topics.reduce((acc, t) => acc + (t.keyPoints||[]).length, 0);
+    const totalPts = topics.reduce((acc, t) => acc + flatPoints(t).length, 0);   // points, not sections
     const metaLabel = totalPts ? `${topics.length} topics · ${totalPts} key points` : `${topics.length} topics · ${totalQ} questions`;
     subEl.innerHTML = `
       <div class="outline-subject-header" data-action="toggle-subject">
