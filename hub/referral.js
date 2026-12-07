@@ -8,10 +8,10 @@
 // referralsDev on the dev site). With "on" false, none of this shows.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207o';
+import { db } from './firebase-config.js?v=20261207p';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261207o';
-import { IS_DEV } from './billing.js?v=20261207o';
+import { workerAction } from './ai.js?v=20261207p';
+import { IS_DEV } from './billing.js?v=20261207p';
 
 export const REFERRALS_DOC = IS_DEV ? 'referralsDev' : 'referrals';
 export const REF_DEFAULTS = {

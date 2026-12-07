@@ -110,7 +110,8 @@
 //   action 'newsSend'     admins: the news and tips email (mode count / test / send),
 //                       only to people who asked for it (emailPrefs.news), or to
 //                       beta testers (audience 'beta', emailPrefs.betaUpdates not
-//                       false); audience parents / teachers and plan plus / free
+//                       false); audience parents / teachers / students (16+
+//                       who signed up themselves) and plan plus / free
 //                       narrow it; mode list
 //                       (who's on it), add (someone who agreed, with a note of how),
 //                       remove, candidates / addMany (beta testers who agreed)
@@ -3684,7 +3685,8 @@ async function teacherPreview(env, user, body) {
 /* ============================================================
    News and tips (Admin → News email)
    Only to people who ticked "Send me occasional news and revision
-   tips" (users.emailPrefs.news true), never to student-only accounts.
+   tips" (users.emailPrefs.news true). Student-only accounts only if they
+   signed up as 16 or over (newsAgeOK).
    Admins write it in plain text: blank lines between paragraphs,
    "## " for a heading, "- " for a bullet, **bold**, [words](https://link),
    {name} for the first name, and a line "[button]" for where the
@@ -3737,12 +3739,16 @@ function newsEmail(n, person, unsub, kind = 'news') {
   return { subject: n.subject.replace(/\{name\}/g, firstName(person.name) || 'there'), html: emailHtml(content), text: emailText(plain) };
 }
 const studentOnlyAcc = u => rolesOf(u).has('student') && rolesOf(u).size === 1;
-const newsWanted = u => u.email && u.emailPrefs?.news === true && !studentOnlyAcc(u);
-// Beta tester updates: every beta tester (not student-only accounts) unless
+// Student-only accounts get news and beta tester updates only if they
+// signed up themselves as 16 or over (ageBand '16+'). Under-16s and
+// students a parent made (no age band) never do.
+const newsAgeOK = u => !studentOnlyAcc(u) || u.ageBand === '16+';
+const newsWanted = u => u.email && u.emailPrefs?.news === true && newsAgeOK(u);
+// Beta tester updates: every beta tester (adults and 16+ students) unless
 // they turned them off (emailPrefs.betaUpdates false), whether or not
 // they're on the news list
-const betaWanted = u => u.email && u.betaTester === true && u.emailPrefs?.betaUpdates !== false && !studentOnlyAcc(u);
-const NEWS_AUDIENCES = { all: 'Everyone on the news list', beta: 'Beta testers', parents: 'Parents on the news list', teachers: 'Teachers on the news list' };
+const betaWanted = u => u.email && u.betaTester === true && u.emailPrefs?.betaUpdates !== false && newsAgeOK(u);
+const NEWS_AUDIENCES = { all: 'Everyone on the news list', beta: 'Beta testers', parents: 'Parents on the news list', teachers: 'Teachers on the news list', students: 'Students on the news list' };
 const NEWS_PLANS = { any: '', plus: 'Plus only', free: 'Free only' };
 function newsAudienceOf(body) {
   const audience = Object.hasOwn(NEWS_AUDIENCES, body.audience) ? body.audience : 'all';
@@ -3759,6 +3765,7 @@ function newsRecipients(users, { audience, plan }) {
     if (audience === 'beta' ? !betaWanted(u) : !newsWanted(u)) return false;
     if (audience === 'parents' && !rolesOf(u).has('parent')) return false;
     if (audience === 'teachers' && !rolesOf(u).has('teacher')) return false;
+    if (audience === 'students' && !studentOnlyAcc(u)) return false;
     if (plan === 'plus' && !plusOf(u)) return false;
     if (plan === 'free' && plusOf(u)) return false;
     return true;
@@ -3802,7 +3809,7 @@ async function newsAction(env, user, body) {
   // 'candidates' lists them; 'addMany' adds the ones you picked, with a note.
   if (mode === 'candidates' || mode === 'addMany') {
     const all = await usersForWeekly(tok);
-    const open = all.filter(u => u.email && u.emailPrefs?.news === undefined && !(rolesOf(u).has('student') && rolesOf(u).size === 1));
+    const open = all.filter(u => u.email && u.emailPrefs?.news === undefined && newsAgeOK(u));
     if (mode === 'candidates') return { people: open.map(u => ({ uid: u.id, name: u.name || '', email: u.email, roles: [...rolesOf(u)] }))
       .sort((a, b) => String(a.name).localeCompare(String(b.name))) };
     const note = String(body.note || '').trim().slice(0, 200);

@@ -5,16 +5,16 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261207o';
+import { auth, db } from './firebase-config.js?v=20261207p';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261207o';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261207o';
-import { openDeleteAccount } from './account.js?v=20261207o';
-import { formatAccountNo } from './account-no.js?v=20261207o';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261207o';
-import { sendPasswordEmail } from './mail.js?v=20261207o';
-import { openEmailChange } from './email-change.js?v=20261207o';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261207o';
+import { workerAction } from './ai.js?v=20261207p';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261207p';
+import { openDeleteAccount } from './account.js?v=20261207p';
+import { formatAccountNo } from './account-no.js?v=20261207p';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261207p';
+import { sendPasswordEmail } from './mail.js?v=20261207p';
+import { openEmailChange } from './email-change.js?v=20261207p';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261207p';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -29,6 +29,9 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
   const isAdmin = user.uid === OWNER_UID || viewsOf(profile).includes('admin');
   // A student only (no parent, teacher or admin role): student wording
   const studentOnly = isStudent(profile) && !viewsOf(profile).length;
+  // News and beta tester updates: adults, and students who signed up
+  // themselves as 16 or over (the Worker checks the same)
+  const newsOK = !studentOnly || profile.ageBand === '16+';
   const roles = viewsOf(profile).map(v => ROLE[v] || v).join(', ') || (studentOnly ? 'Student' : 'Account');
   const email = profile.email || user.email || '';
   const isParent = viewsOf(profile).includes('parent');
@@ -100,9 +103,9 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
         <div class="as-group">Emails${profile.betaTester || isAdmin ? ' and beta testing' : ''}</div>
         <details class="as-sec as-fold" id="as-emails">
           <summary><span><strong>Emails</strong><small id="as-email-sum"></small></span></summary>
-          <label class="as-check"><input type="checkbox" id="as-news" ${profile.emailPrefs?.news ? 'checked' : ''}>
+          ${newsOK ? `<label class="as-check"><input type="checkbox" id="as-news" ${profile.emailPrefs?.news ? 'checked' : ''}>
             <span>Occasional news and ${isTeacher && !isParent ? 'tips' : 'revision tips'}<small>About once a month at most. Account emails, like password links, always come.</small></span></label>
-          <span class="as-msg" id="as-news-msg" role="status"></span>
+          <span class="as-msg" id="as-news-msg" role="status"></span>` : '<p class="as-hint">We only send you account emails, like password links.</p>'}
           ${hereSummaries.map(k => SUMMARY[k](false)).join('')}
           ${otherSummaries.length ? `<div class="as-other">
             <div class="as-other-head">From your other ${otherSummaries.length > 1 ? 'roles' : 'role'}</div>
@@ -112,9 +115,9 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
           ${isAdmin ? '<p class="as-hint" style="margin-top:6px;">Email previews for checking how these look are in Admin → Site settings → Email previews.</p>' : ''}
         </details>
         ${profile.betaTester || isAdmin ? `<details class="as-sec as-fold" id="as-beta">
-          <summary><span><strong>Beta testing</strong><small id="as-beta-sum">${profile.betaTester && !studentOnly ? `Feedback tab · updates ${profile.emailPrefs?.betaUpdates === false ? 'off' : 'on'}` : 'The 🧪 Beta feedback tab'}</small></span></summary>
+          <summary><span><strong>Beta testing</strong><small id="as-beta-sum">${profile.betaTester && newsOK ? `Feedback tab · updates ${profile.emailPrefs?.betaUpdates === false ? 'off' : 'on'}` : 'The 🧪 Beta feedback tab'}</small></span></summary>
           <p class="as-hint">${isAdmin && !profile.betaTester ? 'You see the 🧪 Beta feedback tab as an admin.' : "You're a beta tester, so you see the 🧪 Beta feedback tab on the right of every page."}</p>
-          ${profile.betaTester && !studentOnly ? `<label class="as-check" style="margin:4px 0 10px;"><input type="checkbox" id="as-beta-upd" ${profile.emailPrefs?.betaUpdates === false ? '' : 'checked'}>
+          ${profile.betaTester && newsOK ? `<label class="as-check" style="margin:4px 0 10px;"><input type="checkbox" id="as-beta-upd" ${profile.emailPrefs?.betaUpdates === false ? '' : 'checked'}>
             <span>Beta tester updates<small>Occasional emails just for beta testers: what's new to try, and what we've changed from your feedback.</small></span></label>
           <span class="as-msg" id="as-beta-upd-msg" role="status"></span>` : ''}
           <button class="btn btn-secondary" id="as-beta-welcome">Show the beta feedback welcome again</button>
@@ -150,7 +153,7 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
   // Emails: a one-line summary of what's on, kept up to date as boxes are ticked
   const emailSum = () => {
     const on = id => document.getElementById(id)?.checked;
-    const parts = [`News ${on('as-news') ? 'on' : 'off'}`];
+    const parts = document.getElementById('as-news') ? [`News ${on('as-news') ? 'on' : 'off'}`] : ['Account emails only'];
     if (document.getElementById('as-weekly')) parts.push(`Sunday summary ${on('as-weekly') ? 'on' : 'off'}`);
     if (document.getElementById('as-class')) parts.push(`Class summary ${on('as-class') ? 'on' : 'off'}`);
     document.getElementById('as-email-sum').textContent = parts.join(' · ');
@@ -231,7 +234,7 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
 async function fillShare(user) {
   const el = document.getElementById('as-share');
   if (!el || user.isPreview) return;
-  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage } = await import('./referral.js?v=20261207o');
+  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage } = await import('./referral.js?v=20261207p');
   if (!referralsLive(await getReferralSettings())) return;
   const r = await myCode();
   if (!r?.on || !r.code || !el.isConnected) return;
