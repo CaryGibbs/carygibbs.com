@@ -834,7 +834,11 @@ function computeMastery() {
   testAhead = showMastery ? upcomingTest(_currentProfile, subjectId, groupId) : null;
   if (testAhead) testAhead = { ...testAhead, topicIds: testAhead.topicIds.filter(id => subjectTopics.some(t => t.id === id)) };
   if (testAhead && !testAhead.topicIds.length) testAhead = null;
-  const nu = showMastery ? nextUp(routeOrder(subjectTopics), mastery) : null;
+  // With a test coming up, pick from its topics first (unless they're all strong)
+  const ordered = routeOrder(subjectTopics);
+  const inTest = testAhead ? ordered.filter(t => testAhead.topicIds.includes(t.id)) : [];
+  const testWork = inTest.some(t => mastery[t.id] && mastery[t.id].status !== 'strong');
+  const nu = showMastery ? nextUp(testWork ? inTest : ordered, mastery) : null;
   nextTopicId = nu ? nu.id : null;
 }
 
