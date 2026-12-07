@@ -17,7 +17,8 @@
 //
 //   { type: 'table', title, headers: ['Day', 'Cakes'], rows: [{ cells: ['Monday', 24] }, ...] }
 //
-//   Shapes and grids: { type: 'shape' }, { type: 'rays' }, { type: 'grid' }, { type: 'cuboid' }
+//   Shapes and grids: { type: 'shape' }, { type: 'rays' }, { type: 'grid' }, { type: 'cuboid' },
+//   curves and circles on axes: { type: 'graph' }
 //   (see each function below for its fields).
 //
 // chartSvg(chart) returns an SVG (or HTML table) string; the data is only ever
@@ -44,6 +45,7 @@ function describe(c) {
     (c.rows || []).map(r => `${r.label}: ${fmt(num(r.count))} symbols`).join('; ');
   if (c.type === 'bar') return `${t}Bar chart${c.yLabel ? ` of ${c.yLabel}` : ''}`;
   if (c.type === 'line') return `${t}Line graph${c.yLabel ? ` of ${c.yLabel}` : ''}`;
+  if (c.type === 'graph') return `${t}Graph sketch`;
   if (c.type === 'pie') return `${t}Pie chart with sectors: ${(c.slices || []).map(s => s.label).join(', ')}`;
   return `${t}Chart`;
 }
@@ -359,7 +361,158 @@ function cuboid(c) {
   return svg(w, h, b, 'Cuboid');
 }
 
-const DRAW = { pictogram, bar, line, pie, table, shape, rays, grid, cuboid };
+/* ── Curves and circles on axes (A level graph sketching) ──── */
+//   { type: 'graph', xMin, xMax, yMin, yMax, title?,
+//     grid?: true (squared grid with numbered axes) or false (plain sketch axes, the default),
+//     step?: 1 (axis numbering when grid is on), equal?: false (true keeps x and y units the same,
+//       e.g. for circles; default true when there's a circle),
+//     curves: [ one of:
+//       { kind: 'poly', coeffs: [a, b, c, ...] }        a·xⁿ + b·xⁿ⁻¹ + ... (highest power first)
+//       { kind: 'poly', roots: [-2, 1, 3], a?: 1 }      a(x + 2)(x − 1)(x − 3); repeat a root for a double root
+//       { kind: 'recip', a?: 1, h?: 0, k?: 0, power?: 1 }  y = a / (x − h)^power + k (power 1 or 2)
+//       { kind: 'line', m, c } or { kind: 'line', x }     y = mx + c, or a vertical line
+//       { kind: 'circle', cx, cy, r }
+//       { kind: 'exp', a?: 1, b: 2, k?: 0 }               y = a·bˣ + k
+//       { kind: 'sin' | 'cos', a?: 1, b?: 1, c?: 0, k?: 0, degrees?: true }  y = a·sin(bx + c) + k
+//       { kind: 'points', points: [{x, y}, ...], smooth?: true }  a curve through given points
+//     each curve may also have: shift: {x, y}, stretch: {x, y} (y = sy·f((x − dx)/sx) + dy),
+//       reflect: 'x' | 'y', dashed?, label? (placed near labelAt: x, or at the right end), from?, to? (x range)
+//     ],
+//     asymptotes: [{ x } or { y }, label?],   dashed lines
+//     points: [{ x, y, label?, open? }],      dots with labels such as "(2, 3)"
+//     axisLabels?: { x: 'x', y: 'y' }, origin?: true (writes O) }
+// Curves are data, never code: only the kinds above can be drawn.
+function curveFn(cv) {
+  const n = k => num(cv[k], 0);
+  let f;
+  switch (cv.kind) {
+    case 'poly':
+      if (Array.isArray(cv.roots)) { const a = num(cv.a, 1); f = x => cv.roots.reduce((p, r) => p * (x - num(r)), a); }
+      else { const co = (cv.coeffs || []).map(v => num(v)); f = x => co.reduce((p, a) => p * x + a, 0); }
+      break;
+    case 'recip': { const a = num(cv.a, 1), h = n('h'), k = n('k'), pw = num(cv.power, 1) === 2 ? 2 : 1; f = x => a / Math.pow(x - h, pw) + k; break; }
+    case 'line': f = x => num(cv.m) * x + num(cv.c); break;
+    case 'exp': { const a = num(cv.a, 1), b = num(cv.b, Math.E), k = n('k'); f = x => a * Math.pow(b, x) + k; break; }
+    case 'sin': case 'cos': {
+      const a = num(cv.a, 1), b = num(cv.b, 1), c = n('c'), k = n('k'), d = cv.degrees === false ? 1 : Math.PI / 180;
+      const t = cv.kind === 'sin' ? Math.sin : Math.cos; f = x => a * t((b * x + c) * d) + k; break;
+    }
+    case 'points': {
+      const P = (cv.points || []).map(p => [num(p.x), num(p.y)]).sort((p, q) => p[0] - q[0]);
+      if (P.length < 2) return null;
+      f = x => {
+        if (x < P[0][0] || x > P[P.length - 1][0]) return NaN;
+        let i = 0; while (i < P.length - 2 && x > P[i + 1][0]) i++;
+        const [x1, y1] = P[i], [x2, y2] = P[i + 1], t = (x - x1) / ((x2 - x1) || 1);
+        if (cv.smooth === false) return y1 + t * (y2 - y1);
+        // Cubic Hermite with slopes from neighbours (Catmull-Rom style); flat at turning points
+        const slope = j => {
+          if (j <= 0) return (P[1][1] - P[0][1]) / ((P[1][0] - P[0][0]) || 1);
+          if (j >= P.length - 1) { const m = P.length - 1; return (P[m][1] - P[m - 1][1]) / ((P[m][0] - P[m - 1][0]) || 1); }
+          const a = (P[j][1] - P[j - 1][1]), b = (P[j + 1][1] - P[j][1]);
+          if (a * b <= 0) return 0;
+          return (P[j + 1][1] - P[j - 1][1]) / ((P[j + 1][0] - P[j - 1][0]) || 1);
+        };
+        const hgap = x2 - x1, m1 = slope(i) * hgap, m2 = slope(i + 1) * hgap, t2 = t * t, t3 = t2 * t;
+        return (2 * t3 - 3 * t2 + 1) * y1 + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * y2 + (t3 - t2) * m2;
+      };
+      break;
+    }
+    default: return null;
+  }
+  const sx = num(cv.stretch?.x, 1) || 1, sy = num(cv.stretch?.y, 1), dx = num(cv.shift?.x), dy = num(cv.shift?.y);
+  const rx = cv.reflect === 'y' ? -1 : 1, ry = cv.reflect === 'x' ? -1 : 1;
+  return x => sy * ry * f(rx * (x - dx) / sx) + dy;
+}
+function graph(c) {
+  const x0 = num(c.xMin, -5), x1 = num(c.xMax, 5), y0 = num(c.yMin, -5), y1 = num(c.yMax, 5);
+  const curves = c.curves || [];
+  const equal = c.equal ?? curves.some(cv => cv.kind === 'circle');
+  const top = c.title ? 28 : 10, pad = 30, maxW = 400, maxH = 320;
+  let ux = maxW / ((x1 - x0) || 1), uy = maxH / ((y1 - y0) || 1);
+  if (equal) ux = uy = Math.min(ux, uy);
+  else { ux = Math.min(ux, uy * 2.2); uy = Math.min(uy, ux * 2.2); }
+  const pw = (x1 - x0) * ux, ph = (y1 - y0) * uy, w = Math.round(pw + pad * 2 + 10), h = Math.round(ph + top + pad + 10);
+  const X = x => pad + (x - x0) * ux, Y = y => top + 10 + (y1 - y) * uy;
+  const inX = x => x >= x0 && x <= x1, inY = y => y >= y0 && y <= y1;
+  let b = c.title ? text(w / 2, 16, c.title, { bold: true, size: 15 }) : '';
+  const clipId = 'gc' + Math.random().toString(36).slice(2, 8);
+  b += `<defs><clipPath id="${clipId}"><rect x="${fmt(X(x0))}" y="${fmt(Y(y1))}" width="${fmt(pw)}" height="${fmt(ph)}"/></clipPath></defs>`;
+  const ax = inX(0) ? 0 : x0, ay = inY(0) ? 0 : y0;
+  let nums = '';
+  if (c.grid) {
+    const st = num(c.step, 1) || 1;
+    for (let x = Math.ceil(x0 / st) * st; x <= x1 + 1e-9; x += st) b += `<line x1="${fmt(X(x))}" x2="${fmt(X(x))}" y1="${fmt(Y(y0))}" y2="${fmt(Y(y1))}" stroke="${FAINT}" stroke-width="1"/>`;
+    for (let y = Math.ceil(y0 / st) * st; y <= y1 + 1e-9; y += st) b += `<line x1="${fmt(X(x0))}" x2="${fmt(X(x1))}" y1="${fmt(Y(y))}" y2="${fmt(Y(y))}" stroke="${FAINT}" stroke-width="1"/>`;
+    const every = (x1 - x0) / st > 14 ? 2 * st : st;
+    nums = '';
+    for (let x = Math.ceil(x0 / every) * every; x <= x1 + 1e-9; x += every) if (Math.abs(x - ax) > 1e-9) nums += halo(X(x), Y(ay) + 12, minus(x), 'middle', 11);
+    for (let y = Math.ceil(y0 / every) * every; y <= y1 + 1e-9; y += every) if (Math.abs(y - ay) > 1e-9) nums += halo(X(ax) - 6, Y(y), minus(y), 'end', 11);
+  }
+  // Axes with arrowheads
+  const arrow = (xa, ya, dir) => dir === 'r'
+    ? `<path d="M${fmt(xa)} ${fmt(ya)} l-8 -4 l0 8 Z" fill="${INK}"/>` : `<path d="M${fmt(xa)} ${fmt(ya)} l-4 8 l8 0 Z" fill="${INK}"/>`;
+  b += `<line x1="${fmt(X(x0))}" x2="${fmt(X(x1) + 6)}" y1="${fmt(Y(ay))}" y2="${fmt(Y(ay))}" stroke="${INK}" stroke-width="1.5"/>` + arrow(X(x1) + 8, Y(ay), 'r');
+  b += `<line x1="${fmt(X(ax))}" x2="${fmt(X(ax))}" y1="${fmt(Y(y0))}" y2="${fmt(Y(y1) - 6)}" stroke="${INK}" stroke-width="1.5"/>` + arrow(X(ax), Y(y1) - 8, 'u');
+  const al = c.axisLabels || {};
+  b += text(X(x1) + 14, Y(ay) + 2, al.x || 'x', { size: 14, anchor: 'start' }) + text(X(ax) + 10, Y(y1) - 4, al.y || 'y', { size: 14, anchor: 'start' });
+  if (c.origin !== false && ax === 0 && ay === 0) b += text(X(0) - 7, Y(0) + 12, 'O', { size: 12, anchor: 'end' });
+  // Asymptotes
+  (c.asymptotes || []).forEach(a => {
+    if (a.x !== undefined) { const xx = X(num(a.x)); b += `<line x1="${fmt(xx)}" x2="${fmt(xx)}" y1="${fmt(Y(y0))}" y2="${fmt(Y(y1))}" stroke="${INK}" stroke-width="1.3" stroke-dasharray="6 5"/>`; if (a.label) b += halo(xx + 5, Y(y1) + 10, a.label, 'start'); }
+    else if (a.y !== undefined) { const yy = Y(num(a.y)); b += `<line x1="${fmt(X(x0))}" x2="${fmt(X(x1))}" y1="${fmt(yy)}" y2="${fmt(yy)}" stroke="${INK}" stroke-width="1.3" stroke-dasharray="6 5"/>`; if (a.label) b += halo(X(x1) - 2, yy - 10, a.label, 'end'); }
+  });
+  // Curves
+  let lines = '', labels = '';
+  curves.forEach(cv => {
+    const dash = cv.dashed ? ' stroke-dasharray="7 5"' : '';
+    if (cv.kind === 'circle') {
+      const sxr = ux * num(cv.r, 1), syr = uy * num(cv.r, 1);
+      lines += `<ellipse cx="${fmt(X(num(cv.cx)))}" cy="${fmt(Y(num(cv.cy)))}" rx="${fmt(sxr)}" ry="${fmt(syr)}" fill="none" stroke="${INK}" stroke-width="2"${dash}/>`;
+      if (cv.label) labels += halo(X(num(cv.cx)) + sxr * 0.75 + 6, Y(num(cv.cy)) - syr * 0.75 - 6, cv.label, 'start');
+      return;
+    }
+    if (cv.kind === 'line' && cv.x !== undefined) {
+      const xx = X(num(cv.x)); lines += `<line x1="${fmt(xx)}" x2="${fmt(xx)}" y1="${fmt(Y(y0))}" y2="${fmt(Y(y1))}" stroke="${INK}" stroke-width="2"${dash}/>`;
+      if (cv.label) labels += halo(xx + 6, Y(y1) + 12, cv.label, 'start');
+      return;
+    }
+    const f = curveFn(cv); if (!f) return;
+    const a = Math.max(x0, num(cv.from, x0)), z = Math.min(x1, num(cv.to, x1)), N = 600;
+    const lo = y0 - (y1 - y0) * 3, hi = y1 + (y1 - y0) * 3;
+    let d = '', pen = false, prev = null, last = null;
+    for (let i = 0; i <= N; i++) {
+      const x = a + (z - a) * i / N, y = f(x);
+      const ok = Number.isFinite(y) && y > lo && y < hi;
+      // A jump across the view (an asymptote) lifts the pen
+      if (ok && prev !== null && Math.abs(y - prev) > (y1 - y0) * 1.5) pen = false;
+      if (ok) { d += `${pen ? 'L' : 'M'}${fmt(X(x))} ${fmt(Y(y))}`; pen = true; if (inY(y)) last = [x, y]; } else pen = false;
+      prev = ok ? y : null;
+    }
+    if (d) lines += `<path d="${d}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"${dash}/>`;
+    if (cv.label) {
+      let at = cv.labelAt !== undefined ? [num(cv.labelAt), f(num(cv.labelAt))] : last;
+      if (at && Number.isFinite(at[1])) labels += halo(X(at[0]) + 6, Y(Math.min(y1, Math.max(y0, at[1]))) - 10, cv.label, cv.labelAt !== undefined ? 'start' : 'end');
+    }
+  });
+  b += `<g clip-path="url(#${clipId})">${lines}</g>`;
+  // Points
+  (c.points || []).forEach(p => {
+    const px = X(num(p.x)), py = Y(num(p.y));
+    b += `<circle cx="${fmt(px)}" cy="${fmt(py)}" r="3.6" fill="${p.open ? '#fff' : INK}" stroke="${INK}" stroke-width="1.5"/>`;
+    if (p.label) {
+      const right = p.side === 'left' ? false : p.side === 'right' ? true : px < X(x1) - 70, up = !(p.below);
+      b += halo(px + (right ? 8 : -8), py + (up ? -11 : 14), p.label, right ? 'start' : 'end');
+    }
+  });
+  b += nums + labels;
+  return svg(w, h, b, c.title || 'Graph');
+}
+const minus = n => fmt(n).replace('-', '\u2212');
+const halo = (x, y, s, anchor = 'start', size = 14) =>
+  `<text x="${fmt(x)}" y="${fmt(y)}" font-family="${FONT}" font-size="${size}" fill="${INK}" text-anchor="${anchor}" paint-order="stroke" stroke="#fff" stroke-width="3.5" dy="0.35em">${esc(s)}</text>`;
+
+const DRAW = { pictogram, bar, line, pie, table, shape, rays, grid, cuboid, graph };
 
 export function chartSvg(chart) {
   if (!chart || typeof chart !== 'object' || !DRAW[chart.type]) return '';
