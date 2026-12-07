@@ -12,10 +12,10 @@
 // Nothing is saved. See claude/today-plan.md.
 // ============================================================
 
-import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261207i';
-import { activeFocus, focusTopics } from './focus.js?v=20261207i';
-import { practiseHref } from './paper-insights.js?v=20261207i';
-import { upcomingTests } from './tests.js?v=20261207i';
+import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261207j';
+import { activeFocus, focusTopics } from './focus.js?v=20261207j';
+import { practiseHref } from './paper-insights.js?v=20261207j';
+import { upcomingTests } from './tests.js?v=20261207j';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
@@ -37,7 +37,9 @@ export function subjectPicture(profile, sub, topics) {
   const ordered = routeOrder(usable);
   const counts = { strong: 0, getting: 0, focus: 0, never: 0 };
   usable.forEach(t => counts[m[t.id]?.status || 'never']++);
-  return { sub, topics: usable, mastery: m, ordered, counts, next: nextUp(ordered, m) };
+  // Only suggest topics with something in them: notes, or quizzed before (empty topics in a pack wait)
+  const ready = ordered.filter(t => (t.keyPoints || []).length || m[t.id]?.answered || m[t.id]?.last);
+  return { sub, topics: usable, mastery: m, ordered, ready, counts, next: nextUp(ready, m) };
 }
 
 // A step for one topic: learn it first if it hasn't been started, else quiz it
@@ -88,7 +90,7 @@ export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, r
   if (test) {
     const p = pic(test.subjectPackId, test.subjectId);
     if (p) {
-      const inTest = p.ordered.filter(t => test.topicIds.includes(t.id) && !usedTopics.has(t.id));
+      const inTest = p.ready.filter(t => test.topicIds.includes(t.id) && !usedTopics.has(t.id));
       const t = nextUp(inTest, p.mastery);
       const days = Math.round((new Date(test.start + 'T12:00:00') - new Date(londonDay() + 'T12:00:00')) / 86400000);
       if (t && p.mastery[t.id]?.status !== 'strong') {
@@ -104,7 +106,7 @@ export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, r
   const f = planFocus.find(x => x?.s && !steps.some(st => st.subjectId === x.s.id && st.kind !== 'review'));
   if (f) {
     const p = pic(f.s.packId, f.s.id);
-    const t = p ? nextUp(p.ordered.filter(x => !usedTopics.has(x.id)), p.mastery) : null;
+    const t = p ? nextUp(p.ready.filter(x => !usedTopics.has(x.id)), p.mastery) : null;
     if (t) {
       const st = topicStep(p, t, { kind: 'plan', why: p.mastery[t.id]?.status === 'never' ? 'next in your plan' : `next up · ${p.mastery[t.id]?.label.toLowerCase()}` });
       st.done = quizzedToday(profile, p.sub.id, [t.id]);
