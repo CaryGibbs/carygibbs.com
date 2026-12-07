@@ -11,7 +11,7 @@
 // calendars, so phone reminders are still the reliable nudge.
 // ============================================================
 
-import { workerAction } from './ai.js?v=20261207a';
+import { workerAction } from './ai.js?v=20261207b';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TIMES = ['07:00', '07:30', '08:00', '15:30', '16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00', '19:30', '20:00'];

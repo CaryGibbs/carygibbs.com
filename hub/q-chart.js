@@ -431,7 +431,7 @@ function graph(c) {
   const top = c.title ? 28 : 10, pad = 30, maxW = 400, maxH = 320;
   let ux = maxW / ((x1 - x0) || 1), uy = maxH / ((y1 - y0) || 1);
   if (equal) ux = uy = Math.min(ux, uy);
-  else { ux = Math.min(ux, uy * 2.2); uy = Math.min(uy, ux * 2.2); }
+  else { ux = Math.min(ux, uy * 8); uy = Math.min(uy, ux * 8); }
   const pw = (x1 - x0) * ux, ph = (y1 - y0) * uy, w = Math.round(pw + pad * 2 + 10), h = Math.round(ph + top + pad + 10);
   const X = x => pad + (x - x0) * ux, Y = y => top + 10 + (y1 - y) * uy;
   const inX = x => x >= x0 && x <= x1, inY = y => y >= y0 && y <= y1;
