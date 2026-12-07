@@ -20,12 +20,13 @@
 // Lobe Limpet (official) packs can be read by anyone signed in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207w';
-import { listPacks, flatPackIds } from './packs.js?v=20261207w';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261207w';
-import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261207w';
-import { studyEntries } from './gamification.js?v=20261207w';
-import { logEvent } from './log.js?v=20261207w';
+import { db } from './firebase-config.js?v=20261207x';
+import { listPacks, flatPackIds } from './packs.js?v=20261207x';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261207x';
+import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261207x';
+import { studyEntries } from './gamification.js?v=20261207x';
+import { logEvent } from './log.js?v=20261207x';
+import { openSubjectSetup } from './subject-setup.js?v=20261207x';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -62,6 +63,7 @@ export const STUDENT_START_CSS = `${FIRST_STEPS_CSS}
   .sh-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 18px; border-radius: var(--radius-card, 14px); border: 2px solid var(--color-border); background: var(--color-surface-2); color: var(--color-text); text-decoration: none; font: inherit; cursor: pointer; transition: border-color .2s, transform .2s; }
   .sh-btn:hover, .sh-btn:focus-visible { border-color: var(--color-primary); transform: translateY(-2px); }
   .sh-btn .sh-e { font-size: 2rem; line-height: 1; margin-bottom: 4px; }
+  .sh-btn.sh-setup { width: 100%; margin-bottom: 12px; border-color: var(--color-primary); background: var(--color-primary-glow); }
   .sh-btn b { font-family: var(--font-ui); font-size: 1.1rem; }
   .sh-btn small { color: var(--color-text-muted); font-size: 0.85rem; line-height: 1.4; }
   .sh-jump { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding: 12px 14px; border-radius: var(--radius-button, 10px); background: var(--color-primary-glow); font-size: 0.9rem; }
@@ -135,11 +137,13 @@ export function hasStarted(profile = {}) {
   return (profile.sessions || []).length > 0 || studyEntries(profile).length > 0;
 }
 // jump: { label, sub } when a pack is already set up for them (a quick quiz)
-export function startHereHtml({ jump = null } = {}) {
+// setup: lead with "Choose your subjects" (subject-setup.js) for a student with no packs yet
+export function startHereHtml({ jump = null, setup = false } = {}) {
   addStudentStartCss();
   return `<div class="start-here">
     <h2>Start here 👋</h2>
-    <p>Pick one to begin. It only takes a few minutes.</p>
+    <p>${setup ? "Tell us your subjects and we'll set up your revision. Or pick another way in." : 'Pick one to begin. It only takes a few minutes.'}</p>
+    ${setup ? `<button type="button" class="sh-btn sh-setup" data-sh="setup"><span class="sh-e">🎯</span><b>Choose your subjects</b><small>Your level, subjects and exam boards. We'll add the matching Lobe Limpet packs.</small></button>` : ''}
     <div class="sh-btns">
       <a class="sh-btn" href="cards.html?new=1"><span class="sh-e">🃏</span><b>Make flashcards</b><small>Type or paste your own. Each card turns into quiz questions.</small></a>
       <button type="button" class="sh-btn" data-sh="borrow"><span class="sh-e">📚</span><b>Borrow a set</b><small>Use a code from a friend or teacher, join your class, or pick a ready-made pack.</small></button>
@@ -148,7 +152,8 @@ export function startHereHtml({ jump = null } = {}) {
     ${jump ? `<div class="sh-jump"><div><b>${esc(jump.label)}</b>${jump.sub ? `<small>${esc(jump.sub)}</small>` : ''}</div><button type="button" class="btn btn-primary" data-sh="jump"><i data-icon="zap"></i> Try a quiz</button></div>` : ''}
   </div>`;
 }
-export function wireStartHere(el, { onBorrow, onJump } = {}) {
+export function wireStartHere(el, { onBorrow, onJump, onSetup } = {}) {
+  el.querySelector('[data-sh="setup"]')?.addEventListener('click', () => onSetup && onSetup());
   el.querySelector('[data-sh="borrow"]')?.addEventListener('click', () => onBorrow && onBorrow());
   el.querySelector('[data-sh="jump"]')?.addEventListener('click', () => onJump && onJump());
 }
@@ -185,6 +190,9 @@ export function openAddRevision({ uid, profile, toast = () => {}, preview = fals
   document.body.insertAdjacentHTML('beforeend', `<div class="modal-overlay open ss-dialog" id="ss-add" role="dialog" aria-modal="true" aria-labelledby="ss-add-title"><div class="modal" style="max-width:540px">
     <div class="modal-header"><h2 id="ss-add-title">Add revision</h2><button class="modal-close" data-ss-close aria-label="Close">✕</button></div>
     <div class="ss-routes" style="margin-top:4px">
+      <div class="ss-route"><strong>🎯 Your subjects and exam boards</strong>
+        <p>Tell us what you're studying and we'll add the matching Lobe Limpet packs, or ask for ones we don't have yet.</p>
+        <button class="btn btn-secondary" data-ss="subjects">Your subjects</button></div>
       ${onAddTest ? `<div class="ss-route main"><strong>📝 Got a test coming up?</strong>
         <p>Say when it is and add the revision list. Everything goes in the right place, and your hub shows what to revise for it.</p>
         <button class="btn btn-primary" data-ss="test">Add a test</button></div>` : ''}
@@ -209,6 +217,7 @@ export function openAddRevision({ uid, profile, toast = () => {}, preview = fals
   wireJoin();
   box.querySelector('[data-ss="choose"]').onclick = () => { box.remove(); openChoosePacks({ uid, profile, toast, preview, onDone }); };
   box.querySelector('[data-ss="test"]')?.addEventListener('click', () => { box.remove(); onAddTest(); });
+  box.querySelector('[data-ss="subjects"]').onclick = () => { box.remove(); openSubjectSetup({ uid, profile, toast, preview, onDone }); };
 }
 
 /* ── Choose Lobe Limpet packs ────────────────────────────── */
@@ -221,7 +230,7 @@ export async function openChoosePacks({ uid, profile, toast = () => {}, onDone =
     <p style="margin:0 0 10px;color:var(--color-text-muted);font-size:0.9rem;line-height:1.5">Tick the packs for your subjects and exam board. Ask your teacher if you're not sure which board you're on.</p>
     <div class="ss-list" id="ss-list"><div class="spinner" style="margin:20px auto"></div></div>
     <p class="ss-note">Topics with a ✨ Plus tag show what the pack covers; the free topics are yours to learn and quiz on.</p>
-    <p class="ss-note">Can't see your subject, or want your own? <a href="admin.html?mine=student&start=newpack">Make your own pack</a> from your class notes.</p>
+    <p class="ss-note">Can't see your subject or board? <a href="#" data-ss-ask>Tell us your subjects</a> and ask for it. For one topic, a test or homework, <a href="admin.html?mine=student&start=classnotes">make a topic from your class notes</a>.</p>
     <div class="error-msg" id="ss-err"></div>
     <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
       <button class="btn btn-secondary" data-ss-close>Cancel</button>
@@ -229,6 +238,7 @@ export async function openChoosePacks({ uid, profile, toast = () => {}, onDone =
   </div></div>`);
   const box = document.getElementById('ss-choose');
   box.querySelectorAll('[data-ss-close]').forEach(b => b.onclick = () => box.remove());
+  box.querySelector('[data-ss-ask]').onclick = e => { e.preventDefault(); box.remove(); openSubjectSetup({ uid, profile, toast, preview, onDone }); };
   const official = (await listPacks(uid).catch(() => [])).filter(p => p.official && !p.studentMade);
   const have = new Set(flatPackIds(profile));
   const list = document.getElementById('ss-list');

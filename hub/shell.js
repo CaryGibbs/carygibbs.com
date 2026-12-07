@@ -9,12 +9,12 @@
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207w';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261207w';
-import { themeColour } from './themes.js?v=20261207w';
+import { db } from './firebase-config.js?v=20261207x';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261207x';
+import { themeColour } from './themes.js?v=20261207x';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings } from './account-settings.js?v=20261207w';
-import { plusPillHtml } from './plus.js?v=20261207w';
+import { openAccountSettings } from './account-settings.js?v=20261207x';
+import { plusPillHtml } from './plus.js?v=20261207x';
 
 const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -100,6 +100,7 @@ export function mountShell(user, profile, { view, active } = {}) {
       ${adminLink('groups', 'folder', 'Revision packs')}
       ${adminLink('library', 'library', 'Community library')}
       ${adminLink('sharedcards', 'key-round', 'Shared flashcards')}
+      ${adminLink('requests', 'target', 'Subject requests')}
       ${onAdminPage() ? `<a class="nav-item nav-sub" href="#questions" data-nav="questions" id="nav-questions-btn" style="display:none;"><span class="nav-icon"><i data-icon="circle-help"></i></span><span>Current topic</span></a>` : ''}
       <div class="nav-section-label">People</div>
       ${adminLink('users', 'user', 'Users & roles')}

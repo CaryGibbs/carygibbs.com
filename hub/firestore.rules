@@ -660,6 +660,32 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ── Subject requests (subject-setup.js; Admin → Subject requests) ──
+    // One per person per subject ({uid}_{level-subject-board}): asked for
+    // when setting up subjects we don't have a pack for yet (kind 'none'),
+    // or only have on another board ('otherBoard'). A parent asking for
+    // their student names them in forUid. Admins mark them done.
+    match /subjectRequests/{id} {
+      function subjectRequestOK() {
+        let d = request.resource.data;
+        return d.uid == me() && id.matches(me() + '_[a-z0-9-]{1,100}')
+          && d.keys().hasOnly(['uid', 'role', 'level', 'subject', 'board', 'tier', 'kind', 'status', 'at', 'forUid'])
+          && d.status == 'open' && d.at == request.time
+          && d.kind in ['none', 'otherBoard']
+          && d.role in ['student', 'parent', 'teacher']
+          && d.level is string && d.level.size() <= 30
+          && d.subject is string && d.subject.size() > 0 && d.subject.size() <= 80
+          && d.get('board', '') is string && d.get('board', '').size() <= 40
+          && d.get('tier', '') is string && d.get('tier', '').size() <= 20
+          && d.get('forUid', '') is string && d.get('forUid', '').size() <= 128;
+      }
+      allow get: if signedIn() && (isAdmin() || resource == null || resource.data.uid == me());
+      allow list, delete: if isAdmin();
+      allow create: if signedIn() && subjectRequestOK();
+      allow update: if signedIn() && ((resource.data.uid == me() && subjectRequestOK())
+        || (isAdmin() && changedKeys().hasOnly(['status', 'doneAt']) && request.resource.data.status in ['open', 'done']));
+    }
+
     // ── App settings ──────────────────────────────────────
     match /settings/{id} {
       allow read: if signedIn();
