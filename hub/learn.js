@@ -6,11 +6,11 @@
 // with the topic so it loads instantly for everyone afterwards.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207f';
-import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261207f';
-import { awardXp, BADGES } from './gamification.js?v=20261207f';
-import { askClaude, jsonOf } from './ai.js?v=20261207f';
-import { showBadgePops } from './badge-pop.js?v=20261207f';
+import { db } from './firebase-config.js?v=20261207g';
+import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261207g';
+import { awardXp, BADGES } from './gamification.js?v=20261207g';
+import { askClaude, jsonOf } from './ai.js?v=20261207g';
+import { showBadgePops } from './badge-pop.js?v=20261207g';
 import { doc, getDoc, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 
@@ -239,6 +239,28 @@ async function toggleLearned() {
   } catch (e) { /* not critical */ }
 }
 
+// Mark a point learnt without the panel (a flashcard answered "Got it"). Only ever adds.
+export async function markLearned(topic, term, group = null) {
+  const list = flatPoints(topic);
+  const p = list.find(x => x.term === term && (group === null || x.group === group)) || list.find(x => x.term === term);
+  if (!p) return false;
+  const id = pointKey(topic, p);
+  const set = learned[topic.id] = learned[topic.id] || new Set();
+  if (set.has(id)) return false;
+  set.add(id);
+  document.dispatchEvent(new CustomEvent('learn:changed', { detail: { topicId: topic.id } }));
+  if (isPreview() || !isStudent(ctx?.profile) || !ctx?.user?.uid) return true;
+  const allDone = list.every(x => set.has(pointKey(topic, x)));
+  try {
+    await updateDoc(doc(db, 'users', ctx.user.uid), {
+      [`learned.${topic.id}`]: arrayUnion(id),
+      ...(allDone ? { topicsCompleted: arrayUnion(topic.id) } : {}),
+    });
+    if (allDone) showToast(`Topic complete: you've learnt every point in ${topic.name}!`, 'success');
+  } catch (e) { /* not critical */ }
+  return true;
+}
+
 // Tell the student about any badges they've just earned
 export function celebrate(result) {
   const ids = result?.newlyEarned || [];
@@ -319,6 +341,15 @@ Use 2 to 5 sections with 3 to 6 points each, and 4 to 10 key terms.`;
   return sheet;
 }
 
+// A small, quiet Lobe Limpet mark for the foot of cheat sheets (inline, so it prints from the print window)
+const CS_LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="cs-logo" aria-hidden="true"><g transform="translate(0 -1) scale(0.64)"><path d="M2 89 Q5 81 16 81 H84 Q95 81 98 89 V93 a4 4 0 0 1 -4 4 H6 a4 4 0 0 1 -4 -4 Z" fill="#5d7c89"/><path d="M8 83 C7 42 26 14 50 13 C74 14 93 42 92 83 Q87 88 82 83 Q77 88 72 83 Q67 88 61.5 83 Q56 88 50 83 Q44 88 38.5 83 Q33 88 28 83 Q23 88 18 83 Q13 88 8 83 Z" fill="#ff7a59"/><path d="M20 54 C21 40 27 30 35 23" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="5" stroke-linecap="round"/><g fill="none" stroke="#c94a28" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M50 15 C46 23 54 30 50 37 C47 42 52 45 50 48"/><path d="M24 47 C25 41 31 40 33 44 C35 48 41 46 40 40"/><path d="M31 30 C34 25 40 26 40 30 C40 34 45 34 45 28"/><path d="M76 47 C75 41 69 40 67 44 C65 48 59 46 60 40"/><path d="M69 30 C66 25 60 26 60 30 C60 34 55 34 55 28"/></g><ellipse cx="28" cy="70" rx="5.5" ry="3.4" fill="#ffc2b0"/><ellipse cx="72" cy="70" rx="5.5" ry="3.4" fill="#ffc2b0"/><circle cx="39" cy="62" r="7.5" fill="#123a4a"/><circle cx="61" cy="62" r="7.5" fill="#123a4a"/><circle cx="36.5" cy="59" r="2.8" fill="#fff"/><circle cx="58.5" cy="59" r="2.8" fill="#fff"/><circle cx="41.5" cy="65" r="1.2" fill="#fff"/><circle cx="63.5" cy="65" r="1.2" fill="#fff"/><path d="M45.5 70 Q50 74.5 54.5 70" fill="none" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round"/></g></svg>`;
+// Printed sheets say whose they are and when: "Abi · 7 Dec 2026" (students only)
+function sheetFor() {
+  const first = isStudent(ctx?.profile) ? String(ctx.profile.name || '').trim().split(/\s+/)[0] : '';
+  const day = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return first ? `${first} · ${day}` : day;
+}
+
 function cheatSheetHtml(topic, s) {
   const li = a => (a || []).map(x => `<li>${esc(x)}</li>`).join('');
   return `
@@ -344,7 +375,11 @@ function cheatSheetHtml(topic, s) {
       ${s.examTips?.length ? `<section class="cs-box cs-tips"><h3><i data-icon="graduation-cap"></i> Exam tips</h3><ul>${li(s.examTips)}</ul></section>` : ''}
       ${s.mistakes?.length ? `<section class="cs-box cs-mistakes"><h3><i data-icon="triangle-alert"></i> Avoid</h3><ul>${li(s.mistakes)}</ul></section>` : ''}
     </div>
-    <p class="cs-foot">Made by AI from your revision notes. Check anything that doesn't match what you've been taught.</p>
+    <footer class="cs-foot">
+      <span class="cs-note">Made by AI from your revision notes. Check anything that doesn't match what you've been taught.</span>
+      <span class="cs-who print-only">${esc(sheetFor())}</span>
+      <span class="cs-brand">${CS_LOGO}<span>Lobe Limpet · lobelimpet.com</span></span>
+    </footer>
   </article>`;
 }
 
@@ -374,7 +409,11 @@ const PRINT_CSS = `
   .cs-terms dd { display: inline; font-size: 9.5pt; }
   .cs-remember { background: ACCENT_SOFT; }
   .cs-tips h3 { color: #15803d; } .cs-mistakes h3 { color: #b45309; }
-  .cs-foot { font-size: 8pt; color: #666; margin-top: 6px; }
+  .cs-foot { display: flex; align-items: center; gap: 12px; font-size: 8pt; color: #666; margin-top: 6px; }
+  .cs-note { flex: 1; }
+  .cs-who { white-space: nowrap; }
+  .cs-brand { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: #777; }
+  .cs-logo { width: 14px; height: 14px; }
   .print-bar { display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; }
   .print-bar button { font: 600 14px Inter, system-ui, sans-serif; padding: 10px 16px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
   .print-bar button.primary { background: ACCENT; border-color: ACCENT; color: #fff; }

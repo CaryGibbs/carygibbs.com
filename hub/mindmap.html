@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261207f"></script>
+  <script src="dev-flag.js?v=20261207g"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Learn</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207f">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207f">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207f">
-  <link rel="manifest" href="manifest.webmanifest?v=20261207f">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261207g">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261207g">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261207g">
+  <link rel="manifest" href="manifest.webmanifest?v=20261207g">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261207f">
-  <script src="icons.js?v=20261207f"></script>
-  <script src="help-sheet.js?v=20261207f" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261207g">
+  <script src="icons.js?v=20261207g"></script>
+  <script src="help-sheet.js?v=20261207g" defer></script>
   <style>
     body { height: 100vh; height: 100dvh; background: var(--color-bg); overflow: hidden; display: flex; flex-direction: column; }
 
@@ -239,6 +239,19 @@
       .map-top { max-width: calc(100% - 24px); top: 56px; left: 12px; }
       .map-key { font-size: 0.7rem; padding: 5px 10px; }
     }
+    .scope-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px var(--space-xl); background: var(--color-surface); border-bottom: 1px solid var(--color-border); font-family: var(--font-ui); font-size: 0.82rem; flex-shrink: 0; }
+    .scope-bar[hidden] { display: none; }
+    .scope-bar label { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--color-text-muted); }
+    .scope-bar select { font: inherit; font-weight: 600; color: var(--color-text); background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: 999px; padding: 5px 10px; max-width: min(420px, 100%); }
+    .scope-clear { font: inherit; font-size: 0.78rem; background: none; border: none; color: var(--color-primary); font-weight: 600; cursor: pointer; text-decoration: underline; }
+    @media (max-width: 760px) { .scope-bar { padding: 8px 12px; } .scope-bar select { flex: 1; min-width: 0; } }
+    .ts-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; background: none; border: none; padding: 0; font: inherit; font-size: 0.8rem; color: var(--color-text-muted); cursor: pointer; text-decoration: underline; }
+    .ol-step { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--c, var(--color-border)); font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; flex-shrink: 0; }
+    .ol-next { font-family: var(--font-ui); font-size: 0.7rem; font-weight: 700; color: #fff; background: var(--color-primary); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+    .ol-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 4px; }
+    .ol-actions .btn { font-size: 0.82rem; padding: 7px 12px; }
+    .cs-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 14px auto 24px; font-family: var(--font-ui); font-size: 0.88rem; color: var(--color-text-muted); }
+    .cs-pick-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
     .ol-status { font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 
     /* ══════════════════════════════════════════════════════
@@ -347,8 +360,8 @@
     }
     .empty-state h3 { font-family: var(--font-heading); margin-bottom: var(--space-sm); }
   </style>
-  <link rel="stylesheet" href="learn.css?v=20261207f">
-  <link rel="stylesheet" href="ui.css?v=20261207f">
+  <link rel="stylesheet" href="learn.css?v=20261207g">
+  <link rel="stylesheet" href="ui.css?v=20261207g">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -360,8 +373,8 @@
   <button class="help-btn help-compact" id="btn-paper" type="button" aria-label="Print for paper revision" title="Print for paper revision" style="border:none;cursor:pointer;font:inherit;"><i data-icon="printer"></i><span>Print</span></button>
   <a class="help-btn help-compact" href="help.html#learn" target="_blank" rel="noopener" aria-label="Help" title="Help"><i data-icon="circle-help"></i><span>Help</span></a>
   <div class="view-toggle">
-    <button class="view-btn active" data-view="spider" onclick="switchView('spider')"><i data-icon="network"></i> Spider</button>
-    <button class="view-btn" data-view="outline" onclick="switchView('outline')"><i data-icon="list"></i> Outline</button>
+    <button class="view-btn active" data-view="spider" onclick="switchView('spider')"><i data-icon="map"></i> Map</button>
+    <button class="view-btn" data-view="outline" onclick="switchView('outline')"><i data-icon="list"></i> Notes</button>
     <button class="view-btn" data-view="flashcards" onclick="switchView('flashcards')"><i data-icon="layers"></i> Cards</button>
     <button class="view-btn" data-view="cheatsheet" onclick="switchView('cheatsheet')"><i data-icon="file-text"></i> Cheat sheet</button>
   </div>
@@ -374,6 +387,7 @@
   <p>Loading content…</p>
 </div>
 
+<div class="scope-bar" id="scope-bar" hidden></div>
 <div class="panels-container">
 <!-- Spider view -->
 <div class="view-panel" id="view-spider" style="width:100%;overflow:hidden;">
@@ -454,18 +468,18 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261207f';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261207f';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf } from './auth.js?v=20261207f';
-import { awardXp } from './gamification.js?v=20261207f';
-import { lobeySays, LINES } from './lobey.js?v=20261207f';
-import { initLearn, openPoint, renderCheatSheet, flatPoints, isLearned, learnedCount, noteId, celebrate } from './learn.js?v=20261207f';
-import { startStudyTimer } from './study-timer.js?v=20261207f';
-import { inOrder } from './order.js?v=20261207f';
-import { openPaper } from './paper.js?v=20261207f';
-import { videosOf, watchStripHtml, WATCH_CSS, readsOf, readStripHtml, readLinksHtml } from './videos.js?v=20261207f';
-import { topicMastery, routeOrder, hasLinks, nextUp, upcomingTest, shortDate, STATUS } from './topic-mastery.js?v=20261207f';
-import { LENGTHS, lengthOf, displayAnswer, ensureShortAnswers, cardQuestion, ensureCardQuestions } from './card-length.js?v=20261207f';
+import { auth, db } from './firebase-config.js?v=20261207g';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261207g';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf } from './auth.js?v=20261207g';
+import { awardXp } from './gamification.js?v=20261207g';
+import { lobeySays, LINES } from './lobey.js?v=20261207g';
+import { initLearn, openPoint, renderCheatSheet, flatPoints, isLearned, learnedCount, markLearned, noteId, celebrate } from './learn.js?v=20261207g';
+import { startStudyTimer } from './study-timer.js?v=20261207g';
+import { inOrder } from './order.js?v=20261207g';
+import { openPaper } from './paper.js?v=20261207g';
+import { videosOf, watchStripHtml, WATCH_CSS, readsOf, readStripHtml, readLinksHtml } from './videos.js?v=20261207g';
+import { topicMastery, routeOrder, hasLinks, nextUp, upcomingTest, shortDate, STATUS } from './topic-mastery.js?v=20261207g';
+import { LENGTHS, lengthOf, displayAnswer, ensureShortAnswers, cardQuestion, ensureCardQuestions } from './card-length.js?v=20261207g';
 import {
   collection, getDocs, doc, getDoc, updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -502,6 +516,12 @@ let testFocusOn = true;     // fade topics that aren't in that test
 let nextTopicId = null;     // "Next up" / "Start here"
 let selectedTopicId = null; // topic whose sheet is open
 let showMastery = false;    // students (and View as) only; adults viewing content see plain topics
+// The topic (or set of topics) Notes, Cards and Cheat sheet are showing. null = the whole subject,
+// a topic id, or FOCUS = the topics marked Work on this / Getting there. Chosen on the Map, in the
+// bar above the tabs, or from a topic's buttons; it carries across the tabs.
+const FOCUS = '__focus';
+let scope = null;
+let scopeTouched = false;   // Cards picks the focus topics the first time, unless a topic's already chosen
 let panX = 0, panY = 0, zoom = 1;
 // The map is laid out on a "virtual" sheet at least 900px across, so on a
 // phone nothing has to be squashed together. It then starts zoomed to fit
@@ -730,7 +750,7 @@ async function loadData() {
 /* ── Flashcard data ──────────────────────────────────────── */
 function buildFlashcards() {
   allFlashcards = [];
-  subjects.forEach(s => {
+  [{ topics: scopedTopics() }].forEach(s => {
     s.topics.forEach(t => {
       const kps = t.keyPoints || [];
       if (kps.length) {
@@ -818,6 +838,10 @@ document.addEventListener('click', e => {
 
 window._switchView = function(v) {
   currentView = v;
+  if (v === 'flashcards' && !scopeTouched && !scope && showMastery && focusList().length) scope = FOCUS;
+  if (v !== 'spider') scopeTouched = true;
+  renderScopeBar();
+  if (v === 'outline') buildOutline();
   document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
   showView(v);
   if (v === 'flashcards') { fcIdx = 0; fcFlipped = false; cardMode = lengthOf(_currentProfile); renderLengthPicker(); buildFlashcards(); startFlashcards(); prepareShortAnswers(); prepareCardQuestions(); }
@@ -842,9 +866,57 @@ function computeMastery() {
   nextTopicId = nu ? nu.id : null;
 }
 
+/* ── The chosen topic, shared by Notes, Cards and Cheat sheet ── */
+const subjectMode = () => !topicId && subjectTopics.length > 1;
+// Topics marked Work on this / Getting there, in learning order
+function focusList() { return showMastery ? routeOrder(subjectTopics).filter(t => ['focus', 'getting'].includes(mastery[t.id]?.status)) : []; }
+// The topics in the current choice, in learning order (all of them outside subject mode)
+function scopedTopics() {
+  if (!subjectMode()) return allTopics();
+  const all = routeOrder(subjectTopics);
+  if (scope === FOCUS) { const f = focusList(); return f.length ? f : all; }
+  if (scope) { const one = all.filter(t => t.id === scope); return one.length ? one : all; }
+  return all;
+}
+function setScope(s) {
+  scope = s || null; scopeTouched = true;
+  renderScopeBar();
+  if (currentView === 'outline') buildOutline();
+  if (currentView === 'flashcards') { buildFlashcards(); startFlashcards(); prepareShortAnswers(); prepareCardQuestions(); }
+  if (currentView === 'cheatsheet') { csTopicId = null; showCheatSheets(); }
+}
+function renderScopeBar() {
+  const bar = document.getElementById('scope-bar');
+  if (!bar) return;
+  if (!subjectMode() || currentView === 'spider') { bar.hidden = true; return; }
+  const ordered = routeOrder(subjectTopics), steps = hasLinks(subjectTopics);
+  const f = focusList();
+  const opt = (v, label) => `<option value="${esc(v)}" ${String(scope || '') === v ? 'selected' : ''}>${esc(label)}</option>`;
+  const m = scope && scope !== FOCUS ? mastery[scope] : null;
+  bar.innerHTML = `<label for="scope-select"><i data-icon="target"></i> Showing</label>
+    <select id="scope-select" aria-label="Which topics to show">
+      ${opt('', `Whole subject (${ordered.length} topics)`)}
+      ${f.length ? opt(FOCUS, `Topics to work on (${f.length})`) : ''}
+      <optgroup label="One topic">${ordered.map((t, i) => opt(t.id, `${steps && !t.mixed ? (i + 1) + '. ' : ''}${t.name}${t.id === nextTopicId ? ' (next up)' : ''}`)).join('')}</optgroup>
+    </select>
+    ${m ? `<span class="ol-status" style="--c:${m.colour}">${esc(m.label)}</span>` : ''}
+    ${scope ? `<button type="button" class="scope-clear" id="scope-clear">Whole subject</button>` : ''}`;
+  bar.hidden = false;
+  document.getElementById('scope-select').onchange = e => setScope(e.target.value);
+  document.getElementById('scope-clear')?.addEventListener('click', () => setScope(null));
+}
+// From a topic's buttons (Map sheet, Notes): choose it and open a tab
+function openTopicIn(t, view) {
+  closeTopicSheet(true);
+  scope = t.id; scopeTouched = true;
+  if (view === 'cheatsheet') csTopicId = t.id;
+  window._switchView(view);
+}
+
 // Subject map → one topic's key points (the old tap-a-topic behaviour)
 function drillInto(t) {
   closeTopicSheet(true);
+  scope = t.id; scopeTouched = true;
   subjects[0] = { ...subjects[0], topics: [t] };
   focusedGroupIdx = null;
   buildSpider();
@@ -895,12 +967,14 @@ function openTopicSheet(t) {
     ${after.length ? `<div class="ts-links"><span>Leads to</span>${after.map(chip).join('')}</div>` : ''}
     <div class="ts-actions">
       <a class="btn btn-primary" href="${esc(quizHref(t))}"><i data-icon="zap"></i> Quiz this topic</a>
-      ${pts ? `<button class="btn btn-secondary" data-ts-act="learn"><i data-icon="network"></i> Key points</button>` : ''}
-      ${pts || (t.questions || []).length ? `<button class="btn btn-secondary" data-ts-act="cheat"><i data-icon="file-text"></i> Cheat sheet</button>` : ''}
-    </div>`;
+      ${pts ? `<button class="btn btn-secondary" data-ts-act="outline"><i data-icon="list"></i> Notes</button>` : ''}
+      ${pts || (t.questions || []).length ? `<button class="btn btn-secondary" data-ts-act="flashcards"><i data-icon="layers"></i> Cards</button>
+      <button class="btn btn-secondary" data-ts-act="cheatsheet"><i data-icon="file-text"></i> Cheat sheet</button>` : ''}
+    </div>
+    ${pts ? `<button class="ts-more" data-ts-act="learn"><i data-icon="network"></i> See its key points as a map</button>` : ''}`;
   sheet.querySelectorAll('[data-ts-topic]').forEach(b => b.onclick = () => { const x = name(b.dataset.tsTopic); if (x) openTopicSheet(x); });
   sheet.querySelector('[data-ts-act="learn"]')?.addEventListener('click', () => drillInto(t));
-  sheet.querySelector('[data-ts-act="cheat"]')?.addEventListener('click', () => { closeTopicSheet(true); csTopicId = t.id; window._switchView('cheatsheet'); });
+  ['outline', 'flashcards', 'cheatsheet'].forEach(v => sheet.querySelector(`[data-ts-act="${v}"]`)?.addEventListener('click', () => openTopicIn(t, v)));
   window.renderIcons?.(sheet);
   sheet.classList.add('open');
   document.getElementById('spider-hint').style.opacity = '0';
@@ -941,15 +1015,29 @@ function topicForTerm(term) {
 let csTopicId = null;
 function showCheatSheets() {
   const wrap = document.getElementById('cs-wrap');
-  const topics = allTopics().filter(t => (t.keyPoints || []).length || (t.questions || []).length);
+  const topics = scopedTopics().filter(t => (t.keyPoints || []).length || (t.questions || []).length);
   if (!topics.length) { wrap.innerHTML = `<div class="cs-loading">${lobeySays('read', LINES.noLearn, { size: 92, cls: 'center' }) || '<p>No content in this subject yet.</p>'}</div>`; return; }
-  if (!csTopicId || !topics.some(t => t.id === csTopicId)) csTopicId = topics[0].id;
+  // Start on the chosen topic, else the one to do next, else the first
+  if (!csTopicId || !topics.some(t => t.id === csTopicId)) csTopicId = (topics.find(t => t.id === nextTopicId) || topics[0]).id;
+  const dot = t => mastery[t.id] ? `<span class="cs-pick-dot" style="background:${mastery[t.id].colour}" title="${esc(mastery[t.id].label)}"></span>` : '';
+  const t = topics.find(x => x.id === csTopicId);
   wrap.innerHTML = (topics.length > 1
-      ? `<div class="cs-topic-pick no-print">${topics.map(t => `<button data-cs-topic="${t.id}" class="${t.id === csTopicId ? 'on' : ''}">${esc(t.name)}</button>`).join('')}</div>`
-      : '') + '<div id="cs-sheet"></div>';
+      ? `<div class="cs-topic-pick no-print">${topics.map(x => `<button data-cs-topic="${x.id}" class="${x.id === csTopicId ? 'on' : ''}">${dot(x)}${esc(x.name)}</button>`).join('')}</div>`
+      : '') + '<div id="cs-sheet"></div>'
+    + (subjectMode() ? `<div class="cs-next no-print"><span>Read it through? Now test yourself:</span>
+        <a class="btn btn-primary" href="${esc(quizHref(t))}"><i data-icon="zap"></i> Quiz ${esc(t.name)}</a>
+        <button class="btn btn-secondary" data-cs-cards><i data-icon="layers"></i> Cards</button></div>` : '');
   wrap.querySelectorAll('[data-cs-topic]').forEach(b => b.onclick = () => { csTopicId = b.dataset.csTopic; showCheatSheets(); });
-  renderCheatSheet(document.getElementById('cs-sheet'), topics.find(t => t.id === csTopicId));
+  wrap.querySelector('[data-cs-cards]')?.addEventListener('click', () => openTopicIn(t, 'flashcards'));
+  renderCheatSheet(document.getElementById('cs-sheet'), t);
 }
+// Notes: a topic's Cards / Cheat sheet buttons
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ol-act]');
+  if (!b) return;
+  const t = subjectTopics.find(x => x.id === b.dataset.topic);
+  if (t) openTopicIn(t, b.dataset.olAct);
+});
 // Outline: tap a point to learn about it
 document.addEventListener('click', e => {
   const kp = e.target.closest('.keypoint-item.learnable');
@@ -1697,7 +1785,10 @@ function buildOutline() {
     const subEl = document.createElement('div');
     subEl.className = 'outline-subject';
 
-    const topics = s.topics || [];
+    // Subject view: the chosen topics in learning order; a single topic as it is
+    const topics = subjectMode() ? scopedTopics() : (s.topics || []);
+    const steps = subjectMode() && hasLinks(subjectTopics) ? new Map(routeOrder(subjectTopics).filter(t => !t.mixed).map((t, i) => [t.id, i + 1])) : null;
+    const openId = topics.some(t => t.id === nextTopicId) ? nextTopicId : null;
     const totalQ = topics.reduce((acc, t) => acc + (t.questions||[]).length, 0);
 
     const totalPts = topics.reduce((acc, t) => acc + (t.keyPoints||[]).length, 0);
@@ -1764,15 +1855,22 @@ function buildOutline() {
 
       topicEl.innerHTML = `
         <div class="outline-topic-header" data-action="toggle-topic">
+          ${steps?.has(t.id) ? `<span class="ol-step" style="--c:${mastery[t.id]?.colour || 'var(--color-border)'}">${steps.get(t.id)}</span>` : ''}
           <span class="outline-topic-name">${esc(t.name)}</span>
-          ${mastery[t.id] && topics.length > 1 ? `<span class="ol-status" style="--c:${mastery[t.id].colour}">${esc(mastery[t.id].label)}</span>` : ''}
+          ${t.id === nextTopicId && subjectMode() ? `<span class="ol-next">Next up</span>` : ''}
+          ${mastery[t.id] && subjectMode() ? `<span class="ol-status" style="--c:${mastery[t.id].colour}">${esc(mastery[t.id].label)}</span>` : ''}
           <span class="outline-learn-progress" data-learn-progress="${t.id}" style="display:none;"></span>
           <span class="outline-topic-count">${kps.length ? (isGroupedKps(kps) ? kps.reduce((a,g)=>a+(g.points||[]).length,0)+' pts' : kps.length+' pts') : qs.length+' Q'}</span>
           <span class="outline-topic-chevron">›</span>
         </div>
-        <div class="outline-keypoints">${outlineWatch(t)}${pointsHtml}</div>`;
-      // Auto-open topic if single topic view
-      if (topics.length === 1) topicEl.classList.add('open');
+        <div class="outline-keypoints">${outlineWatch(t)}${pointsHtml}
+          ${subjectMode() ? `<div class="ol-actions">
+            <a class="btn btn-primary" href="${esc(quizHref(t))}"><i data-icon="zap"></i> Quiz this topic</a>
+            <button class="btn btn-secondary" data-ol-act="flashcards" data-topic="${t.id}"><i data-icon="layers"></i> Cards</button>
+            <button class="btn btn-secondary" data-ol-act="cheatsheet" data-topic="${t.id}"><i data-icon="file-text"></i> Cheat sheet</button>
+          </div>` : ''}</div>`;
+      // Open the topic if it's the only one, or the one to do next
+      if (topics.length === 1 || t.id === openId) topicEl.classList.add('open');
       topicsWrap.appendChild(topicEl);
     });
   });
@@ -1905,11 +2003,16 @@ function renderFlashcard(keepFlip = false) {
   // Key points: the clear question, or (until it's written) the point with its section
   const q = cardQuestion(card.tref, card);
   const front = document.getElementById('fc-front');
-  if (card.kp && !q) front.innerHTML = `${card.group ? `<span class="fc-context">${esc(card.group)}</span>` : ''}${esc(card.front)}`;
+  // Until its question is written, ask about the point by name (a bare label like "Checking the result" reads oddly)
+  if (card.kp && !q) front.innerHTML = `${card.group ? `<span class="fc-context">${esc(card.group)}</span>` : ''}What do you know about <b>${esc(card.front)}</b>?`;
   else front.textContent = q || card.front;
   document.getElementById('fc-back').textContent = displayAnswer(card.tref, card.back, cardMode);
-  document.getElementById('fc-type').textContent = card.kp && card.group && q ? card.group : (card.type || '');
-  document.getElementById('fc-topic-label').textContent = card.topic || '';
+  // Topic first, then the section within it
+  const manyTopics = new Set(flattenFlashcards().map(c => c.topic)).size > 1;
+  document.getElementById('fc-type').textContent = card.kp
+    ? [manyTopics ? card.topic : '', q ? card.group : ''].filter(Boolean).join(' · ') || 'Key point'
+    : [manyTopics ? card.topic : '', card.type].filter(Boolean).join(' · ');
+  document.getElementById('fc-topic-label').textContent = '';
   document.getElementById('fc-counter').innerHTML = `${fcIdx + 1} / ${cards.length}` + (right || wrong ? ` · <b class="ok">✓ ${right}</b> <b class="no">✗ ${wrong}</b>` : '');
   document.getElementById('fc-prev').disabled = fcIdx === 0;
   document.getElementById('fc-next').disabled = fcIdx === cards.length - 1;
@@ -1929,6 +2032,9 @@ function renderFlashcard(keepFlip = false) {
 function markCard(ok) {
   if (!fcRound.length) return;
   fcMarks[fcIdx] = ok;
+  // Knowing a key point's card counts as learning it (shown in Notes and on the Map); "Not yet" never un-learns
+  const card = fcRound[fcIdx];
+  if (ok && card?.kp && card.tref && card.term) markLearned(card.tref, card.term, card.group ?? null);
   // next card not yet marked (after this one, then from the start)
   const order = [...fcRound.keys()].slice(fcIdx + 1).concat([...fcRound.keys()].slice(0, fcIdx + 1));
   const next = order.find(i => fcMarks[i] === undefined);
