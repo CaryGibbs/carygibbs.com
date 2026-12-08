@@ -9,12 +9,12 @@
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261208c';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261208c';
-import { themeColour } from './themes.js?v=20261208c';
+import { db, auth } from './firebase-config.js?v=20261208d';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261208d';
+import { themeColour } from './themes.js?v=20261208d';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings } from './account-settings.js?v=20261208c';
-import { plusPillHtml } from './plus.js?v=20261208c';
+import { openAccountSettings } from './account-settings.js?v=20261208d';
+import { plusPillHtml } from './plus.js?v=20261208d';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -100,7 +100,7 @@ export function mountShell(user, profile, { view, active } = {}) {
       ${adminLink('groups', 'folder', 'Revision packs')}
       ${adminLink('library', 'library', 'Community library')}
       ${adminLink('sharedcards', 'key-round', 'Shared flashcards')}
-      ${adminLink('requests', 'target', 'Subject requests')}
+      ${adminLink('requests', 'target', 'Subject requests<span class="nav-count" id="nav-requests-count" hidden title="Subjects to build"></span>')}
       ${onAdminPage() ? `<a class="nav-item nav-sub" href="#questions" data-nav="questions" id="nav-questions-btn" style="display:none;"><span class="nav-icon"><i data-icon="circle-help"></i></span><span>Current topic</span></a>` : ''}
       <div class="nav-section-label">People</div>
       ${adminLink('users', 'user', 'Users & roles')}
@@ -108,7 +108,7 @@ export function mountShell(user, profile, { view, active } = {}) {
       <div class="nav-section-label">Promotions</div>
       ${adminLink('promotions', 'share-2', "Friend's codes")}
       <div class="nav-section-label">Messages</div>
-      ${adminLink('feedback', 'lightbulb', 'Feedback board')}
+      ${adminLink('feedback', 'lightbulb', 'Feedback board<span class="nav-count" id="nav-feedback-count" hidden title="New feedback from testers"></span>')}
       ${adminLink('support', 'inbox', 'Support<span class="nav-count" id="nav-support-count" hidden></span>')}
       ${adminLink('news', 'send', 'News email')}
       <div class="nav-section-label">Site</div>
@@ -179,7 +179,32 @@ export function mountShell(user, profile, { view, active } = {}) {
     .nav-count[hidden] { display: none; }</style>`);
 
   if (view === 'parent') loadChildShortcuts(user);
-  if (view === 'admin') loadSupportCount();
+  if (view === 'admin') { loadSupportCount(); loadRequestsCount(); loadFeedbackCount(); }
+}
+
+// Admin sidebar counts (orange, like Support). The pages keep them up to date
+// as things change (subject-requests.js, the Feedback board in admin.html).
+export function setNavCount(id, n) {
+  const b = document.getElementById(id); if (!b) return;
+  b.textContent = n; b.hidden = !n;
+}
+// Subjects waiting to be built: open requests, one per level, subject and board
+// (the same as "To build" in Admin → Subject requests)
+async function loadRequestsCount() {
+  try {
+    const { normSubject } = await import('./subject-setup.js?v=20261208d');
+    const snap = await getDocs(query(collection(db, 'subjectRequests'), where('status', '==', 'open')));
+    setNavCount('nav-requests-count', new Set(snap.docs.map(d => { const r = d.data(); return `${r.level}|${normSubject(r.subject)}|${r.board || ''}`; })).size);
+  } catch (e) { /* rules not published yet, or offline */ }
+}
+// New feedback from testers: the Feedback board's New column, without planned items or my own notes
+export const fbIsNew = (s, me) => (s.stage || (s.status === 'done' ? 'done' : 'new')) === 'new' && s.category !== 'beta-planned' && s.status !== 'note' && s.uid !== me;
+async function loadFeedbackCount() {
+  try {
+    const me = auth.currentUser?.uid || '';
+    const snap = await getDocs(query(collection(db, 'supportRequests'), where('kind', '==', 'beta')));
+    setNavCount('nav-feedback-count', snap.docs.filter(d => fbIsNew(d.data(), me)).length);
+  } catch (e) { /* rules not published yet, or offline */ }
 }
 
 // Admin: how many support messages are waiting (badge on "Support")

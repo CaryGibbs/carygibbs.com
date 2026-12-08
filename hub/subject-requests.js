@@ -18,11 +18,12 @@
 // samples) and marks them built.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261208c';
-import { listPacks } from './packs.js?v=20261208c';
-import { matchPick, normSubject } from './subject-setup.js?v=20261208c';
-import { logEvent } from './log.js?v=20261208c';
-import { workerAction } from './ai.js?v=20261208c';
+import { db } from './firebase-config.js?v=20261208d';
+import { listPacks } from './packs.js?v=20261208d';
+import { matchPick, normSubject } from './subject-setup.js?v=20261208d';
+import { logEvent } from './log.js?v=20261208d';
+import { workerAction } from './ai.js?v=20261208d';
+import { setNavCount } from './shell.js?v=20261208d';
 import { collection, getDocs, getDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -138,6 +139,7 @@ function draw(box, ctx) {
     .sort((a, b) => b.items.length - a.items.length || b.latest - a.latest || LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level));
   const nOpen = all.filter(g => g.status === 'open').length, nDone = all.filter(g => g.status === 'done').length;
   const nNo = all.filter(g => g.status === 'declined').length;
+  setNavCount('nav-requests-count', nOpen);   // the orange count in the sidebar
   const haveText = g => {
     if (g.m.status === 'ready') return `<span class="sr-have sr-ok">✓ Now on Lobe Limpet: ${esc(g.m.pack.name)}</span>`;
     if (g.m.status === 'close') return `<span class="sr-have">We have: ${esc(g.m.packs.map(p => p.name).join(', '))}</span>`;
