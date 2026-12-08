@@ -717,7 +717,9 @@ service cloud.firestore {
       // "won't build" message (msg, tell) on their hub
       allow get: if signedIn() && (isAdmin() || resource == null || resource.data.uid == me()
         || resource.data.get('forUid', '') == me());
-      allow list, delete: if isAdmin();
+      // Your own requests ("Subjects you asked for" on the parent and teacher home)
+      allow list: if isAdmin() || (signedIn() && resource.data.uid == me());
+      allow delete: if isAdmin();
       allow create: if signedIn() && subjectRequestOK();
       allow update: if signedIn() && ((resource.data.uid == me() && subjectRequestOK())
         || (isAdmin() && changedKeys().hasOnly(['status', 'doneAt', 'msg', 'tell', 'emailedAt'])
