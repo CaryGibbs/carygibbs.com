@@ -12,6 +12,8 @@
 //       another board, or board not sure) or none (not on Lobe Limpet yet)
 //   newlyReady       requested subjects that now have a pack (hub card)
 //   requestSubject   subjectRequests/{uid}_{key}: one per person per subject
+//   declinedNotes    requests Cary marked "Won't build" with a message for
+//       the student (hub card, shown once; seen saved as dn on the subject)
 //
 // Whole subjects come from Lobe Limpet packs that Cary builds; a student's
 // own packs are for smaller things (a topic, homework, class notes), so a
@@ -22,14 +24,15 @@
 //   subjects: [{ s: subject, b: board, t: tier, st, p: packId }] }
 //   st: added (exact pack) · close (took another board's pack) ·
 //       requested (asked for it) · none (not asked) · skipped (unticked)
+//   dn: 1 once they've seen a "won't build" message for that subject
 // No change to users rules (studyProfile is the student's own field).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z3';
-import { listPacks, flatPackIds } from './packs.js?v=20261207z3';
-import { packMeta } from './pack-picker.js?v=20261207z3';
-import { logEvent } from './log.js?v=20261207z3';
-import { doc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { db } from './firebase-config.js?v=20261208a';
+import { listPacks, flatPackIds } from './packs.js?v=20261208a';
+import { packMeta } from './pack-picker.js?v=20261208a';
+import { logEvent } from './log.js?v=20261208a';
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -485,6 +488,48 @@ export function readyCardHtml(items) {
     <button class="btn btn-primary" data-sx-addready>Add ${one ? 'it' : 'them'}</button>
     <button class="sx-x" data-sx-noready aria-label="Not now">✕</button></div>`;
 }
+// "Won't build" messages for subjects this student asked for (or a parent
+// asked for on their behalf), not seen yet. Request ids are known from the
+// study profile, so these are single gets (rules: the requester or forUid).
+export async function declinedNotes(uid, profile = {}) {
+  const sp = profile.studyProfile;
+  if (!sp?.subjects?.length) return [];
+  const askers = [...new Set([uid, profile.parentUid, ...(profile.guardianIds || [])].filter(Boolean))];
+  const want = sp.subjects.map((x, i) => ({ x, i })).filter(({ x }) => (x.st === 'requested' || x.st === 'close') && !x.dn);
+  const out = [];
+  await Promise.all(want.map(async ({ x, i }) => {
+    const b = (x.b === NOT_SURE ? '' : x.b) || fixedBoard(sp.level);
+    const key = requestKey({ level: sp.level, subject: x.s, board: b });
+    for (const a of askers) {
+      try {
+        const d = await getDoc(doc(db, 'subjectRequests', `${a}_${key}`));
+        const r = d.exists() ? d.data() : null;
+        if (r && r.status === 'declined' && r.tell && r.msg && (a === uid || r.forUid === uid)) {
+          out.push({ i, subject: x.s, board: b, msg: r.msg }); return;
+        }
+      } catch (e) { /* not theirs to read: skip */ }
+    }
+  }));
+  return out.sort((p, q) => p.i - q.i);
+}
+export function declinedCardHtml(items) {
+  addSetupCss();
+  const name = r => `${r.subject}${r.board ? ` (${r.board})` : ''}`;
+  return `<div class="sx-card" id="sx-declined" style="border-color:var(--color-border)"><div class="sx-ce">📮</div>
+    <div class="sx-ct"><b>${items.length === 1 ? `About ${esc(name(items[0]))}` : 'About the subjects you asked for'}</b>
+      ${items.map(r => `<small style="display:block;margin-top:4px">${items.length > 1 ? `<b style="display:inline;font-size:inherit">${esc(name(r))}:</b> ` : ''}${esc(r.msg)}</small>`).join('')}
+      <small style="display:block;margin-top:4px">From Lobe Limpet</small></div>
+    <a class="btn btn-secondary" href="admin.html?mine=student&start=classnotes" data-sx-declnotes>Make a topic from class notes</a>
+    <button class="sx-x" data-sx-declx aria-label="Got it">✕</button></div>`;
+}
+// Seen: don't show those messages again (the subject stays requested, so
+// "X is here" still appears if the pack is made later)
+export async function dismissDeclined(uid, profile, items) {
+  const sp = { ...profile.studyProfile, subjects: profile.studyProfile.subjects.map((x, i) => items.some(y => y.i === i) ? { ...x, dn: 1 } : x) };
+  await updateDoc(doc(db, 'users', uid), { studyProfile: sp });
+  profile.studyProfile = sp;
+}
+
 // Add the newly ready packs and mark those subjects added
 export async function addReady(uid, profile, items) {
   const ids = items.map(r => r.pack.id);

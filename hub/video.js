@@ -8,7 +8,7 @@
 // Captions are burnt into the videos, so they work muted.
 // ============================================================
 (function () {
-  var V = '20261207z3';
+  var V = '20261208a';
   var BASE = 'assets/video/';
   var VIDEOS = {
     parents: {
