@@ -2343,14 +2343,15 @@ async function plusRequested(env, user, origin) {
    (or admins). Saved as a Support message (kind 'beta', category = type),
    with an optional screenshot stored at feedback/{id}.jpg (download link in
    shotUrl) and attached to the email to admin@. 40 a day per account. ── */
-const BETA_TYPES = { enhancement: 'Enhancement', bug: 'Bug', wording: 'Wording', look: 'Look and feel', idea: 'Idea', question: 'Question', like: 'Liked this' };
+const BETA_TYPES = { enhancement: 'Enhancement', feature: 'New feature', security: 'Security', speed: 'Speed', bug: 'Bug', look: 'Looks wrong', content: 'Content', wording: 'Wording', idea: 'Idea', question: 'Question', like: 'Liked this' };
+const BETA_ADMIN_TYPES = ['enhancement', 'feature', 'security', 'speed'];   // admins' own notes only
 async function betaFeedback(env, user, body, origin) {
   if (!env.FIREBASE_SERVICE_ACCOUNT) throw oops(503, 'Feedback is not set up yet');
   const tok = await serviceToken(env);
   const me = await fsGet(tok, `users/${user.uid}`) || {};
   if (!me.betaTester && !rolesOf(me).has('admin')) throw oops(403, 'Beta feedback is for beta testers');
   const senderIsAdmin = rolesOf(me).has('admin');
-  const type = BETA_TYPES[body.type] && (body.type !== 'enhancement' || senderIsAdmin) ? String(body.type) : 'idea';
+  const type = BETA_TYPES[body.type] && (!BETA_ADMIN_TYPES.includes(body.type) || senderIsAdmin) ? String(body.type) : 'idea';
   const message = String(body.message || '').trim().slice(0, 2000);
   const wording = String(body.wording || '').replace(/\s+/g, ' ').trim().slice(0, 500);
   if (message.length < 3 && !wording && !body.shot) throw oops(400, 'Please tell us a little first.');

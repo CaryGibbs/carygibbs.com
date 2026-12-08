@@ -8,20 +8,25 @@
 // site.js loads this file on every page; it does nothing for other accounts.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261208t';
+import { auth, db } from './firebase-config.js?v=20261208u';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const VERSION = '20261208t';
+const VERSION = '20261208u';
 const SEEN_KEY = 'll_beta_intro_seen';
 const REPLY_KEY = 'll_fb_replies_seen';   // when they last opened "Your feedback"
 const STAGE_WORDS = { new: 'Received', shortlist: 'On our list', later: 'On our list', sent: 'Being looked at', devdone: 'Coming soon', done: 'Done', wont: 'Not for now' };
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+// Testers get plain-English choices; admins also get the board's own types (Feedback board maps them all)
 const TYPES = [
-  ['enhancement', '📝', 'Enhancement', 'admin'],
+  ['enhancement', '✨', 'Enhancement', 'admin'],
+  ['feature', '🚀', 'New feature', 'admin'],
+  ['security', '🔒', 'Security and privacy', 'admin'],
+  ['speed', '⚡', 'Speed', 'admin'],
   ['bug', '🐞', 'Something broke'],
+  ['look', '🎨', 'Something looks wrong'],
+  ['content', '📚', 'A question or answer is wrong'],
   ['wording', '✏️', 'Wording'],
-  ['look', '🎨', 'Look and feel'],
   ['idea', '💡', 'Idea'],
   ['question', '❓', 'Question'],
   ['like', '💚', 'I liked this'],

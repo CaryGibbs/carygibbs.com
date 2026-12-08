@@ -674,7 +674,8 @@ service cloud.firestore {
       // Planned items on the Feedback board (Admin → Add planned items): admins only, never expire
       allow create: if isAdmin()
         && request.resource.data.uid == me()
-        && request.resource.data.keys().hasOnly(['uid', 'at', 'status', 'kind', 'category', 'message', 'name', 'email', 'ctx', 'stage', 'stageAt', 'summary'])
+        && request.resource.data.keys().hasOnly(['uid', 'at', 'status', 'kind', 'category', 'message', 'name', 'email', 'ctx', 'stage', 'stageAt', 'summary', 'ftype'])
+        && (!('ftype' in request.resource.data) || request.resource.data.ftype in ['bug', 'security', 'enhancement', 'feature', 'content', 'wording', 'look', 'speed', 'question', 'praise'])
         && request.resource.data.at == request.time
         && request.resource.data.status == 'note'
         && request.resource.data.kind == 'beta'
@@ -684,11 +685,12 @@ service cloud.firestore {
         && request.resource.data.ctx is map && request.resource.data.ctx.size() <= 4
         && (!('summary' in request.resource.data) || (request.resource.data.summary is string && request.resource.data.summary.size() <= 1000));
       allow get, list: if isAdmin();
-      allow update: if isAdmin() && changedKeys().hasOnly(['status', 'note', 'doneAt', 'doneBy', 'repliedAt', 'stage', 'stageAt', 'category', 'prio', 'summary', 'doneBuild', 'liveAt', 'liveTold', 'ftype', 'ref'])   // category: recategorise; prio, summary: Feedback board ratings and planned summaries; doneBuild, liveAt, liveTold: Done on dev → Live; ftype: Feedback board type; ref: FB-number (set once)
+      allow update: if isAdmin() && changedKeys().hasOnly(['status', 'note', 'doneAt', 'doneBy', 'repliedAt', 'stage', 'stageAt', 'category', 'prio', 'summary', 'doneBuild', 'liveAt', 'liveTold', 'ftype', 'farea', 'ref'])   // category: recategorise; prio, summary: Feedback board ratings and planned summaries; doneBuild, liveAt, liveTold: Done on dev → Live; ftype, farea: Feedback board type and area; ref: FB-number (set once)
         && (!('prio' in request.resource.data) || (request.resource.data.prio is map && request.resource.data.prio.size() <= 3))
         && (!('doneBuild' in request.resource.data) || (request.resource.data.doneBuild is string && request.resource.data.doneBuild.size() <= 20))
         && (!('liveTold' in request.resource.data) || request.resource.data.liveTold is bool)
-        && (!('ftype' in request.resource.data) || request.resource.data.ftype in ['bug', 'security', 'enhancement', 'content', 'wording', 'look', 'question', 'praise'])
+        && (!('ftype' in request.resource.data) || request.resource.data.ftype in ['bug', 'security', 'enhancement', 'feature', 'content', 'wording', 'look', 'speed', 'question', 'praise'])
+        && (!('farea' in request.resource.data) || request.resource.data.farea in ['app', 'website', 'emails', 'admin'])
         && (!('ref' in changedKeys()) || (!('ref' in resource.data) && request.resource.data.ref is int && request.resource.data.ref > 0))
         && (!('summary' in request.resource.data) || (request.resource.data.summary is string && request.resource.data.summary.size() <= 1000));
       allow delete: if isAdmin();
