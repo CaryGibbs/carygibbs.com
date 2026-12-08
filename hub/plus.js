@@ -4,7 +4,7 @@
 // this dialog, with a link to the Plus page to upgrade.
 // ============================================================
 
-import { isPlusTier } from './auth.js?v=20261207z2';
+import { isPlusTier } from './auth.js?v=20261207z3';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 

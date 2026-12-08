@@ -10,10 +10,11 @@
 // Admins can invite as Parent, Teacher or Admin; parents as Parent.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z2';
-import { saveEmailIndex } from './email-index.js?v=20261207z2';
+import { db } from './firebase-config.js?v=20261207z3';
+import { saveEmailIndex } from './email-index.js?v=20261207z3';
 import { doc, getDoc, setDoc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent } from './log.js?v=20261207z2';
+import { logEvent } from './log.js?v=20261207z3';
+import { linksChanged } from './links.js?v=20261207z3';
 
 export const INVITE_DAYS = 14;
 export const ROLE_LABEL = { parent: 'Parent', teacher: 'Teacher', admin: 'Admin' };
@@ -88,6 +89,7 @@ export async function acceptInvite(invite, uid, profile = {}, email = '') {
       name: st.name || '', email: st.email || '', theme: st.theme || 'edge',
       groupIds: st.groupIds || [], createdAt: Date.now(), sharedBy: invite.by || '',
     }, { merge: true }).catch(() => {});
+    await linksChanged(sid);
   }
   await updateDoc(doc(db, 'invites', invite.code), { usedBy: uid, usedAt: Date.now() }).catch(() => {});
   await saveEmailIndex(uid, email || invite.email || profile.email, profile.name || invite.name || '', list);

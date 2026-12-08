@@ -275,3 +275,46 @@ test('a student cannot remove short answers', async () => {
 test('a student cannot change a topic\'s name or notes', () => assertFails(updateDoc(doc(as('X'), csPath), { name: 'x' })));
 test('a stranger cannot save a cheat sheet on a family\'s pack', () => assertFails(updateDoc(doc(as('X'), 'content/packP/subjects/bio/topics/cells'), { cheatSheet: { sections: ['a'] } })));
 test('a student given the pack saves a cheat sheet on it', () => assertSucceeds(updateDoc(doc(as('S'), 'content/packP/subjects/bio/topics/cells'), { cheatSheet: { sections: ['a'] } })));
+
+// ── Adults reading other adults (linkedAdults, Dec 2026) ──
+// Family P and family Q share student SH (P made the account, Q is a carer).
+async function shareFamily({ lists = true } = {}) {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'users', 'SH'), { role: 'student', roles: ['student'], parentUid: 'P', guardianIds: ['Q'] });
+    if (lists) {
+      await updateDoc(doc(db, 'users', 'P'), { linkedAdults: ['Q'] });
+      await updateDoc(doc(db, 'users', 'Q'), { linkedAdults: ['P'] });
+      await updateDoc(doc(db, 'users', 'T'), { linkedAdults: [] });
+      await updateDoc(doc(db, 'users', 'PLUS'), { linkedAdults: [] });
+    }
+  });
+}
+test('a co-parent reads the other parent\'s record', async () => { await shareFamily(); await assertSucceeds(getDoc(doc(as('Q'), 'users/P'))); });
+test('an unlinked parent cannot read another parent\'s record', async () => { await shareFamily(); await assertFails(getDoc(doc(as('PLUS'), 'users/P'))); });
+test('an unlinked parent cannot read a teacher\'s record', async () => { await shareFamily(); await assertFails(getDoc(doc(as('Q'), 'users/T'))); });
+test('a teacher cannot read an unlinked parent\'s record', async () => { await shareFamily(); await assertFails(getDoc(doc(as('T'), 'users/P'))); });
+test('a student still reads their parents and teachers', async () => {
+  await shareFamily();
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), 'users/T'), { linkedAdults: ['P'] }));
+  await assertSucceeds(getDoc(doc(as('S'), 'users/P')));
+  await assertSucceeds(getDoc(doc(as('S'), 'users/T')));
+  await assertSucceeds(getDoc(doc(as('SH'), 'users/Q')));
+});
+test('before the Worker has made a list, adults read each other as before', async () => { await shareFamily({ lists: false }); await assertSucceeds(getDoc(doc(as('PLUS'), 'users/P'))); });
+test('an admin reads any record', async () => { await shareFamily(); await assertSucceeds(getDoc(doc(as('A'), 'users/P'))); });
+test('a parent cannot add themselves to someone\'s list', async () => { await shareFamily(); await assertFails(updateDoc(doc(as('PLUS'), 'users/P'), { linkedAdults: ['Q', 'PLUS'] })); });
+test('a parent cannot change their own list', async () => { await shareFamily(); await assertFails(updateDoc(doc(as('P'), 'users/P'), { linkedAdults: ['Q', 'PLUS'] })); });
+test('a parent cannot set a list on their student', async () => { await shareFamily(); await assertFails(updateDoc(doc(as('P'), 'users/SH'), { linkedAdults: ['PLUS'] })); });
+test('signing up with a list is refused', () => assertFails(setDoc(doc(as('NEW'), 'users/NEW'), { role: 'parent', roles: ['parent'], linkedAdults: ['P'] })));
+test('a parent can still edit their own name with a list in place', async () => { await shareFamily(); await assertSucceeds(updateDoc(doc(as('P'), 'users/P'), { name: 'Pat' })); });
+test('family Plus still opens Plus topics for a co-parent', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'users', 'SH2'), { role: 'student', roles: ['student'], parentUid: 'PLUS', guardianIds: ['Q'] });
+    await updateDoc(doc(db, 'users', 'PLUS'), { linkedAdults: ['Q'] });
+    await updateDoc(doc(db, 'users', 'Q'), { linkedAdults: ['PLUS'], plusFrom: 'PLUS', plusVia: 'SH2' });
+  });
+  await assertSucceeds(getDoc(doc(as('Q'), 'users/PLUS')));
+  await assertSucceeds(getDoc(doc(as('Q'), 'content/official/subjects/bio/topics/genes/questions/q1')));
+});

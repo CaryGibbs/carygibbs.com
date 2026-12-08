@@ -8,6 +8,8 @@ rules_version = '2';
 //   Parents: their own students (parentUid / guardianIds on the student).
 //   Teachers: students in their classes (teacherIds on the student).
 //   Students: their own record.
+//   Other adults' records: only adults linked through a student
+//   (users.linkedAdults, kept by the AI Worker), e.g. co-parents.
 //   Revision packs (content/{pack}):
 //     Official packs (made by admins): any signed-in user can read; admins write.
 //     Own packs (ownerUid, visibility 'private'): made by parents and teachers
@@ -159,7 +161,7 @@ service cloud.firestore {
         return (!hasRole(newData(), 'student') || studentSelfSignupOn())
           && (!hasRole(newData(), 'admin') || adminInvite(newData().get('inviteCode', '')))
           && newData().get('plan', null) != 'plus' && newData().get('tier', null) != 'plus'
-          && !newData().keys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'parentConfirmedAt', 'deleted'])
+          && !newData().keys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'parentConfirmedAt', 'deleted', 'linkedAdults'])
           // Students signing themselves up give an age band; 13 to 15s get at
           // most 7 days before a parent must join
           && (!hasRole(newData(), 'student') || newData().get('ageBand', '') in ['13-15', '16+'])
@@ -170,7 +172,7 @@ service cloud.firestore {
       function studentCreateOK() {
         return newData().get('role', '') == 'student'
           && newData().get('roles', ['student']) == ['student']
-          && !newData().keys().hasAny(['accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted'])
+          && !newData().keys().hasAny(['accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults'])
           && newData().get('plan', null) != 'plus' && newData().get('tier', null) != 'plus'
           && ((newData().get('parentUid', '') == me() && hasRole(userDoc(me()), 'parent'))
               || (newData().get('teacherUid', '') == me() && newData().get('teacherIds', []) == [me()]
@@ -192,7 +194,8 @@ service cloud.firestore {
                                       'ageBand', 'trialEnds', 'parentConfirmedAt',      // under-16s can't remove the parent requirement
                                       'remindersAllowed',                               // a parent allows reminders
                                       'weeklyGoalMin',                                  // a parent's minimum weekly goal
-                                      'deleted'])                                       // Recently deleted: the Worker only
+                                      'deleted',                                        // Recently deleted: the Worker only
+                                      'linkedAdults'])                                  // who may read my record: the Worker only
           && accountNoOK()
           && !gainsPlus()
           && teacherIdsUpdateOK()
@@ -200,7 +203,7 @@ service cloud.firestore {
       }
       // A parent editing their student: anything except roles, paid plan and teacher links
       function guardianUpdateOK() {
-        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted']) && !gainsPlus();
+        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults']) && !gainsPlus();
       }
       // Accepting an invite that shares this student: add only yourself as a guardian
       function inviteGuardianOK() {
@@ -223,10 +226,14 @@ service cloud.firestore {
         let mine = userDoc(me());
         return id == mine.get('parentUid', '') || id in mine.get('guardianIds', []) || id in mine.get('teacherIds', []);
       }
+      // Another adult's record: only adults linked through a student (co-parents,
+      // teachers of the same student), listed in linkedAdults by the AI Worker.
+      // Until the Worker has made someone's list, any adult can read it (as before).
+      function adultLinked(d) { return !('linkedAdults' in d) || me() in d.linkedAdults; }
       allow get: if signedIn() && (
         me() == uid || isAdmin() || guardianOf(resource.data) || teacherOf(resource.data)
         || (isAdult(resource.data) && exists(/databases/$(database)/documents/users/$(me()))
-            && (isAdult(userDoc(me())) || linkedToMe(uid))));
+            && ((isAdult(userDoc(me())) && adultLinked(resource.data)) || linkedToMe(uid))));
       allow list: if isAdmin();
 
       allow create: if signedIn() && (

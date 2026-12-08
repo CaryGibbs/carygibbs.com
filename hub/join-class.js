@@ -5,9 +5,10 @@
 // revision packs, and adds them to the teacher's class list.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z2';
+import { db } from './firebase-config.js?v=20261207z3';
+import { linksChanged } from './links.js?v=20261207z3';
 import { doc, getDoc, setDoc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { flatPackIds } from './packs.js?v=20261207z2';
+import { flatPackIds } from './packs.js?v=20261207z3';
 
 export function cleanCode(code) {
   return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -40,4 +41,5 @@ export async function joinClass(uid, profile, info) {
     teacherIds: arrayUnion(info.teacherUid),   // lets the teacher see this student's progress
     lastJoin: { teacherUid: info.teacherUid, classId: info.classId, at: Date.now() },
   });
+  await linksChanged(uid);
 }

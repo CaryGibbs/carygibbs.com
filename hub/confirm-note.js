@@ -9,9 +9,9 @@
 //   showConfirmNote(beforeEl, profile)
 // ============================================================
 
-import { auth } from './firebase-config.js?v=20261207z2';
-import { hasPlus, aiTrialLeft, isPreview, rolesOf } from './auth.js?v=20261207z2';
-import { workerAction } from './ai.js?v=20261207z2';
+import { auth } from './firebase-config.js?v=20261207z3';
+import { hasPlus, aiTrialLeft, isPreview, rolesOf } from './auth.js?v=20261207z3';
+import { workerAction } from './ai.js?v=20261207z3';
 import { sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 const KEY = 'll_confirm_note_closed';

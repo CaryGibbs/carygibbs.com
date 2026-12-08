@@ -15,8 +15,9 @@
 // The security rules check each step against the request (lastParentLink).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261207z2';
-import { logEvent } from './log.js?v=20261207z2';
+import { db } from './firebase-config.js?v=20261207z3';
+import { logEvent } from './log.js?v=20261207z3';
+import { linksChanged } from './links.js?v=20261207z3';
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, arrayUnion, arrayRemove,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -49,6 +50,7 @@ export async function acceptLink(uid, profile, link) {
     groupIds: profile.groupIds || [], createdAt: Date.now(), linkedBy: 'request',
   });
   await updateDoc(doc(db, 'parentLinks', link.id), { status: 'accepted', decidedAt: Date.now() });
+  await linksChanged(uid);
   logEvent('student.link_accept', { target: link.byName || link.byEmail, targetId: link.by, detail: 'Accepted a parent link' });
 }
 export async function declineLink(link) {
@@ -59,6 +61,7 @@ export async function removeLinkedParent(uid, link) {
   await updateDoc(doc(db, 'users', uid), { guardianIds: arrayRemove(link.by), lastParentLink: link.id });
   await deleteDoc(doc(db, 'users', link.by, 'children', uid)).catch(() => {});
   await updateDoc(doc(db, 'parentLinks', link.id), { status: 'removed', decidedAt: Date.now() });
+  await linksChanged(uid);
   logEvent('student.link_remove', { target: link.byName || link.byEmail, targetId: link.by, detail: 'Removed a linked parent' });
 }
 

@@ -246,6 +246,7 @@ export default {
         await purgeExpired(env).catch(e => console.warn('Clearing deleted accounts failed', e.message));
         await authBackupRun(env).catch(e => console.warn('Sign-in backup failed', e.message));
         await startNudges(env).catch(e => console.warn('Getting-started emails failed', e.message));
+        await linkedSweep(env).catch(e => console.warn('Linked adults sweep failed', e.message));
       })());
       return;
     }
@@ -395,6 +396,8 @@ export default {
     // ── Emails: welcome after sign-up, choose-a-password for a new student ──
     if (body.action === 'sendEmail') {
       if (!user) return fail(401, 'Please sign in to use this');
+      // A new account starts with an empty linked-adults list (see linkedAdultsFor)
+      if (body.kind === 'welcome') ctx.waitUntil(serviceToken(env).then(t => refreshLinkedAdults(t, [user.uid])).catch(() => {}));
       try { return reply(200, await sendEmailAction(env, user, body, origin)); }
       catch (e) { return fail(e.status || 500, e.message || "The email couldn't be sent"); }
     }
@@ -419,6 +422,21 @@ export default {
       if (!user) return fail(401, 'Please sign in to use this');
       try { return reply(200, await calFeedAction(env, user, body)); }
       catch (e) { return fail(e.status || 500, e.message || 'Something went wrong with the calendar'); }
+    }
+
+    // ── Linked adults: after a family or class link changes; the fill (admins) ──
+    if (body.action === 'linksChanged' || body.action === 'linksSweep') {
+      if (!user) return fail(401, 'Please sign in to use this');
+      try {
+        const tok = await serviceToken(env);
+        if (body.action === 'linksChanged') {
+          if ((await bumpCounter(tok, `rateLimits/links_${user.uid}_${londonDay()}`)) >= 200) return reply(200, { ok: true, skipped: 'limit' });
+          return reply(200, { ok: true, changed: await linksChangedFor(tok, user.uid, String(body.studentUid || '')) });
+        }
+        const me = await fsGet(tok, `users/${user.uid}`);
+        if (!(user.uid === OWNER_UID || rolesOf(me).has('admin'))) return fail(403, 'Admins only');
+        return reply(200, await linkedSweep(env, !!body.report));
+      } catch (e) { return fail(e.status || 500, e.message || 'Something went wrong'); }
     }
 
     if (['checkEmail', 'requestLink', 'shareStudent', 'parentInvite', 'acceptParentInvite'].includes(body.action)) {
@@ -3908,6 +3926,102 @@ async function accountByEmail(tok, email) {
   return u ? { id: idx.uid, ...u } : null;
 }
 const parentsOfDoc = d => [...new Set([d?.parentUid, ...(d?.guardianIds || [])].filter(Boolean))];
+
+/* ── Linked adults (Dec 2026) ─────────────────────────────────
+   users/{adult}.linkedAdults: the other parents, carers and teachers of the
+   students this adult looks after. The database rules let an adult read
+   another adult's record only if they're on that adult's list (co-parents'
+   names, family Plus), so strangers can't look up an adult by their id.
+   Worked out here from the students' records (the truth), after any link
+   change (action linksChanged, sharing, invites) and every morning. */
+const adultsOfStudent = d => [...new Set([...parentsOfDoc(d), d?.teacherUid, ...(d?.teacherIds || [])].filter(Boolean))];
+const isAdultDoc = d => { const r = rolesOf(d); return r.has('parent') || r.has('teacher') || r.has('admin'); };
+// Like fsQuery, but a failed query stops everything (an empty answer must
+// never wipe someone's list)
+async function fsQueryStrict(tok, collectionId, field, op, value) {
+  const r = await fetch(`${FS}:runQuery`, {
+    method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId }], where: { fieldFilter: { field: { fieldPath: field }, op, value: { stringValue: value } } }, limit: 5000 } }),
+  });
+  if (!r.ok) throw oops(500, `Firestore query failed (${r.status})`);
+  return (await r.json()).filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), ...fields(x.document.fields) }));
+}
+async function studentsOfAdult(tok, uid) {
+  const lists = await Promise.all([
+    fsQueryStrict(tok, 'users', 'parentUid', 'EQUAL', uid),
+    fsQueryStrict(tok, 'users', 'guardianIds', 'ARRAY_CONTAINS', uid),
+    fsQueryStrict(tok, 'users', 'teacherIds', 'ARRAY_CONTAINS', uid),
+  ]);
+  const byId = new Map();
+  lists.flat().forEach(d => byId.set(d.id, d));
+  return [...byId.values()];
+}
+async function linkedAdultsFor(tok, uid) {
+  const set = new Set();
+  (await studentsOfAdult(tok, uid)).forEach(st => adultsOfStudent(st).forEach(a => set.add(a)));
+  set.delete(uid);
+  return [...set].sort();
+}
+// Recompute and save the lists for these accounts (adults only). Returns how many changed.
+async function refreshLinkedAdults(tok, uids) {
+  const ids = [...new Set((uids || []).filter(x => typeof x === 'string' && x))].slice(0, 200);
+  let changed = 0;
+  for (const uid of ids) {
+    const d = await fsGet(tok, `users/${uid}`).catch(() => null);
+    if (!d || !isAdultDoc(d)) continue;
+    let want;
+    try { want = await linkedAdultsFor(tok, uid); } catch (e) { console.warn('Linked adults: skipped', uid, e.message); continue; }
+    const had = Array.isArray(d.linkedAdults) ? [...d.linkedAdults].sort() : null;
+    if (had && had.length === want.length && had.every((x, i) => x === want[i])) continue;
+    await fsCommit(tok, [{ update: { name: `${DOCS}/users/${uid}`, fields: {
+      linkedAdults: { arrayValue: { values: want.map(v => ({ stringValue: v })) } } } },
+      updateMask: { fieldPaths: ['linkedAdults'] }, currentDocument: { exists: true } }]);
+    changed++;
+  }
+  return changed;
+}
+// After a link change: the caller, everyone linked to the student now, and
+// everyone the caller was linked to before (so removed links clear too)
+async function linksChangedFor(tok, callerUid, studentUid) {
+  const ids = new Set([callerUid]);
+  const me = await fsGet(tok, `users/${callerUid}`).catch(() => null);
+  (me?.linkedAdults || []).forEach(a => ids.add(a));
+  if (studentUid) {
+    const st = await fsGet(tok, `users/${studentUid}`).catch(() => null);
+    adultsOfStudent(st).forEach(a => ids.add(a));
+    (st?.linkedAdults || []).forEach(a => ids.add(a));
+  }
+  // A student changing their own links (joining a class, accepting a parent)
+  adultsOfStudent(me).forEach(a => ids.add(a));
+  return refreshLinkedAdults(tok, [...ids]);
+}
+// Every adult (every morning, and the one-off fill from Admin). With report,
+// also returns each adult who has links, with names, for checking by hand.
+async function linkedSweep(env, report = false) {
+  const tok = await serviceToken(env);
+  const lists = await Promise.all([
+    ...['parent', 'teacher', 'admin'].map(r => fsQueryStrict(tok, 'users', 'roles', 'ARRAY_CONTAINS', r)),
+    ...['parent', 'teacher', 'admin'].map(r => fsQueryStrict(tok, 'users', 'role', 'EQUAL', r)),
+  ]);
+  const adults = new Map();
+  lists.flat().forEach(d => adults.set(d.id, d));
+  let changed = 0;
+  const ids = [...adults.keys()];
+  for (let i = 0; i < ids.length; i += 100) changed += await refreshLinkedAdults(tok, ids.slice(i, i + 100));
+  const out = { ok: true, adults: ids.length, changed };
+  if (report) {
+    const rows = [];
+    for (const id of ids) {
+      const d = await fsGet(tok, `users/${id}`).catch(() => null);
+      const linked = d?.linkedAdults || [];
+      if (!linked.length) continue;
+      rows.push({ id, name: d?.name || '', linked: linked.map(x => ({ id: x, name: adults.get(x)?.name || '' })) });
+    }
+    out.linked = rows;
+    out.missing = (await Promise.all(ids.map(async id => ((await fsGet(tok, `users/${id}`).catch(() => null))?.linkedAdults ? null : id)))).filter(Boolean);
+  }
+  return out;
+}
 async function authCreatedAt(tok, uid) {
   const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/accounts:lookup`, {
     method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ localId: [uid] }),
@@ -4003,6 +4117,7 @@ async function accountAction(env, user, body) {
         createdAt: { integerValue: String(Date.now()) }, sharedBy: sv(user.uid) } } },
     ]);
     await workerLog(tok, user.uid, me, 'student.share', `Shared with ${email}`, { name: st.name || '', id: sid });
+    await linksChangedFor(tok, user.uid, sid).catch(e => console.warn('Linked adults not updated', e.message));
     return { ok: true };
   }
   if (body.action === 'acceptParentInvite') return acceptParentInviteFor(env, user, me, body);
@@ -4075,6 +4190,7 @@ async function acceptParentInviteFor(env, user, me, body) {
   }
   await fsCommit(tok, writes);
   await workerLog(tok, user.uid, me, 'student.parent_invite_accepted', 'Accepted an Invite a parent link', { name: st.name || '', id: sid });
+  await linksChangedFor(tok, user.uid, sid).catch(e => console.warn('Linked adults not updated', e.message));
   return { ok: true, studentFirst: firstName(st.name) || '', why: r.inv.why || '' };
 }
 
