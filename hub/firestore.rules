@@ -457,10 +457,15 @@ service cloud.firestore {
           allow read: if canReadPack(packDoc(p), p);
           allow write: if canWriteInPack(p) && newIdOK(t);
 
-          // Questions, notes and anything else inside a topic
-          match /{sub}/{rest=**} {
+          // Questions, notes and anything else inside a topic (new
+          // questions and notes need plain ids; anything deeper is unchecked)
+          match /{sub}/{d} {
             allow read: if canReadPack(packDoc(p), p) && topicOpen(p, s, t);
-            allow write: if canWriteInPack(p) && newIdOK(rest[rest.size() - 1]);
+            allow write: if canWriteInPack(p) && newIdOK(d);
+          }
+          match /{sub}/{d}/{rest=**} {
+            allow read: if canReadPack(packDoc(p), p) && topicOpen(p, s, t);
+            allow write: if canWriteInPack(p);
           }
         }
         // Anything else inside a subject

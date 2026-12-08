@@ -181,7 +181,9 @@ test('a student\'s parent reads the student\'s own pack but cannot change it', a
 });
 
 // ── Record ids (added Dec 2026): plain ids only on new records ──
-test('a new pack with a quote in its id is refused', () => assertFails(setDoc(doc(as('P'), "content/x');alert(1)//"), { name: 'x', visibility: 'private', ownerUid: 'P' })));
+test('a new pack with a quote in its id is refused', () => assertFails(setDoc(doc(as('P'), 'content', "x');alert(1);x('"), { name: 'x', visibility: 'private', ownerUid: 'P' })));
+test('a deeper record inside a question can still be written by the owner', () => assertSucceeds(setDoc(doc(as('P'), 'content/packP/subjects/bio/topics/cells/questions/q1/parts/p1'), { text: 'x' })));
+test('a stranger cannot read a family pack\'s deeper records', () => assertFails(getDoc(doc(as('X'), 'content/packP/subjects/bio/topics/cells/questions/q1/parts/p1'))));
 test('a new subject with odd characters in its id is refused', () => assertFails(setDoc(doc(as('P'), 'content/packP/subjects/a"b'), { name: 'x' })));
 test('a new subject with a plain id works', () => assertSucceeds(setDoc(doc(as('P'), 'content/packP/subjects/chem-1'), { name: 'Chemistry' })));
 test('a new topic with odd characters in its id is refused', () => assertFails(setDoc(doc(as('P'), 'content/packP/subjects/bio/topics/<t>'), { name: 'x' })));
