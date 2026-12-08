@@ -46,6 +46,11 @@ function describe(c) {
   if (c.type === 'bar') return `${t}Bar chart${c.yLabel ? ` of ${c.yLabel}` : ''}`;
   if (c.type === 'line') return `${t}Line graph${c.yLabel ? ` of ${c.yLabel}` : ''}`;
   if (c.type === 'graph') return `${t}Graph sketch`;
+  if (c.type === 'econ') {
+    const names = [...(c.lines || []), ...(c.curves || [])].map(l => l.label).filter(Boolean)
+      .concat(c.costs ? (c.costs.show || ['MC', 'ATC', 'AVC']).map(k => c.costs.labels?.[k] || k) : []);
+    return `${t}Economics diagram${c.yLabel || c.xLabel ? ` of ${c.yLabel || ''}${c.yLabel && c.xLabel ? ' against ' : ''}${c.xLabel || ''}` : ''}${names.length ? `, with ${names.join(', ')}` : ''}`;
+  }
   if (c.type === 'pie') return `${t}Pie chart with sectors: ${(c.slices || []).map(s => s.label).join(', ')}`;
   return `${t}Chart`;
 }
@@ -512,18 +517,174 @@ const minus = n => fmt(n).replace('-', '\u2212');
 const halo = (x, y, s, anchor = 'start', size = 14) =>
   `<text x="${fmt(x)}" y="${fmt(y)}" font-family="${FONT}" font-size="${size}" fill="${INK}" text-anchor="${anchor}" paint-order="stroke" stroke="#fff" stroke-width="3.5" dy="0.35em">${esc(s)}</text>`;
 
-const DRAW = { pictogram, bar, line, pie, table, shape, rays, grid, cuboid, graph };
+/* ── Economics diagrams ────────────────────────────────────── */
+//   { type: 'econ', title?, xLabel: 'Quantity', yLabel: 'Price', xMax?: 10, yMax?: 10,
+//     lines: [ { from: {x, y}, to: {x, y}, label?, labelAt?: 'end' | 'start', dashed? }
+//              or { x, label? } (vertical, e.g. LRAS) or { y, label? } (horizontal, e.g. P = AR = MR) ],
+//     curves: [ any 'graph' curve kind, with from?/to? and label? ],
+//     costs?: { fixed, a, b, c, show: ['MC', 'ATC', 'AVC', 'AFC'], labels?: { ATC: 'AC' } }
+//       from total cost TC = fixed + a·q − b·q² + c·q³, so MC always cuts AVC and ATC at their lowest points,
+//     points: [ { x, y, drop?: true | 'x' | 'y', xText?: 'Q1', yText?: 'P1', label?, dot?: true } ]
+//       (drop draws dashed lines to the axes and writes xText under the x axis, yText left of the y axis),
+//     areas: [ { points: [{x, y}, ...], shade?: 'light' | 'dark' | 'hatch' | 'dots', label? } ],
+//     arrows: [ { from: {x, y}, to: {x, y}, label? } ]   (shift arrows),
+//     notes: [ { x, y, text, anchor? } ],
+//     ticks?: { x: [{ at, text }], y: [{ at, text }] }  (numbers or words on the axes) }
+//   Units are abstract: 0..xMax across, 0..yMax up. No numbers on the axes unless ticks are given.
+function econCosts(k) {
+  const F = num(k.fixed), a = num(k.a), b = num(k.b), c = num(k.c);
+  return {
+    MC: q => a - 2 * b * q + 3 * c * q * q,
+    AVC: q => a - b * q + c * q * q,
+    ATC: q => a - b * q + c * q * q + F / q,
+    AFC: q => F / q,
+  };
+}
+function econ(c) {
+  const xm = num(c.xMax, 10) || 10, ym = num(c.yMax, 10) || 10;
+  const yTicks = c.ticks?.y || [], xTicks = c.ticks?.x || [];
+  const yTextW = Math.max(0, ...(c.points || []).map(p => String(p.yText || '').length), ...yTicks.map(t => String(t.text ?? '').length));
+  const left = 30 + Math.min(40, yTextW * 7.5), top = (c.title ? 30 : 6) + (c.yLabel ? 26 : 10), pw = 310, ph = 236;
+  const right = 58, bottom = 46, w = Math.round(left + pw + right), h = Math.round(top + ph + bottom);
+  const X = x => left + (x / xm) * pw, Y = y => top + ph - (y / ym) * ph;
+  const P = p => [X(num(p?.x)), Y(num(p?.y))];
+  const id = 'ec' + Math.random().toString(36).slice(2, 8);
+  let defs = `<clipPath id="${id}c"><rect x="${left}" y="${top}" width="${pw}" height="${ph}"/></clipPath>` +
+    `<pattern id="${id}h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"/><line x1="0" y1="0" x2="0" y2="7" stroke="#555" stroke-width="1.6"/></pattern>` +
+    `<pattern id="${id}d" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#fff"/><circle cx="3" cy="3" r="1.1" fill="#444"/></pattern>` +
+    `<marker id="${id}a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="${INK}"/></marker>`;
+  let b = c.title ? text(w / 2, 16, c.title, { bold: true, size: 15 }) : '';
+  // Shaded areas first, so lines sit on top
+  const fills = { light: '#d9d9d9', dark: '#8c8c8c', hatch: `url(#${id}h)`, dots: `url(#${id}d)` };
+  let areaLabels = '';
+  (c.areas || []).forEach(a => {
+    const pts = (a.points || []).map(P);
+    if (pts.length < 3) return;
+    b += `<polygon points="${pts.map(p => p.map(fmt).join(',')).join(' ')}" fill="${fills[a.shade] || fills.light}" stroke="none"/>`;
+    if (a.label) {
+      const cx = pts.reduce((n, p) => n + p[0], 0) / pts.length, cy = pts.reduce((n, p) => n + p[1], 0) / pts.length;
+      areaLabels += halo(cx, cy, a.label, 'middle', 15);
+    }
+  });
+  // Dashed guides from points to the axes
+  let guides = '', axisText = '';
+  (c.points || []).forEach(p => {
+    const [px, py] = P(p);
+    const dx = p.drop === true || p.drop === 'x', dy = p.drop === true || p.drop === 'y';
+    if (dx) guides += `<line x1="${fmt(px)}" y1="${fmt(py)}" x2="${fmt(px)}" y2="${fmt(Y(0))}" stroke="${INK}" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+    if (dy) guides += `<line x1="${fmt(px)}" y1="${fmt(py)}" x2="${fmt(X(0))}" y2="${fmt(py)}" stroke="${INK}" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+    if (p.xText) axisText += text(px, Y(0) + 15, p.xText, { size: 13 });
+    if (p.yText) axisText += text(X(0) - 7, py, p.yText, { size: 13, anchor: 'end' });
+  });
+  xTicks.forEach(t => { const x = X(num(t.at)); axisText += `<line x1="${fmt(x)}" x2="${fmt(x)}" y1="${fmt(Y(0))}" y2="${fmt(Y(0) + 5)}" stroke="${INK}" stroke-width="1.2"/>` + text(x, Y(0) + 15, t.text ?? t.at, { size: 12 }); });
+  yTicks.forEach(t => { const y = Y(num(t.at)); axisText += `<line x1="${fmt(X(0) - 5)}" x2="${fmt(X(0))}" y1="${fmt(y)}" y2="${fmt(y)}" stroke="${INK}" stroke-width="1.2"/>` + text(X(0) - 8, y, t.text ?? t.at, { size: 12, anchor: 'end' }); });
+  // Lines and curves (clipped to the plot), labels kept for the end
+  let lines = '', labels = '';
+  // Label boxes already used (from the text's rough width), so labels don't land on each other
+  const placed = [];
+  const span = (x, y, s, anchor) => { const wd = String(s).length * 8.5 + 12, x0 = anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x; return [x0 - 6, x0 + wd - 6, y - 8, y + 8]; };
+  const clash = (x, y, s, anchor) => { const a = span(x, y, s, anchor); return placed.some(b => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3]); };
+  const place = (x, y, s, anchor) => placed.push(span(x, y, s, anchor));
+  const end = (pt, dir, s) => {
+    // Label just beyond the end of a line, pushed outwards along it, kept inside the picture,
+    // and nudged down if it would sit on top of another label (curves that end close together)
+    const lx = Math.min(w - 4, Math.max(4, pt[0] + dir[0] * 12));
+    let ly = Math.min(Y(0) - 9, Math.max(top - 4, pt[1] + dir[1] * 12));   // never on the x axis
+    const anchor = dir[0] < -0.3 ? 'end' : dir[0] > 0.3 ? 'start' : 'middle';
+    for (let k = 0; k < 6 && clash(lx, ly, s, anchor); k++) ly += 16;
+    place(lx, ly, s, anchor);
+    return halo(lx, ly, s, anchor, 14);
+  };
+  (c.lines || []).forEach(l => {
+    const dash = l.dashed ? ' stroke-dasharray="7 5"' : '';
+    if (l.x !== undefined) {
+      const xx = X(num(l.x));
+      lines += `<line x1="${fmt(xx)}" x2="${fmt(xx)}" y1="${fmt(Y(0))}" y2="${fmt(Y(ym * 0.94))}" stroke="${INK}" stroke-width="2"${dash}/>`;
+      if (l.label) { let ly = Y(ym * 0.94) - 10; for (let k = 0; k < 4 && clash(xx, ly, l.label, 'middle'); k++) ly += 16; place(xx, ly, l.label, 'middle'); labels += halo(xx, ly, l.label, 'middle'); }
+      return;
+    }
+    if (l.y !== undefined) {
+      const yy = Y(num(l.y));
+      lines += `<line x1="${fmt(X(0))}" x2="${fmt(X(xm * 0.95))}" y1="${fmt(yy)}" y2="${fmt(yy)}" stroke="${INK}" stroke-width="2"${dash}/>`;
+      if (l.label) labels += halo(X(xm * 0.95) + 6, yy, l.label, 'start');
+      return;
+    }
+    const A = P(l.from), B = P(l.to);
+    lines += `<line x1="${fmt(A[0])}" y1="${fmt(A[1])}" x2="${fmt(B[0])}" y2="${fmt(B[1])}" stroke="${INK}" stroke-width="2"${dash}/>`;
+    if (l.label) labels += l.labelAt === 'start' ? end(A, unit(B, A), l.label) : end(B, unit(A, B), l.label);
+  });
+  const trace = (f, a, z, label, dash, labelAt) => {
+    const N = 300; let d = '', pen = false, lastIn = null, prevIn = null;
+    for (let i = 0; i <= N; i++) {
+      const x = a + (z - a) * i / N, y = f(x);
+      const ok = Number.isFinite(y) && y > -ym && y < ym * 3;
+      if (ok) { d += `${pen ? 'L' : 'M'}${fmt(X(x))} ${fmt(Y(y))}`; pen = true; if (y >= 0 && y <= ym) { prevIn = lastIn; lastIn = [x, y]; } } else pen = false;
+    }
+    if (d) lines += `<path d="${d}" fill="none" stroke="${INK}" stroke-width="2" stroke-linejoin="round"${dash ? ' stroke-dasharray="7 5"' : ''}/>`;
+    if (label && labelAt !== undefined && Number.isFinite(f(num(labelAt)))) {
+      const lx = num(labelAt), A = P({ x: lx, y: f(lx) }), B = P({ x: lx + xm / 100, y: f(lx + xm / 100) });
+      const u = unit(A, B);   // write it to the upper right of the curve at that point
+      labels += end(A, [Math.abs(u[1]) + 0.35, -Math.abs(u[0]) - 0.2].map(v => v / Math.hypot(Math.abs(u[1]) + 0.35, Math.abs(u[0]) + 0.2)), label);
+    } else if (label && lastIn) labels += end(P({ x: lastIn[0], y: lastIn[1] }), prevIn ? unit(P({ x: prevIn[0], y: prevIn[1] }), P({ x: lastIn[0], y: lastIn[1] })) : [1, 0], label);
+  };
+  (c.curves || []).forEach(cv => {
+    const f = curveFn(cv); if (!f) return;
+    trace(f, Math.max(0, num(cv.from, 0)), Math.min(xm, num(cv.to, xm)), cv.label, cv.dashed, cv.labelAt);
+  });
+  if (c.costs) {
+    const fn = econCosts(c.costs), names = c.costs.labels || {};
+    const from = num(c.costs.from, xm * 0.06), to = Math.min(xm, num(c.costs.to, xm * 0.96));
+    (c.costs.show || ['MC', 'ATC', 'AVC']).forEach(k => { if (fn[k]) trace(fn[k], from, to, names[k] || k, false); });
+  }
+  // Shift arrows
+  let arrows = '';
+  (c.arrows || []).forEach(a => {
+    const A = P(a.from), B = P(a.to);
+    arrows += `<line x1="${fmt(A[0])}" y1="${fmt(A[1])}" x2="${fmt(B[0])}" y2="${fmt(B[1])}" stroke="${INK}" stroke-width="1.6" marker-end="url(#${id}a)"/>`;
+    if (a.label) { const u = unit(A, B); arrows += halo((A[0] + B[0]) / 2 - u[1] * 12, (A[1] + B[1]) / 2 + u[0] * 12 - 2, a.label, 'middle', 13); }
+  });
+  // Axes: plain L shape with O, word labels at the ends
+  b = `<defs>${defs}</defs>` + b;
+  let axes = `<line x1="${fmt(X(0))}" y1="${fmt(Y(ym))}" x2="${fmt(X(0))}" y2="${fmt(Y(0))}" stroke="${INK}" stroke-width="1.8"/>` +
+    `<line x1="${fmt(X(0))}" y1="${fmt(Y(0))}" x2="${fmt(X(xm))}" y2="${fmt(Y(0))}" stroke="${INK}" stroke-width="1.8"/>`;
+  axes += text(X(0) - 7, Y(0) + 13, 'O', { size: 13, anchor: 'end' });
+  if (c.yLabel) axes += text(X(0) - 6, Y(ym) - 14, c.yLabel, { size: 13, anchor: 'start', bold: true });
+  if (c.xLabel) axes += text(X(xm), Y(0) + 33, c.xLabel, { size: 13, anchor: 'end', bold: true });
+  const dots = (c.points || []).filter(p => p.dot || p.label).map(p => {
+    const [px, py] = P(p);
+    return (p.dot === false ? '' : `<circle cx="${fmt(px)}" cy="${fmt(py)}" r="3.4" fill="${INK}"/>`) +
+      (p.label ? halo(px + (p.side === 'left' ? -8 : 8), py + (p.below ? 13 : -11), p.label, p.side === 'left' ? 'end' : 'start', 14) : '');
+  }).join('');
+  (c.notes || []).forEach(n => { labels += halo(X(num(n.x)), Y(num(n.y)), n.text, n.anchor || 'middle', 13); });
+  b += `<g clip-path="url(#${id}c)">${guides}${lines}</g>` + axes + arrows + dots + axisText + areaLabels + labels;
+  return svg(w, h, b, describe(c));
+}
+
+const DRAW = { pictogram, bar, line, pie, table, shape, rays, grid, cuboid, graph, econ };
 
 export function chartSvg(chart) {
   if (!chart || typeof chart !== 'object' || !DRAW[chart.type]) return '';
-  try { return DRAW[chart.type](chart); } catch (e) { console.warn('chart', e); return ''; }
+  try {
+    let out = DRAW[chart.type](chart);
+    // A written description, when given, replaces the automatic one for screen readers
+    if (chart.alt && out.startsWith('<svg')) out = out.replace(/aria-label="[^"]*"/, `aria-label="${esc(chart.alt)}"`);
+    return out;
+  } catch (e) { console.warn('chart', e); return ''; }
 }
 
-// The figure block with the chart in it, ready to drop into a page
+// The figure block with the chart in it, ready to drop into a page.
+// A drawing type this copy doesn't know yet (made after the page was loaded) asks for a refresh
+// instead of showing nothing.
 export function chartHtml(chart, cls = 'q-chart') {
+  if (chart && typeof chart === 'object' && chart.type && !DRAW[chart.type])
+    return `<figure class="${cls} q-chart-missing"><p>This question has a diagram. Refresh the page to see it.</p></figure>`;
   const inner = chartSvg(chart);
   return inner ? `<figure class="${cls}">${inner}</figure>` : '';
 }
+
+// Diagrams as the choices in a multiple-choice question: each option is { text, correct, chart }.
+// The text is a caption, hidden until the answer is checked, so it doesn't give the answer away.
+export const hasChartOptions = q => q?.type === 'mcq' && (q.options || []).some(o => o && o.chart);
 
 // Styles for the table type and the figure; the SVGs carry their own
 export const CHART_CSS = `
@@ -532,6 +693,9 @@ export const CHART_CSS = `
 .q-chart-table caption { font-weight: 700; padding-bottom: 6px; color: #111; }
 .q-chart-table th, .q-chart-table td { border: 1.2px solid #111; padding: 6px 12px; text-align: center; }
 .q-chart-table th { font-weight: 700; }
+.q-chart-missing p { margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #333; text-align: center; padding: 14px 6px; }
+.q-opt-chart { margin: 0; padding: 4px; background: #fff; border-radius: 8px; width: 100%; }
+.q-opt-chart svg { max-width: 100% !important; }
 `;
 let styled = false;
 export function addChartStyles(doc = document) {

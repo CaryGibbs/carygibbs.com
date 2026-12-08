@@ -11,9 +11,9 @@
 // The page is opened in its own window to print (see paper.js).
 // ============================================================
 
-import { marksOf } from './question-marks.js?v=20261208i';
-import { chartHtml, CHART_CSS } from './q-chart.js?v=20261208i';
-import { BRAND_MARK } from './brand-mark.js?v=20261208i';
+import { marksOf } from './question-marks.js?v=20261208j';
+import { chartHtml, CHART_CSS } from './q-chart.js?v=20261208j';
+import { BRAND_MARK } from './brand-mark.js?v=20261208j';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
@@ -190,6 +190,9 @@ function quizHtml({ subject, title, plan, code, logUrl }) {
     const marks = `<span class="mk">[${m} mark${m === 1 ? '' : 's'}]</span>`;
     const pic = q.imageUrl ? `<img class="qimg" src="${esc(q.imageUrl)}" alt="">` : ''
     const chart = chartHtml(q.chart);
+    // Diagram choices print as a grid of drawings; the captions go in the answer key only
+    if (e.type === 'mcq' && e.opts.some(o => o.chart)) return `<li class="q">${pic}<p>${esc(q.question)} ${marks}</p>${chart}
+        <ol class="opts opts-drawn">${e.opts.map((o, j) => `<li><span class="bub">${LETTERS[j]}</span>${o.chart ? chartHtml(o.chart) : esc(o.text)}</li>`).join('')}</ol></li>`;
     if (e.type === 'mcq') return `<li class="q">${pic}<p>${esc(q.question)} ${marks}</p>${chart}
         <ol class="opts">${e.opts.map((o, j) => `<li><span class="bub">${LETTERS[j]}</span>${esc(o.text)}</li>`).join('')}</ol></li>`;
     if (e.type === 'tf') return `<li class="q"><p>${esc(q.question)} ${marks}</p>${chart}<p class="tf"><span class="bub">T</span>True <span class="bub">F</span>False</p></li>`;
@@ -279,6 +282,7 @@ export function paperPage(opts) {
   ].join('');
   const css = PAPER_CSS.replaceAll('ACCENT', opts.accent || '#0f766e') + CHART_CSS +
     '.q-chart { border: none; padding: 0; margin: 2mm 0; break-inside: avoid; } .q-chart svg { max-width: 120mm !important; margin: 0 !important; }' +
+    '.opts.opts-drawn { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; break-inside: avoid; } .opts-drawn li { display: flex; align-items: flex-start; gap: 2mm; } .opts-drawn .q-chart { margin: 0; flex: 1; } .opts-drawn .q-chart svg { max-width: 80mm !important; }' +
     '.psgs { margin: 0 0 6mm; } .psg { border: 1px solid #999; border-radius: 3mm; padding: 3mm 5mm; margin: 0 0 4mm; } .psg h3 { margin: 0 0 2mm; font-size: 12pt; } .psg-text { white-space: pre-line; font-family: Georgia, serif; font-size: 11pt; line-height: 1.5; }';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

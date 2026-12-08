@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261208i"></script>
+  <script src="dev-flag.js?v=20261208j"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208i">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208i">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208i">
-  <link rel="manifest" href="manifest.webmanifest?v=20261208i">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208j">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208j">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208j">
+  <link rel="manifest" href="manifest.webmanifest?v=20261208j">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261208i">
-  <script src="icons.js?v=20261208i"></script>
-  <script src="help-sheet.js?v=20261208i" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261208j">
+  <script src="icons.js?v=20261208j"></script>
+  <script src="help-sheet.js?v=20261208j" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -219,6 +219,13 @@
     .option-btn.selected .option-letter { background: var(--color-primary); color: var(--color-on-primary); }
     .option-btn.correct  .option-letter { background: var(--color-success); color: #fff; }
     .option-btn.wrong    .option-letter { background: var(--color-danger);  color: #fff; }
+    /* Diagrams as the choices: one column on a phone, two side by side on a wider screen */
+    .options-list.chart-opts { display: grid; grid-template-columns: 1fr; }
+    @media (min-width: 640px) { .options-list.chart-opts { grid-template-columns: 1fr 1fr; } }
+    .chart-opts .option-btn { flex-direction: column; align-items: stretch; gap: var(--space-sm); padding: var(--space-sm); }
+    .chart-opts .option-letter { align-self: flex-start; }
+    .opt-cap { font-size: 0.85rem; color: var(--color-text-muted); }
+    .opt-cap[hidden] { display: none; }
 
     /* ── T/F buttons ─────────────────────────────────────── */
     .tf-row { display: flex; gap: var(--space-md); margin-top: var(--space-lg); }
@@ -434,6 +441,9 @@
     .ans-label { font-family: var(--font-ui); font-weight: 700; font-size: 0.78rem; color: var(--color-text-muted); margin-right: 4px; }
     .ans-yours.bad { color: var(--color-danger); }
     .ans-yours.good, .ans-right { color: var(--color-success); }
+    .ans-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
+    .ans-opt { border: 2px solid var(--color-border); border-radius: 10px; padding: 4px; }
+    .ans-opt.ok { border-color: var(--color-success); }
     .ans-why { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--color-surface-2); color: var(--color-text); white-space: pre-line; }
     .ans-why .ans-label { display: block; margin-bottom: 2px; }
     .ans-pairs { margin: 4px 0 0; padding-left: 18px; }
@@ -445,7 +455,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261208i">
+  <link rel="stylesheet" href="ui.css?v=20261208j">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -711,23 +721,23 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261208i';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261208i';
-import { marksLeft, marksLeftText } from './marks.js?v=20261208i';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261208i';
-import { showPlusUpsell } from './plus.js?v=20261208i';
-import { askClaude, jsonOf } from './ai.js?v=20261208i';
-import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261208i';
-import { logEvent } from './log.js?v=20261208i';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261208i';
-import { showBadgePops } from './badge-pop.js?v=20261208i';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261208i';
-import { inOrder } from './order.js?v=20261208i';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261208i';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261208i';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261208i';
-import { chartHtml, addChartStyles } from './q-chart.js?v=20261208i';
-import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261208i';
+import { auth, db } from './firebase-config.js?v=20261208j';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261208j';
+import { marksLeft, marksLeftText } from './marks.js?v=20261208j';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261208j';
+import { showPlusUpsell } from './plus.js?v=20261208j';
+import { askClaude, jsonOf } from './ai.js?v=20261208j';
+import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261208j';
+import { logEvent } from './log.js?v=20261208j';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261208j';
+import { showBadgePops } from './badge-pop.js?v=20261208j';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261208j';
+import { inOrder } from './order.js?v=20261208j';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261208j';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261208j';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261208j';
+import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261208j';
+import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261208j';
 addChartStyles();
 import {
   collection, getDocs, getDoc, query, orderBy,
@@ -1477,11 +1487,16 @@ function renderMCQ(q) {
   const isTail = o => /^(all|none|both|neither) of (the )?(above|these)|^(both|neither) [a-z]+ (and|nor) /i.test((o.text || '').trim());
   const opts = q.options || [];
   q.options = [...shuffle(opts.filter(o => !isTail(o))), ...opts.filter(isTail)];
+  // Diagrams as the choices: the option's text is a caption, shown once the answer is checked
+  const drawn = hasChartOptions(q);
+  list.classList.toggle('chart-opts', drawn);
   q.options.forEach((opt, i) => {
     const btn = document.createElement('button');
     btn.className = 'option-btn';
     btn.dataset.idx = i;
-    btn.innerHTML = `<span class="option-letter">${letters[i]}</span><span>${esc(opt.text)}</span>`;
+    btn.innerHTML = drawn && opt.chart
+      ? `<span class="option-letter">${letters[i]}</span>${chartHtml(opt.chart, 'q-opt-chart')}<span class="opt-cap" hidden>${esc(opt.text)}</span>`
+      : `<span class="option-letter">${letters[i]}</span><span>${esc(opt.text)}</span>`;
     btn.addEventListener('click', () => selectMCQ(btn, i));
     list.appendChild(btn);
   });
@@ -1725,18 +1740,22 @@ window._submitAnswer = async function() {
     const opts = q.options || [];
     const correct = opts[selectedMCQIdx]?.correct === true;
     answered = true;
-    logAnswer({ yours: opts[selectedMCQIdx]?.text || '', right: opts.find(o => o.correct)?.text || '' });
+    // With diagram choices, say which diagram as well as what it shows
+    const drawn = hasChartOptions(q);
+    const optName = i => i < 0 ? '' : drawn ? `Diagram ${'ABCDEF'[i]}: ${opts[i]?.text || ''}` : (opts[i]?.text || '');
+    const rightIdx = opts.findIndex(o => o.correct);
+    logAnswer({ yours: optName(selectedMCQIdx), right: optName(rightIdx) });
     if (paper) { paperAnswered(correct ? 1 : 0, 1); return; }
 
     document.querySelectorAll('.option-btn').forEach((btn, i) => {
       btn.disabled = true;
+      btn.querySelector('.opt-cap')?.removeAttribute('hidden');
       if (opts[i]?.correct) btn.classList.add('correct');
       else if (i === selectedMCQIdx) btn.classList.add('wrong');
     });
 
-    const correctOpt = opts.find(o => o.correct);
     if (correct) { score++; showFeedback(true, q.explanation || ''); }
-    else showFeedback(false, q.explanation || '', `Correct answer: ${correctOpt?.text || ''}`);
+    else showFeedback(false, q.explanation || '', `Correct answer: ${optName(rightIdx)}`);
     showNextBtn();
   }
 
@@ -2218,7 +2237,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261208i');
+    const { openSupport } = await import('./support.js?v=20261208j');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,
@@ -2262,6 +2281,12 @@ function renderAnswerReview() {
   function body({ a, status, i }) {
     const bad = status === 'wrong';
     let html = chartHtml(questions[i]?.chart);
+    const qq = questions[i];
+    if (hasChartOptions(qq)) {
+      // The diagram choices again, small, with the right one marked
+      html += `<div class="ans-opts">${(qq.options || []).map((o, j) =>
+        `<div class="ans-opt${o.correct ? ' ok' : ''}"><span class="ans-label">${o.correct ? '✓ ' : ''}${'ABCDEF'[j]}</span>${chartHtml(o.chart, 'q-opt-chart')}</div>`).join('')}</div>`;
+    }
     if (a.type === 'match' && a.pairs) {
       html += `<div class="ans-row"><span class="ans-label">Correct pairs:</span></div><ul class="ans-pairs">` +
         a.pairs.map(p => `<li>${p.ok ? '✓' : '✗'} <strong>${esc(p.left)}</strong> → <span class="ans-right">${esc(p.right)}</span>` +

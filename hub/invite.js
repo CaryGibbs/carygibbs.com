@@ -10,11 +10,11 @@
 // Admins can invite as Parent, Teacher or Admin; parents as Parent.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261208i';
-import { saveEmailIndex } from './email-index.js?v=20261208i';
+import { db } from './firebase-config.js?v=20261208j';
+import { saveEmailIndex } from './email-index.js?v=20261208j';
 import { doc, getDoc, setDoc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent } from './log.js?v=20261208i';
-import { linksChanged } from './links.js?v=20261208i';
+import { logEvent } from './log.js?v=20261208j';
+import { linksChanged } from './links.js?v=20261208j';
 
 export const INVITE_DAYS = 14;
 export const ROLE_LABEL = { parent: 'Parent', teacher: 'Teacher', admin: 'Admin' };
