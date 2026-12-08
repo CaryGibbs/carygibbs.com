@@ -463,7 +463,7 @@ service cloud.firestore {
             allow read: if canReadPack(packDoc(p), p) && topicOpen(p, s, t);
             allow write: if canWriteInPack(p) && newIdOK(d);
           }
-          match /{sub}/{d}/{rest=**} {
+          match /{sub}/{d}/{deeper}/{rest=**} {   // {rest=**} can match nothing, so name one more level
             allow read: if canReadPack(packDoc(p), p) && topicOpen(p, s, t);
             allow write: if canWriteInPack(p);
           }
