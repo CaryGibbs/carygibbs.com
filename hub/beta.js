@@ -8,11 +8,11 @@
 // site.js loads this file on every page; it does nothing for other accounts.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261208h';
+import { auth, db } from './firebase-config.js?v=20261208i';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-const VERSION = '20261208h';
+const VERSION = '20261208i';
 const SEEN_KEY = 'll_beta_intro_seen';
 const REPLY_KEY = 'll_fb_replies_seen';   // when they last opened "Your feedback"
 const STAGE_WORDS = { new: 'Received', shortlist: 'On our list', later: 'On our list', sent: 'Being looked at', devdone: 'Coming soon', done: 'Done', wont: 'Not for now' };

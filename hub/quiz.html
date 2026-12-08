@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261208h"></script>
+  <script src="dev-flag.js?v=20261208i"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208h">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208h">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208h">
-  <link rel="manifest" href="manifest.webmanifest?v=20261208h">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208i">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208i">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208i">
+  <link rel="manifest" href="manifest.webmanifest?v=20261208i">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261208h">
-  <script src="icons.js?v=20261208h"></script>
-  <script src="help-sheet.js?v=20261208h" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261208i">
+  <script src="icons.js?v=20261208i"></script>
+  <script src="help-sheet.js?v=20261208i" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -147,6 +147,37 @@
     .q-type-fill  { background: rgba(245,159,0,0.12);  color: #f59f00; }
     .q-type-match { background: rgba(14,165,233,0.12); color: #0ea5e9; }
     .q-type-short { background: rgba(250,82,82,0.12);  color: #fa5252; }
+    .q-type-method { background: rgba(132,94,247,0.12); color: #845ef7; }
+
+    /* ── Show your method (2-mark maths questions) ───────── */
+    .method-wrap { margin-top: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-sm); }
+    .method-label { font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); }
+    .method-working { width: 100%; min-height: 110px; resize: vertical; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.95rem; line-height: 1.6; border-radius: var(--radius-button); padding: var(--space-md); }
+    .method-answer-row { display: flex; align-items: center; gap: var(--space-sm); }
+    .method-answer { flex: 1; max-width: 240px; font-size: 1.1rem; font-weight: 700; padding: 10px 14px; border-radius: var(--radius-button); }
+    .method-answer.correct { border-color: var(--color-success); }
+    .method-answer.wrong { border-color: var(--color-danger); }
+    .method-hint { font-size: 0.82rem; color: var(--color-text-muted); }
+    .method-hint b { color: var(--color-text); }
+    .worked { margin-top: var(--space-md); padding: 10px 14px; background: var(--color-surface-2); border-radius: var(--radius-button); font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.88rem; line-height: 1.6; white-space: pre-line; color: var(--color-text); }
+    .worked-title { display: block; font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-success); margin-bottom: 4px; }
+    .ans-working { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.85rem; white-space: pre-line; }
+
+    /* ── Timed practice papers ───────────────────────────── */
+    .paper-clock { font-family: var(--font-ui); font-size: 0.85rem; font-weight: 800; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--color-surface-2); color: var(--color-text); font-variant-numeric: tabular-nums; }
+    .paper-clock.low { background: color-mix(in srgb, var(--color-warning, #f59f00) 18%, transparent); color: var(--color-warning, #b86e00); }
+    .paper-clock.over { background: color-mix(in srgb, var(--color-danger) 12%, transparent); color: var(--color-danger); }
+    .paper-intro { text-align: left; max-width: 520px; margin: 0 auto var(--space-lg); }
+    .paper-intro h2 { text-align: center; }
+    .paper-facts { display: flex; justify-content: center; gap: var(--space-sm); flex-wrap: wrap; margin: var(--space-sm) 0 var(--space-md); }
+    .paper-facts span { font-family: var(--font-ui); font-weight: 700; font-size: 0.88rem; padding: 4px 12px; border-radius: var(--radius-pill); background: var(--color-surface-2); }
+    .paper-intro ul { padding-left: 1.2em; line-height: 1.6; font-size: 0.95rem; color: var(--color-text); }
+    .paper-intro li { margin-bottom: 6px; }
+    .timeup { position: fixed; inset: 0; z-index: 500; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; padding: var(--space-md); }
+    .timeup-box { background: var(--color-surface); border-radius: var(--radius-card); padding: var(--space-lg); max-width: 420px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.25); }
+    .timeup-box h3 { font-family: var(--font-heading); font-size: 1.3rem; margin-bottom: var(--space-sm); }
+    .timeup-box p { color: var(--color-text-muted); margin-bottom: var(--space-md); line-height: 1.5; }
+    .timeup-box .btn { margin: 4px; }
 
     /* Reading texts: a passage shared by a set of questions, shown above each one */
     .q-passage { margin: 0 0 var(--space-md); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); }
@@ -414,7 +445,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261208h">
+  <link rel="stylesheet" href="ui.css?v=20261208i">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -423,7 +454,7 @@
 <nav class="topnav">
   <a id="nav-back-link" href="hub.html" class="nav-back">← Back</a>
   <div class="nav-title" id="nav-title">Quiz</div>
-  <div style="display:flex;align-items:center;gap:8px;"><div class="nav-tally" id="nav-tally" aria-live="polite"><span class="ok" title="Right so far">✓ <b id="tally-ok">0</b></span><span class="no" title="Wrong so far">✗ <b id="tally-no">0</b></span></div><div class="nav-progress" id="nav-progress"></div><a class="help-btn help-compact" href="help.html#menu-student" target="_blank" rel="noopener" aria-label="Help" title="Help"><i data-icon="circle-help"></i><span>Help</span></a></div>
+  <div style="display:flex;align-items:center;gap:8px;"><div class="nav-tally" id="nav-tally" aria-live="polite"><span class="ok" title="Right so far">✓ <b id="tally-ok">0</b></span><span class="no" title="Wrong so far">✗ <b id="tally-no">0</b></span></div><div class="paper-clock" id="paper-clock" hidden aria-live="off" title="Time left"></div><div class="nav-progress" id="nav-progress"></div><a class="help-btn help-compact" href="help.html#menu-student" target="_blank" rel="noopener" aria-label="Help" title="Help"><i data-icon="circle-help"></i><span>Help</span></a></div>
 </nav>
 <div class="progress-bar-wrap">
   <div class="progress-bar-fill" id="progress-bar" style="width:0%"></div>
@@ -459,6 +490,7 @@
         </div>
         <div class="tp-nudge" id="tp-nudge" hidden></div>
       </div>
+      <div id="type-pick">
       <h2>Choose your question types</h2>
       <p class="setup-sub">Start with the easier ones and add more as you get confident.</p>
       <div class="setup-presets">
@@ -466,6 +498,9 @@
         <button class="btn btn-secondary" onclick="presetTypes('all')"><i data-icon="layers"></i> All types</button>
       </div>
       <div class="type-list" id="type-list"></div>
+      </div>
+      <!-- Timed practice paper (a topic set up as a paper, e.g. the SATs arithmetic paper) -->
+      <div class="paper-intro" id="paper-intro" hidden></div>
       <button class="btn btn-primary setup-start" id="btn-start-quiz" onclick="startQuiz()">Start quiz</button>
       <div class="setup-note" id="setup-note"></div>
     </div>
@@ -535,6 +570,26 @@
       </div>
     </div>
 
+    <!-- Show your method: working, then the answer (2-mark maths questions) -->
+    <div id="input-method" class="q-input" style="display:none;">
+      <div class="method-wrap">
+        <label class="method-label" for="method-working">Show your method</label>
+        <textarea class="method-working" id="method-working" placeholder="Type your working here, one step a line. For example:&#10;36 × 20 = 720&#10;36 × 4 = 144&#10;720 + 144 = 864" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+        <label class="method-label" for="method-answer">Answer</label>
+        <div class="method-answer-row"><input type="text" inputmode="decimal" class="method-answer" id="method-answer" placeholder="Your answer" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+        <p class="method-hint" id="method-hint"></p>
+        <div class="ai-marking-wrap" id="method-marking">
+          <div class="ai-thinking" id="method-thinking"><div class="spinner" style="width:16px;height:16px;border-width:2px;"></div><span>Checking your working…</span></div>
+          <div id="method-result" style="display:none;">
+            <div class="ai-score-row"><div class="ai-score-badge" id="method-score"></div><div class="ai-score-label" id="method-score-label"></div></div>
+            <div class="ai-feedback" id="method-feedback"></div>
+            <div class="ai-extra" id="method-extra"></div>
+            <div class="worked" id="method-worked" style="display:none;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Short written -->
     <div id="input-short" class="q-input" style="display:none;">
       <div class="short-wrap">
@@ -567,6 +622,7 @@
     </div>
 
     <div class="q-footer">
+      <button class="btn btn-ghost" id="btn-skip" style="display:none;" type="button">Skip</button>
       <button class="btn btn-primary btn-next" id="btn-submit" onclick="submitAnswer()">Check answer</button>
       <button class="btn btn-primary btn-next" id="btn-next" style="display:none;" onclick="nextQuestion()">Next →</button>
     </div>
@@ -589,15 +645,15 @@
       <div class="results-stats">
         <div class="result-stat">
           <div class="result-stat-val" id="stat-correct" style="color:var(--color-success);">0</div>
-          <div class="result-stat-label">Correct</div>
+          <div class="result-stat-label" id="stat-correct-label">Correct</div>
         </div>
         <div class="result-stat">
           <div class="result-stat-val" id="stat-wrong" style="color:var(--color-danger);">0</div>
-          <div class="result-stat-label">Wrong</div>
+          <div class="result-stat-label" id="stat-wrong-label">Wrong</div>
         </div>
         <div class="result-stat">
           <div class="result-stat-val" id="stat-total">10</div>
-          <div class="result-stat-label">Questions</div>
+          <div class="result-stat-label" id="stat-total-label">Questions</div>
         </div>
       </div>
       <!-- XP earned display -->
@@ -634,7 +690,7 @@
 
       <div class="results-actions">
         <button class="btn btn-primary" onclick="restartQuiz()"><i data-icon="refresh-cw"></i> Try again</button>
-        <button class="btn btn-secondary" onclick="changeTypes()"><i data-icon="sliders-horizontal"></i> Change question types</button>
+        <button class="btn btn-secondary" id="btn-change-types" onclick="changeTypes()"><i data-icon="sliders-horizontal"></i> Change question types</button>
         <a href="profile.html" class="btn btn-secondary"><i data-icon="user"></i> My profile</a>
         <a href="hub.html" class="btn btn-secondary" id="res-back">← Hub</a>
       </div>
@@ -655,22 +711,23 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261208h';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261208h';
-import { marksLeft, marksLeftText } from './marks.js?v=20261208h';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261208h';
-import { showPlusUpsell } from './plus.js?v=20261208h';
-import { askClaude, jsonOf } from './ai.js?v=20261208h';
-import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261208h';
-import { logEvent } from './log.js?v=20261208h';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261208h';
-import { showBadgePops } from './badge-pop.js?v=20261208h';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261208h';
-import { inOrder } from './order.js?v=20261208h';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261208h';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261208h';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261208h';
-import { chartHtml, addChartStyles } from './q-chart.js?v=20261208h';
+import { auth, db } from './firebase-config.js?v=20261208i';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261208i';
+import { marksLeft, marksLeftText } from './marks.js?v=20261208i';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261208i';
+import { showPlusUpsell } from './plus.js?v=20261208i';
+import { askClaude, jsonOf } from './ai.js?v=20261208i';
+import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261208i';
+import { logEvent } from './log.js?v=20261208i';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261208i';
+import { showBadgePops } from './badge-pop.js?v=20261208i';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261208i';
+import { inOrder } from './order.js?v=20261208i';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261208i';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261208i';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261208i';
+import { chartHtml, addChartStyles } from './q-chart.js?v=20261208i';
+import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261208i';
 addChartStyles();
 import {
   collection, getDocs, getDoc, query, orderBy,
@@ -714,6 +771,11 @@ let answerLog      = [];   // per question: what the student answered, the right
 let recentQuizIds  = [];   // ids served earlier in this visit (Try again)
 const subjectCache = {};   // pack/subject → { name, level, examBoard, spelling } for marking
 let marksInfo = null;      // without Plus: { cap, used, left } free AI marks this week
+// Timed practice paper (a topic with paper: { minutes }): every question in order,
+// a clock, no answers until the end, scored in marks like the real test
+let paper = null;          // { minutes, name, startedAt, deadline, overtime, timer }
+let paperMarks = [];       // per question: { got, of, how, feedback, pending }
+let answeredAt = [];       // per question: when it was answered (marks by the time limit)
 
 const plusMarking = () => hasPlus(currentProfile);
 // Free AI marks left this week (the Worker counts them; this is for showing)
@@ -769,9 +831,10 @@ const TYPE_INFO = {
   tf:    { name: 'True or false',     desc: 'Decide if a statement is right',    level: 'Easier' },
   match: { name: 'Match the pairs',   desc: 'Link terms to their meanings',      level: 'Medium' },
   fill:  { name: 'Fill in the blank', desc: 'Type the missing word',             level: 'Medium' },
+  method: { name: 'Show your method', desc: 'Work it out and show your working', level: 'Harder' },
   short: { name: 'Written answer',    desc: 'Explain in your own words',         level: 'Harder' },
 };
-const TYPE_ORDER = ['mcq', 'tf', 'match', 'fill', 'short'];
+const TYPE_ORDER = ['mcq', 'tf', 'match', 'fill', 'method', 'short'];
 const EASY_TYPES = ['mcq', 'tf'];
 const TYPES_KEY  = () => 'clasp_qtypes_' + (currentUser?.uid || 'anon');
 
@@ -811,6 +874,7 @@ requireAuth(async (user, profile) => {
 });
 
 /* ── Load & shuffle questions ────────────────────────────── */
+let paperTopic = null;
 async function loadQuestions() {
   try {
     let allQs = [];
@@ -819,6 +883,7 @@ async function loadQuestions() {
       // Single topic (a Plus only topic in a Lobe Limpet pack needs Plus)
       const tSnap = await getDoc(doc(db, `content/${groupId}/subjects/${subjectId}/topics/${topicId}`)).catch(() => null);
       if (topicLocked(tSnap?.data?.(), currentProfile)) return showLockedTopic(tSnap.data().name);
+      paperTopic = tSnap?.data?.() || null;
       notePlusTopicUse(tSnap?.data?.(), currentProfile, topicId);
       const snap = await getDocs(collection(db,
         `content/${groupId}/subjects/${subjectId}/topics/${topicId}/questions`));
@@ -845,6 +910,7 @@ async function loadQuestions() {
 
     questionPool = allQs.filter(q => TYPE_INFO[q.type]);
     if (questionPool.length === 0) { showScreen('no-questions'); return; }
+    if (topicId && paperTopic?.paper) return setupPaper(paperTopic);
     if (!topicId) initTopics();
     initSelectedTypes();
     renderTypeList();
@@ -1166,7 +1232,8 @@ function pickQuestions() {
 
 function beginQuestions() {
   currentIdx = 0; score = 0; selectedMCQIdx = null; results = []; answerLog = []; unmarked = new Set(); resetTally();
-  questions = pickQuestions();
+  paperMarks = []; answeredAt = [];
+  questions = paper ? questionPool.slice() : pickQuestions();
   recentQuizIds.push(...questions.map(q => q.id));
   document.getElementById('q-total').textContent = questions.length;
   document.getElementById('stat-total').textContent = questions.length;
@@ -1174,10 +1241,133 @@ function beginQuestions() {
   document.getElementById('new-badges-wrap').style.display = 'none';
   quizStartTime = Date.now();
   showScreen('question');
+  if (paper) startClock();
   renderQuestion();
 }
 
+/* ── Timed practice papers ─────────────────────────────────
+   A topic with paper: { minutes } (e.g. the SATs arithmetic paper) is
+   done as a paper: every question in order (by n), a clock, no answers
+   until the end, and a score in marks. 2-mark "show your method"
+   questions with a wrong answer have their working checked in the
+   background, so the student doesn't wait. */
+function setupPaper(t) {
+  questionPool.sort((a, b) => (Number(a.n) || 0) - (Number(b.n) || 0));
+  const total = questionPool.reduce((n, q) => n + methodMarks(q), 0);
+  const minutes = Number(t.paper.minutes) || 30;
+  paper = { minutes, name: t.name || topicName, total };
+  const methods = questionPool.filter(q => q.type === 'method').length;
+  document.getElementById('type-pick').hidden = true;
+  const intro = document.getElementById('paper-intro');
+  intro.hidden = false;
+  intro.innerHTML = `<h2>${esc(paper.name)}</h2>
+    <div class="paper-facts"><span>${questionPool.length} questions</span><span>${total} marks</span><span>${minutes} minutes</span></div>
+    ${t.paper.intro ? `<p class="setup-sub">${esc(t.paper.intro)}</p>` : ''}
+    <ul>
+      <li>No calculator: work everything out yourself, as in the real test. Have some paper handy for jottings.</li>
+      ${methods ? `<li>The ${methods} questions worth 2 marks have a box for your working. If your answer is wrong, a correct method can still get a mark.</li>` : ''}
+      <li>You'll see your answers and marks at the end, not after each question.</li>
+      <li>Stuck? Press <b>Skip</b> and keep going.</li>
+      <li>The clock starts when you press Start. When it reaches zero, you can stop or finish the paper without the clock.</li>
+    </ul>`;
+  document.getElementById('btn-start-quiz').disabled = false;
+  document.getElementById('btn-start-quiz').textContent = `Start the paper (${minutes} minutes)`;
+  document.getElementById('setup-note').textContent = '';
+  showScreen('setup');
+}
+
+const clockText = ms => { const sec = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
+function startClock() {
+  clearInterval(paper.timer);
+  document.querySelector('.timeup')?.remove();
+  paper.startedAt = Date.now();
+  paper.deadline = paper.startedAt + paper.minutes * 60000;
+  paper.overtime = false; paper.timeUpShown = false;
+  const el = document.getElementById('paper-clock');
+  el.hidden = false;
+  const tick = () => {
+    const left = paper.deadline - Date.now();
+    if (left > 0) { el.textContent = clockText(left); el.className = 'paper-clock' + (left <= 5 * 60000 ? ' low' : ''); el.title = 'Time left'; }
+    else {
+      el.textContent = '+' + clockText(-left); el.className = 'paper-clock over'; el.title = 'Over the time limit';
+      if (!paper.timeUpShown && document.getElementById('screen-question').classList.contains('active')) { paper.timeUpShown = true; timeUp(); }
+    }
+  };
+  tick();
+  paper.timer = setInterval(tick, 1000);
+}
+function stopClock() {
+  if (!paper) return;
+  clearInterval(paper.timer);
+  document.getElementById('paper-clock').hidden = true;
+  document.querySelector('.timeup')?.remove();
+}
+function timeUp() {
+  const box = document.createElement('div');
+  box.className = 'timeup';
+  box.innerHTML = `<div class="timeup-box" role="dialog" aria-modal="true" aria-labelledby="tu-h"><h3 id="tu-h">⏰ Time's up!</h3>
+    <p>That's ${paper.minutes} minutes. In the real test you'd put your pencil down now. You can see how you did, or finish the paper without the clock (we'll show what you had when the time ran out too).</p>
+    <button type="button" class="btn btn-primary" id="tu-stop">See my results</button><button type="button" class="btn btn-secondary" id="tu-go">Finish without the clock</button></div>`;
+  document.body.appendChild(box);
+  document.getElementById('tu-stop').onclick = () => { box.remove(); finishPaper(); };
+  document.getElementById('tu-go').onclick = () => { box.remove(); paper.overtime = true; };
+}
+// Stop now: questions not reached count as not answered
+function finishPaper() {
+  for (let i = 0; i < questions.length; i++) {
+    if (answerLog[i]) continue;
+    const q = questions[i];
+    answerLog[i] = { type: q.type, text: q.question || q.sentence || q.instruction || '', why: q.explanation || '', yours: '', right: rightText(q), notDone: true };
+    paperMarks[i] = { got: 0, of: methodMarks(q), how: 'none' };
+    results[i] = false;
+  }
+  currentIdx = questions.length;
+  showResults();
+}
+const rightText = q => q.type === 'mcq' ? ((q.options || []).find(o => o.correct)?.text || '') : String(q.answer ?? '');
+
+// An answer in a paper: record it (got null = still being checked) and move on
+function paperAnswered(got, of, how = 'answer') {
+  const idx = currentIdx;
+  if (got !== null) paperMarks[idx] = { got, of, how };
+  if (answerLog[idx] && got !== null) answerLog[idx].marks = of > 1 ? `${got}/${of}` : '';
+  answeredAt[idx] = Date.now();
+  if (got !== null && got === of) score++;
+  window._nextQuestion();
+}
+document.getElementById('btn-skip').onclick = () => {
+  if (!paper || answered) return;
+  const q = questions[currentIdx];
+  answered = true;
+  const extra = { yours: '', right: rightText(q), skipped: true };
+  if (q.type === 'method') extra.method = q.method || '';
+  logAnswer(extra);
+  paperAnswered(0, methodMarks(q), 'none');
+};
+
+// When the paper ends: wait for any working still being checked, then add up the marks
+async function paperTotals() {
+  stopClock();
+  const pend = paperMarks.map(m => m?.pending).filter(Boolean);
+  if (pend.length) {
+    document.getElementById('results-title').textContent = 'Checking your working…';
+    document.getElementById('results-sub').textContent = 'Nearly there.';
+    await Promise.allSettled(pend);
+  }
+  let got = 0, of = 0, inTime = 0, answeredN = 0;
+  questions.forEach((q, i) => {
+    const m = paperMarks[i] || { got: 0, of: methodMarks(q) };
+    got += m.got; of += m.of;
+    if (answeredAt[i] && answeredAt[i] <= paper.deadline) inTime += m.got;
+    if (answerLog[i] && !answerLog[i].notDone && !answerLog[i].skipped) answeredN++;
+    results[i] = m.got === m.of && m.of > 0;
+  });
+  const notChecked = paperMarks.filter(m => m && (m.how === 'used_up' || m.how === 'error')).length;
+  return { got, of, inTime, answeredN, notChecked, seconds: Math.round((Date.now() - paper.startedAt) / 1000) };
+}
+
 window._startQuiz = function() {
+  if (paper) { beginQuestions(); return; }
   if (selectedTypes.size === 0 || (chosenTopics && !chosenTopics.size)) return;
   try { localStorage.setItem(TYPES_KEY(), JSON.stringify([...selectedTypes])); } catch(e) {}
   try {
@@ -1213,7 +1403,7 @@ function renderQuestion() {
   }
 
   // Type pill
-  const typeLabels = { mcq:'MCQ', tf:'True/False', fill:'Fill blank', match:'Match pairs', short:'Short written' };
+  const typeLabels = { mcq:'MCQ', tf:'True/False', fill:'Fill blank', match:'Match pairs', method:'Show your method', short:'Short written' };
   const typePill = document.getElementById('q-type-pill');
   typePill.textContent = typeLabels[q.type] || q.type;
   typePill.className = 'q-type-pill q-type-' + q.type;
@@ -1236,6 +1426,7 @@ function renderQuestion() {
   // Written answers show their marks, as on an exam paper
   const qm = document.getElementById('q-marks');
   if (q.type === 'short') { qm.textContent = `[${marksLabel(marksOf(q))}]`; qm.hidden = false; }
+  else if (q.type === 'method' || (paper && Number(q.marks) > 1)) { qm.textContent = `[${marksLabel(methodMarks(q))}]`; qm.hidden = false; }
   else qm.hidden = true;
 
   // Image
@@ -1249,6 +1440,8 @@ function renderQuestion() {
   document.querySelectorAll('.q-input').forEach(el => el.style.display = 'none');
   document.getElementById('feedback-banner').classList.remove('visible','correct','wrong');
   document.getElementById('btn-submit').style.display = 'inline-flex';
+  document.getElementById('btn-submit').textContent = paper ? (currentIdx < questions.length - 1 ? 'Next →' : 'Finish the paper') : 'Check answer';
+  document.getElementById('btn-skip').style.display = paper ? 'inline-flex' : 'none';
   document.getElementById('btn-next').style.display = 'none';
 
   // Reset AI marking
@@ -1266,6 +1459,7 @@ function renderQuestion() {
   if (q.type === 'fill')  renderFill(q);
   if (q.type === 'match') renderMatch(q);
   if (q.type === 'short') renderShort(q);
+  if (q.type === 'method') renderMethod(q);
 
   // Scroll to top
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1361,6 +1555,22 @@ function renderShort(q) {
   const n = marksOf(q);   // more room for longer answers
   inp.style.minHeight = n >= 9 ? '320px' : n >= 6 ? '220px' : '';
   inp.focus();
+}
+
+// Show your method: working box, then the answer box
+const methodMarks = q => Math.max(1, Number(q.marks) || (q.type === 'method' ? 2 : 1));
+function renderMethod(q) {
+  document.getElementById('input-method').style.display = 'block';
+  const w = document.getElementById('method-working'), a = document.getElementById('method-answer');
+  w.value = ''; w.disabled = false; a.value = ''; a.disabled = false; a.className = 'method-answer';
+  document.getElementById('method-marking').classList.remove('visible');
+  document.getElementById('method-worked').style.display = 'none';
+  document.getElementById('method-extra').innerHTML = '';
+  const n = methodMarks(q);
+  document.getElementById('method-hint').innerHTML = `<b>${marksLabel(n)}.</b> ${paper
+    ? 'Show your working: if your answer is wrong, a correct method can still get a mark.'
+    : `Show your working: if your answer is wrong, a correct method can still get ${n > 2 ? 'marks' : 'a mark'}${marksInfo ? (marksInfo.left > 0 ? ` (your working is checked: ${marksLeftText(marksInfo.left)})` : ' (you\'ve used this week\'s free marks, so you\'ll compare your working with ours)') : ''}.`}`;
+  (window.matchMedia?.('(pointer: fine)').matches ? w : null)?.focus();
 }
 
 /* ── MCQ selection ───────────────────────────────────────── */
@@ -1513,6 +1723,7 @@ window._submitAnswer = async function() {
     const correct = opts[selectedMCQIdx]?.correct === true;
     answered = true;
     logAnswer({ yours: opts[selectedMCQIdx]?.text || '', right: opts.find(o => o.correct)?.text || '' });
+    if (paper) { paperAnswered(correct ? 1 : 0, 1); return; }
 
     document.querySelectorAll('.option-btn').forEach((btn, i) => {
       btn.disabled = true;
@@ -1536,8 +1747,11 @@ window._submitAnswer = async function() {
 
     // Spelling marked like a teacher would: a small slip still counts, unless the subject is strict
     const subj = await subjectOf(q);
-    const check = checkTyped(userAns, [q.answer, ...(q.alternatives || [])], { mode: spellingMode(subj), others: nearbyAnswers(q) });
+    const accepted = [q.answer, ...(q.alternatives || [])];
+    const check = isMathsAnswer(q.answer) && sameMaths(userAns, accepted, { anyForm: !!q.anyForm }) ? { correct: true, nearMiss: false, answer: q.answer }
+      : checkTyped(userAns, accepted, { mode: spellingMode(subj), others: nearbyAnswers(q) });
     logAnswer({ yours: userAns, right: q.answer || '' });
+    if (paper) { paperAnswered(check.correct ? 1 : 0, 1); return; }
     inp.classList.add(check.correct ? 'correct' : 'wrong');
 
     if (check.correct) {
@@ -1559,8 +1773,83 @@ window._submitAnswer = async function() {
     markShortWritten(q, userAns);
   }
 
+  else if (q.type === 'method') {
+    const w = document.getElementById('method-working'), a = document.getElementById('method-answer');
+    const ans = a.value.trim(), work = w.value.trim();
+    if (!ans) { showToast(paper ? 'Type your answer, or press Skip' : 'Type your answer first', 'error'); return; }
+    answered = true;
+    w.disabled = true; a.disabled = true;
+    const right = sameMaths(ans, [q.answer, ...(q.alternatives || [])], { anyForm: !!q.anyForm });
+    logAnswer({ yours: ans, working: work, right: String(q.answer ?? ''), method: q.method || '' });
+    if (paper) {
+      const of = methodMarks(q);
+      if (right || !work) { paperAnswered(right ? of : 0, of, right ? 'answer' : 'none'); return; }
+      // Wrong with working: check the method in the background, carry on now
+      const idx = currentIdx;
+      paperMarks[idx] = { got: 0, of, how: 'checking', pending: checkMethod(q, ans, work).then(r => { paperMarks[idx] = r; if (answerLog[idx]) { answerLog[idx].marks = `${r.got}/${r.of}`; answerLog[idx].aiWhy = r.feedback || ''; } }) };
+      paperAnswered(null, of); return;
+    }
+    a.classList.add(right ? 'correct' : 'wrong');
+    document.getElementById('btn-submit').style.display = 'none';
+    markMethodNow(q, ans, work, right);
+  }
+
   else if (q.type === 'match') submitMatch();
 };
+
+// Ask the AI whether a wrong answer's working earns the method mark: { got, of, how, feedback }
+async function checkMethod(q, ans, work) {
+  if (marksInfo && marksInfo.left <= 0) return { ...methodResult(q, false), how: 'used_up' };
+  try {
+    const subj = await subjectOf(q);
+    const about = [subj.level, subj.examBoard, subj.name].filter(Boolean).join(' ') || 'maths';
+    const ai = jsonOf(await askClaude('marking', methodPrompt(q, ans, work, about), 800));
+    if (marksInfo) { marksInfo.left = Math.max(0, marksInfo.left - 1); marksInfo.used++; }
+    return methodResult(q, false, ai);
+  } catch (e) {
+    console.warn('Method check failed:', e.status || '', e.message);
+    if (e.code === 'marks_used_up') { if (marksInfo) marksInfo.left = 0; else marksInfo = { cap: e.cap || 0, used: e.cap || 0, left: 0 }; return { ...methodResult(q, false), how: 'used_up' }; }
+    return { ...methodResult(q, false), how: 'error' };
+  }
+}
+
+// Practice mode: mark it now and show how it went, with a worked method
+async function markMethodNow(q, ans, work, right) {
+  const idx = currentIdx;
+  const box = document.getElementById('method-marking');
+  const of = methodMarks(q);
+  box.classList.add('visible');
+  const thinking = document.getElementById('method-thinking'), res = document.getElementById('method-result');
+  let r;
+  if (right || !work) { r = methodResult(q, right); }
+  else { thinking.style.display = 'flex'; res.style.display = 'none'; r = await checkMethod(q, ans, work); }
+  if (idx !== currentIdx) return;
+  thinking.style.display = 'none'; res.style.display = 'block';
+  const fb = document.getElementById('method-feedback'), extra = document.getElementById('method-extra');
+  document.getElementById('method-score').textContent = r.how === 'used_up' ? '–' : `${r.got}/${r.of}`;
+  document.getElementById('method-score-label').textContent = r.how === 'used_up' ? 'working not checked' : 'marks';
+  extra.innerHTML = '';
+  if (right) { score++; fb.innerHTML = `<strong>Correct!</strong> ${esc(q.explanation || '')}`; }
+  else if (!work) fb.innerHTML = `<strong>Not quite.</strong> The answer is <strong>${esc(q.answer)}</strong>. You didn't show any working, so there was nothing to give a method mark for. In the real test, a correct method can earn a mark even when the answer is wrong.`;
+  else if (r.how === 'ai') fb.innerHTML = `<strong>${r.got ? 'Method mark!' : 'Not quite.'}</strong> The answer is <strong>${esc(q.answer)}</strong>. ${esc(r.feedback)}`;
+  else if (r.how === 'used_up') {
+    fb.innerHTML = `The answer is <strong>${esc(q.answer)}</strong>. You've used this week's free marks, so compare your working with the method below. Was your method right apart from one small slip?
+      <div class="ax-self"><button type="button" class="btn btn-secondary" id="mx-yes">✓ Yes, it matched</button><button type="button" class="btn btn-ghost" id="mx-no">No</button></div>`;
+    const done = ok => { if (answerLog[idx]) answerLog[idx].marks = ok ? `self: ${of - 1}/${of}` : `self: 0/${of}`; document.querySelector('#method-feedback .ax-self').innerHTML = `<span style="font-size:0.85rem;color:var(--color-text-muted);">${ok ? `That's ${of - 1} mark${of - 1 === 1 ? '' : 's'} for your method.` : 'Have a look at the method below.'}</span>`; };
+    document.getElementById('mx-yes').onclick = () => done(true);
+    document.getElementById('mx-no').onclick = () => done(false);
+  } else {
+    fb.innerHTML = `The answer is <strong>${esc(q.answer)}</strong>. We couldn't check your working just now, so compare it with the method below.`;
+  }
+  if (!right && r.how === 'ai' && !plusMarking()) {
+    const left = marksInfo ? `<b>${marksLeftText(marksInfo.left)}.</b> ` : '';
+    if (left) extra.innerHTML = `<div class="ax-teaser">${left}✨ With Plus: unlimited marking. <button type="button" id="ax-plus">See Plus</button></div>`;
+    document.getElementById('ax-plus')?.addEventListener('click', () => showPlusUpsell('Unlimited marking'));
+  }
+  if (answerLog[idx] && !String(answerLog[idx].marks || '').startsWith('self')) { answerLog[idx].marks = r.how === 'used_up' ? '' : `${r.got}/${r.of}`; answerLog[idx].aiWhy = r.feedback || ''; }
+  if (q.method) { const wk = document.getElementById('method-worked'); wk.innerHTML = `<span class="worked-title">A method that works</span>${esc(q.method)}`; wk.style.display = 'block'; }
+  showNextBtn();
+}
 
 /* ── AI marking for short written ───────────────────────── */
 async function markShortWritten(q, userAnswer) {
@@ -1726,6 +2015,7 @@ function showFeedback(correct, explanation, correctAnswer, spellAs) {
 
 // Running score after each answer (Milly's idea)
 function updateTally() {
+  if (paper) return;   // no running score in a paper: answers come at the end
   const done = Math.min(currentIdx + 1, questions.length);
   const ok = score, no = Math.max(0, done - score - unmarked.size);
   const box = document.getElementById('nav-tally');
@@ -1771,22 +2061,35 @@ async function showResults() {
   const back = document.getElementById('res-back');
   if (back && subjectId && !reviewMode && isStudent(currentProfile)) { back.href = `hub.html#subj-${encodeURIComponent(subjectId)}`; back.textContent = `← ${subjectName}`; }
   if (!isPreview()) syncLobey(currentProfile);
-  // Unmarked written answers are left out of the score
-  const total = Math.max(1, questions.length - unmarked.size);
-  const pct   = Math.round((score / total) * 100);
+  // A paper is scored in marks; a quiz in questions (unmarked written answers left out)
+  let total, pct, got = score, pt = null;
+  document.getElementById('btn-change-types').style.display = paper ? 'none' : '';
+  if (paper) {
+    pt = await paperTotals();
+    got = pt.got; total = Math.max(1, pt.of); pct = Math.round((got / total) * 100);
+  } else {
+    total = Math.max(1, questions.length - unmarked.size);
+    pct = Math.round((score / total) * 100);
+  }
 
   document.getElementById('progress-bar').style.width = '100%';
   document.getElementById('score-ring').style.setProperty('--pct', pct);
   document.getElementById('score-pct').textContent = pct + '%';
-  document.getElementById('stat-correct').textContent = score;
-  document.getElementById('stat-wrong').textContent = total - score;
-  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-correct').textContent = got;
+  document.getElementById('stat-wrong').textContent = total - got;
+  document.getElementById('stat-total').textContent = pt ? `${pt.answeredN}/${questions.length}` : total;
+  document.getElementById('stat-correct-label').textContent = pt ? 'Marks' : 'Correct';
+  document.getElementById('stat-wrong-label').textContent = pt ? 'Marks missed' : 'Wrong';
+  document.getElementById('stat-total-label').textContent = pt ? 'Answered' : 'Questions';
   renderAnswerReview();
 
   const resultTitle = pct >= 80 ? 'Excellent work!' : pct >= 60 ? 'Good effort!' : pct >= 40 ? 'Keep practising' : 'Don\'t give up!';
   document.getElementById('results-title').textContent = resultTitle;
-  document.getElementById('results-sub').textContent =
-    `You scored ${score} out of ${total} on ${reviewMode ? 'today\'s review' : (topicName || subjectName)}`;
+  document.getElementById('results-sub').textContent = pt
+    ? `You got ${got} out of ${total} marks on ${paper.name}, in ${Math.max(1, Math.round(pt.seconds / 60))} minute${Math.round(pt.seconds / 60) === 1 ? '' : 's'}.`
+      + (paper.overtime ? ` When the ${paper.minutes} minutes were up, you had ${pt.inTime} mark${pt.inTime === 1 ? '' : 's'}.` : '')
+      + (pt.notChecked ? ` ${pt.notChecked === 1 ? 'One answer\'s working' : `${pt.notChecked} answers' working`} couldn't be checked, so compare it with the method in your answers below.` : '')
+    : `You scored ${score} out of ${total} on ${reviewMode ? 'today\'s review' : (topicName || subjectName)}`;
   document.getElementById('results-icon').innerHTML = `<i data-icon="${pct >= 80 ? 'party-popper' : pct >= 60 ? 'thumbs-up' : pct >= 40 ? 'book-open' : 'dumbbell'}"></i>`;
   document.getElementById('results-icon').dataset.band = pct >= 80 ? 'great' : pct >= 60 ? 'good' : 'low';
   // Lobey cheers the result (never sad: encouraging for low scores)
@@ -1810,7 +2113,7 @@ async function showResults() {
       date: Date.now(),
       subject: reviewMode ? reviewSubject : subjectName,
       topic: reviewMode ? 'Review today' : (topicName || scopeLabel() || subjectName),
-      score, total, pct,
+      score: got, total, pct,
       minutesSpent,
       secondsSpent,
       types: [...new Set(questions.map(q => q.type))],
@@ -1823,13 +2126,15 @@ async function showResults() {
     };
     if (chosenTopics && !allChosen()) session.scope = { n: chosenTopics.size, of: usableTopics().length };
     if (reviewMode) session.review = true;   // (Firestore won't store 'undefined')
+    // A timed paper: scored in marks; what they had when the time ran out
+    if (pt) session.timedPaper = { minutes: paper.minutes, marks: got, of: total, inTime: pt.inTime, overtime: !!paper.overtime, answered: pt.answeredN, questions: questions.length };
     try {
       // Save session
       await updateDoc(doc(db, 'users', currentUser.uid), {
         sessions: arrayUnion(session)
       });
       currentProfile.sessions = [...(currentProfile.sessions || []), session];
-      logEvent(reviewMode ? 'study.review' : 'study.quiz', { target: reviewMode ? 'Review today' : [subjectName, topicName].filter(Boolean).join(' › '), detail: `${score}/${total} (${pct}%) · ${Math.round(secondsSpent / 60)} min` });
+      logEvent(reviewMode ? 'study.review' : 'study.quiz', { target: reviewMode ? 'Review today' : [subjectName, topicName].filter(Boolean).join(' › '), detail: `${got}/${total}${pt ? ' marks' : ''} (${pct}%) · ${Math.round(secondsSpent / 60)} min` });
       // Mirror to parent
       if (currentProfile.parentUid) {
         await updateDoc(
@@ -1909,7 +2214,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261208h');
+    const { openSupport } = await import('./support.js?v=20261208i');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,
@@ -1948,7 +2253,7 @@ function renderAnswerReview() {
     b.textContent = labels[b.dataset.f];
     b.onclick = () => { ansFilter = b.dataset.f; draw(); };
   });
-  const typeLabels = { mcq:'Multiple choice', tf:'True or false', fill:'Fill the blank', match:'Match pairs', short:'Written answer' };
+  const typeLabels = { mcq:'Multiple choice', tf:'True or false', fill:'Fill the blank', match:'Match pairs', method:'Show your method', short:'Written answer' };
 
   function body({ a, status, i }) {
     const bad = status === 'wrong';
@@ -1958,13 +2263,18 @@ function renderAnswerReview() {
         a.pairs.map(p => `<li>${p.ok ? '✓' : '✗'} <strong>${esc(p.left)}</strong> → <span class="ans-right">${esc(p.right)}</span>` +
           (!p.ok && p.yours ? ` <span class="ans-yours bad">(you picked: ${esc(p.yours)})</span>` : '') + `</li>`).join('') + `</ul>`;
     } else {
-      if (a.yours !== undefined) html += `<div class="ans-row"><span class="ans-label">You answered:</span><span class="ans-yours ${bad ? 'bad' : status === 'right' ? 'good' : ''}">${esc(a.yours) || '<em>(no answer)</em>'}</span>${a.marks ? ` <span class="ans-label">(${esc(a.marks)} marks)</span>` : ''}</div>`;
+      if (a.yours !== undefined) html += `<div class="ans-row"><span class="ans-label">You answered:</span><span class="ans-yours ${bad ? 'bad' : status === 'right' ? 'good' : ''}">${esc(a.yours) || `<em>(${a.skipped ? 'skipped' : a.notDone ? 'not reached in time' : 'no answer'})</em>`}</span>${a.marks ? ` <span class="ans-label">(${esc(a.marks)} marks)</span>` : ''}</div>`;
+      if (a.type === 'method' && a.working) html += `<div class="ans-row"><span class="ans-label">Your working:</span><span class="ans-working">${esc(a.working)}</span></div>`;
       if (bad && a.right && a.type !== 'short') html += `<div class="ans-row"><span class="ans-label">Right answer:</span><span class="ans-right">${esc(a.right)}</span></div>`;
     }
     if (a.type === 'short') {
       if (a.aiWhy) html += `<div class="ans-why"><span class="ans-label">Marker's feedback</span>${esc(a.aiWhy)}</div>`;
       if (a.right) html += `<div class="ans-why"><span class="ans-label">What a full answer includes</span>${esc(a.right)}</div>`;
       if (status === 'unmarked') html += `<div class="ans-row ans-label">This one couldn't be marked, so it doesn't count as right or wrong.</div>`;
+    } else if (a.type === 'method') {
+      if (a.aiWhy) html += `<div class="ans-why"><span class="ans-label">Your working</span>${esc(a.aiWhy)}</div>`;
+      if (a.method) html += `<div class="ans-why"><span class="ans-label">A method that works</span><span class="ans-working">${esc(a.method)}</span></div>`;
+      else if (a.why) html += `<div class="ans-why"><span class="ans-label">Explanation</span>${esc(a.why)}</div>`;
     } else if (a.why) {
       html += `<div class="ans-why"><span class="ans-label">${bad ? 'Why' : 'Explanation'}</span>${esc(a.why)}</div>`;
     }

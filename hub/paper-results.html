@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261208h"></script>
+  <script src="dev-flag.js?v=20261208i"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Paper quiz results</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208h">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208h">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208h">
-  <link rel="manifest" href="manifest.webmanifest?v=20261208h">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208i">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208i">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208i">
+  <link rel="manifest" href="manifest.webmanifest?v=20261208i">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261208h">
-  <script src="icons.js?v=20261208h"></script>
+  <link rel="stylesheet" href="theme.css?v=20261208i">
+  <script src="icons.js?v=20261208i"></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px;
@@ -115,14 +115,14 @@
 </div>
 
 <script type="module">
-import { db, auth } from './firebase-config.js?v=20261208h';
-import { requireAuth, isStudent, hasRole, canUseAI, showToast } from './auth.js?v=20261208h';
-import { askClaude, jsonOf } from './ai.js?v=20261208h';
-import { showPlusUpsell } from './plus.js?v=20261208h';
-import { logEvent } from './log.js?v=20261208h';
-import { recordAnswers } from './srs.js?v=20261208h';
-import { awardXp } from './gamification.js?v=20261208h';
-import { okFromMarks, markingPrompt, readMarks, normCode } from './paper-log.js?v=20261208h';
+import { db, auth } from './firebase-config.js?v=20261208i';
+import { requireAuth, isStudent, hasRole, canUseAI, showToast } from './auth.js?v=20261208i';
+import { askClaude, jsonOf } from './ai.js?v=20261208i';
+import { showPlusUpsell } from './plus.js?v=20261208i';
+import { logEvent } from './log.js?v=20261208i';
+import { recordAnswers } from './srs.js?v=20261208i';
+import { awardXp } from './gamification.js?v=20261208i';
+import { okFromMarks, markingPrompt, readMarks, normCode } from './paper-log.js?v=20261208i';
 import { collection, doc, getDoc, getDocs, updateDoc, query, where, limit, arrayUnion }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -343,6 +343,6 @@ function showDone(stu, marks, xp) {
   window.scrollTo(0, 0);
 }
 </script>
-<script src="site.js?v=20261208h"></script>
+<script src="site.js?v=20261208i"></script>
 </body>
 </html>

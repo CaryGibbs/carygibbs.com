@@ -11,9 +11,9 @@
 // The page is opened in its own window to print (see paper.js).
 // ============================================================
 
-import { marksOf } from './question-marks.js?v=20261208h';
-import { chartHtml, CHART_CSS } from './q-chart.js?v=20261208h';
-import { BRAND_MARK } from './brand-mark.js?v=20261208h';
+import { marksOf } from './question-marks.js?v=20261208i';
+import { chartHtml, CHART_CSS } from './q-chart.js?v=20261208i';
+import { BRAND_MARK } from './brand-mark.js?v=20261208i';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
@@ -33,6 +33,7 @@ export const PAPER_TYPES = [
   { id: 'tf', label: 'True or false' },
   { id: 'fill', label: 'Fill the gap' },
   { id: 'match', label: 'Match the pairs' },
+  { id: 'method', label: 'Show your method' },
   { id: 'short', label: 'Written answers' },
 ];
 
@@ -54,7 +55,7 @@ export function pickQuestions(pool = [], count = 10, types = PAPER_TYPES.map(t =
     for (const t of order) { if (picked.length >= count) break; const q = byType[t].shift(); if (q) picked.push(q); }
   }
   // Easier types first, written answers last, like a real paper
-  const rank = { tf: 0, mcq: 1, fill: 2, match: 3, short: 4 };
+  const rank = { tf: 0, mcq: 1, fill: 2, match: 3, method: 4, short: 5 };
   return picked.sort((a, b) => rank[a.type] - rank[b.type]);
 }
 
@@ -63,11 +64,13 @@ function usable(q) {
   if (q.type === 'tf') return !!q.question;
   if (q.type === 'fill') return !!(q.sentence && q.answer);
   if (q.type === 'match') return (q.pairs || []).filter(p => p.left && p.right).length >= 2;
+  if (q.type === 'method') return !!(q.question && String(q.answer ?? '').trim());
   if (q.type === 'short') return !!q.question;
   return false;
 }
 
-export const markValue = q => q.type === 'match' ? (q.pairs || []).length : q.type === 'short' ? marksOf(q) : 1;
+export const markValue = q => q.type === 'match' ? (q.pairs || []).length : q.type === 'short' ? marksOf(q)
+  : q.type === 'method' ? Math.max(1, Number(q.marks) || 2) : Math.max(1, Number(q.marks) || 1);
 
 /* ── Page builders ───────────────────────────────────────── */
 // topics: [{ name, points: [{ term, explanation, group }] }]
@@ -146,6 +149,13 @@ export function planQuiz(questions = [], rand = Math.random) {
       e.pairs = pairs;
       e.rights = shuffled(pairs.map(p => p.right), rand);
       e.key = pairs.map((p, j) => `${j + 1}–${LETTERS[e.rights.indexOf(p.right)]}`).join(', ');
+    } else if (q.type === 'method') {
+      // Show your method: the answer, and when to give the method mark
+      const alts = (q.alternatives || []).filter(a => a && String(a) !== String(q.answer));
+      e.key = String(q.answer);
+      e.note = [alts.length ? `Also accept: ${alts.join(', ')}.` : '',
+        `Wrong answer? Give ${marks - 1} mark${marks - 1 === 1 ? '' : 's'} for a complete, correct method with no more than one arithmetic error.`,
+        q.method ? `Method: ${String(q.method).replace(/\n+/g, '; ')}` : ''].filter(Boolean).join(' ');
     } else {
       e.written = true;
       e.key = q.markScheme || q.modelAnswer || 'Use your judgement: check it covers the key points in the notes.';
@@ -188,6 +198,8 @@ function quizHtml({ subject, title, plan, code, logUrl }) {
       const s = parts.length > 1 ? parts.map(esc).join('<span class="gap"></span>') : `${esc(q.sentence)} <span class="gap"></span>`;
       return `<li class="q">${pic}${chart}<p>${s} ${marks}</p></li>`;
     }
+    if (e.type === 'method') return `<li class="q method">${pic}<p>${esc(q.question)} ${marks}</p>${chart}
+        <div class="wk"><span>Show your method</span></div><p class="ansline">Answer: <span class="gap"></span></p></li>`;
     if (e.type === 'match') return `<li class="q"><p>${esc(q.instruction || 'Match each one on the left to the right answer. Write the letter in the box.')} ${marks}</p>${chart}
         <table class="match"><tbody>${e.pairs.map((p, j) => `<tr><td class="ml"><span class="num">${j + 1}</span>${esc(p.left)}</td><td class="box"></td><td class="mr"><span class="bub">${LETTERS[j]}</span>${esc(e.rights[j])}</td></tr>`).join('')}</tbody></table></li>`;
     // Written answer: about two lines a mark, between 3 and 14
@@ -325,6 +337,10 @@ const PAPER_CSS = `
   .opts li { display: flex; gap: 6px; align-items: baseline; }
   .bub { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 5.5mm; height: 5.5mm; border: 1px solid #777; border-radius: 50%; font-size: 8pt; font-weight: 700; margin-right: 4px; }
   .tf .bub { margin-left: 2px; } .tf .bub:nth-child(2) { margin-left: 10mm; }
+  .q.method { break-inside: avoid; }
+  .wk { border: 1px solid #999; border-radius: 2mm; height: 42mm; margin: 2mm 0; padding: 1.5mm 2.5mm; }
+  .wk span { font-size: 8pt; color: #777; text-transform: uppercase; letter-spacing: .05em; }
+  .ansline { text-align: right; }
   .gap { display: inline-block; width: 40mm; border-bottom: 1px solid #555; margin: 0 3px; }
   .match { border-collapse: separate; border-spacing: 0 4px; width: 100%; }
   .match td { vertical-align: middle; font-size: 10pt; }

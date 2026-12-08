@@ -1,0 +1,1206 @@
+{
+ "methodTopic": {
+  "name": "Show your method (2-mark questions)",
+  "order": 20,
+  "keyPoints": [
+   {
+    "group": "How method marks work",
+    "points": [
+     {
+      "term": "2-mark questions",
+      "explanation": "Some SATs maths questions are worth 2 marks. Long multiplication and long division on the arithmetic paper always are, and so are some problems on the reasoning papers."
+     },
+     {
+      "term": "The answer mark",
+      "explanation": "Get the answer right and you get both marks, whatever your working looks like."
+     },
+     {
+      "term": "The method mark",
+      "explanation": "Get the answer wrong but show a correct method with no more than one small slip, and you still get 1 mark."
+     },
+     {
+      "term": "No working, no method mark",
+      "explanation": "If you only write a wrong answer, there is nothing to give a mark for. Always show your method."
+     }
+    ]
+   },
+   {
+    "group": "Long multiplication",
+    "points": [
+     {
+      "term": "Ones row, then tens row",
+      "explanation": "For 2,347 × 26: work out 2,347 × 6, then 2,347 × 20, then add the two rows."
+     },
+     {
+      "term": "The place-holder zero",
+      "explanation": "When you multiply by the tens digit, put a 0 in the ones column first (you are really multiplying by 20, not 2). Forgetting it loses the method mark."
+     },
+     {
+      "term": "Check the size",
+      "explanation": "2,347 × 26 is about 2,000 × 30 = 60,000. If your answer is 6,000 or 600,000, something has gone wrong."
+     }
+    ]
+   },
+   {
+    "group": "Long division",
+    "points": [
+     {
+      "term": "Chunking",
+      "explanation": "Take away big multiples of the divisor (×100, ×10) and keep track of how many you have taken away."
+     },
+     {
+      "term": "Formal long division",
+      "explanation": "Divide, multiply, subtract, bring down. Writing out the multiples first (24, 48, 72, 96…) helps."
+     },
+     {
+      "term": "Check it",
+      "explanation": "Multiply your answer by the divisor: you should get back to the number you started with."
+     }
+    ]
+   },
+   {
+    "group": "Word problems",
+    "points": [
+     {
+      "term": "Find the steps",
+      "explanation": "Most 2-mark problems need two steps, such as working out a total then finding the change."
+     },
+     {
+      "term": "Units",
+      "explanation": "Change everything to the same unit first (litres to ml, pounds to pence)."
+     },
+     {
+      "term": "Typing your working here",
+      "explanation": "Write one step a line, like 3 × 4.75 = 14.25. Use × or x for times and ÷ or / for divide."
+     }
+    ]
+   }
+  ],
+  "questions": [
+   {
+    "type": "method",
+    "question": "2,347 × 26 =",
+    "answer": "61,022",
+    "alternatives": [],
+    "marks": 2,
+    "method": "2,347 × 6 = 14,082\n2,347 × 20 = 46,940\n14,082 + 46,940 = 61,022",
+    "markScheme": "Long multiplication (or a grid or partitioning method) that is complete, with no more than one arithmetic error: 2,347 × 6 and 2,347 × 20 (the tens row needs the place-holder zero, or × 20), then added.",
+    "explanation": "Multiply by the ones (6), then by the tens (20), then add the two rows."
+   },
+   {
+    "type": "method",
+    "question": "1,856 × 34 =",
+    "answer": "63,104",
+    "alternatives": [],
+    "marks": 2,
+    "method": "1,856 × 4 = 7,424\n1,856 × 30 = 55,680\n7,424 + 55,680 = 63,104",
+    "markScheme": "Long multiplication (or a grid or partitioning method) that is complete, with no more than one arithmetic error: 1,856 × 4 and 1,856 × 30 (the tens row needs the place-holder zero, or × 30), then added.",
+    "explanation": "Multiply by the ones (4), then by the tens (30), then add the two rows."
+   },
+   {
+    "type": "method",
+    "question": "4,072 × 19 =",
+    "answer": "77,368",
+    "alternatives": [],
+    "marks": 2,
+    "method": "4,072 × 9 = 36,648\n4,072 × 10 = 40,720\n36,648 + 40,720 = 77,368",
+    "markScheme": "Long multiplication (or a grid or partitioning method) that is complete, with no more than one arithmetic error: 4,072 × 9 and 4,072 × 10 (the tens row needs the place-holder zero, or × 10), then added.",
+    "explanation": "Multiply by the ones (9), then by the tens (10), then add the two rows."
+   },
+   {
+    "type": "method",
+    "question": "3,518 × 47 =",
+    "answer": "165,346",
+    "alternatives": [],
+    "marks": 2,
+    "method": "3,518 × 7 = 24,626\n3,518 × 40 = 140,720\n24,626 + 140,720 = 165,346",
+    "markScheme": "Long multiplication (or a grid or partitioning method) that is complete, with no more than one arithmetic error: 3,518 × 7 and 3,518 × 40 (the tens row needs the place-holder zero, or × 40), then added.",
+    "explanation": "Multiply by the ones (7), then by the tens (40), then add the two rows."
+   },
+   {
+    "type": "method",
+    "question": "628 × 53 =",
+    "answer": "33,284",
+    "alternatives": [],
+    "marks": 2,
+    "method": "628 × 3 = 1,884\n628 × 50 = 31,400\n1,884 + 31,400 = 33,284",
+    "markScheme": "Long multiplication (or a grid or partitioning method) that is complete, with no more than one arithmetic error: 628 × 3 and 628 × 50 (the tens row needs the place-holder zero, or × 50), then added.",
+    "explanation": "Multiply by the ones (3), then by the tens (50), then add the two rows."
+   },
+   {
+    "type": "method",
+    "question": "7,215 × 36 =",
+    "answer": "259,740",
+    "alternatives": [],
+    "marks": 2,
+    "method": "7,215 × 6 = 43,290\n7,215 × 30 = 216,450\n43,290 + 216,450 = 259,740",
+    "markScheme": "Long multiplication (or a grid or partitioning method) that is complete, with no more than one arithmetic error: 7,215 × 6 and 7,215 × 30 (the tens row needs the place-holder zero, or × 30), then added.",
+    "explanation": "Multiply by the ones (6), then by the tens (30), then add the two rows."
+   },
+   {
+    "type": "method",
+    "question": "2,964 × 28 =",
+    "answer": "82,992",
+    "alternatives": [],
+    "marks": 2,
+    "method": "2,964 × 8 = 23,712\n2,964 × 20 = 59,280\n23,712 + 59,280 = 82,992",
+    "markScheme": "Long multiplication (or a grid or partitioning method) that is complete, with no more than one arithmetic error: 2,964 × 8 and 2,964 × 20 (the tens row needs the place-holder zero, or × 20), then added.",
+    "explanation": "Multiply by the ones (8), then by the tens (20), then add the two rows."
+   },
+   {
+    "type": "method",
+    "question": "5,083 × 62 =",
+    "answer": "315,146",
+    "alternatives": [],
+    "marks": 2,
+    "method": "5,083 × 2 = 10,166\n5,083 × 60 = 304,980\n10,166 + 304,980 = 315,146",
+    "markScheme": "Long multiplication (or a grid or partitioning method) that is complete, with no more than one arithmetic error: 5,083 × 2 and 5,083 × 60 (the tens row needs the place-holder zero, or × 60), then added.",
+    "explanation": "Multiply by the ones (2), then by the tens (60), then add the two rows."
+   },
+   {
+    "type": "method",
+    "question": "4,416 ÷ 24 =",
+    "answer": "184",
+    "alternatives": [],
+    "marks": 2,
+    "method": "24 × 100 = 2,400, and 4,416 − 2,400 = 2,016\n24 × 80 = 1,920, and 2,016 − 1,920 = 96\n24 × 4 = 96, and 96 − 96 = 0\n100 + 80 + 4 = 184",
+    "markScheme": "Long division, short division or chunking that is complete, with no more than one arithmetic error (for example taking away multiples of 24 until nothing is left, then adding up how many 24s).",
+    "explanation": "Check it: 184 × 24 = 4,416."
+   },
+   {
+    "type": "method",
+    "question": "5,742 ÷ 33 =",
+    "answer": "174",
+    "alternatives": [],
+    "marks": 2,
+    "method": "33 × 100 = 3,300, and 5,742 − 3,300 = 2,442\n33 × 70 = 2,310, and 2,442 − 2,310 = 132\n33 × 4 = 132, and 132 − 132 = 0\n100 + 70 + 4 = 174",
+    "markScheme": "Long division, short division or chunking that is complete, with no more than one arithmetic error (for example taking away multiples of 33 until nothing is left, then adding up how many 33s).",
+    "explanation": "Check it: 174 × 33 = 5,742."
+   },
+   {
+    "type": "method",
+    "question": "3,915 ÷ 27 =",
+    "answer": "145",
+    "alternatives": [],
+    "marks": 2,
+    "method": "27 × 100 = 2,700, and 3,915 − 2,700 = 1,215\n27 × 40 = 1,080, and 1,215 − 1,080 = 135\n27 × 5 = 135, and 135 − 135 = 0\n100 + 40 + 5 = 145",
+    "markScheme": "Long division, short division or chunking that is complete, with no more than one arithmetic error (for example taking away multiples of 27 until nothing is left, then adding up how many 27s).",
+    "explanation": "Check it: 145 × 27 = 3,915."
+   },
+   {
+    "type": "method",
+    "question": "8,526 ÷ 42 =",
+    "answer": "203",
+    "alternatives": [],
+    "marks": 2,
+    "method": "42 × 200 = 8,400, and 8,526 − 8,400 = 126\n42 × 3 = 126, and 126 − 126 = 0\n200 + 3 = 203",
+    "markScheme": "Long division, short division or chunking that is complete, with no more than one arithmetic error (for example taking away multiples of 42 until nothing is left, then adding up how many 42s).",
+    "explanation": "Check it: 203 × 42 = 8,526."
+   },
+   {
+    "type": "method",
+    "question": "6,624 ÷ 48 =",
+    "answer": "138",
+    "alternatives": [],
+    "marks": 2,
+    "method": "48 × 100 = 4,800, and 6,624 − 4,800 = 1,824\n48 × 30 = 1,440, and 1,824 − 1,440 = 384\n48 × 8 = 384, and 384 − 384 = 0\n100 + 30 + 8 = 138",
+    "markScheme": "Long division, short division or chunking that is complete, with no more than one arithmetic error (for example taking away multiples of 48 until nothing is left, then adding up how many 48s).",
+    "explanation": "Check it: 138 × 48 = 6,624."
+   },
+   {
+    "type": "method",
+    "question": "9,135 ÷ 35 =",
+    "answer": "261",
+    "alternatives": [],
+    "marks": 2,
+    "method": "35 × 200 = 7,000, and 9,135 − 7,000 = 2,135\n35 × 60 = 2,100, and 2,135 − 2,100 = 35\n35 × 1 = 35, and 35 − 35 = 0\n200 + 60 + 1 = 261",
+    "markScheme": "Long division, short division or chunking that is complete, with no more than one arithmetic error (for example taking away multiples of 35 until nothing is left, then adding up how many 35s).",
+    "explanation": "Check it: 261 × 35 = 9,135."
+   },
+   {
+    "type": "method",
+    "question": "7,452 ÷ 23 =",
+    "answer": "324",
+    "alternatives": [],
+    "marks": 2,
+    "method": "23 × 300 = 6,900, and 7,452 − 6,900 = 552\n23 × 20 = 460, and 552 − 460 = 92\n23 × 4 = 92, and 92 − 92 = 0\n300 + 20 + 4 = 324",
+    "markScheme": "Long division, short division or chunking that is complete, with no more than one arithmetic error (for example taking away multiples of 23 until nothing is left, then adding up how many 23s).",
+    "explanation": "Check it: 324 × 23 = 7,452."
+   },
+   {
+    "type": "method",
+    "question": "2,976 ÷ 16 =",
+    "answer": "186",
+    "alternatives": [],
+    "marks": 2,
+    "method": "16 × 100 = 1,600, and 2,976 − 1,600 = 1,376\n16 × 80 = 1,280, and 1,376 − 1,280 = 96\n16 × 6 = 96, and 96 − 96 = 0\n100 + 80 + 6 = 186",
+    "markScheme": "Long division, short division or chunking that is complete, with no more than one arithmetic error (for example taking away multiples of 16 until nothing is left, then adding up how many 16s).",
+    "explanation": "Check it: 186 × 16 = 2,976."
+   },
+   {
+    "type": "method",
+    "question": "A school buys 28 boxes of pencils. Each box costs £3.65. How much does the school spend altogether?",
+    "answer": "102.20",
+    "alternatives": [
+     "£102.20",
+     "102.2",
+     "10220p"
+    ],
+    "marks": 2,
+    "method": "28 × £3.65:\n28 × 3 = 84\n28 × 0.65 = 18.20\n84 + 18.20 = £102.20\n(or 365p × 28 = 10,220p = £102.20)",
+    "markScheme": "Multiplying 28 by 3.65 (or 365p) correctly set out, with no more than one arithmetic error.",
+    "explanation": "Multiply the price of one box by the number of boxes."
+   },
+   {
+    "type": "method",
+    "question": "A farmer packs 1,350 eggs into boxes of 12. How many boxes can he fill completely?",
+    "answer": "112",
+    "alternatives": [],
+    "marks": 2,
+    "method": "1,350 ÷ 12:\n12 × 100 = 1,200, and 1,350 − 1,200 = 150\n12 × 12 = 144, and 150 − 144 = 6\nSo 112 boxes, with 6 eggs left over.",
+    "markScheme": "Dividing 1,350 by 12 with no more than one arithmetic error (an answer of 112.5 or 112 r 6 shows a correct method).",
+    "explanation": "1,350 ÷ 12 = 112 remainder 6. Only full boxes count, so the answer is 112."
+   },
+   {
+    "type": "method",
+    "question": "Ali has £20. He buys 3 books that cost £4.75 each. How much change does he get?",
+    "answer": "5.75",
+    "alternatives": [
+     "£5.75",
+     "575p"
+    ],
+    "marks": 2,
+    "method": "3 × £4.75 = £14.25\n£20 − £14.25 = £5.75",
+    "markScheme": "Both steps: finding the cost of 3 books (3 × 4.75) and subtracting from £20, with no more than one arithmetic error.",
+    "explanation": "Find the total cost first, then take it away from £20."
+   },
+   {
+    "type": "method",
+    "question": "A cyclist rides 18.6 km on Monday and 23.75 km on Tuesday. Her target for the two days is 50 km. How much further does she need to ride?",
+    "answer": "7.65",
+    "alternatives": [
+     "7.65 km",
+     "7.65km"
+    ],
+    "marks": 2,
+    "method": "18.6 + 23.75 = 42.35 km\n50 − 42.35 = 7.65 km",
+    "markScheme": "Adding the two distances and subtracting from 50, with no more than one arithmetic error. Lining up the decimal points matters.",
+    "explanation": "Add the two days together, then find the difference from 50 km."
+   },
+   {
+    "type": "method",
+    "question": "There are 240 children in a school. 3/5 of them have school dinners. How many children do not have school dinners?",
+    "answer": "96",
+    "alternatives": [],
+    "marks": 2,
+    "method": "1/5 of 240 = 240 ÷ 5 = 48\n3/5 = 3 × 48 = 144 have school dinners\n240 − 144 = 96\n(or 2/5 of 240 = 2 × 48 = 96)",
+    "markScheme": "Finding 3/5 of 240 and subtracting, or finding 2/5 of 240, with no more than one arithmetic error.",
+    "explanation": "If 3/5 have school dinners, 2/5 don't: 2 × 48 = 96."
+   },
+   {
+    "type": "method",
+    "question": "A coat costs £64. In a sale, the price is reduced by 25%. What is the sale price?",
+    "answer": "48",
+    "alternatives": [
+     "£48",
+     "48.00",
+     "£48.00"
+    ],
+    "marks": 2,
+    "method": "25% of £64 = £64 ÷ 4 = £16\n£64 − £16 = £48\n(or 75% of £64 = £48)",
+    "markScheme": "Finding 25% of 64 and subtracting it, or finding 75% of 64, with no more than one arithmetic error.",
+    "explanation": "25% is a quarter. Take a quarter off the price."
+   },
+   {
+    "type": "method",
+    "question": "A bottle holds 1.5 litres of juice. Mia pours out 6 glasses of 175 ml. How much juice is left, in millilitres?",
+    "answer": "450",
+    "alternatives": [
+     "450 ml",
+     "450ml"
+    ],
+    "marks": 2,
+    "method": "1.5 litres = 1,500 ml\n6 × 175 = 1,050 ml\n1,500 − 1,050 = 450 ml",
+    "markScheme": "Converting 1.5 litres to 1,500 ml, multiplying 175 by 6 and subtracting, with no more than one arithmetic error.",
+    "explanation": "Change litres to millilitres first, so both amounts use the same unit."
+   },
+   {
+    "type": "method",
+    "question": "Concert tickets cost £14 for adults and £8 for children. How much do tickets cost for 3 adults and 5 children?",
+    "answer": "82",
+    "alternatives": [
+     "£82",
+     "£82.00"
+    ],
+    "marks": 2,
+    "method": "3 × £14 = £42\n5 × £8 = £40\n£42 + £40 = £82",
+    "markScheme": "Working out both costs and adding them, with no more than one arithmetic error.",
+    "explanation": "Work out the adults and the children separately, then add."
+   },
+   {
+    "type": "method",
+    "question": "A rectangle has a perimeter of 46 cm. Its length is 15 cm. What is its area?",
+    "answer": "120",
+    "alternatives": [
+     "120 cm²",
+     "120cm²",
+     "120 cm2",
+     "120cm2",
+     "120 square cm"
+    ],
+    "marks": 2,
+    "method": "Two lengths: 2 × 15 = 30 cm\n46 − 30 = 16 cm for the two widths\nWidth = 16 ÷ 2 = 8 cm\nArea = 15 × 8 = 120 cm²",
+    "markScheme": "Finding the width (8 cm) from the perimeter and multiplying by the length, with no more than one arithmetic error.",
+    "explanation": "Find the missing width from the perimeter first, then multiply length × width."
+   },
+   {
+    "type": "method",
+    "question": "The mean of four numbers is 27. Three of the numbers are 18, 32 and 25. What is the fourth number?",
+    "answer": "33",
+    "alternatives": [],
+    "marks": 2,
+    "method": "Total of all four = 4 × 27 = 108\n18 + 32 + 25 = 75\n108 − 75 = 33",
+    "markScheme": "Finding the total (4 × 27 = 108) and subtracting the three numbers, with no more than one arithmetic error.",
+    "explanation": "The mean × how many numbers gives the total. Take away the three you know."
+   },
+   {
+    "type": "method",
+    "question": "A shop has 1,000 sweets. It puts them in bags of 24. How many sweets are left over?",
+    "answer": "16",
+    "alternatives": [],
+    "marks": 2,
+    "method": "1,000 ÷ 24:\n24 × 40 = 960, and 1,000 − 960 = 40\n24 × 1 = 24, and 40 − 24 = 16\nSo 41 bags, with 16 sweets left over.",
+    "markScheme": "Dividing 1,000 by 24 with no more than one arithmetic error, showing the remainder.",
+    "explanation": "The remainder is the number left over: 1,000 ÷ 24 = 41 remainder 16."
+   },
+   {
+    "type": "method",
+    "question": "A recipe for 4 people uses 300 g of flour. How much flour is needed for 10 people?",
+    "answer": "750",
+    "alternatives": [
+     "750 g",
+     "750g"
+    ],
+    "marks": 2,
+    "method": "For 1 person: 300 ÷ 4 = 75 g\nFor 10 people: 75 × 10 = 750 g\n(or 300 g for 4, 600 g for 8, 150 g for 2: 600 + 150 = 750 g)",
+    "markScheme": "Scaling the recipe correctly (finding the amount for 1 or 2 people, then multiplying), with no more than one arithmetic error.",
+    "explanation": "Find the amount for one person first, then multiply."
+   },
+   {
+    "type": "method",
+    "question": "A film starts at 6:45 pm and lasts 2 hours 25 minutes. What time does it finish?",
+    "answer": "9:10 pm",
+    "alternatives": [
+     "9:10pm",
+     "9:10",
+     "21:10",
+     "9.10 pm",
+     "9.10pm",
+     "9.10",
+     "21.10"
+    ],
+    "marks": 2,
+    "method": "6:45 pm + 2 hours = 8:45 pm\n8:45 pm + 15 minutes = 9:00 pm\n9:00 pm + 10 minutes = 9:10 pm",
+    "markScheme": "Adding the hours and minutes correctly (counting on through the hour), with no more than one error.",
+    "explanation": "Add the hours first, then the minutes, crossing the hour carefully."
+   },
+   {
+    "type": "method",
+    "question": "Mum buys 4 packs of cans. Each pack has 6 cans and costs £2.70. How much does each can cost?",
+    "answer": "0.45",
+    "alternatives": [
+     "£0.45",
+     "45p"
+    ],
+    "marks": 2,
+    "method": "Total cost: 4 × £2.70 = £10.80\nTotal cans: 4 × 6 = 24\n£10.80 ÷ 24 = £0.45\n(or one pack: £2.70 ÷ 6 = £0.45)",
+    "markScheme": "Dividing the cost by the number of cans (either per pack or in total), with no more than one arithmetic error.",
+    "explanation": "Each pack costs the same, so £2.70 ÷ 6 cans gives the price of one can."
+   }
+  ]
+ },
+ "papers": [
+  {
+   "name": "Arithmetic practice paper 1",
+   "order": 0,
+   "paper": {
+    "minutes": 30,
+    "intro": "Fractions are written like 3/4 and mixed numbers like 2 1/4. Fraction answers can be in any equivalent form, or an exact decimal."
+   },
+   "keyPoints": [
+    {
+     "group": "About the arithmetic paper",
+     "points": [
+      {
+       "term": "The real test",
+       "explanation": "Paper 1 of the Year 6 maths SATs: 36 calculations, 40 marks, 30 minutes, no calculator."
+      },
+      {
+       "term": "2-mark questions",
+       "explanation": "Long multiplication and long division are worth 2 marks each. A correct method can still get 1 mark if the answer is wrong, so always show your working."
+      },
+      {
+       "term": "Fractions",
+       "explanation": "Fraction answers can usually be in any equivalent form (6/20 or 3/10), as a mixed number or improper fraction, or as an exact decimal. Here, fractions are written like 3/4 and mixed numbers like 2 1/4."
+      }
+     ]
+    },
+    {
+     "group": "Tips",
+     "points": [
+      {
+       "term": "Easy ones first",
+       "explanation": "The questions get harder as you go. Don't spend too long on one: skip it and come back if there's time."
+      },
+      {
+       "term": "Order of operations",
+       "explanation": "Brackets first, then powers (² and ³), then × and ÷, then + and −."
+      },
+      {
+       "term": "Line up the decimal points",
+       "explanation": "When adding or subtracting decimals, line up the points and fill gaps with zeros (12.40 − 5.68)."
+      },
+      {
+       "term": "Percentages",
+       "explanation": "Find 10% (divide by 10) or 50% (halve) and build from there."
+      }
+     ]
+    },
+    {
+     "group": "This paper",
+     "points": [
+      {
+       "term": "Practice paper 1",
+       "explanation": "Written for Lobe Limpet in the style of the real test. It is not a real past paper."
+      },
+      {
+       "term": "Timed",
+       "explanation": "The quiz runs it as a paper: all 36 questions in order, a 30-minute clock, and your marks at the end."
+      }
+     ]
+    }
+   ],
+   "questions": [
+    {
+     "type": "fill",
+     "sentence": "4,327 + 1,000 = _____",
+     "marks": 1,
+     "answer": "5,327",
+     "alternatives": [],
+     "n": 1
+    },
+    {
+     "type": "fill",
+     "sentence": "72 ÷ 8 = _____",
+     "marks": 1,
+     "answer": "9",
+     "alternatives": [],
+     "n": 2
+    },
+    {
+     "type": "fill",
+     "sentence": "1,000 − 365 = _____",
+     "marks": 1,
+     "answer": "635",
+     "alternatives": [],
+     "n": 3
+    },
+    {
+     "type": "fill",
+     "sentence": "7 × 8 × 10 = _____",
+     "marks": 1,
+     "answer": "560",
+     "alternatives": [],
+     "n": 4
+    },
+    {
+     "type": "fill",
+     "sentence": "45,230 + 3,718 = _____",
+     "marks": 1,
+     "answer": "48,948",
+     "alternatives": [],
+     "n": 5
+    },
+    {
+     "type": "fill",
+     "sentence": "6,000 − 2,547 = _____",
+     "marks": 1,
+     "answer": "3,453",
+     "alternatives": [],
+     "n": 6
+    },
+    {
+     "type": "fill",
+     "sentence": "345 × 100 = _____",
+     "marks": 1,
+     "answer": "34,500",
+     "alternatives": [],
+     "n": 7
+    },
+    {
+     "type": "fill",
+     "sentence": "7,200 ÷ 100 = _____",
+     "marks": 1,
+     "answer": "72",
+     "alternatives": [],
+     "n": 8
+    },
+    {
+     "type": "fill",
+     "sentence": "_____ = 800 − 275",
+     "marks": 1,
+     "answer": "525",
+     "alternatives": [],
+     "n": 9
+    },
+    {
+     "type": "fill",
+     "sentence": "23 × 6 = _____",
+     "marks": 1,
+     "answer": "138",
+     "alternatives": [],
+     "n": 10
+    },
+    {
+     "type": "fill",
+     "sentence": "15 + 6 × 4 = _____",
+     "marks": 1,
+     "answer": "39",
+     "alternatives": [],
+     "explanation": "Multiply before adding: 6 × 4 = 24, then 15 + 24 = 39.",
+     "n": 11
+    },
+    {
+     "type": "fill",
+     "sentence": "8² + 10 = _____",
+     "marks": 1,
+     "answer": "74",
+     "alternatives": [],
+     "explanation": "8² means 8 × 8 = 64. Then 64 + 10 = 74.",
+     "n": 12
+    },
+    {
+     "type": "fill",
+     "sentence": "4.7 + 3.85 = _____",
+     "marks": 1,
+     "answer": "8.55",
+     "alternatives": [],
+     "n": 13
+    },
+    {
+     "type": "fill",
+     "sentence": "12.4 − 5.68 = _____",
+     "marks": 1,
+     "answer": "6.72",
+     "alternatives": [],
+     "n": 14
+    },
+    {
+     "type": "fill",
+     "sentence": "1,962 ÷ 6 = _____",
+     "marks": 1,
+     "answer": "327",
+     "alternatives": [],
+     "n": 15
+    },
+    {
+     "type": "fill",
+     "sentence": "3,264 × 7 = _____",
+     "marks": 1,
+     "answer": "22,848",
+     "alternatives": [],
+     "n": 16
+    },
+    {
+     "type": "fill",
+     "sentence": "0.6 × 9 = _____",
+     "marks": 1,
+     "answer": "5.4",
+     "alternatives": [],
+     "n": 17
+    },
+    {
+     "type": "method",
+     "question": "3,427 × 26 =",
+     "answer": "89,102",
+     "alternatives": [],
+     "marks": 2,
+     "method": "3,427 × 6 = 20,562\n3,427 × 20 = 68,540\n20,562 + 68,540 = 89,102",
+     "markScheme": "Long multiplication (or a grid or partitioning method) that is complete, with no more than one arithmetic error: 3,427 × 6 and 3,427 × 20 (the tens row needs the place-holder zero, or × 20), then added.",
+     "explanation": "Multiply by the ones (6), then by the tens (20), then add the two rows.",
+     "n": 18
+    },
+    {
+     "type": "fill",
+     "sentence": "3.45 × 10 = _____",
+     "marks": 1,
+     "answer": "34.5",
+     "alternatives": [],
+     "n": 19
+    },
+    {
+     "type": "fill",
+     "sentence": "5/8 − 1/4 = _____",
+     "marks": 1,
+     "answer": "3/8",
+     "alternatives": [
+      "0.375"
+     ],
+     "anyForm": true,
+     "explanation": "1/4 = 2/8, so 5/8 − 2/8 = 3/8.",
+     "n": 20
+    },
+    {
+     "type": "fill",
+     "sentence": "2/5 + 1/3 = _____",
+     "marks": 1,
+     "answer": "11/15",
+     "alternatives": [],
+     "anyForm": true,
+     "explanation": "Use fifteenths: 6/15 + 5/15 = 11/15.",
+     "n": 21
+    },
+    {
+     "type": "fill",
+     "sentence": "25% of 360 = _____",
+     "marks": 1,
+     "answer": "90",
+     "alternatives": [],
+     "explanation": "25% is a quarter: 360 ÷ 4 = 90.",
+     "n": 22
+    },
+    {
+     "type": "fill",
+     "sentence": "3/4 × 2/5 = _____",
+     "marks": 1,
+     "answer": "3/10",
+     "alternatives": [
+      "0.3"
+     ],
+     "anyForm": true,
+     "explanation": "Multiply the tops and the bottoms: 6/20, which simplifies to 3/10.",
+     "n": 23
+    },
+    {
+     "type": "fill",
+     "sentence": "1/3 × 270 = _____",
+     "marks": 1,
+     "answer": "90",
+     "alternatives": [],
+     "anyForm": true,
+     "n": 24
+    },
+    {
+     "type": "method",
+     "question": "6,552 ÷ 24 =",
+     "answer": "273",
+     "alternatives": [],
+     "marks": 2,
+     "method": "24 × 200 = 4,800, and 6,552 − 4,800 = 1,752\n24 × 70 = 1,680, and 1,752 − 1,680 = 72\n24 × 3 = 72, and 72 − 72 = 0\n200 + 70 + 3 = 273",
+     "markScheme": "Long division, short division or chunking that is complete, with no more than one arithmetic error (for example taking away multiples of 24 until nothing is left, then adding up how many 24s).",
+     "explanation": "Check it: 273 × 24 = 6,552.",
+     "n": 25
+    },
+    {
+     "type": "fill",
+     "sentence": "3 1/4 + 2 2/3 = _____",
+     "marks": 1,
+     "answer": "5 11/12",
+     "alternatives": [
+      "71/12"
+     ],
+     "anyForm": true,
+     "explanation": "Add the wholes (5), then the fractions: 3/12 + 8/12 = 11/12. So 5 11/12.",
+     "n": 26
+    },
+    {
+     "type": "fill",
+     "sentence": "9.1 ÷ 100 = _____",
+     "marks": 1,
+     "answer": "0.091",
+     "alternatives": [],
+     "n": 27
+    },
+    {
+     "type": "fill",
+     "sentence": "4³ = _____",
+     "marks": 1,
+     "answer": "64",
+     "alternatives": [],
+     "explanation": "4³ means 4 × 4 × 4 = 64.",
+     "n": 28
+    },
+    {
+     "type": "fill",
+     "sentence": "2,000 − 1,268 + 45 = _____",
+     "marks": 1,
+     "answer": "777",
+     "alternatives": [],
+     "n": 29
+    },
+    {
+     "type": "fill",
+     "sentence": "2.35 × 6 = _____",
+     "marks": 1,
+     "answer": "14.1",
+     "alternatives": [],
+     "n": 30
+    },
+    {
+     "type": "method",
+     "question": "1,754 × 43 =",
+     "answer": "75,422",
+     "alternatives": [],
+     "marks": 2,
+     "method": "1,754 × 3 = 5,262\n1,754 × 40 = 70,160\n5,262 + 70,160 = 75,422",
+     "markScheme": "Long multiplication (or a grid or partitioning method) that is complete, with no more than one arithmetic error: 1,754 × 3 and 1,754 × 40 (the tens row needs the place-holder zero, or × 40), then added.",
+     "explanation": "Multiply by the ones (3), then by the tens (40), then add the two rows.",
+     "n": 31
+    },
+    {
+     "type": "fill",
+     "sentence": "60% of 45 = _____",
+     "marks": 1,
+     "answer": "27",
+     "alternatives": [],
+     "explanation": "10% of 45 is 4.5, so 60% is 6 × 4.5 = 27.",
+     "n": 32
+    },
+    {
+     "type": "fill",
+     "sentence": "2/3 ÷ 4 = _____",
+     "marks": 1,
+     "answer": "1/6",
+     "alternatives": [],
+     "anyForm": true,
+     "explanation": "Dividing by 4 makes each part 4 times smaller: 2/12, which simplifies to 1/6.",
+     "n": 33
+    },
+    {
+     "type": "fill",
+     "sentence": "1 − 0.375 = _____",
+     "marks": 1,
+     "answer": "0.625",
+     "alternatives": [],
+     "n": 34
+    },
+    {
+     "type": "fill",
+     "sentence": "4 × 2/7 = _____",
+     "marks": 1,
+     "answer": "1 1/7",
+     "alternatives": [
+      "8/7"
+     ],
+     "anyForm": true,
+     "explanation": "4 × 2/7 = 8/7, which is 1 1/7.",
+     "n": 35
+    },
+    {
+     "type": "method",
+     "question": "9,408 ÷ 32 =",
+     "answer": "294",
+     "alternatives": [],
+     "marks": 2,
+     "method": "32 × 200 = 6,400, and 9,408 − 6,400 = 3,008\n32 × 90 = 2,880, and 3,008 − 2,880 = 128\n32 × 4 = 128, and 128 − 128 = 0\n200 + 90 + 4 = 294",
+     "markScheme": "Long division, short division or chunking that is complete, with no more than one arithmetic error (for example taking away multiples of 32 until nothing is left, then adding up how many 32s).",
+     "explanation": "Check it: 294 × 32 = 9,408.",
+     "n": 36
+    }
+   ]
+  },
+  {
+   "name": "Arithmetic practice paper 2",
+   "order": 1,
+   "paper": {
+    "minutes": 30,
+    "intro": "Fractions are written like 3/4 and mixed numbers like 2 1/4. Fraction answers can be in any equivalent form, or an exact decimal."
+   },
+   "keyPoints": [
+    {
+     "group": "About the arithmetic paper",
+     "points": [
+      {
+       "term": "The real test",
+       "explanation": "Paper 1 of the Year 6 maths SATs: 36 calculations, 40 marks, 30 minutes, no calculator."
+      },
+      {
+       "term": "2-mark questions",
+       "explanation": "Long multiplication and long division are worth 2 marks each. A correct method can still get 1 mark if the answer is wrong, so always show your working."
+      },
+      {
+       "term": "Fractions",
+       "explanation": "Fraction answers can usually be in any equivalent form (6/20 or 3/10), as a mixed number or improper fraction, or as an exact decimal. Here, fractions are written like 3/4 and mixed numbers like 2 1/4."
+      }
+     ]
+    },
+    {
+     "group": "Tips",
+     "points": [
+      {
+       "term": "Easy ones first",
+       "explanation": "The questions get harder as you go. Don't spend too long on one: skip it and come back if there's time."
+      },
+      {
+       "term": "Order of operations",
+       "explanation": "Brackets first, then powers (² and ³), then × and ÷, then + and −."
+      },
+      {
+       "term": "Line up the decimal points",
+       "explanation": "When adding or subtracting decimals, line up the points and fill gaps with zeros (12.40 − 5.68)."
+      },
+      {
+       "term": "Percentages",
+       "explanation": "Find 10% (divide by 10) or 50% (halve) and build from there."
+      }
+     ]
+    },
+    {
+     "group": "This paper",
+     "points": [
+      {
+       "term": "Practice paper 2",
+       "explanation": "Written for Lobe Limpet in the style of the real test. It is not a real past paper."
+      },
+      {
+       "term": "Timed",
+       "explanation": "The quiz runs it as a paper: all 36 questions in order, a 30-minute clock, and your marks at the end."
+      }
+     ]
+    }
+   ],
+   "questions": [
+    {
+     "type": "fill",
+     "sentence": "3,045 + 600 = _____",
+     "marks": 1,
+     "answer": "3,645",
+     "alternatives": [],
+     "n": 1
+    },
+    {
+     "type": "fill",
+     "sentence": "63 ÷ 9 = _____",
+     "marks": 1,
+     "answer": "7",
+     "alternatives": [],
+     "n": 2
+    },
+    {
+     "type": "fill",
+     "sentence": "10,000 − 1 = _____",
+     "marks": 1,
+     "answer": "9,999",
+     "alternatives": [],
+     "n": 3
+    },
+    {
+     "type": "fill",
+     "sentence": "50 × 30 = _____",
+     "marks": 1,
+     "answer": "1,500",
+     "alternatives": [],
+     "n": 4
+    },
+    {
+     "type": "fill",
+     "sentence": "27,814 + 6,509 = _____",
+     "marks": 1,
+     "answer": "34,323",
+     "alternatives": [],
+     "n": 5
+    },
+    {
+     "type": "fill",
+     "sentence": "8,103 − 4,256 = _____",
+     "marks": 1,
+     "answer": "3,847",
+     "alternatives": [],
+     "n": 6
+    },
+    {
+     "type": "fill",
+     "sentence": "0.47 × 100 = _____",
+     "marks": 1,
+     "answer": "47",
+     "alternatives": [],
+     "n": 7
+    },
+    {
+     "type": "fill",
+     "sentence": "3,600 ÷ 1,000 = _____",
+     "marks": 1,
+     "answer": "3.6",
+     "alternatives": [],
+     "n": 8
+    },
+    {
+     "type": "fill",
+     "sentence": "456 + _____ = 1,000",
+     "marks": 1,
+     "answer": "544",
+     "alternatives": [],
+     "n": 9
+    },
+    {
+     "type": "fill",
+     "sentence": "54 × 7 = _____",
+     "marks": 1,
+     "answer": "378",
+     "alternatives": [],
+     "n": 10
+    },
+    {
+     "type": "fill",
+     "sentence": "(12 + 8) × 3 = _____",
+     "marks": 1,
+     "answer": "60",
+     "alternatives": [],
+     "explanation": "Brackets first: 12 + 8 = 20, then 20 × 3 = 60.",
+     "n": 11
+    },
+    {
+     "type": "fill",
+     "sentence": "100 − 6 × 9 = _____",
+     "marks": 1,
+     "answer": "46",
+     "alternatives": [],
+     "explanation": "Multiply first: 6 × 9 = 54, then 100 − 54 = 46.",
+     "n": 12
+    },
+    {
+     "type": "fill",
+     "sentence": "6.08 + 12.7 = _____",
+     "marks": 1,
+     "answer": "18.78",
+     "alternatives": [],
+     "n": 13
+    },
+    {
+     "type": "fill",
+     "sentence": "20 − 7.35 = _____",
+     "marks": 1,
+     "answer": "12.65",
+     "alternatives": [],
+     "n": 14
+    },
+    {
+     "type": "fill",
+     "sentence": "4,368 ÷ 8 = _____",
+     "marks": 1,
+     "answer": "546",
+     "alternatives": [],
+     "n": 15
+    },
+    {
+     "type": "fill",
+     "sentence": "2,709 × 6 = _____",
+     "marks": 1,
+     "answer": "16,254",
+     "alternatives": [],
+     "n": 16
+    },
+    {
+     "type": "fill",
+     "sentence": "0.08 × 6 = _____",
+     "marks": 1,
+     "answer": "0.48",
+     "alternatives": [],
+     "n": 17
+    },
+    {
+     "type": "method",
+     "question": "2,736 × 54 =",
+     "answer": "147,744",
+     "alternatives": [],
+     "marks": 2,
+     "method": "2,736 × 4 = 10,944\n2,736 × 50 = 136,800\n10,944 + 136,800 = 147,744",
+     "markScheme": "Long multiplication (or a grid or partitioning method) that is complete, with no more than one arithmetic error: 2,736 × 4 and 2,736 × 50 (the tens row needs the place-holder zero, or × 50), then added.",
+     "explanation": "Multiply by the ones (4), then by the tens (50), then add the two rows.",
+     "n": 18
+    },
+    {
+     "type": "fill",
+     "sentence": "5² + 3³ = _____",
+     "marks": 1,
+     "answer": "52",
+     "alternatives": [],
+     "explanation": "5² = 25 and 3³ = 27, so 25 + 27 = 52.",
+     "n": 19
+    },
+    {
+     "type": "fill",
+     "sentence": "7/10 − 2/5 = _____",
+     "marks": 1,
+     "answer": "3/10",
+     "alternatives": [
+      "0.3"
+     ],
+     "anyForm": true,
+     "explanation": "2/5 = 4/10, so 7/10 − 4/10 = 3/10.",
+     "n": 20
+    },
+    {
+     "type": "fill",
+     "sentence": "1/4 + 5/6 = _____",
+     "marks": 1,
+     "answer": "1 1/12",
+     "alternatives": [
+      "13/12"
+     ],
+     "anyForm": true,
+     "explanation": "Use twelfths: 3/12 + 10/12 = 13/12, which is 1 1/12.",
+     "n": 21
+    },
+    {
+     "type": "fill",
+     "sentence": "10% of 3,450 = _____",
+     "marks": 1,
+     "answer": "345",
+     "alternatives": [],
+     "n": 22
+    },
+    {
+     "type": "fill",
+     "sentence": "2/3 × 3/8 = _____",
+     "marks": 1,
+     "answer": "1/4",
+     "alternatives": [
+      "0.25"
+     ],
+     "anyForm": true,
+     "explanation": "6/24, which simplifies to 1/4.",
+     "n": 23
+    },
+    {
+     "type": "fill",
+     "sentence": "3/5 × 40 = _____",
+     "marks": 1,
+     "answer": "24",
+     "alternatives": [],
+     "anyForm": true,
+     "n": 24
+    },
+    {
+     "type": "method",
+     "question": "8,184 ÷ 31 =",
+     "answer": "264",
+     "alternatives": [],
+     "marks": 2,
+     "method": "31 × 200 = 6,200, and 8,184 − 6,200 = 1,984\n31 × 60 = 1,860, and 1,984 − 1,860 = 124\n31 × 4 = 124, and 124 − 124 = 0\n200 + 60 + 4 = 264",
+     "markScheme": "Long division, short division or chunking that is complete, with no more than one arithmetic error (for example taking away multiples of 31 until nothing is left, then adding up how many 31s).",
+     "explanation": "Check it: 264 × 31 = 8,184.",
+     "n": 25
+    },
+    {
+     "type": "fill",
+     "sentence": "2 1/2 − 1 3/4 = _____",
+     "marks": 1,
+     "answer": "3/4",
+     "alternatives": [
+      "0.75"
+     ],
+     "anyForm": true,
+     "explanation": "As quarters: 10/4 − 7/4 = 3/4.",
+     "n": 26
+    },
+    {
+     "type": "fill",
+     "sentence": "72.3 ÷ 10 = _____",
+     "marks": 1,
+     "answer": "7.23",
+     "alternatives": [],
+     "n": 27
+    },
+    {
+     "type": "fill",
+     "sentence": "15% of 80 = _____",
+     "marks": 1,
+     "answer": "12",
+     "alternatives": [],
+     "explanation": "10% of 80 is 8 and 5% is 4, so 15% is 12.",
+     "n": 28
+    },
+    {
+     "type": "fill",
+     "sentence": "1,440 ÷ 12 = _____",
+     "marks": 1,
+     "answer": "120",
+     "alternatives": [],
+     "n": 29
+    },
+    {
+     "type": "fill",
+     "sentence": "4.6 × 7 = _____",
+     "marks": 1,
+     "answer": "32.2",
+     "alternatives": [],
+     "n": 30
+    },
+    {
+     "type": "method",
+     "question": "5,307 × 38 =",
+     "answer": "201,666",
+     "alternatives": [],
+     "marks": 2,
+     "method": "5,307 × 8 = 42,456\n5,307 × 30 = 159,210\n42,456 + 159,210 = 201,666",
+     "markScheme": "Long multiplication (or a grid or partitioning method) that is complete, with no more than one arithmetic error: 5,307 × 8 and 5,307 × 30 (the tens row needs the place-holder zero, or × 30), then added.",
+     "explanation": "Multiply by the ones (8), then by the tens (30), then add the two rows.",
+     "n": 31
+    },
+    {
+     "type": "fill",
+     "sentence": "3/8 ÷ 3 = _____",
+     "marks": 1,
+     "answer": "1/8",
+     "alternatives": [
+      "0.125"
+     ],
+     "anyForm": true,
+     "explanation": "3/8 ÷ 3 = 3/24, which simplifies to 1/8.",
+     "n": 32
+    },
+    {
+     "type": "fill",
+     "sentence": "9 − 4.27 = _____",
+     "marks": 1,
+     "answer": "4.73",
+     "alternatives": [],
+     "n": 33
+    },
+    {
+     "type": "fill",
+     "sentence": "5 × 3/4 = _____",
+     "marks": 1,
+     "answer": "3 3/4",
+     "alternatives": [
+      "15/4",
+      "3.75"
+     ],
+     "anyForm": true,
+     "explanation": "5 × 3/4 = 15/4, which is 3 3/4.",
+     "n": 34
+    },
+    {
+     "type": "fill",
+     "sentence": "999 + 99 + 9 = _____",
+     "marks": 1,
+     "answer": "1,107",
+     "alternatives": [],
+     "n": 35
+    },
+    {
+     "type": "method",
+     "question": "7,038 ÷ 46 =",
+     "answer": "153",
+     "alternatives": [],
+     "marks": 2,
+     "method": "46 × 100 = 4,600, and 7,038 − 4,600 = 2,438\n46 × 50 = 2,300, and 2,438 − 2,300 = 138\n46 × 3 = 138, and 138 − 138 = 0\n100 + 50 + 3 = 153",
+     "markScheme": "Long division, short division or chunking that is complete, with no more than one arithmetic error (for example taking away multiples of 46 until nothing is left, then adding up how many 46s).",
+     "explanation": "Check it: 153 × 46 = 7,038.",
+     "n": 36
+    }
+   ]
+  }
+ ]
+}

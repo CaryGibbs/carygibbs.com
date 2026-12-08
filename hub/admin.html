@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261208h"></script>
+  <script src="dev-flag.js?v=20261208i"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208h">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208h">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208h">
-  <link rel="manifest" href="manifest.webmanifest?v=20261208h">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208i">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208i">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208i">
+  <link rel="manifest" href="manifest.webmanifest?v=20261208i">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261208h">
-  <script src="icons.js?v=20261208h"></script>
+  <link rel="stylesheet" href="theme.css?v=20261208i">
+  <script src="icons.js?v=20261208i"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -281,7 +281,7 @@
 
     /* Q type selector in manual modal */
     .q-type-grid {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-sm);
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: var(--space-sm);
       margin-bottom: var(--space-lg);
     }
     .q-type-btn {
@@ -868,8 +868,8 @@
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261208h">
-  <link rel="stylesheet" href="stats.css?v=20261208h">
+  <link rel="stylesheet" href="ui.css?v=20261208i">
+  <link rel="stylesheet" href="stats.css?v=20261208i">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1921,6 +1921,7 @@
       <div class="q-type-btn" data-qtype="tf"><span class="qt-icon"><i data-icon="circle-check"></i></span>True/False</div>
       <div class="q-type-btn" data-qtype="fill"><span class="qt-icon"><i data-icon="pencil"></i></span>Fill blank</div>
       <div class="q-type-btn" data-qtype="match"><span class="qt-icon"><i data-icon="link"></i></span>Match pairs</div>
+      <div class="q-type-btn" data-qtype="method"><span class="qt-icon"><i data-icon="calculator"></i></span>Show method</div>
       <div class="q-type-btn" data-qtype="short"><span class="qt-icon"><i data-icon="notebook-pen"></i></span>Short written</div>
     </div>
 
@@ -2015,6 +2016,40 @@
       </div>
     </div>
 
+    <!-- Show your method (maths: an answer box and a working box; a correct method can earn marks) -->
+    <div id="qfields-method" class="qfields" style="display:none;">
+      <div class="form-group">
+        <label>Question</label>
+        <textarea id="method-question" placeholder="2,347 × 26 =" rows="2"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Correct answer</label>
+        <input type="text" id="method-answer" placeholder="61022">
+        <p class="form-hint">Numbers are compared as numbers, so 61,022 and 61022 both count. Fractions must match as written.</p>
+      </div>
+      <div class="form-group">
+        <label>Accepted alternatives <span style="font-weight:400;text-transform:none;">(comma-separated, optional)</span></label>
+        <input type="text" id="method-alternatives" placeholder="e.g. 3/4, 0.75">
+      </div>
+      <div class="form-group">
+        <label>A correct method <span style="font-weight:400;text-transform:none;">(shown after answering, one step a line)</span></label>
+        <textarea id="method-method" placeholder="2,347 × 6 = 14,082&#10;2,347 × 20 = 46,940&#10;14,082 + 46,940 = 61,022" rows="4"></textarea>
+      </div>
+      <div class="form-group">
+        <label>What earns the method mark <span style="font-weight:400;text-transform:none;">(optional)</span></label>
+        <textarea id="method-markscheme" placeholder="Long multiplication with no more than one arithmetic error; the 20 row must have the place-holder zero." rows="2"></textarea>
+        <p class="form-hint">A wrong answer with working is checked by AI against this and the method above (like a KS2 marker).</p>
+      </div>
+      <div class="form-group">
+        <label for="method-marks">Marks</label>
+        <select id="method-marks" style="max-width:160px;"><option value="2" selected>2 marks</option><option value="3">3 marks</option></select>
+      </div>
+      <div class="form-group">
+        <label>Explanation <span style="font-weight:400;text-transform:none;">(optional)</span></label>
+        <textarea id="method-explanation" rows="2"></textarea>
+      </div>
+    </div>
+
     <!-- Image upload (all types) -->
     <div class="form-group" style="margin-top:var(--space-md);">
       <label>Image <span style="font-weight:400;text-transform:none;">(optional)</span></label>
@@ -2104,57 +2139,57 @@
 </script>
 
 <script type="module">
-import { chartHtml, addChartStyles } from './q-chart.js?v=20261208h';
+import { chartHtml, addChartStyles } from './q-chart.js?v=20261208i';
 addChartStyles();
-import { auth, db, storage } from './firebase-config.js?v=20261208h';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261208h';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261208h';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261208h';
-import { syncFamilyPlus } from './family-plus.js?v=20261208h';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261208h';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261208h';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261208h';
-import { openPasswordHelp } from './password-help.js?v=20261208h';
-import { addDocumentButton } from './doc-text.js?v=20261208h';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261208h';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261208h';
-import { mountMarksTool } from './marks-tool.js?v=20261208h';
-import { showPlusUpsell } from './plus.js?v=20261208h';
-import { offerGivePack } from './first-steps.js?v=20261208h';
-import { openSplitTopic } from './split-topic.js?v=20261208h';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261208h';
-import { openSubjectMove } from './subject-move.js?v=20261208h';
-import { topicNameHint, packNameHint } from './names.js?v=20261208h';
+import { auth, db, storage } from './firebase-config.js?v=20261208i';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261208i';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261208i';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261208i';
+import { syncFamilyPlus } from './family-plus.js?v=20261208i';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261208i';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261208i';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261208i';
+import { openPasswordHelp } from './password-help.js?v=20261208i';
+import { addDocumentButton } from './doc-text.js?v=20261208i';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261208i';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261208i';
+import { mountMarksTool } from './marks-tool.js?v=20261208i';
+import { showPlusUpsell } from './plus.js?v=20261208i';
+import { offerGivePack } from './first-steps.js?v=20261208i';
+import { openSplitTopic } from './split-topic.js?v=20261208i';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261208i';
+import { openSubjectMove } from './subject-move.js?v=20261208i';
+import { topicNameHint, packNameHint } from './names.js?v=20261208i';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261208h';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261208h';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261208h';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261208h';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261208h';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261208i';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261208i';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261208i';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261208i';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261208i';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261208h';
-import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261208h';
-import { loadSubjectRequests } from './subject-requests.js?v=20261208h';
-import { openInviteDialog, signupLink } from './invite.js?v=20261208h';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261208h';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261208h';
-import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261208h';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261208h';
-import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, getReferralSettings, normCode } from './referral.js?v=20261208h';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261208h';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261208h';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261208h';
-import { freshenNames } from './fresh-names.js?v=20261208h';
-import { dueEntries } from './srs.js?v=20261208h';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261208h';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261208h';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261208i';
+import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261208i';
+import { loadSubjectRequests } from './subject-requests.js?v=20261208i';
+import { openInviteDialog, signupLink } from './invite.js?v=20261208i';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261208i';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261208i';
+import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261208i';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261208i';
+import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, getReferralSettings, normCode } from './referral.js?v=20261208i';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261208i';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261208i';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261208i';
+import { freshenNames } from './fresh-names.js?v=20261208i';
+import { dueEntries } from './srs.js?v=20261208i';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261208i';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261208i';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -2170,9 +2205,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261208h';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261208h';
-import { inOrder } from './order.js?v=20261208h';
+import { saveEmailIndex } from './email-index.js?v=20261208i';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261208i';
+import { inOrder } from './order.js?v=20261208i';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -4911,8 +4946,8 @@ function buildQCard(q, isPending, idx) {
   const div = document.createElement('div');
   div.className = 'q-card' + (isPending ? ' pending' : '');
 
-  const typeLabel = { mcq:'MCQ', tf:'True/False', fill:'Fill blank', match:'Match pairs', short:'Short written' };
-  const typeClass = { mcq:'q-type-mcq', tf:'q-type-tf', fill:'q-type-fill', match:'q-type-match', short:'q-type-short' };
+  const typeLabel = { mcq:'MCQ', tf:'True/False', fill:'Fill blank', match:'Match pairs', method:'Show method', short:'Short written' };
+  const typeClass = { mcq:'q-type-mcq', tf:'q-type-tf', fill:'q-type-fill', match:'q-type-match', method:'q-type-short', short:'q-type-short' };
 
   let detail = '';
   if (q.type === 'mcq') {
@@ -4924,6 +4959,8 @@ function buildQCard(q, isPending, idx) {
     detail = `<span class="correct">Answer: ${esc(q.answer)}</span>`;
   } else if (q.type === 'match') {
     detail = (q.pairs||[]).map(p => `<span>${esc(p.left)} → ${esc(p.right)}</span>`).join('');
+  } else if (q.type === 'method') {
+    detail = `<span class="correct">Answer: ${esc(q.answer)}</span><span>${Number(q.marks) || 2} marks${q.method ? ' · method given' : ''}</span>`;
   } else if (q.type === 'short') {
     detail = `<span>${marksLabel(marksOf(q))}${q.marks ? '' : ' (estimated)'} · ${esc((q.markScheme||'').substring(0,80))}…</span>`;
   }
@@ -5018,6 +5055,8 @@ function openQuestionModal(id) {
   document.getElementById('short-question').value = '';
   document.getElementById('short-markscheme').value = '';
   setShortMarks(4);
+  ['method-question', 'method-answer', 'method-alternatives', 'method-method', 'method-markscheme', 'method-explanation'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('method-marks').value = '2';
   document.getElementById('img-preview').style.display = 'none';
   document.getElementById('img-upload-prompt').style.display = 'block';
   document.getElementById('q-image-input').value = '';
@@ -5046,6 +5085,14 @@ function openQuestionModal(id) {
         document.getElementById('fill-alternatives').value = (q.alternatives||[]).join(', ');
       } else if (q.type === 'match') {
         populateMatchPairs(q.pairs || []);
+      } else if (q.type === 'method') {
+        document.getElementById('method-question').value = q.question || '';
+        document.getElementById('method-answer').value = q.answer ?? '';
+        document.getElementById('method-alternatives').value = (q.alternatives || []).join(', ');
+        document.getElementById('method-method').value = q.method || '';
+        document.getElementById('method-markscheme').value = q.markScheme || '';
+        document.getElementById('method-explanation').value = q.explanation || '';
+        document.getElementById('method-marks').value = String(Number(q.marks) === 3 ? 3 : 2);
       } else if (q.type === 'short') {
         document.getElementById('short-question').value = q.question || '';
         document.getElementById('short-markscheme').value = q.markScheme || '';
@@ -5199,6 +5246,15 @@ function buildQuestionData() {
     // Chosen here = by hand (the bulk marks tool leaves these alone); untouched keeps how it was set
     const marksBy = String(marks) !== sel.dataset.orig ? 'hand' : (sel.dataset.by || 'estimate');
     return { type:'short', question:q, markScheme:ms, marks, marksBy };
+  }
+  if (currentQType === 'method') {
+    const v = id => document.getElementById(id).value.trim();
+    if (!v('method-question')) throw new Error('Question is required');
+    if (!v('method-answer')) throw new Error('Answer is required');
+    return { type: 'method', question: v('method-question'), answer: v('method-answer'),
+      alternatives: v('method-alternatives').split(',').map(x => x.trim()).filter(Boolean),
+      method: v('method-method'), markScheme: v('method-markscheme'), explanation: v('method-explanation'),
+      marks: Number(v('method-marks')) || 2 };
   }
   throw new Error('Unknown question type');
 }
@@ -7837,6 +7893,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261208h"></script>
+<script src="site.js?v=20261208i"></script>
 </body>
 </html>

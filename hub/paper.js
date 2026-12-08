@@ -9,11 +9,11 @@
 //             topicIds, parts: { notes, recall, cards, quiz }, forName })
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261208h';
-import { topicLocked } from './access.js?v=20261208h';
-import { inOrder } from './order.js?v=20261208h';
-import { logEvent } from './log.js?v=20261208h';
-import { paperPage, pickQuestions, planQuiz, questionText, PAPER_TYPES } from './paper-core.js?v=20261208h';
+import { db, auth } from './firebase-config.js?v=20261208i';
+import { topicLocked } from './access.js?v=20261208i';
+import { inOrder } from './order.js?v=20261208i';
+import { logEvent } from './log.js?v=20261208i';
+import { paperPage, pickQuestions, planQuiz, questionText, PAPER_TYPES } from './paper-core.js?v=20261208i';
 import { collection, getDocs, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // Where to log a printed quiz (dev or live, whichever this is)
@@ -235,7 +235,9 @@ export function openPaper(opts = {}) {
           const snap = await getDocs(collection(db, `content/${packId}/subjects/${subjectId}/topics/${t.id}/questions`)).catch(() => null);
           snap?.forEach(d => pool.push({ id: d.id, ...d.data(), _topic: t.id }));
         }));
-        questions = pickQuestions(pool, +val('pp-count'), types());
+        // A practice paper (e.g. the SATs arithmetic paper) prints whole and in order
+        const paperTopic = ts.length === 1 && ts[0].paper;
+        questions = paperTopic ? pool.sort((a, b) => (Number(a.n) || 0) - (Number(b.n) || 0)) : pickQuestions(pool, +val('pp-count'), types());
         plan = planQuiz(questions);
         if (plan.length) code = await saveQuiz({ plan, packId, subjectId, subject, title, studentUid: opts.studentUid, studentName: opts.forName });
       }
