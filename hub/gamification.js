@@ -3,10 +3,10 @@
 // XP, levels, badges, streaks
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261208k';
-import { logEvent } from './log.js?v=20261208k';
-import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261208k';
-import { weekInfo, loadWeeklySettings } from './weekly.js?v=20261208k';
+import { db } from './firebase-config.js?v=20261208l';
+import { logEvent } from './log.js?v=20261208l';
+import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261208l';
+import { weekInfo, loadWeeklySettings } from './weekly.js?v=20261208l';
 import {
   doc, getDoc, updateDoc, arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -307,7 +307,7 @@ export const BADGES = [
   B('week_60',  'week', 1, 'bestWeekMins', 60,  'Solid Week',     '💪', '1 hour of revision in one week'),
   B('week_120', 'week', 2, 'bestWeekMins', 120, 'Strong Week',    '🏋️', '2 hours of revision in one week'),
   B('week_240', 'week', 3, 'bestWeekMins', 240, 'Power Week',     '⚙️', '4 hours of revision in one week'),
-  B('week_420', 'week', 4, 'bestWeekMins', 420, 'Exam Mode',      '🧠', '7 hours of revision in one week'),
+  B('week_420', 'week', 4, 'bestWeekMins', 420, 'Mega Week',      '🧠', '7 hours of revision in one week'),
 
   // Quiz count
   B('first_quiz', 'quizzes', 1, 'quizzes', 1,   'First Steps',   '🎯', 'Completed your first quiz'),
