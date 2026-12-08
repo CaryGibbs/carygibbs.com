@@ -6,6 +6,8 @@
 //      one, otherwise a new "Jacob's revision". They can change it.
 //   2. How to fill the subject:
 //      - a ready-made Lobe Limpet pack, when one matches (given as is)
+//      - none matches: "Ask us to make it" (a subject request, as in Your
+//        subjects; Admin → Subject requests), as well as making their own
 //      - from a sheet (photo, file or paste)           → subject-builder 'sheet'
 //      - Build it for me: no sheet, just the subject   → subject-builder 'ai'
 //        (or the topics they type)
@@ -19,15 +21,16 @@
 // (a student's flashcard pack).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261208b';
-import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261208b';
-import { packMeta } from './pack-picker.js?v=20261208b';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261208b';
-import { isLanguageSubject } from './spelling.js?v=20261208b';
-import { yearPackName } from './school-year.js?v=20261208b';
-import { packNameHint, topicNameHint } from './names.js?v=20261208b';
-import { logEvent } from './log.js?v=20261208b';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261208b';
+import { db } from './firebase-config.js?v=20261208c';
+import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261208c';
+import { packMeta } from './pack-picker.js?v=20261208c';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261208c';
+import { isLanguageSubject } from './spelling.js?v=20261208c';
+import { yearPackName } from './school-year.js?v=20261208c';
+import { packNameHint, topicNameHint } from './names.js?v=20261208c';
+import { logEvent } from './log.js?v=20261208c';
+import { requestSubject, withRequestedSubject } from './subject-setup.js?v=20261208c';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261208c';
 import {
   doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -45,6 +48,14 @@ const EMOJI = [[/bio/, '🧬'], [/chem/, '⚗️'], [/phys(?!ical ed)/, '🧲'],
   [/hist/, '🏛️'], [/geog/, '🌍'], [/relig|rs\b|re\b|philos|ethic/, '🕊️'], [/french|spanish|german|italian|latin|mandarin|welsh/, '🗣️'],
   [/computer|computing|ict/, '💻'], [/econ|business|account/, '📈'], [/psych|socio/, '🧠'], [/media|film/, '🎬'], [/music/, '🎵'], [/drama/, '🎭'],
   [/art|design/, '🎨'], [/food|nutrition/, '🍎'], [/pe\b|physical ed|sport/, '⚽']];
+// Make revision's levels and boards in the shape subject requests use
+const REQ_LEVEL = { KS3: 'KS3', GCSE: 'GCSE', 'AS level': 'A level', 'A level': 'A level', 'National 5': 'National 5', Higher: 'Higher' };
+const REQ_BOARD = { 'Pearson Edexcel': 'Edexcel', 'WJEC Eduqas': 'Eduqas', Other: '' };
+export const requestPick = ({ subject, level, board }) => ({
+  level: REQ_LEVEL[level] || 'Other',
+  subject: REQ_LEVEL[level] || !level || level === 'Other' ? subject : `${subject} (${LEVEL_LABEL[level] || level})`,
+  board: (REQ_LEVEL[level] === 'KS3' ? '' : REQ_BOARD[board] ?? board) || '',
+});
 export const emojiFor = name => (EMOJI.find(([re]) => re.test(norm(name))) || [0, '📚'])[1];
 
 // Ready-made Lobe Limpet packs for this subject (and level and board, when given)
@@ -207,7 +218,14 @@ export async function openMakeRevision({ role, uid, presetWho = '', skipPackIds 
           <small>${esc(r.description || 'Notes and quiz questions for every topic.')}</small></div>
           ${has ? `<span class="mr-has">${p.self ? 'You have it' : `${esc(p.label)} has it`}</span>` : `<button class="btn btn-primary" data-ready="${esc(r.id)}">${p.self ? 'Add it to my packs' : `Give it to ${esc(p.label)}`}</button>`}
         </div>`; }).join('')}
-      ${ready.length ? `<p class="tw-or">Or make your own</p>` : ''}
+      ${!ready.length && !st.asked ? `<div class="mr-ready mr-ask">
+          <div><strong>📮 Ask us to make a Lobe Limpet pack for ${esc(course ? `${course} ${st.subject}` : st.subject)}</strong>
+          <small>${st.level ? `We make ready-made packs for whole courses, with notes and questions for every topic. Requests help us decide what to make next${p && !p.self && isParent ? `, and ${esc(p.label)}'s hub will say when it's ready` : p?.self ? `, and your hub will say when it's ready` : ''}.` : 'Choose the level (← Back) so we know which course to make.'}</small></div>
+          ${st.level ? `<button class="btn btn-primary" data-ask>Request it</button>` : ''}
+        </div>` : ''}
+      ${st.asked ? `<div class="mr-ready mr-ask"><div><strong>✓ Requested: ${esc(course ? `${course} ${st.subject}` : st.subject)}</strong>
+          <small>Thanks. You can also make your own topics now, for homework or a test coming up.</small></div></div>` : ''}
+      ${ready.length ? `<p class="tw-or">Or make your own</p>` : `<p class="tw-or">${st.asked ? 'Make your own in the meantime' : 'Or make your own now'}</p>`}
       <div class="mr-ways">
         <button class="tw-choice mr-way" data-way="sheet"><span class="tw-ic">📷</span><strong>From a sheet${plusTag}</strong>
           <small>A revision list, worksheet, test topics or class notes. Take a photo or upload it, and we split it into topics with notes and questions from exactly that.</small></button>
@@ -223,13 +241,14 @@ export async function openMakeRevision({ role, uid, presetWho = '', skipPackIds 
       </div>
       <div class="tw-msg" id="mr-msg"></div>`;
     box.querySelectorAll('[data-ready]').forEach(b => b.onclick = () => giveReady(all.find(x => x.id === b.dataset.ready)));
+    $('[data-ask]')?.addEventListener('click', askForIt);
     box.querySelectorAll('[data-way]').forEach(b => b.onclick = () => choose(b.dataset.way));
     $('#mr-foot').innerHTML = `<button class="btn btn-secondary" data-go="back">← Back</button>
       ${st.way === 'type' ? `<button class="btn btn-primary" data-go="make">Make these topics</button>` : ''}`;
     // Back: close the typed-topics box first, then to the first screen
     $('[data-go="back"]').onclick = () => {
       if (st.way === 'type') { st.typed = $('#mr-typed').value; st.way = ''; step2(); return; }
-      st.step = 1; st.way = ''; $('#mr-title').textContent = presetPack ? 'Add a subject' : 'What would you like to revise?'; render();
+      st.step = 1; st.way = ''; st.asked = false; $('#mr-title').textContent = presetPack ? 'Add a subject' : 'What would you like to revise?'; render();
     };
     $('[data-go="make"]')?.addEventListener('click', makeTyped);
     $('#mr-typed')?.addEventListener('input', e => { const bad = e.target.value.split('\n').map(x => x.trim()).find(x => x && topicNameHint(x)); $('#mr-typedhint').textContent = bad ? topicNameHint(bad) : ''; });
@@ -248,6 +267,30 @@ export async function openMakeRevision({ role, uid, presetWho = '', skipPackIds 
     busy(false); close();
     toast(p.self ? `${pack.name} is in your packs.` : `${p.full} now has ${pack.name}.`, 'success');
     onChanged();
+  }
+
+  // "Ask us to make it": a subject request (Admin → Subject requests), and the
+  // subject added to the student's study profile so their hub follows it up
+  async function askForIt() {
+    const p = person();
+    const pick = requestPick(st);
+    const btn = $('[data-ask]'); btn?.classList.add('loading');
+    try {
+      const forStudent = p && !p.cls ? p : null;          // a class (teacher) has no study profile
+      await requestSubject(uid, pick, { role: isStudent ? 'student' : isParent ? 'parent' : 'teacher', kind: 'none', forUid: forStudent && !forStudent.self ? forStudent.id : '' });
+      if (forStudent) {
+        try {
+          const ref = doc(db, 'users', forStudent.id);
+          const cur = (await getDoc(ref)).data() || {};
+          const sp = withRequestedSubject(cur.studyProfile, pick, isStudent ? 'student' : 'parent');
+          if (sp) await updateDoc(ref, { studyProfile: sp });
+        } catch (e) { console.warn('Study profile not updated', e.message); }
+      }
+      logEvent('student.subject_request', { ...(forStudent && !forStudent.self ? { target: forStudent.full, targetId: forStudent.id } : {}),
+        detail: [pick.level, pick.subject, pick.board].filter(Boolean).join(' · ') + ' (from Make revision)' });
+      st.asked = true; step2();
+      toast(`Requested ${pick.subject}. Thanks!`, 'success');
+    } catch (e) { btn?.classList.remove('loading'); msg('Could not send the request: ' + e.message, true); }
   }
 
   function choose(way) {
@@ -379,6 +422,7 @@ function injectStyle() {
   .mr-ready { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border: 2px solid var(--color-primary); background: var(--color-primary-glow); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
   .mr-ready > div { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 4px; }
   .mr-ready strong { font-family: var(--font-ui); }
+  .mr-ask { border-style: dashed; background: var(--color-surface); }
   .mr-ready small { color: var(--color-text-muted); font-size: 0.84rem; line-height: 1.4; }
   .mr-has { font-family: var(--font-ui); font-size: 0.82rem; font-weight: 700; color: var(--color-success); }
   #mr-type { margin-top: 12px; }

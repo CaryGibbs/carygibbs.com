@@ -25,13 +25,15 @@
 //   st: added (exact pack) · close (took another board's pack) ·
 //       requested (asked for it) · none (not asked) · skipped (unticked)
 //   dn: 1 once they've seen a "won't build" message for that subject
+//   l: the subject's own level, when it differs from the profile's (asked
+//      for from Make revision, e.g. an A level subject on a GCSE profile)
 // No change to users rules (studyProfile is the student's own field).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261208b';
-import { listPacks, flatPackIds } from './packs.js?v=20261208b';
-import { packMeta } from './pack-picker.js?v=20261208b';
-import { logEvent } from './log.js?v=20261208b';
+import { db } from './firebase-config.js?v=20261208c';
+import { listPacks, flatPackIds } from './packs.js?v=20261208c';
+import { packMeta } from './pack-picker.js?v=20261208c';
+import { logEvent } from './log.js?v=20261208c';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -134,13 +136,29 @@ const boardsText = packs => {
 /* ── Requests ────────────────────────────────────────────── */
 const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export const requestKey = ({ level, subject, board }) => slug(`${level}-${normSubject(subject)}-${board && board !== NOT_SURE ? board : 'any'}`).slice(0, 100);
+// The request's id: one per person per subject, and per student when a
+// parent asks for one of theirs (so two brothers asking for French are two
+// requests). Requests saved before 8 Dec have no "-for-" part.
+const forTag = u => String(u || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+export const requestId = (uid, key, forUid = '') => forUid ? `${uid}_${key.slice(0, 78)}-for-${forTag(forUid)}` : `${uid}_${key}`;
 // kind: none (we don't have it) or otherBoard (we have it for another board)
 export async function requestSubject(uid, { level, subject, board = '', tier = '' }, { role = 'student', kind = 'none', forUid = '' } = {}) {
   const b = board === NOT_SURE ? '' : board || fixedBoard(level);
-  await setDoc(doc(db, 'subjectRequests', `${uid}_${requestKey({ level, subject, board: b })}`), {
+  await setDoc(doc(db, 'subjectRequests', requestId(uid, requestKey({ level, subject, board: b }), forUid)), {
     uid, role, level, subject: String(subject).slice(0, 80), board: b, tier: tier === NOT_SURE ? '' : tier || '', kind, status: 'open',
     ...(forUid ? { forUid } : {}), at: serverTimestamp(),
   });
+}
+
+// A subject asked for outside "Your subjects" (Make revision): added to the
+// student's study profile as requested, so their hub says when it's here (or
+// shows a "won't build" note). Returns the new studyProfile, or null if it's
+// already there.
+export function withRequestedSubject(sp, { level, subject, board = '' }, by = 'parent') {
+  const base = sp?.subjects ? sp : { v: 1, level, by, at: Date.now(), subjects: [] };
+  const same = x => normSubject(x.s) === normSubject(subject) && (x.l || base.level) === level && (x.b || '') === (board || '');
+  if (base.subjects.some(same)) return null;
+  return { ...base, subjects: [...base.subjects, { s: String(subject).slice(0, 80), b: board || '', st: 'requested', ...(level !== base.level ? { l: level } : {}) }] };
 }
 
 /* ── Look ────────────────────────────────────────────────── */
@@ -461,7 +479,7 @@ export function newlyReady(profile = {}, official = []) {
   if (!sp?.subjects?.length) return [];
   const have = new Set(flatPackIds(profile));
   return sp.subjects.map((x, i) => ({ x, i })).filter(({ x }) => x.st === 'requested' || x.st === 'close')
-    .map(({ x, i }) => ({ i, subject: x.s, m: matchPick({ level: sp.level, subject: x.s, board: askBoard(sp.level) ? x.b : fixedBoard(sp.level) }, official) }))
+    .map(({ x, i }) => { const lv = x.l || sp.level; return { i, subject: x.s, m: matchPick({ level: lv, subject: x.s, board: askBoard(lv) ? x.b : fixedBoard(lv) }, official) }; })
     .filter(r => r.m.status === 'ready' && !have.has(r.m.pack.id) && (r.m.pack.id !== sp.subjects[r.i].p))
     .map(r => ({ i: r.i, subject: r.subject, pack: r.m.pack }));
 }
@@ -498,11 +516,14 @@ export async function declinedNotes(uid, profile = {}) {
   const want = sp.subjects.map((x, i) => ({ x, i })).filter(({ x }) => (x.st === 'requested' || x.st === 'close') && !x.dn);
   const out = [];
   await Promise.all(want.map(async ({ x, i }) => {
-    const b = (x.b === NOT_SURE ? '' : x.b) || fixedBoard(sp.level);
-    const key = requestKey({ level: sp.level, subject: x.s, board: b });
-    for (const a of askers) {
+    const lv = x.l || sp.level;
+    const b = (x.b === NOT_SURE ? '' : x.b) || fixedBoard(lv);
+    const key = requestKey({ level: lv, subject: x.s, board: b });
+    const ids = askers.flatMap(a => a === uid ? [requestId(a, key)] : [requestId(a, key, uid), requestId(a, key)]);
+    for (const id of ids) {
+      const a = id.split('_')[0];
       try {
-        const d = await getDoc(doc(db, 'subjectRequests', `${a}_${key}`));
+        const d = await getDoc(doc(db, 'subjectRequests', id));
         const r = d.exists() ? d.data() : null;
         if (r && r.status === 'declined' && r.tell && r.msg && (a === uid || r.forUid === uid)) {
           out.push({ i, subject: x.s, board: b, msg: r.msg }); return;
