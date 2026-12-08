@@ -1256,12 +1256,13 @@ function setupPaper(t) {
   const total = questionPool.reduce((n, q) => n + methodMarks(q), 0);
   const minutes = Number(t.paper.minutes) || 30;
   paper = { minutes, name: t.name || topicName, total };
+  const minText = `${minutes} minute${minutes === 1 ? '' : 's'}`;
   const methods = questionPool.filter(q => q.type === 'method').length;
   document.getElementById('type-pick').hidden = true;
   const intro = document.getElementById('paper-intro');
   intro.hidden = false;
   intro.innerHTML = `<h2>${esc(paper.name)}</h2>
-    <div class="paper-facts"><span>${questionPool.length} questions</span><span>${total} marks</span><span>${minutes} minutes</span></div>
+    <div class="paper-facts"><span>${questionPool.length} questions</span><span>${total} marks</span><span>${minText}</span></div>
     ${t.paper.intro ? `<p class="setup-sub">${esc(t.paper.intro)}</p>` : ''}
     <ul>
       <li>No calculator: work everything out yourself, as in the real test. Have some paper handy for jottings.</li>
@@ -1271,7 +1272,7 @@ function setupPaper(t) {
       <li>The clock starts when you press Start. When it reaches zero, you can stop or finish the paper without the clock.</li>
     </ul>`;
   document.getElementById('btn-start-quiz').disabled = false;
-  document.getElementById('btn-start-quiz').textContent = `Start the paper (${minutes} minutes)`;
+  document.getElementById('btn-start-quiz').textContent = `Start the paper (${minText})`;
   document.getElementById('setup-note').textContent = '';
   showScreen('setup');
 }
@@ -1306,7 +1307,7 @@ function timeUp() {
   const box = document.createElement('div');
   box.className = 'timeup';
   box.innerHTML = `<div class="timeup-box" role="dialog" aria-modal="true" aria-labelledby="tu-h"><h3 id="tu-h">⏰ Time's up!</h3>
-    <p>That's ${paper.minutes} minutes. In the real test you'd put your pencil down now. You can see how you did, or finish the paper without the clock (we'll show what you had when the time ran out too).</p>
+    <p>That's ${paper.minutes} minute${paper.minutes === 1 ? '' : 's'}. In the real test you'd put your pencil down now. You can see how you did, or finish the paper without the clock (we'll show what you had when the time ran out too).</p>
     <button type="button" class="btn btn-primary" id="tu-stop">See my results</button><button type="button" class="btn btn-secondary" id="tu-go">Finish without the clock</button></div>`;
   document.body.appendChild(box);
   document.getElementById('tu-stop').onclick = () => { box.remove(); finishPaper(); };
@@ -1499,6 +1500,8 @@ function renderFill(q) {
   // Show sentence with blank highlighted
   const parts = (q.sentence || '').split('_____');
   const display = document.getElementById('fill-sentence-display');
+  // A calculation ("3,045 + 600 = _____") is already shown above: don't show it twice
+  display.hidden = isMathsAnswer(q.answer) && (q.sentence || '') === (q.question || q.sentence || '');
   display.innerHTML = parts.map((p, i) =>
     i < parts.length - 1 ? esc(p) + '<span class="fill-blank">_____</span>' : esc(p)
   ).join('');
@@ -2065,6 +2068,7 @@ async function showResults() {
   let total, pct, got = score, pt = null;
   document.getElementById('btn-change-types').style.display = paper ? 'none' : '';
   if (paper) {
+    document.getElementById('nav-progress').textContent = '';
     pt = await paperTotals();
     got = pt.got; total = Math.max(1, pt.of); pct = Math.round((got / total) * 100);
   } else {
@@ -2087,7 +2091,7 @@ async function showResults() {
   document.getElementById('results-title').textContent = resultTitle;
   document.getElementById('results-sub').textContent = pt
     ? `You got ${got} out of ${total} marks on ${paper.name}, in ${Math.max(1, Math.round(pt.seconds / 60))} minute${Math.round(pt.seconds / 60) === 1 ? '' : 's'}.`
-      + (paper.overtime ? ` When the ${paper.minutes} minutes were up, you had ${pt.inTime} mark${pt.inTime === 1 ? '' : 's'}.` : '')
+      + (paper.overtime ? ` When the ${paper.minutes} minute${paper.minutes === 1 ? ' was' : 's were'} up, you had ${pt.inTime} mark${pt.inTime === 1 ? '' : 's'}.` : '')
       + (pt.notChecked ? ` ${pt.notChecked === 1 ? 'One answer\'s working' : `${pt.notChecked} answers' working`} couldn't be checked, so compare it with the method in your answers below.` : '')
     : `You scored ${score} out of ${total} on ${reviewMode ? 'today\'s review' : (topicName || subjectName)}`;
   document.getElementById('results-icon').innerHTML = `<i data-icon="${pct >= 80 ? 'party-popper' : pct >= 60 ? 'thumbs-up' : pct >= 40 ? 'book-open' : 'dumbbell'}"></i>`;

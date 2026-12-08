@@ -143,7 +143,7 @@ export function planQuiz(questions = [], rand = Math.random) {
       e.note = q.explanation || '';
     } else if (q.type === 'fill') {
       const alts = (q.alternatives || []).filter(a => a && a.toLowerCase() !== String(q.answer).toLowerCase());
-      e.key = q.answer; e.note = alts.length ? `Also accept: ${alts.join(', ')}` : '';
+      e.key = q.answer; e.note = [alts.length ? `Also accept: ${alts.join(', ')}.` : '', q.anyForm ? 'Accept any equivalent fraction, mixed number or exact decimal.' : ''].filter(Boolean).join(' ');
     } else if (q.type === 'match') {
       const pairs = (q.pairs || []).filter(p => p.left && p.right);
       e.pairs = pairs;
