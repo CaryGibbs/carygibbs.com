@@ -340,7 +340,87 @@ export const MARKING_CHECKS = [
       { expect: 15, tol: 2, level: 3, answer: 'I agree with this view to a large extent. The old women\'s magazine from the 1960s shows women as housewives. The cover has a smiling woman and the cover lines are about cooking, knitting and fashion. This reflects the time because women were expected to stay at home and look after the family and not have careers. There are also lots of adverts for things like washing powder and make-up, which shows that women were seen as consumers.\n\nHall said that representations are constructed and are not just reality. This shows the magazine chose to show women in this way. Van Zoonen says gender is constructed and changes over time, which fits because women today are shown differently.\n\nThe newer magazine I studied shows gender in a more modern way, with articles about different identities and politics. This reflects the modern context where people are more accepting of different genders and sexualities. Gauntlett says people pick and mix their identities from the media.\n\nHowever, not all magazines reflect their contexts in the same way, because some magazines today still show women in stereotypical ways. So I think the view is mostly true but magazines are also trying to sell to an audience.' },
       { expect: 4, tol: 2, level: 1, answer: 'Magazines show men and women in different ways. Old magazines had women cooking and cleaning. New magazines are more modern. This is because times have changed. I agree with the statement.' },
     ],
-  },
+  },,
+  // Set-product question (8 Dec 2026): naming the set product lets a strong answer analyse it closely,
+  // so the top-band answer we wrote should now reach Level 5
+  {
+    "name": "Eduqas A level Media Studies · set product · 30 marks",
+    "subj": {
+      "level": "A level",
+      "examBoard": "Eduqas",
+      "name": "Media Studies"
+    },
+    "q": {
+      "type": "short",
+      "ext": true,
+      "marks": 30,
+      "question": "Read the description of an unseen film poster. 'Hunger Moon' (2023) is a British vampire film released on a streaming service. Its poster shows a young woman vampire in a red leather jacket standing in the centre of the frame, looking straight at the viewer, with a crossbow resting on her shoulder. Behind her is a city skyline at night under a full moon. A young man stands slightly behind her, glancing nervously over his shoulder. The colours are deep blue and neon red. The title is in clean, white sans-serif capitals, with a single drop of blood falling from the first O in MOON. The tagline reads: 'She was never the one who needed saving.' A '15' certificate and the streaming service's logo appear in the credits block at the bottom.\n\nTo what extent do the representations of power and vulnerability in the set film poster for Kiss of the Vampire (1963) and the Hunger Moon poster reflect the social and cultural contexts in which they were made? In your answer you should compare the two posters, make judgements and draw conclusions, and refer to relevant theories.",
+      "levels": [
+        {
+          "lvl": 5,
+          "from": 25,
+          "to": 30,
+          "desc": "Excellent, perceptive comparison of the representations of power and vulnerability in both posters, with detailed, accurate analysis of the set product and the unseen poster. Contexts are explained in depth and integrated throughout. Judgements and conclusions are well reasoned and fully supported. Theory is applied accurately and purposefully."
+        },
+        {
+          "lvl": 4,
+          "from": 19,
+          "to": 24,
+          "desc": "Good, clear comparison with accurate, relevant detail from both posters. Contexts are explained and mostly well linked to the representations. Judgements and conclusions are reasoned and supported. Theory is applied with understanding."
+        },
+        {
+          "lvl": 3,
+          "from": 13,
+          "to": 18,
+          "desc": "Satisfactory comparison with some relevant detail, which may be uneven between the two posters. Some explanation of context. Judgements and conclusions are attempted but only partly supported. Some relevant use of theory."
+        },
+        {
+          "lvl": 2,
+          "from": 7,
+          "to": 12,
+          "desc": "Basic, mostly descriptive response with limited comparison and limited, sometimes inaccurate, detail. Little explanation of context. Judgements are asserted rather than supported. Theory is minimal or misapplied."
+        },
+        {
+          "lvl": 1,
+          "from": 1,
+          "to": 6,
+          "desc": "Minimal response with little relevant reference to either poster and little or no comparison, context or theory."
+        }
+      ],
+      "indicative": [
+        "Kiss of the Vampire: the female vampire bares her teeth, raises an arm in a fist-like gesture and bites a kneeling male victim with throat exposed, so female power is linked with monstrosity",
+        "the women in pale dresses, one held by the arm, are passive and vulnerable (Van Zoonen)",
+        "the male vampire's defensive gesture and the submissive male victim disturb expected male dominance",
+        "early 1960s context: the contraceptive pill, more women in paid work, campaigns for equal pay; anxiety about change",
+        "Hammer gothic horror for a mass cinema audience; male stars billed first",
+        "Hunger Moon: central position, direct address and crossbow make the woman the active hero; the nervous young man is vulnerable",
+        "contemporary context: fourth-wave feminism, #MeToo, demand for female-led genre films, streaming audiences",
+        "anchorage: the tagline rejects the damsel-in-distress convention; the 1963 title stresses 'kiss'",
+        "both repeat genre conventions (moon, blood, red against dark colours) with difference (Neale)",
+        "judgement: the 1963 powerful woman is monstrous, Hunger Moon's is heroic; 'empowerment' is also a selling point"
+      ]
+    },
+    "cases": [
+      {
+        "expect": 27,
+        "tol": 3,
+        "level": 5,
+        "answer": "Both posters represent women as powerful and men as vulnerable, which might suggest little has changed since 1963. However, I would argue that the meaning of that power is very different in each poster, and that the difference reflects the social and cultural contexts in which they were made.\n\nIn Kiss of the Vampire, the female vampire is the most active figure. She bares her teeth and raises one arm in a fist-like gesture as she bites a male victim, who kneels with his head thrown back and his throat exposed. This reverses the usual horror convention of a male monster attacking a woman, and the male vampire's defensive gesture, with his arm thrown across his body, adds to the sense that conventional male power is under threat. Yet her power is represented as monstrous: it is bloody, animalistic and dangerous. The other women, in pale dresses, one held by the arm, are passive and vulnerable, so the poster still relies on the stereotype of the woman as victim. The title emphasises 'kiss', linking female power to seduction rather than strength.\n\nThis reflects the early 1960s. Women were beginning to gain sexual freedom with the arrival of the contraceptive pill, more were entering paid work and campaigns for equal pay were growing. Van Zoonen argues that representations of gender are constructed and change with context, and the poster can be read as expressing anxiety about these changes: the newly powerful woman appears as a threat to men. Hammer was targeting a mass cinema audience with familiar gothic thrills, and the billing of male stars first shows that the industry still placed men at the top.\n\nHunger Moon also places a woman at the centre, but her power is heroic. She stands in the middle of the frame and looks directly at the viewer, a confident mode of address, and the crossbow on her shoulder makes her the hunter rather than the hunted. The young man glancing nervously behind her takes the vulnerable role that women usually occupy. The tagline, 'She was never the one who needed saving', anchors this preferred reading, directly rejecting the damsel-in-distress convention that Kiss of the Vampire still uses for its other women.\n\nThis reflects a contemporary context shaped by fourth-wave feminism and the #MeToo movement, and by audience demand for female-led action and horror. Gauntlett argues that the media now offer a wider range of identities and role models, and the Hunger Moon heroine offers young women an active, admirable model of power rather than a warning.\n\nThere are continuities, though. Both posters use the conventions of the vampire genre, such as the moon, blood and red set against dark colours, so in Neale's terms each repeats familiar codes to reassure the audience about the genre while offering a difference. In Kiss of the Vampire the difference is the powerful female vampire; in Hunger Moon it is the female vampire as hero. Using Lévi-Strauss, both are built on an opposition between powerful and vulnerable, but Hunger Moon reverses which gender sits on each side without making the woman monstrous.\n\nIt is also important not to overstate the progress. Hunger Moon is a commercial product, and 'empowerment' is a selling point for a streaming audience, so its representation reflects what will appeal to its target audience as well as wider social change. Its heroine is still young and stylishly dressed, so some traditional expectations about how women should look remain.\n\nIn conclusion, both posters reflect their contexts to a large extent. Kiss of the Vampire shows female power through the lens of early 1960s anxiety, as something exciting but dangerous, while Hunger Moon shows it through contemporary feminist values, as something heroic. The comparison suggests that what has changed most is not whether women are shown as powerful, but whether that power is represented as a threat or as something to admire."
+      },
+      {
+        "expect": 15,
+        "tol": 2,
+        "level": 3,
+        "answer": "Both posters show women with power but in different ways. In Kiss of the Vampire the female vampire is biting a man, which is unusual because normally the man is the monster and the woman is the victim. This shows women having power. But the other women are wearing pale dresses and look scared, so they are shown as weak and stereotypical. The poster uses bats, a castle and blood, which are conventions of horror.\n\nThis reflects the 1960s because women were starting to get more freedom then, for example more women were working. Van Zoonen says gender is constructed and changes over time.\n\nIn Hunger Moon the woman is in the centre holding a crossbow and looking at the audience, so she is shown as strong and in control. The man behind her looks nervous, so he is the weak one. The tagline 'She was never the one who needed saving' shows that she is not a damsel in distress. This reflects today's society where there is more equality and feminism. Gauntlett says the media now gives more varied role models.\n\nBoth posters use red and the moon to show they are vampire films. Overall I think both posters reflect their contexts, but Hunger Moon shows women as more powerful than Kiss of the Vampire does."
+      },
+      {
+        "expect": 3,
+        "tol": 2,
+        "level": 1,
+        "answer": "Both posters are about vampires. In the old poster there are bats and a castle. In the new poster there is a woman with a crossbow. The new one is more modern because women are stronger now. I think they both reflect their time."
+      }
+    ]
+  }
 ];
 
 // Is a check result close enough?
