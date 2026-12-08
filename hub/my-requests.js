@@ -6,16 +6,19 @@
 //   Ready        a matching Lobe Limpet pack exists → "Give it to Jamie"
 //   On its way   "We'll build it", when he chose to tell them: his message
 //   Won't build  Cary marked it and chose to tell them: his message
-// Rows can be hidden with ✕ (users.srHidden, own field). A request marked
+// Rows can be hidden with ✕ (users.srHidden, own field); requests still
+// waiting (asked, on its way) can be withdrawn, which deletes them and takes
+// the subject off the student's study profile (8 Dec).
+// Students see this card too (hub, Revise tab), with their own requests. A request marked
 // won't build without telling them isn't shown. Students see theirs on the
 // hub instead (subject-setup.js). Needs the rules' own-requests list (8 Dec).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261208g';
-import { listPacks, flatPackIds } from './packs.js?v=20261208g';
-import { matchPick } from './subject-setup.js?v=20261208g';
-import { givePackToChild } from './first-steps.js?v=20261208g';
-import { collection, query, where, getDocs, getDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { db } from './firebase-config.js?v=20261208h';
+import { listPacks, flatPackIds } from './packs.js?v=20261208h';
+import { matchPick, normSubject } from './subject-setup.js?v=20261208h';
+import { givePackToChild } from './first-steps.js?v=20261208h';
+import { collection, query, where, getDocs, getDoc, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const ms = x => x?.toMillis ? x.toMillis() : (Number(x) || 0);
@@ -74,14 +77,16 @@ export async function mountMyRequests(box, { uid, role = 'parent', students = []
       no: `<span class="mq-pill no">Not for now</span>`, planned: `<span class="mq-pill ready">On its way</span>`, built: `<span class="mq-pill ready">Made</span>` }[it.state];
     const sub = {
       asked: "It'll show as ready here when we've made it.",
-      ready: it.pack ? `${esc(it.pack.name)} is on Lobe Limpet now.${role === 'teacher' ? ' Add it to a class from My classes.' : ''}` : '',
+      ready: it.pack ? `${esc(it.pack.name)} is on Lobe Limpet now.${role === 'teacher' ? ' Add it to a class from My classes.' : role === 'student' ? ' Add it from Add revision.' : ''}` : '',
       no: `“${esc(it.r.msg)}” From Lobe Limpet`,
       planned: `“${esc(it.r.msg)}” From Lobe Limpet`,
       built: 'Look for it in Choose a pack.',
     }[it.state];
     const btn = it.state === 'ready' && role === 'parent' && it.s ? `<button class="btn btn-primary btn-sm" data-mq-give="${esc(it.r.id)}">Give it to ${esc(first(it.s.name))}</button>` : '';
     return `<div class="mq-row"><div class="mq-what"><b>${esc(it.name)}</b>${who}<small>${sub}</small></div>${pill}${btn}
-      <button class="mq-x" data-mq-hide="${esc(it.r.id)}" aria-label="Hide ${esc(it.name)}" title="Hide">✕</button></div>`;
+      ${it.state === 'asked' || it.state === 'planned'
+        ? `<button class="btn btn-ghost btn-sm" data-mq-del="${esc(it.r.id)}" title="Withdraw this request">Withdraw</button>`
+        : `<button class="mq-x" data-mq-hide="${esc(it.r.id)}" aria-label="Hide ${esc(it.name)}" title="Hide">✕</button>`}</div>`;
   };
   box.innerHTML = `<div class="mq-card"><h3>📮 Subjects you asked for</h3>${items.map(rowHtml).join('')}</div>`;
 
@@ -91,6 +96,18 @@ export async function mountMyRequests(box, { uid, role = 'parent', students = []
     mountMyRequests(box, { uid, role, students, toast, onChanged });
   };
   box.querySelectorAll('[data-mq-hide]').forEach(b => b.onclick = () => hide(b.dataset.mqHide));
+  // Withdraw: a second tap to be sure, then delete it (and take it off the student's subjects)
+  box.querySelectorAll('[data-mq-del]').forEach(b => b.onclick = async () => {
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Sure? Withdraw'; b.classList.add('btn-danger'); setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Withdraw'; b.classList.remove('btn-danger'); } }, 4000); return; }
+    const it = items.find(x => x.r.id === b.dataset.mqDel); if (!it) return;
+    b.classList.add('loading');
+    try {
+      await deleteDoc(doc(db, 'subjectRequests', it.r.id));
+      await dropFromProfile(it.r.forUid || (role === 'student' ? uid : ''), it.r).catch(() => {});
+      toast(`Withdrawn: ${it.name}`, 'success');
+      mountMyRequests(box, { uid, role, students, toast, onChanged });
+    } catch (e) { b.classList.remove('loading'); toast('Could not withdraw it: ' + e.message, 'error'); }
+  });
   box.querySelectorAll('[data-mq-give]').forEach(b => b.onclick = async () => {
     const it = items.find(x => x.r.id === b.dataset.mqGive); if (!it?.s) return;
     b.classList.add('loading');
@@ -103,4 +120,22 @@ export async function mountMyRequests(box, { uid, role = 'parent', students = []
       mountMyRequests(box, { uid, role, students, toast, onChanged });
     } catch (e) { b.classList.remove('loading'); toast('Could not give it: ' + e.message, 'error'); }
   });
+}
+
+// A withdrawn request: the subject goes back to "not asked" on the student's
+// study profile, so their hub stops following it up
+export async function dropFromProfile(studentUid, r) {
+  if (!studentUid) return;
+  const ref = doc(db, 'users', studentUid);
+  const sp = (await getDoc(ref)).data()?.studyProfile;
+  if (!sp?.subjects?.length) return;
+  let hit = false;
+  const subjects = sp.subjects.map(x => {
+    const lv = x.l || sp.level;
+    const same = normSubject(x.s) === normSubject(r.subject) && (lv === r.level || (lv === 'AS level' && r.level === 'A level'))
+      && (!r.board || !x.b || x.b === r.board || x.b === 'Not sure') && x.st === 'requested';
+    if (same) hit = true;
+    return same ? { ...x, st: 'none' } : x;
+  });
+  if (hit) await updateDoc(ref, { studyProfile: { ...sp, subjects } });
 }

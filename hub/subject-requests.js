@@ -19,13 +19,13 @@
 // samples) and marks them built.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261208g';
-import { listPacks } from './packs.js?v=20261208g';
-import { matchPick, normSubject } from './subject-setup.js?v=20261208g';
-import { logEvent } from './log.js?v=20261208g';
-import { workerAction } from './ai.js?v=20261208g';
-import { setNavCount } from './shell.js?v=20261208g';
-import { collection, getDocs, getDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { db } from './firebase-config.js?v=20261208h';
+import { listPacks } from './packs.js?v=20261208h';
+import { matchPick, normSubject } from './subject-setup.js?v=20261208h';
+import { logEvent } from './log.js?v=20261208h';
+import { workerAction } from './ai.js?v=20261208h';
+import { setNavCount } from './shell.js?v=20261208h';
+import { collection, getDocs, getDoc, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const ms = x => x?.toMillis ? x.toMillis() : (Number(x) || 0);
@@ -48,6 +48,7 @@ const CSS = `
   .sr-no { color: var(--color-text-muted); }
   .sr-msg { margin-top: 4px; font-size: 0.78rem; color: var(--color-text-muted); font-style: italic; }
   .sr-act { display: inline-flex; gap: 6px; }
+  .sr-del { margin-left: 4px; }
   .sr-who { font-size: 0.78rem; color: var(--color-text-muted); margin-top: 2px; line-height: 1.45; }
   .sr-people { list-style: none; margin: 0 0 12px; padding: 0; border: 1px solid var(--color-border); border-radius: 10px; max-height: 190px; overflow-y: auto; }
   .sr-people li { padding: 8px 12px; border-bottom: 1px solid var(--color-border); font-size: 0.86rem; line-height: 1.4; }
@@ -180,7 +181,8 @@ function draw(box, ctx) {
         <td class="sr-hide">${esc(day(g.latest))}</td>
         <td style="text-align:right;white-space:nowrap">${g.status === 'open'
           ? `<span class="sr-act">${g.unplanned.length ? `<button class="btn btn-sm btn-secondary" data-sr-plan="${esc(g.key)}" title="Tell them it's on its way">We'll build it</button>` : ''}<button class="btn btn-sm btn-ghost" data-sr-no="${esc(g.key)}">Won't build</button><button class="btn btn-sm btn-primary" data-sr-done="${esc(g.key)}">Built it</button></span>`
-          : `<button class="btn btn-sm btn-ghost" data-sr-open="${esc(g.key)}">Reopen</button>`}</td></tr>`).join('')}
+          : `<button class="btn btn-sm btn-ghost" data-sr-open="${esc(g.key)}">Reopen</button>`}
+          <button class="btn btn-sm btn-ghost sr-del" data-sr-del="${esc(g.key)}" title="Delete these requests for good" aria-label="Delete">🗑</button></td></tr>`).join('')}
     </tbody></table>` : `<div class="empty-state"><p>${state.show === 'open' ? 'Nothing waiting. When a student or parent asks for a subject we don\'t have, it shows here.' : state.show === 'declined' ? 'Nothing marked won\'t build.' : 'Nothing here yet.'}</p></div>`}
     <p style="color:var(--color-text-muted);font-size:0.8rem;margin-top:12px;line-height:1.5">We'll build it, Built it and Won't build can each tell the people who asked, in the app (a note on the student's hub, and "Subjects you asked for" on a parent's or teacher's home page) and by email. Students also see "Your subject is here" as soon as a matching Lobe Limpet pack exists (same level, subject and board), whether or not you mark it built. Reopen takes the app notes back (emails already sent can't be).</p>`;
   box.querySelectorAll('[data-sr-show]').forEach(b => b.onclick = () => { state.show = b.dataset.srShow; draw(box, ctx); });
@@ -235,6 +237,23 @@ function draw(box, ctx) {
   box.querySelectorAll('[data-sr-done]').forEach(b => b.onclick = () => open(b.dataset.srDone, 'done'));
   box.querySelectorAll('[data-sr-no]').forEach(b => b.onclick = () => open(b.dataset.srNo, 'declined'));
   box.querySelectorAll('[data-sr-open]').forEach(b => b.onclick = () => mark(b.dataset.srOpen, 'open', b));
+  // Delete: a second tap to be sure. Removes every request in the row (no one is told)
+  box.querySelectorAll('[data-sr-del]').forEach(b => b.onclick = async () => {
+    const g = all.find(x => x.key === b.dataset.srDel); if (!g) return;
+    if (!b.dataset.sure) {
+      b.dataset.sure = '1'; b.textContent = `Delete ${g.items.length === 1 ? 'it' : `all ${g.items.length}`}?`; b.classList.add('btn-danger');
+      setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = '🗑'; b.classList.remove('btn-danger'); } }, 4000);
+      return;
+    }
+    b.classList.add('loading');
+    try {
+      await Promise.all(g.items.map(r => deleteDoc(doc(db, 'subjectRequests', r.id))));
+      state.rows = state.rows.filter(r => !g.items.includes(r)); state.sel.delete(g.key);
+      logEvent('admin.subject_request', { detail: `${g.level} ${g.subject}${g.board ? ` (${g.board})` : ''}: deleted ${g.items.length}` });
+      ctx.showToast(`Deleted ${g.items.length} request${g.items.length === 1 ? '' : 's'}`, 'success');
+      draw(box, ctx);
+    } catch (e) { b.classList.remove('loading'); ctx.showToast('Could not delete: ' + e.message, 'error'); }
+  });
 }
 
 // Starting messages, in Lobe Limpet's voice
