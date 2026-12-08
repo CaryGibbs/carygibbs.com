@@ -6,18 +6,19 @@
 // app has always used, so nothing breaks.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261208m';
+import { db, auth } from './firebase-config.js?v=20261208n';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const PROXY_URL = 'https://curly-recipe-8b84.clasp-hub-app.workers.dev';
-export const FALLBACK_MODEL = 'claude-sonnet-4-5';   // what the app used before settings existed
+export const FALLBACK_MODEL = 'claude-sonnet-5-5';   // used if the chosen model fails (Sonnet 4.5 was retired on 30 Nov 2026)
+// Models Anthropic has retired: a saved choice of one of these uses the job's recommended model instead
+export const RETIRED_MODELS = ['claude-sonnet-4-5'];
 
 // Models offered in the settings dropdowns (newest first)
 export const MODELS = [
   { id: 'claude-opus-5-5',   name: 'Claude Opus 5.5',   note: 'most in-depth, highest cost' },
   { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', note: 'balanced quality and cost' },
   { id: 'claude-haiku-5-5',  name: 'Claude Haiku 5.5',  note: 'cheapest and fastest' },
-  { id: 'claude-sonnet-4-5', name: 'Claude Sonnet 4.5', note: 'older model, used until now' },
 ];
 
 // The three jobs, with a recommended model for each
@@ -42,7 +43,8 @@ export function loadAiSettings(force = false) {
 
 export async function modelFor(task) {
   const s = await loadAiSettings();
-  return s[task] || TASK_DEFAULTS[task] || FALLBACK_MODEL;
+  const saved = RETIRED_MODELS.includes(s[task]) ? '' : s[task];
+  return saved || TASK_DEFAULTS[task] || TASKS[task]?.recommended || FALLBACK_MODEL;
 }
 
 // Send a prompt; returns the raw API response (with .content and .model)

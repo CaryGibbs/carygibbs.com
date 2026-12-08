@@ -16,14 +16,14 @@
 // See extended.js for the data model and prompts.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261208m';
+import { db, auth } from './firebase-config.js?v=20261208n';
 import { collection, doc, getDoc, getDocs, addDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { askClaude, jsonOf } from './ai.js?v=20261208m';
-import { isOfficialPack } from './packs.js?v=20261208m';
-import { logEvent } from './log.js?v=20261208m';
-import { inOrder } from './order.js?v=20261208m';
+import { askClaude, jsonOf } from './ai.js?v=20261208n';
+import { isOfficialPack } from './packs.js?v=20261208n';
+import { logEvent } from './log.js?v=20261208n';
+import { inOrder } from './order.js?v=20261208n';
 import { extWritePrompt, extCheckPrompt, tidyDraft, levelsToText, levelsFromText, levelProblems, levelsOf, plainScheme,
-  isExtended, MARKING_CHECKS, extMarkingPrompt, clampToLevel, checkPassed, EXT_MODEL } from './extended.js?v=20261208m';
+  isExtended, MARKING_CHECKS, extMarkingPrompt, clampToLevel, checkPassed, EXT_MODEL } from './extended.js?v=20261208n';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -277,7 +277,7 @@ export function openMarkingCheck() {
         let r = null, err = '';
         try {
           const model = forced || (Number(set.q.marks) >= 9 ? EXT_MODEL : undefined);
-          r = clampToLevel(set.q, jsonOf(await askClaude('marking', extMarkingPrompt(set.q, c.answer, set.subj, { plus: true }), 1000, { model, noFallback: !!forced })));
+          r = clampToLevel(set.q, jsonOf(await askClaude('marking', extMarkingPrompt(set.q, c.answer, set.subj, { plus: true }), 2000, { model, noFallback: !!forced })));
         } catch (e) { err = e.message; }
         const ok = r && checkPassed(c, r); if (ok) pass++;
         rowsOut.push(`<tr><td>${esc(set.name)}</td><td class="n">L${c.level} · ${c.expect}</td><td class="n">${r ? `L${r.level} · ${r.score}` : '–'}</td><td class="n ${ok ? 'xq-pass' : 'xq-fail'}">${ok ? 'Pass' : 'Fail'}</td><td>${esc(err || r?.feedback || '')}</td></tr>`);

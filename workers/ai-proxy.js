@@ -192,7 +192,8 @@ const MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'cla
 const TASKS = {
   generation: { maxTokens: 16000, maxPrompt: 120000, needsPlus: true },
   learning:   { maxTokens: 4000,  maxPrompt: 40000,  needsPlus: false },
-  marking:    { maxTokens: 1000,  maxPrompt: 20000,  needsPlus: false },
+  // (2000: exam-style answers are long, and newer models think before replying)
+  marking:    { maxTokens: 2000,  maxPrompt: 20000,  needsPlus: false },
   // Reading a marked school test paper (pages as pictures, or a Word file's text):
   // Plus, or one paper on a family's free try. Counted in pages, not tokens.
   papers:     { maxTokens: 8000,  maxPrompt: 60000,  needsPlus: true },
@@ -622,7 +623,7 @@ export default {
         }
       }
     }
-    const model = MODELS.includes(body.model) ? body.model : 'claude-sonnet-4-5';
+    const model = MODELS.includes(body.model) && body.model !== 'claude-sonnet-4-5' ? body.model : 'claude-sonnet-5-5';   // (Sonnet 4.5 retired 30 Nov 2026)
     const messages = Array.isArray(body.messages) ? body.messages : [];
     if (!messages.length) return fail(400, 'Nothing to send');
     // Pictures are checked separately and don't count towards the text limit
