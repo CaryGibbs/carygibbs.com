@@ -94,6 +94,9 @@
 //   action 'pushKey'      the public key for push notifications (made the
 //                       first time, kept in secrets/vapid, which the app can't read)
 //   action 'pushTest'     send a test reminder to your own devices
+//   action 'subjectDeclineEmail'  admins: emails the people who asked for a
+//                         subject marked "Won't build" (Admin → Subject
+//                         requests), with the message saved on the request
 //   action 'sendNudge'    a student's parent or carer (or an admin): a short
 //                       encouraging message on the student's hub, and their
 //                       phone if reminders are on (not after 9pm, held until
@@ -408,6 +411,13 @@ export default {
       if (!user) return fail(401, 'Please sign in to use this');
       try { return reply(200, await pushAction(env, user, body)); }
       catch (e) { return fail(e.status || 500, e.message || 'Something went wrong'); }
+    }
+
+    // ── Subject requests marked "Won't build": email the people who asked ──
+    if (body.action === 'subjectDeclineEmail') {
+      if (!user) return fail(401, 'Please sign in to use this');
+      try { return reply(200, await subjectDeclineEmail(env, user, body, origin)); }
+      catch (e) { return fail(e.status || 500, e.message || "The emails couldn't be sent"); }
     }
 
     // ── A parent's "Send a nudge" to their student (hub, and phone if allowed) ──
@@ -2637,6 +2647,52 @@ function siteFor(origin) {
 }
 const escH = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const firstName = n => String(n || '').trim().split(/\s+/)[0] || '';
+
+/* ── "Won't build" emails (Admin → Subject requests): for each request id,
+   the message Cary saved on it (msg, with tell on and status declined) goes
+   to the person who asked: the student, or the parent who asked for their
+   student. Once per request per decision (claimOnce on doneAt), and
+   emailedAt is saved on the request so the admin page shows it. ── */
+async function subjectDeclineEmail(env, user, body, origin) {
+  if (!env.RESEND_API_KEY) throw oops(503, 'Email is not set up yet');
+  const tok = await serviceToken(env);
+  const me = await fsGet(tok, `users/${user.uid}`) || {};
+  if (!rolesOf(me).has('admin')) throw oops(403, 'Admins only');
+  const ids = (Array.isArray(body.ids) ? body.ids : []).map(String).filter(id => /^[A-Za-z0-9_-]{3,240}$/.test(id)).slice(0, 50);
+  if (!ids.length) throw oops(400, 'Nothing to send');
+  const site = siteFor(origin);
+  const out = { ok: true, sent: [], skipped: [] };
+  for (const id of ids) {
+    try {
+      const r = await fsGet(tok, `subjectRequests/${id}`);
+      if (!r || r.status !== 'declined' || !r.tell || !String(r.msg || '').trim()) { out.skipped.push({ id, why: 'not marked to tell' }); continue; }
+      const asker = await fsGet(tok, `users/${r.uid}`) || {};
+      const acct = await authAccount(tok, r.uid).catch(() => null);
+      const to = acct?.email || asker.email || '';
+      if (!to || !/@/.test(to)) { out.skipped.push({ id, why: 'no email address' }); continue; }
+      if (!(await claimOnce(tok, `emailSent/srdecline_${id}_${Number(r.doneAt) || 0}`))) { out.skipped.push({ id, why: 'already emailed' }); continue; }
+      const student = r.forUid ? (await fsGet(tok, `users/${r.forUid}`) || {}) : null;
+      const what = `${r.board ? `${r.board} ` : ''}${r.level && r.level !== 'Other' ? `${r.level} ` : ''}${r.subject}`;
+      const parts = {
+        heading: `About ${what}`,
+        paras: [
+          `Hi ${escH(firstName(asker.name) || 'there')},`,
+          ...(student ? [`You asked for ${escH(what)} for ${escH(firstName(student.name) || 'your student')} when you set up their subjects. ${escH(firstName(student.name) || 'They')} will see this note on their hub too.`] : []),
+          ...String(r.msg).trim().split(/\n{2,}/).map(p => escH(p).replace(/\n/g, '<br>')),
+        ],
+        button: { label: 'Open Lobe Limpet', url: `${site}/login.html` },
+        after: ['Thank you for asking: requests help us decide which packs to make next.'],
+        footer: "You're getting this because you asked for this subject on Lobe Limpet. Just reply if you have any questions.",
+      };
+      await resendSend(env, { to, subject: `About ${what} on Lobe Limpet`, html: emailHtml(parts), text: emailText(parts), kind: 'subject_decline' });
+      const now = Date.now();
+      await fsCommit(tok, [{ update: { name: `${DOCS}/subjectRequests/${id}`, fields: { emailedAt: { integerValue: String(now) } } }, updateMask: { fieldPaths: ['emailedAt'] } }]);
+      out.sent.push({ id, to });
+    } catch (e) { out.skipped.push({ id, why: e.message || 'error' }); }
+  }
+  await workerLog(tok, user.uid, me, 'admin.subject_request', `Won't build emails: ${out.sent.length} sent, ${out.skipped.length} skipped`).catch(() => {});
+  return out;
+}
 
 async function resendSend(env, { to, subject, html, text, kind, replyTo, attachments }) {
   if (!env.RESEND_API_KEY) throw oops(503, 'Email is not set up yet');

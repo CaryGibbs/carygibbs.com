@@ -698,6 +698,7 @@ service cloud.firestore {
     // or only have on another board ('otherBoard'). A parent asking for
     // their student names them in forUid. Admins mark them done, or declined
     // ("won't build") with an optional message for the student (msg, tell).
+    // emailedAt is set by the AI Worker when it emails them; admins can only clear it.
     match /subjectRequests/{id} {
       function subjectRequestOK() {
         let d = request.resource.data;
@@ -719,7 +720,8 @@ service cloud.firestore {
       allow list, delete: if isAdmin();
       allow create: if signedIn() && subjectRequestOK();
       allow update: if signedIn() && ((resource.data.uid == me() && subjectRequestOK())
-        || (isAdmin() && changedKeys().hasOnly(['status', 'doneAt', 'msg', 'tell'])
+        || (isAdmin() && changedKeys().hasOnly(['status', 'doneAt', 'msg', 'tell', 'emailedAt'])
+          && (!changedKeys().hasAny(['emailedAt']) || request.resource.data.emailedAt == null)
           && request.resource.data.status in ['open', 'done', 'declined']
           && request.resource.data.get('msg', '') is string && request.resource.data.get('msg', '').size() <= 500
           && request.resource.data.get('tell', false) is bool));
