@@ -18,12 +18,12 @@
 // samples) and marks them built.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261208e';
-import { listPacks } from './packs.js?v=20261208e';
-import { matchPick, normSubject } from './subject-setup.js?v=20261208e';
-import { logEvent } from './log.js?v=20261208e';
-import { workerAction } from './ai.js?v=20261208e';
-import { setNavCount } from './shell.js?v=20261208e';
+import { db } from './firebase-config.js?v=20261208f';
+import { listPacks } from './packs.js?v=20261208f';
+import { matchPick, normSubject } from './subject-setup.js?v=20261208f';
+import { logEvent } from './log.js?v=20261208f';
+import { workerAction } from './ai.js?v=20261208f';
+import { setNavCount } from './shell.js?v=20261208f';
 import { collection, getDocs, getDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -61,9 +61,10 @@ const CSS = `
 
 let state = { show: 'open', rows: [], official: [], sel: new Set(), people: new Map() };
 const person = uid => state.people.get(uid) || { name: '', email: '' };
-const nameOf = uid => person(uid).name || person(uid).email || 'Unknown account';
+const nameOf = uid => person(uid).name || person(uid).email || (person(uid).gone ? 'a deleted account' : 'an account with no name');
 // Who asked: "Sam Jones" or "Alex Smith (parent, for Jamie)"
-const whoText = r => r.role === 'parent' || r.forUid ? `${nameOf(r.uid)} (parent${r.forUid ? `, for ${nameOf(r.forUid)}` : ''})` : nameOf(r.uid);
+const whoText = r => r.role === 'teacher' ? `${nameOf(r.uid)} (teacher)`
+  : r.role === 'parent' || r.forUid ? `${nameOf(r.uid)} (parent${r.forUid ? `, for ${nameOf(r.forUid)}` : ', no student chosen'})` : nameOf(r.uid);
 
 export async function loadSubjectRequests(box, { uid, showToast = () => {} } = {}) {
   if (!document.getElementById('sr-css')) document.head.insertAdjacentHTML('beforeend', `<style id="sr-css">${CSS}</style>`);
@@ -75,7 +76,7 @@ export async function loadSubjectRequests(box, { uid, showToast = () => {} } = {
     // Names and emails of everyone who asked, and the students parents asked for
     const uids = [...new Set(state.rows.flatMap(r => [r.uid, r.forUid]).filter(Boolean))].filter(u => !state.people.has(u));
     await Promise.all(uids.map(async u => {
-      try { const d = await getDoc(doc(db, 'users', u)); const x = d.exists() ? d.data() : {}; state.people.set(u, { name: x.name || '', email: x.email || '' }); }
+      try { const d = await getDoc(doc(db, 'users', u)); const x = d.exists() ? d.data() : {}; state.people.set(u, { name: x.name || '', email: x.email || '', gone: !d.exists() }); }
       catch (e) { state.people.set(u, { name: '', email: '' }); }
     }));
   } catch (e) {
@@ -242,7 +243,7 @@ function declineDialog(g, onSave) {
       <div class="modal-header"><div class="modal-title" id="sr-dlg-t">Won't build: ${esc(title)}</div>
         <button class="modal-close" data-sr-x aria-label="Close">✕</button></div>
       <p class="sr-hint" style="margin:0 0 12px">It moves to Won't build and leaves the Copy for Claude list. Reopen any time.</p>
-      <label class="sr-tick"><input type="checkbox" id="sr-tell" checked> <span><b>Tell ${esc(who)}</b><br><span class="sr-hint" style="margin:0">A note on the student's hub, shown once, with a link to make topics from class notes.</span></span></label>
+      <label class="sr-tick"><input type="checkbox" id="sr-tell" checked> <span><b>Tell ${esc(who)}</b><br><span class="sr-hint" style="margin:0">In the app: a note on the student's hub (shown once), and under "Subjects you asked for" on a parent's or teacher's home page.</span></span></label>
       <div id="sr-msgbox">
         <label class="sr-tick" style="margin-left:24px"><input type="checkbox" id="sr-email" checked> <span><b>Email them too</b><br><span class="sr-hint" style="margin:0">To whoever asked: the student, or the parent who asked for them. From Lobe Limpet, replies to support@.</span></span></label>
         <ul class="sr-people" id="sr-people"></ul>
@@ -259,13 +260,18 @@ function declineDialog(g, onSave) {
   dlg.onkeydown = e => { if (e.key === 'Escape') close(); };
   const tell = dlg.querySelector('#sr-tell'), mail = dlg.querySelector('#sr-email'), save = dlg.querySelector('#sr-save');
   // Each person and how they'll hear: hub note (the student) and/or email (whoever asked)
+  // Each person and how they'll hear: email (whoever asked), the student's hub,
+  // and "Subjects you asked for" on a parent's or teacher's home
   const people = () => g.open.map(r => {
-    const parent = r.role === 'parent' || !!r.forUid;
     const em = person(r.uid).email;
-    const how = parent
-      ? [mail.checked ? (em ? `email to ${esc(em)}` : 'no email address') : '', `hub note for ${esc(nameOf(r.forUid))}`]
-      : ['hub note', mail.checked ? (em ? `email to ${esc(em)}` : 'no email address') : ''];
-    return `<li><span class="sr-ch">${mail.checked ? (em ? '✉️ + hub' : 'hub only') : 'hub'}</span><b>${esc(nameOf(r.uid))}</b> · ${parent ? `parent, for ${esc(nameOf(r.forUid))}` : 'student'}<small>${how.filter(Boolean).join(' · ')}</small></li>`;
+    const email = mail.checked ? (em ? `email to ${esc(em)}` : 'no email address') : '';
+    let who, how;
+    if (r.role === 'teacher') { who = 'teacher'; how = [email, 'their home page']; }
+    else if (r.role === 'parent' || r.forUid) {
+      who = r.forUid ? `parent, for ${esc(nameOf(r.forUid))}` : 'parent, no student chosen';
+      how = [email, 'their home page', r.forUid && !person(r.forUid).gone ? `hub note for ${esc(nameOf(r.forUid))}` : ''];
+    } else { who = 'student'; how = [email, 'hub note']; }
+    return `<li><span class="sr-ch">${email && em ? '✉️ + app' : 'app'}</span><b>${esc(nameOf(r.uid))}</b> · ${who}<small>${how.filter(Boolean).join(' · ')}</small></li>`;
   }).join('');
   const sync = () => {
     dlg.querySelector('#sr-msgbox').style.display = tell.checked ? '' : 'none';
