@@ -35,10 +35,11 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          { echo '## Database rules tests'; echo '```'; grep -E '✔|✖|ℹ (tests|pass|fail)' test-output.log || tail -40 test-output.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          touch test-output.log
+          { echo '## Database rules tests'; echo '```'; grep -E '✔|✖|ℹ (tests|pass|fail)' test-output.log || tail -60 test-output.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
           # Notes on the run's checks, readable without opening the log
-          pass=$(grep -oE 'ℹ pass [0-9]+' test-output.log | grep -oE '[0-9]+' || echo 0)
-          fail=$(grep -oE 'ℹ fail [0-9]+' test-output.log | grep -oE '[0-9]+' || echo '?')
-          echo "::notice title=Rules tests::pass ${pass}, fail ${fail}"
-          grep -E '^\s*✖' test-output.log | sed -E 's/^\s*✖ //' | head -20 | while read -r l; do echo "::error title=Rules test failed::${l}"; done
-          if ! grep -q 'ℹ pass' test-output.log; then tail -25 test-output.log | while read -r l; do echo "::warning title=Output::${l}"; done; fi
+          pass=$(grep -oE 'ℹ pass [0-9]+' test-output.log | grep -oE '[0-9]+' || true)
+          fail=$(grep -oE 'ℹ fail [0-9]+' test-output.log | grep -oE '[0-9]+' || true)
+          echo "::notice title=Rules tests::pass ${pass:-none}, fail ${fail:-none}"
+          (grep -E '^ *✖' test-output.log || true) | sed -E 's/^ *✖ //' | head -30 | while read -r l; do echo "::error title=Rules test failed::${l}"; done
+          if [ -z "$pass" ]; then echo "::error title=Test output (last lines)::$(tail -30 test-output.log | tr '\n' '|' | cut -c1-3000)"; fi
