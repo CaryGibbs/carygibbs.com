@@ -1,0 +1,238 @@
+// LOBE LIMPET: database rules tests (Dec 2026)
+// Runs hub/firestore.rules in Google's Firestore emulator with a made-up
+// cast of accounts and packs, and checks who can read and change what.
+// Run:  cd tools/rules-tests && npm ci && npm test
+// (needs Java; GitHub runs it automatically when the rules change)
+import { test, before, after, beforeEach } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
+
+const OWNER = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // fixed in the rules
+const DAY = 86400000;
+let env;
+
+// ── The cast ──────────────────────────────────────────────
+// Family P: parent P, student S (given P's pack, in teacher T's class)
+// Family Q: parent Q, student S2
+// X: a stranger who signed themselves up as a student
+// A: an admin;  PLUS: a parent with Plus
+const users = {
+  [OWNER]: { role: 'admin', roles: ['admin'], name: 'Owner' },
+  A:  { role: 'admin', roles: ['admin'], name: 'Admin' },
+  P:  { role: 'parent', roles: ['parent'], name: 'Parent P', email: 'p@example.com' },
+  Q:  { role: 'parent', roles: ['parent'], name: 'Parent Q', email: 'q@example.com' },
+  T:  { role: 'teacher', roles: ['teacher'], name: 'Teacher T' },
+  S:  { role: 'student', roles: ['student'], name: 'Student S', parentUid: 'P', teacherIds: ['T'], packIds: ['packP'] },
+  S2: { role: 'student', roles: ['student'], name: 'Student S2', parentUid: 'Q' },
+  X:  { role: 'student', roles: ['student'], name: 'Stranger X', ageBand: '16+' },
+  PLUS: { role: 'parent', roles: ['parent'], name: 'Plus parent', tier: 'plus' },
+};
+const packs = {
+  official: { name: 'AQA Biology', visibility: 'official' },
+  packP:    { name: 'P family pack', visibility: 'private', ownerUid: 'P' },
+  packQ:    { name: 'Q family pack', visibility: 'private', ownerUid: 'Q' },
+  lib:      { name: 'Library pack', visibility: 'library', ownerUid: 'Q' },
+};
+
+const as = uid => env.authenticatedContext(uid, { email: (users[uid]?.email) || `${uid.toLowerCase()}@example.com` }).firestore();
+const anon = () => env.unauthenticatedContext().firestore();
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'lobe-limpet-rules-test',
+    firestore: { rules: readFileSync(new URL('../../hub/firestore.rules', import.meta.url), 'utf8') },
+  });
+});
+after(async () => { await env?.cleanup(); });
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    for (const [id, d] of Object.entries(users)) await setDoc(doc(db, 'users', id), d);
+    for (const [id, d] of Object.entries(packs)) {
+      await setDoc(doc(db, 'content', id), d);
+      await setDoc(doc(db, 'content', id, 'subjects', 'bio'), { name: 'Biology' });
+      await setDoc(doc(db, 'content', id, 'subjects', 'bio', 'topics', 'cells'), { name: 'Cells' });
+      await setDoc(doc(db, 'content', id, 'subjects', 'bio', 'topics', 'cells', 'questions', 'q1'), { question: 'What is a cell?' });
+    }
+    // A Plus-only topic in the official pack
+    await setDoc(doc(db, 'content', 'official', 'subjects', 'bio', 'topics', 'genes'), { name: 'Genes', plusOnly: true });
+    await setDoc(doc(db, 'content', 'official', 'subjects', 'bio', 'topics', 'genes', 'questions', 'q1'), { question: 'What is DNA?' });
+    // Teacher T's class with S in it
+    await setDoc(doc(db, 'users', 'T', 'classes', 'c1'), { name: '10B' });
+    await setDoc(doc(db, 'users', 'T', 'classes', 'c1', 'students', 'S'), { name: 'Student S' });
+    // Worker-made records
+    await setDoc(doc(db, 'billing', 'P'), { status: 'active' });
+    await setDoc(doc(db, 'aiUsage', 'P_2026-12'), { uid: 'P', calls: 3 });
+    await setDoc(doc(db, 'emailIndex', 'p@example.com'), { uid: 'P' });
+    await setDoc(doc(db, 'supportRequests', 'r1'), { uid: 'P', message: 'Help' });
+    await setDoc(doc(db, 'logs', 'l1'), { uid: 'P', event: 'x' });
+  });
+});
+
+// ── Student records: who can see a student ───────────────
+test('a student reads their own record', () => assertSucceeds(getDoc(doc(as('S'), 'users/S'))));
+test("the student's parent reads them", () => assertSucceeds(getDoc(doc(as('P'), 'users/S'))));
+test("the student's teacher reads them", () => assertSucceeds(getDoc(doc(as('T'), 'users/S'))));
+test('another family\'s parent cannot read them', () => assertFails(getDoc(doc(as('Q'), 'users/S'))));
+test('another student cannot read them', () => assertFails(getDoc(doc(as('S2'), 'users/S'))));
+test('a stranger cannot read them', () => assertFails(getDoc(doc(as('X'), 'users/S'))));
+test('signed out cannot read them', () => assertFails(getDoc(doc(anon(), 'users/S'))));
+test('a student cannot read an adult\'s record they are not linked to', () => assertFails(getDoc(doc(as('S2'), 'users/P'))));
+test('only admins list all users', async () => {
+  await assertFails(getDocs(collection(as('P'), 'users')));
+  await assertSucceeds(getDocs(collection(as('A'), 'users')));
+});
+
+// ── Changing records: no free Plus, no new parents, no self-made admins ──
+test('a student cannot give themselves Plus', () => assertFails(updateDoc(doc(as('S'), 'users/S'), { tier: 'plus' })));
+test('a student cannot change who their parent is', () => assertFails(updateDoc(doc(as('S'), 'users/S'), { parentUid: 'X' })));
+test('a student cannot add a guardian', () => assertFails(updateDoc(doc(as('S'), 'users/S'), { guardianIds: ['X'] })));
+test('a student cannot make themselves admin', () => assertFails(updateDoc(doc(as('S'), 'users/S'), { roles: ['student', 'admin'] })));
+test('a student cannot add a teacher they have not joined', () => assertFails(updateDoc(doc(as('S'), 'users/S'), { teacherIds: ['T', 'Q'] })));
+test('a student can change their own name', () => assertSucceeds(updateDoc(doc(as('S'), 'users/S'), { name: 'Sam' })));
+test('a parent cannot give their student Plus', () => assertFails(updateDoc(doc(as('P'), 'users/S'), { tier: 'plus' })));
+test('a parent cannot change their student\'s role', () => assertFails(updateDoc(doc(as('P'), 'users/S'), { roles: ['admin'] })));
+test('a parent can rename their student', () => assertSucceeds(updateDoc(doc(as('P'), 'users/S'), { name: 'Sammy' })));
+test('another parent cannot change the student', () => assertFails(updateDoc(doc(as('Q'), 'users/S'), { name: 'x' })));
+test('a parent cannot give themselves Plus', () => assertFails(updateDoc(doc(as('P'), 'users/P'), { tier: 'plus' })));
+test('an admin cannot make someone admin (only the owner can)', () => assertFails(updateDoc(doc(as('A'), 'users/P'), { roles: ['parent', 'admin'] })));
+test('the owner can make someone admin', () => assertSucceeds(updateDoc(doc(as(OWNER), 'users/P'), { roles: ['parent', 'admin'] })));
+test('an admin cannot change the owner', () => assertFails(updateDoc(doc(as('A'), `users/${OWNER}`), { name: 'x' })));
+test('nobody but the Worker marks an account deleted', async () => {
+  await assertFails(updateDoc(doc(as('P'), 'users/P'), { deleted: true }));
+  await assertFails(updateDoc(doc(as('A'), 'users/P'), { deleted: true }));
+});
+test('a parent can delete their own student', () => assertSucceeds(deleteDoc(doc(as('P'), 'users/S'))));
+test('another parent cannot delete the student', () => assertFails(deleteDoc(doc(as('Q'), 'users/S'))));
+
+// ── Signing up ────────────────────────────────────────────
+test('signing up as a parent works', () => assertSucceeds(setDoc(doc(as('NEW'), 'users/NEW'), { role: 'parent', roles: ['parent'], name: 'New' })));
+test('signing up with Plus is refused', () => assertFails(setDoc(doc(as('NEW'), 'users/NEW'), { role: 'parent', roles: ['parent'], tier: 'plus' })));
+test('signing up as admin without an invite is refused', () => assertFails(setDoc(doc(as('NEW'), 'users/NEW'), { role: 'admin', roles: ['admin'] })));
+test('signing up already linked to someone\'s student is refused', () => assertFails(setDoc(doc(as('NEW'), 'users/NEW'), { role: 'parent', roles: ['parent'], guardianIds: ['S'] })));
+test('a student signing up needs an age band', () => assertFails(setDoc(doc(as('NEW'), 'users/NEW'), { role: 'student', roles: ['student'] })));
+test('a 13 to 15 student cannot give themselves a long trial', () => assertFails(setDoc(doc(as('NEW'), 'users/NEW'),
+  { role: 'student', roles: ['student'], ageBand: '13-15', trialEnds: Date.now() + 30 * DAY })));
+test('a parent can create a student linked to themselves', () => assertSucceeds(setDoc(doc(as('P'), 'users/KID'),
+  { role: 'student', roles: ['student'], parentUid: 'P' })));
+test('a parent cannot create a student for another parent', () => assertFails(setDoc(doc(as('P'), 'users/KID'),
+  { role: 'student', roles: ['student'], parentUid: 'Q' })));
+test('a student cannot create a "student" record as a parent would', () => assertFails(setDoc(doc(as('S'), 'users/KID'),
+  { role: 'student', roles: ['student'], parentUid: 'S' })));
+
+// ── Packs: who reads them ─────────────────────────────────
+test('anyone signed in reads an official pack', () => assertSucceeds(getDoc(doc(as('X'), 'content/official'))));
+test('signed out cannot read an official pack', () => assertFails(getDoc(doc(anon(), 'content/official'))));
+test('a stranger cannot read a family\'s pack', () => assertFails(getDoc(doc(as('X'), 'content/packP'))));
+test('a stranger cannot read a family pack\'s questions', () => assertFails(getDoc(doc(as('X'), 'content/packP/subjects/bio/topics/cells/questions/q1'))));
+test('the owner reads their pack', () => assertSucceeds(getDoc(doc(as('P'), 'content/packP'))));
+test('a student given the pack by their parent reads it', () => assertSucceeds(getDoc(doc(as('S'), 'content/packP/subjects/bio/topics/cells/questions/q1'))));
+test('another family\'s parent cannot read it', () => assertFails(getDoc(doc(as('Q'), 'content/packP'))));
+test('another family\'s student cannot read it', () => assertFails(getDoc(doc(as('S2'), 'content/packP'))));
+test('a student listing another family\'s pack id on their record still cannot read it', async () => {
+  await assertSucceeds(updateDoc(doc(as('S'), 'users/S'), { packIds: ['packP', 'packQ'] }));
+  await assertFails(getDoc(doc(as('S'), 'content/packQ')));
+});
+test('anyone signed in reads a library pack', () => assertSucceeds(getDoc(doc(as('X'), 'content/lib'))));
+test('listing packs only returns what you may see', async () => {
+  await assertFails(getDocs(collection(as('X'), 'content')));
+  await assertSucceeds(getDocs(query(collection(as('X'), 'content'), where('visibility', '==', 'official'))));
+  await assertSucceeds(getDocs(query(collection(as('P'), 'content'), where('ownerUid', '==', 'P'))));
+});
+
+// ── Plus-only topics in official packs ────────────────────
+test('without Plus, a Plus-only topic\'s questions are closed', () => assertFails(getDoc(doc(as('X'), 'content/official/subjects/bio/topics/genes/questions/q1'))));
+test('without Plus, the free topic\'s questions are open', () => assertSucceeds(getDoc(doc(as('X'), 'content/official/subjects/bio/topics/cells/questions/q1'))));
+test('with Plus, the Plus-only topic opens', () => assertSucceeds(getDoc(doc(as('PLUS'), 'content/official/subjects/bio/topics/genes/questions/q1'))));
+test('admins open Plus-only topics', () => assertSucceeds(getDoc(doc(as('A'), 'content/official/subjects/bio/topics/genes/questions/q1'))));
+test('a student whose parent has Plus opens it', async () => {
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'users', 'KID'), { role: 'student', roles: ['student'], parentUid: 'PLUS', plusFrom: 'PLUS' }));
+  await assertSucceeds(getDoc(doc(as('KID'), 'content/official/subjects/bio/topics/genes/questions/q1')));
+});
+test('claiming Plus from someone who isn\'t your parent does not open it', async () => {
+  await assertSucceeds(updateDoc(doc(as('X'), 'users/X'), { plusFrom: 'PLUS' }));
+  await assertFails(getDoc(doc(as('X'), 'content/official/subjects/bio/topics/genes/questions/q1')));
+});
+
+// ── Packs: who changes them ───────────────────────────────
+test('the owner edits their pack\'s questions', () => assertSucceeds(updateDoc(doc(as('P'), 'content/packP/subjects/bio/topics/cells/questions/q1'), { question: 'Edited' })));
+test('a student given the pack cannot edit its questions', () => assertFails(updateDoc(doc(as('S'), 'content/packP/subjects/bio/topics/cells/questions/q1'), { question: 'x' })));
+test('a parent cannot edit an official pack', () => assertFails(updateDoc(doc(as('P'), 'content/official/subjects/bio/topics/cells/questions/q1'), { question: 'x' })));
+test('an admin edits an official pack', () => assertSucceeds(updateDoc(doc(as('A'), 'content/official/subjects/bio/topics/cells/questions/q1'), { question: 'Edited' })));
+test('a parent cannot create an official pack', () => assertFails(setDoc(doc(as('P'), 'content/newpack'), { name: 'x', visibility: 'official', ownerUid: 'P' })));
+test('a parent cannot create a pack owned by someone else', () => assertFails(setDoc(doc(as('P'), 'content/newpack'), { name: 'x', visibility: 'private', ownerUid: 'Q' })));
+test('a parent creates a private pack of their own', () => assertSucceeds(setDoc(doc(as('P'), 'content/newpack'), { name: 'x', visibility: 'private', ownerUid: 'P' })));
+test('an owner cannot put their pack in the library themselves', () => assertFails(updateDoc(doc(as('P'), 'content/packP'), { visibility: 'library' })));
+test('an owner cannot approve their own library request', () => assertFails(updateDoc(doc(as('P'), 'content/packP'), { libraryStatus: 'approved' })));
+test('an owner can ask for library review', () => assertSucceeds(updateDoc(doc(as('P'), 'content/packP'), { libraryStatus: 'pending' })));
+test('a student cannot offer a pack for the library', async () => {
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'content', 'packS'), { name: 'Mine', visibility: 'private', ownerUid: 'S', studentMade: true }));
+  await assertFails(updateDoc(doc(as('S'), 'content/packS'), { libraryStatus: 'pending' }));
+});
+test('the library author cannot change the library copy', () => assertFails(updateDoc(doc(as('Q'), 'content/lib/subjects/bio/topics/cells/questions/q1'), { question: 'x' })));
+test('the library author can delete the library copy', () => assertSucceeds(deleteDoc(doc(as('Q'), 'content/lib'))));
+test('a student\'s parent reads the student\'s own pack but cannot change it', async () => {
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'content', 'packS'), { name: 'Mine', visibility: 'private', ownerUid: 'S', studentMade: true }));
+  await assertSucceeds(getDoc(doc(as('P'), 'content/packS')));
+  await assertFails(updateDoc(doc(as('P'), 'content/packS'), { name: 'x' }));
+});
+
+// ── Record ids (added Dec 2026): plain ids only on new records ──
+test('a new pack with a quote in its id is refused', () => assertFails(setDoc(doc(as('P'), "content/x');alert(1)//"), { name: 'x', visibility: 'private', ownerUid: 'P' })));
+test('a new subject with odd characters in its id is refused', () => assertFails(setDoc(doc(as('P'), 'content/packP/subjects/a"b'), { name: 'x' })));
+test('a new subject with a plain id works', () => assertSucceeds(setDoc(doc(as('P'), 'content/packP/subjects/chem-1'), { name: 'Chemistry' })));
+test('a new topic with odd characters in its id is refused', () => assertFails(setDoc(doc(as('P'), 'content/packP/subjects/bio/topics/<t>'), { name: 'x' })));
+test('a new question with odd characters in its id is refused', () => assertFails(setDoc(doc(as('P'), "content/packP/subjects/bio/topics/cells/questions/q'1"), { question: 'x' })));
+test('a new question with an auto id works', () => assertSucceeds(setDoc(doc(as('P'), 'content/packP/subjects/bio/topics/cells/questions/Ab3dEf9GhIjK'), { question: 'x' })));
+test('a new class with odd characters in its id is refused', () => assertFails(setDoc(doc(as('T'), "users/T/classes/c'2"), { name: 'x' })));
+test('a new class with a plain id works', () => assertSucceeds(setDoc(doc(as('T'), 'users/T/classes/c2'), { name: '10C' })));
+test('existing records with any id can still be edited', async () => {
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'content', 'packP', 'subjects', 'old id'), { name: 'Old' }));
+  await assertSucceeds(updateDoc(doc(as('P'), 'content/packP/subjects/old id'), { name: 'Renamed' }));
+});
+
+// ── Classes ───────────────────────────────────────────────
+test('a class member reads shared sets; outsiders cannot', async () => {
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'users/T/classes/c1/sharedSets/S_set1'), { ownerUid: 'S', name: 'Set', cards: [] }));
+  await assertSucceeds(getDoc(doc(as('S'), 'users/T/classes/c1/sharedSets/S_set1')));
+  await assertFails(getDoc(doc(as('S2'), 'users/T/classes/c1/sharedSets/S_set1')));
+});
+test('a member cannot share a set as someone else', () => assertFails(setDoc(doc(as('S'), 'users/T/classes/c1/sharedSets/S2_set1'), { ownerUid: 'S2', name: 'x', cards: [] })));
+test('only the teacher reads the class list', async () => {
+  await assertSucceeds(getDocs(collection(as('T'), 'users/T/classes/c1/students')));
+  await assertFails(getDocs(collection(as('S2'), 'users/T/classes/c1/students')));
+});
+
+// ── Worker-only and admin-only records ────────────────────
+test('nobody writes billing from the app', async () => {
+  await assertFails(setDoc(doc(as('P'), 'billing/P'), { status: 'active' }));
+  await assertFails(setDoc(doc(as('A'), 'billing/P'), { status: 'active' }));
+});
+test('a person reads their own billing, not someone else\'s', async () => {
+  await assertSucceeds(getDoc(doc(as('P'), 'billing/P')));
+  await assertFails(getDoc(doc(as('Q'), 'billing/P')));
+});
+test('nobody writes AI usage from the app', () => assertFails(setDoc(doc(as('P'), 'aiUsage/P_2026-12'), { uid: 'P', calls: 0 })));
+test('only admins look up who uses an email', async () => {
+  await assertFails(getDoc(doc(as('Q'), 'emailIndex/p@example.com')));
+  await assertSucceeds(getDoc(doc(as('A'), 'emailIndex/p@example.com')));
+});
+test('only admins read support messages', async () => {
+  await assertFails(getDoc(doc(as('P'), 'supportRequests/r1')));
+  await assertSucceeds(getDoc(doc(as('A'), 'supportRequests/r1')));
+});
+test('only admins read the activity log', async () => {
+  await assertFails(getDoc(doc(as('P'), 'logs/l1')));
+  await assertSucceeds(getDoc(doc(as('A'), 'logs/l1')));
+});
+test('you cannot log activity as someone else', () => assertFails(setDoc(doc(as('X'), 'logs/l2'), { uid: 'P', event: 'x' })));
+test('only admins change settings', async () => {
+  await assertFails(setDoc(doc(as('P'), 'settings/signup'), { studentSelf: false }));
+  await assertSucceeds(setDoc(doc(as('A'), 'settings/signup'), { studentSelf: false }));
+});
+test('parent link requests only come from the Worker', () => assertFails(setDoc(doc(as('Q'), 'parentLinks/Q_S'), { by: 'Q', studentUid: 'S', status: 'pending' })));
+test('you cannot ask for Plus on someone else\'s behalf', () => assertFails(setDoc(doc(as('X'), 'plusRequests/P'), { uid: 'P', status: 'pending' })));
+test('nobody reads the rate limits', () => assertFails(getDoc(doc(as('A'), 'rateLimits/x'))));

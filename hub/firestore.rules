@@ -52,6 +52,9 @@ rules_version = '2';
 //   Friend's codes: referralCodes / referrals / referralCoupons, written by
 //   the Worker; users.ambassador and users.refCode only by admins and the Worker.
 //
+// Record ids: new packs, subjects, topics, questions, notes, classes and
+// shared sets must have plain ids (safeId), added Dec 2026.
+//
 // ROLLBACK: if anything stops working, paste the previous rules back
 // in the Firebase console (Firestore Database > Rules) and Publish.
 // ============================================================
@@ -77,6 +80,11 @@ service cloud.firestore {
     function guardianOf(d) { return d.get('parentUid', '') == me() || me() in d.get('guardianIds', []); }
     function teacherOf(d) { return me() in d.get('teacherIds', []); }
     function changedKeys() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // New records the app makes have plain ids (letters, digits, - and _).
+    // Ids end up in pages (links, data- attributes), so nobody can create one
+    // with quotes or other characters by writing to the database directly.
+    function safeId(id) { return id is string && id.matches('[A-Za-z0-9_-]{1,128}'); }
+    function newIdOK(id) { return request.method != 'create' || safeId(id); }
 
     // A valid, unused, unexpired invite for my email (for admin roles, or
     // to become a guardian of the students it lists)
@@ -263,7 +271,7 @@ service cloud.firestore {
       match /classes/{cid} {
         allow get: if true;
         allow list: if signedIn() && (me() == uid || isAdmin());
-        allow write: if signedIn() && (me() == uid || isAdmin());
+        allow write: if signedIn() && (me() == uid || isAdmin()) && newIdOK(cid);
 
         match /students/{sid} {
           allow read: if signedIn() && (me() == uid || me() == sid || isAdmin());
@@ -279,7 +287,7 @@ service cloud.firestore {
           function member() { return exists(/databases/$(database)/documents/users/$(uid)/classes/$(cid)/students/$(me())); }
           function validShare() {
             return request.resource.data.ownerUid == me()
-              && setId.matches(me() + '_.+')
+              && setId.matches(me() + '_[A-Za-z0-9_-]{1,128}')
               && request.resource.data.cards is list && request.resource.data.cards.size() <= 300
               && request.resource.data.name is string && request.resource.data.name.size() <= 120;
           }
@@ -431,10 +439,10 @@ service cloud.firestore {
         || resource.data.ownerUid == me());
       // Parents and teachers make private packs of their own; students make
       // one for their own flashcard sets (cards.html)
-      allow create: if isAdmin() || (signedIn()
+      allow create: if safeId(p) && (isAdmin() || (signedIn()
         && (hasRole(userDoc(me()), 'parent') || hasRole(userDoc(me()), 'teacher') || hasRole(userDoc(me()), 'student'))
         && request.resource.data.ownerUid == me()
-        && request.resource.data.visibility == 'private');
+        && request.resource.data.visibility == 'private'));
       allow update: if isAdmin() || ownerEditOK();
       allow delete: if isAdmin() || ownsPack(resource.data);
 
@@ -443,16 +451,16 @@ service cloud.firestore {
       // can need Plus: see topicOpen.
       match /subjects/{s} {
         allow read: if canReadPack(packDoc(p), p);
-        allow write: if canWriteInPack(p);
+        allow write: if canWriteInPack(p) && newIdOK(s);
 
         match /topics/{t} {
           allow read: if canReadPack(packDoc(p), p);
-          allow write: if canWriteInPack(p);
+          allow write: if canWriteInPack(p) && newIdOK(t);
 
           // Questions, notes and anything else inside a topic
           match /{sub}/{rest=**} {
             allow read: if canReadPack(packDoc(p), p) && topicOpen(p, s, t);
-            allow write: if canWriteInPack(p);
+            allow write: if canWriteInPack(p) && newIdOK(rest[rest.size() - 1]);
           }
         }
         // Anything else inside a subject
@@ -472,7 +480,7 @@ service cloud.firestore {
     match /content/{p}/subjects/{s}/topics/{t} {
       allow update: if canReadPack(packDoc(p), p) && !libraryPack(packDoc(p)) && changedKeys().hasOnly(['cheatSheet', 'shortAnswers']);
       match /notes/{n} {
-        allow create: if canReadPack(packDoc(p), p) && !libraryPack(packDoc(p));
+        allow create: if canReadPack(packDoc(p), p) && !libraryPack(packDoc(p)) && safeId(n);
       }
     }
 

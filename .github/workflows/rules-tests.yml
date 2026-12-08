@@ -1,0 +1,44 @@
+# Runs the database rules tests (tools/rules-tests) whenever the rules or
+# the tests change, or by hand from the Actions tab (Run workflow).
+name: Database rules tests
+on:
+  push:
+    paths: ['hub/firestore.rules', 'tools/rules-tests/**', '.github/workflows/rules-tests.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: tools/rules-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/rules-tests/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('tools/rules-tests/package-lock.json') }}
+      - run: npm ci
+      - run: npm test 2>&1 | tee test-output.log
+      - name: Summary
+        if: always()
+        run: |
+          { echo '## Database rules tests'; echo '```'; grep -E '✔|✖|ℹ (tests|pass|fail)' test-output.log || tail -40 test-output.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # Notes on the run's checks, readable without opening the log
+          pass=$(grep -oE 'ℹ pass [0-9]+' test-output.log | grep -oE '[0-9]+' || echo 0)
+          fail=$(grep -oE 'ℹ fail [0-9]+' test-output.log | grep -oE '[0-9]+' || echo '?')
+          echo "::notice title=Rules tests::pass ${pass}, fail ${fail}"
+          grep -E '^\s*✖' test-output.log | sed -E 's/^\s*✖ //' | head -20 | while read -r l; do echo "::error title=Rules test failed::${l}"; done
+          if ! grep -q 'ℹ pass' test-output.log; then tail -25 test-output.log | while read -r l; do echo "::warning title=Output::${l}"; done; fi
