@@ -4,11 +4,13 @@
 // with topicIds: the topics it covers (set by a parent in Manage student →
 // Study plan). In the hub, tests in the next 5 weeks get a card: when it
 // is, each topic with how recently it was quizzed, and "Revise for this
-// test", a quiz with just those topics chosen (quiz.html ?topics=…&test=…).
+// test", a quiz with just those topics chosen (quiz.html ?topics=…&test=…),
+// and "Exam mode", a timed exam on those topics (Plus; &exam=1).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261208j';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261208j';
+import { db } from './firebase-config.js?v=20261208k';
+import { hasPlus } from './auth.js?v=20261208k';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261208k';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -52,6 +54,7 @@ export async function mountUpcomingTests(el, profile, { packOf = () => null, pre
   }));
   const list = rows.filter(Boolean);
   if (!list.length) { el.innerHTML = ''; return; }
+  const plus = hasPlus(profile);
   el.innerHTML = `<div class="tests-card">
     <div class="tc-k">📝 Coming up</div>
     ${list.map(r => {
@@ -59,7 +62,7 @@ export async function mountUpcomingTests(el, profile, { packOf = () => null, pre
       return `<div class="tc-row">
         <div class="tc-head"><div><strong>${esc(r.e.name || r.subjectName)}</strong>${r.e.name && r.e.name !== r.subjectName ? ` <span class="tc-subj">${esc(r.subjectName)}</span>` : ''}
           <div class="tc-when">${esc(whenText(r.e.start))}${gaps ? ` · ${gaps} topic${gaps === 1 ? '' : 's'} not quizzed lately` : ' · every topic quizzed lately'}</div></div>
-          <a class="btn btn-primary tc-go" href="${esc(r.href)}"><i data-icon="zap"></i> Revise for this test</a></div>
+          <div class="tc-btns"><a class="btn btn-secondary tc-go" href="${esc(r.href + '&exam=1')}"><i data-icon="timer"></i> Exam mode${plus ? '' : ' <span class="tc-plus">PLUS</span>'}</a><a class="btn btn-primary tc-go" href="${esc(r.href)}"><i data-icon="zap"></i> Revise for this test</a></div></div>
         <div class="tc-topics">${r.topics.map(t => `<span class="tc-t ${coverageStatus(t.when)}" title="${esc(lastText(t.when))}">${esc(t.name)}</span>`).join('')}</div>
       </div>`; }).join('')}
   </div>`;
@@ -80,6 +83,8 @@ function addCss() {
   .tests-card .tc-t.recent::before { content: '✓ '; color: var(--color-success, #1f9d6b); font-weight: 700; }
   .tests-card .tc-t.never { border-style: dashed; }
   .tests-card .tc-t.stale { border-color: #e0a43f; }
-  @media (max-width: 560px) { .tests-card .tc-go { width: 100%; justify-content: center; } }
+  .tests-card .tc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tests-card .tc-plus { font-size: 0.64rem; font-weight: 800; color: #fff; background: linear-gradient(135deg, #ff7a59, #e0643f); padding: 2px 6px; border-radius: 999px; margin-left: 2px; }
+  @media (max-width: 560px) { .tests-card .tc-btns { width: 100%; } .tests-card .tc-go { flex: 1; justify-content: center; } }
   </style>`);
 }

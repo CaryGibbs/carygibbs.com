@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261208j"></script>
+  <script src="dev-flag.js?v=20261208k"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208j">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208j">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208j">
-  <link rel="manifest" href="manifest.webmanifest?v=20261208j">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208k">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208k">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208k">
+  <link rel="manifest" href="manifest.webmanifest?v=20261208k">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261208j">
-  <script src="icons.js?v=20261208j"></script>
-  <script src="help-sheet.js?v=20261208j" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261208k">
+  <script src="icons.js?v=20261208k"></script>
+  <script src="help-sheet.js?v=20261208k" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -178,6 +178,35 @@
     .timeup-box h3 { font-family: var(--font-heading); font-size: 1.3rem; margin-bottom: var(--space-sm); }
     .timeup-box p { color: var(--color-text-muted); margin-bottom: var(--space-md); line-height: 1.5; }
     .timeup-box .btn { margin: 4px; }
+    /* Practice quiz or Exam mode (Plus) */
+    .mode-pick { display: flex; gap: 4px; background: var(--color-surface-2); border-radius: var(--radius-pill); padding: 4px; margin: 0 auto var(--space-lg); max-width: 420px; }
+    .mode-pick button { flex: 1; border: 0; background: none; border-radius: var(--radius-pill); padding: 9px 12px; font: inherit; font-family: var(--font-ui); font-weight: 700; font-size: 0.9rem; color: var(--color-text-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .mode-pick button.on { background: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+    .mode-pick .plus-tag { font-size: 0.66rem; font-weight: 800; color: #fff; background: linear-gradient(135deg, #ff7a59, #e0643f); padding: 2px 7px; border-radius: 999px; letter-spacing: 0.03em; }
+    .exam-pick h2 { text-align: center; }
+    .exam-opts { display: flex; flex-direction: column; gap: var(--space-md); margin: var(--space-md) 0; }
+    .exam-row-label { font-family: var(--font-ui); font-weight: 700; font-size: 0.88rem; margin-bottom: 6px; }
+    .exam-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .exam-chips button { border: 2px solid var(--color-border); background: var(--color-surface); color: var(--color-text); border-radius: var(--radius-pill); padding: 8px 16px; font: inherit; font-family: var(--font-ui); font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+    .exam-chips button.on { border-color: var(--color-primary); background: var(--color-primary-glow); }
+    .exam-chips small { font-weight: 600; color: var(--color-text-muted); }
+    .exam-pick ul { padding-left: 1.2em; line-height: 1.6; font-size: 0.92rem; color: var(--color-text); margin: var(--space-sm) 0 var(--space-md); }
+    .exam-pick li { margin-bottom: 4px; }
+    .paper-clock { cursor: pointer; }
+    /* Exam results: marks by topic */
+    .exam-topics { text-align: left; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: var(--space-md) var(--space-lg); margin-bottom: var(--space-lg); }
+    .exam-topics h3 { font-family: var(--font-ui); font-size: 0.95rem; font-weight: 800; margin-bottom: 4px; }
+    .exam-topics .et-sub { font-size: 0.82rem; color: var(--color-text-muted); margin-bottom: 10px; }
+    .et-row { display: grid; grid-template-columns: 1fr 64px; gap: 4px 12px; align-items: center; padding: 6px 0; }
+    .et-row + .et-row { border-top: 1px solid var(--color-border); }
+    .et-name { font-size: 0.9rem; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .et-marks { font-family: var(--font-ui); font-weight: 800; font-size: 0.88rem; text-align: right; font-variant-numeric: tabular-nums; }
+    .et-bar { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--color-surface-2); overflow: hidden; }
+    .et-bar span { display: block; height: 100%; border-radius: 999px; background: var(--color-success); }
+    .et-bar span.mid { background: var(--color-warning, #f59f00); }
+    .et-bar span.low { background: var(--color-danger); }
+    .exam-topics .btn { margin-top: 12px; width: 100%; }
+    .ans-list-pts { margin: 4px 0 0 1.1em; padding: 0; font-size: 0.88rem; line-height: 1.5; }
 
     /* Reading texts: a passage shared by a set of questions, shown above each one */
     .q-passage { margin: 0 0 var(--space-md); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); }
@@ -455,7 +484,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261208j">
+  <link rel="stylesheet" href="ui.css?v=20261208k">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -484,6 +513,11 @@
   <!-- Setup: choose question types -->
   <div class="screen" id="screen-setup">
     <div class="setup-screen">
+      <!-- Practice quiz, or Exam mode (Plus): a timed mixed exam marked out of a total -->
+      <div class="mode-pick" id="mode-pick" role="tablist" hidden>
+        <button type="button" data-mode="practice" class="on" role="tab" aria-selected="true">Practice quiz</button>
+        <button type="button" data-mode="exam" role="tab" aria-selected="false"><i data-icon="timer"></i> Exam mode</button>
+      </div>
       <!-- Topics (whole-subject quizzes only) -->
       <div class="topic-pick" id="topic-pick" hidden>
         <div class="tp-head">
@@ -511,6 +545,8 @@
       </div>
       <!-- Timed practice paper (a topic set up as a paper, e.g. the SATs arithmetic paper) -->
       <div class="paper-intro" id="paper-intro" hidden></div>
+      <!-- Exam mode settings -->
+      <div class="exam-pick" id="exam-pick" hidden></div>
       <button class="btn btn-primary setup-start" id="btn-start-quiz" onclick="startQuiz()">Start quiz</button>
       <div class="setup-note" id="setup-note"></div>
     </div>
@@ -685,6 +721,9 @@
         </div>
       </div>
 
+      <!-- Exam mode: marks by topic, weakest first -->
+      <div class="exam-topics" id="exam-topics" hidden></div>
+
       <!-- Every answer, right and wrong, with why -->
       <div class="ans-review" id="ans-review" style="display:none;">
         <div class="ans-review-head">
@@ -721,23 +760,23 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261208j';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261208j';
-import { marksLeft, marksLeftText } from './marks.js?v=20261208j';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261208j';
-import { showPlusUpsell } from './plus.js?v=20261208j';
-import { askClaude, jsonOf } from './ai.js?v=20261208j';
-import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261208j';
-import { logEvent } from './log.js?v=20261208j';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261208j';
-import { showBadgePops } from './badge-pop.js?v=20261208j';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261208j';
-import { inOrder } from './order.js?v=20261208j';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261208j';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261208j';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261208j';
-import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261208j';
-import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261208j';
+import { auth, db } from './firebase-config.js?v=20261208k';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261208k';
+import { marksLeft, marksLeftText } from './marks.js?v=20261208k';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261208k';
+import { showPlusUpsell } from './plus.js?v=20261208k';
+import { askClaude, jsonOf } from './ai.js?v=20261208k';
+import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261208k';
+import { logEvent } from './log.js?v=20261208k';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261208k';
+import { showBadgePops } from './badge-pop.js?v=20261208k';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261208k';
+import { inOrder } from './order.js?v=20261208k';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261208k';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261208k';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261208k';
+import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261208k';
+import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261208k';
 addChartStyles();
 import {
   collection, getDocs, getDoc, query, orderBy,
@@ -758,6 +797,7 @@ const topicName   = params.get('topicName') || '';
 const testTopics  = (params.get('topics') || '').split(',').filter(Boolean);
 const testName    = params.get('test') || '';
 const reviewMode  = params.get('review') === '1';   // "Review today": questions that are due
+const examParam   = params.get('exam') === '1';     // open in Exam mode (Plus)
 let reviewSubject = '';                                // subject name to file a review session under
 
 /* ── State ───────────────────────────────────────────────── */
@@ -786,6 +826,10 @@ let marksInfo = null;      // without Plus: { cap, used, left } free AI marks th
 let paper = null;          // { minutes, name, startedAt, deadline, overtime, timer }
 let paperMarks = [];       // per question: { got, of, how, feedback, pending }
 let answeredAt = [];       // per question: when it was answered (marks by the time limit)
+// Exam mode (Plus): a timed exam mixed from the chosen topics and every question type,
+// run as a paper (paper.exam = true) and marked out of a total at the end
+let examMode = false;
+let examSet = { minutes: 30, extra: 1 };   // length and extra time (remembered on this device)
 
 const plusMarking = () => hasPlus(currentProfile);
 // Free AI marks left this week (the Worker counts them; this is for showing)
@@ -800,6 +844,7 @@ function showShortHint(q = questions[currentIdx]) {
   if (!el) return;
   const n = q?.type === 'short' ? marksOf(q) : 0;
   const guide = n ? `<b>${marksLabel(n)}.</b> ${writingGuide(n)} ` : 'Write as much detail as you can. ';
+  if (paper?.exam) { el.innerHTML = `${guide}It's marked at the end of the exam.`; return; }
   if (!marksInfo) { el.innerHTML = `${guide}Your answer will be marked.`; return; }
   el.innerHTML = marksInfo.left > 0
     ? `${guide}Your answer will be marked (${marksLeftText(marksInfo.left)}).`
@@ -924,6 +969,7 @@ async function loadQuestions() {
     if (!topicId) initTopics();
     initSelectedTypes();
     renderTypeList();
+    initModePick();
     showScreen('setup');
   } catch(e) {
     showToast('Failed to load questions: ' + e.message, 'error');
@@ -1154,6 +1200,7 @@ function renderTypeList() {
       ? `You've had most of these recently. Tick more question types for fresh ones.`
       : `${QUIZ_SIZE} questions, mixed from your chosen types.`;
   }
+  if (examMode) renderExamPick();   // (topics changed: the exam's size and button follow)
 }
 
 window._toggleType = function(t) {
@@ -1243,7 +1290,8 @@ function pickQuestions() {
 function beginQuestions() {
   currentIdx = 0; score = 0; selectedMCQIdx = null; results = []; answerLog = []; unmarked = new Set(); resetTally();
   paperMarks = []; answeredAt = [];
-  questions = paper ? questionPool.slice() : pickQuestions();
+  if (paper?.exam) { const ex = buildExam(paper.baseMinutes); questions = ex.qs; paper.total = ex.total; }
+  else questions = paper ? questionPool.slice() : pickQuestions();
   recentQuizIds.push(...questions.map(q => q.id));
   document.getElementById('q-total').textContent = questions.length;
   document.getElementById('stat-total').textContent = questions.length;
@@ -1287,6 +1335,119 @@ function setupPaper(t) {
   showScreen('setup');
 }
 
+/* ── Exam mode (Plus) ──────────────────────────────────────
+   A timed exam mixed from the chosen topics and every question type,
+   built to a mark total for the length chosen (about 0.8 marks a
+   minute, close to GCSE and A level papers). It runs on the paper
+   engine: a clock, no answers until the end, marks out of a total.
+   Written answers are marked in the background while the student
+   carries on. Results show marks by topic, weakest first. */
+const EXAM_LENGTHS = [15, 30, 45];
+const EXAM_EXTRA = [[1, 'Standard'], [1.25, '+25%'], [1.5, '+50%']];
+const EXAM_KEY = () => 'll_exam_' + (currentUser?.uid || 'anon');
+const marksPerMin = 0.8;
+// What each question is worth in an exam
+function examMarks(q) {
+  if (q.type === 'short') return marksOf(q);
+  if (q.type === 'method') return methodMarks(q);
+  if (q.type === 'match') return Math.max(1, Math.min(4, (q.pairs || []).length));
+  return Math.max(1, Number(q.marks) || 1);
+}
+// In a paper: what a question is worth (Exam mode, or a set paper such as SATs)
+const qMarks = q => paper?.exam ? examMarks(q) : methodMarks(q);
+
+// Choose the exam's questions: topics take turns (so every chosen topic comes up),
+// fresh and missed questions first, written answers kept to under half the marks,
+// then ordered quick marks first, longer answers last, as on a real paper
+function buildExam(minutes) {
+  const target = Math.max(6, Math.round(minutes * marksPerMin));
+  const hist = questionHistory();
+  const byTopic = {};
+  questionPool.forEach(q => (byTopic[q.loc?.t || q.topicId || '_'] = byTopic[q.loc?.t || q.topicId || '_'] || []).push(q));
+  const lists = shuffle(Object.values(byTopic)).map(l => rankQuestions(l, hist));
+  const writtenCap = Math.ceil(target * 0.45);
+  const picked = [];
+  let total = 0, written = 0;
+  for (let round = 0; total < target && lists.some(l => l.length); round++) {
+    for (const l of lists) {
+      if (total >= target) break;
+      while (l.length) {
+        const q = l.shift(), m = examMarks(q);
+        const isWritten = q.type === 'short' || q.type === 'method';
+        if (total + m > target + 2) continue;               // too big to fit now
+        if (isWritten && written + m > writtenCap) continue;  // keep a mix
+        picked.push(q); total += m; if (isWritten) written += m;
+        break;
+      }
+    }
+  }
+  picked.sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) || examMarks(a) - examMarks(b));
+  return { qs: picked, total, target };
+}
+const allMarks = () => questionPool.reduce((n, q) => n + examMarks(q), 0);
+
+function initModePick() {
+  if (reviewMode || paper) return;
+  try { const s = JSON.parse(localStorage.getItem(EXAM_KEY()) || 'null'); if (s) examSet = { minutes: EXAM_LENGTHS.includes(s.minutes) ? s.minutes : 30, extra: EXAM_EXTRA.some(e => e[0] === s.extra) ? s.extra : 1 }; } catch (e) {}
+  const box = document.getElementById('mode-pick');
+  box.hidden = false;
+  // Plus is shown to everyone; choosing it without Plus explains and links to upgrade
+  if (!plusMarking()) box.querySelector('[data-mode="exam"]').insertAdjacentHTML('beforeend', '<span class="plus-tag">PLUS</span>');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+  if (examParam) setMode('exam');
+}
+function setMode(m) {
+  if (m === 'exam' && !plusMarking()) { showPlusUpsell('Exam mode'); m = 'practice'; }
+  examMode = m === 'exam';
+  if (!examMode && paper?.exam) { stopClock(); paper = null; }
+  document.querySelectorAll('#mode-pick button').forEach(b => { const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  document.getElementById('type-pick').hidden = examMode;
+  document.getElementById('exam-pick').hidden = !examMode;
+  document.getElementById('nav-title').dataset.mode = m;
+  renderTypeList();   // (Exam mode: also draws the exam settings and the start button)
+  if (!examMode) document.getElementById('btn-start-quiz').textContent = 'Start quiz';
+}
+function renderExamPick() {
+  const box = document.getElementById('exam-pick');
+  const mins = Math.round(examSet.minutes * examSet.extra);
+  const have = allMarks();
+  const plan = buildExam(examSet.minutes);
+  const scope = chosenTopics && !allChosen() ? `${chosenTopics.size} chosen topic${chosenTopics.size === 1 ? '' : 's'}` : topicId ? esc(topicName || 'this topic') : 'every topic';
+  box.innerHTML = `<h2>Exam mode</h2>
+    <p class="setup-sub">A timed exam mixed from ${scope}, marked out of a total like the real thing.</p>
+    <div class="exam-opts">
+      <div><div class="exam-row-label">How long?</div><div class="exam-chips">${EXAM_LENGTHS.map(n =>
+        `<button type="button" data-min="${n}" class="${n === examSet.minutes ? 'on' : ''}">${n} min <small>· ~${Math.round(n * marksPerMin)} marks</small></button>`).join('')}</div></div>
+      <div><div class="exam-row-label">Extra time</div><div class="exam-chips">${EXAM_EXTRA.map(([x, l]) =>
+        `<button type="button" data-extra="${x}" class="${x === examSet.extra ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    </div>
+    <ul>
+      <li>Every question type, from ${scope}. Written answers show their marks, as on a real paper.</li>
+      <li>No answers or marks until the end. Stuck? Press <b>Skip</b> and keep going.</li>
+      <li>Tap the clock to hide it if it puts you off. When time's up, you can stop or finish without the clock.</li>
+      <li>At the end: your mark, your marks for each topic, and every answer with feedback.</li>
+    </ul>`;
+  box.querySelectorAll('[data-min]').forEach(b => b.onclick = () => { examSet.minutes = Number(b.dataset.min); saveExamSet(); renderExamPick(); });
+  box.querySelectorAll('[data-extra]').forEach(b => b.onclick = () => { examSet.extra = Number(b.dataset.extra); saveExamSet(); renderExamPick(); });
+  const btn = document.getElementById('btn-start-quiz'), note = document.getElementById('setup-note');
+  const none = chosenTopics && !chosenTopics.size;
+  btn.disabled = none || !plan.qs.length;
+  btn.textContent = `Start the exam (${mins} minutes)`;
+  note.textContent = none ? 'Pick at least one topic.'
+    : have < plan.target ? `These topics only have enough questions for about ${plan.total} marks, so this exam will be shorter. Add more topics for a longer one.`
+    : `About ${plan.qs.length} questions, ${plan.total} marks.`;
+}
+function saveExamSet() { try { localStorage.setItem(EXAM_KEY(), JSON.stringify(examSet)); } catch (e) {} }
+function startExam() {
+  const minutes = Math.round(examSet.minutes * examSet.extra);
+  const name = topicId ? (topicName || subjectName) : subjectName;
+  paper = { exam: true, minutes, baseMinutes: examSet.minutes, extra: examSet.extra, name: `${name} exam`, total: 0 };
+}
+// Leaving mid-exam loses it: check first
+window.addEventListener('beforeunload', e => {
+  if (paper?.exam && document.getElementById('screen-question').classList.contains('active')) { e.preventDefault(); e.returnValue = ''; }
+});
+
 const clockText = ms => { const sec = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
 function startClock() {
   clearInterval(paper.timer);
@@ -1296,11 +1457,14 @@ function startClock() {
   paper.overtime = false; paper.timeUpShown = false;
   const el = document.getElementById('paper-clock');
   el.hidden = false;
+  // Tap the clock to hide the time (some students find a countdown stressful); it still turns amber and red
+  el.onclick = () => { paper.hideClock = !paper.hideClock; tick(); };
   const tick = () => {
     const left = paper.deadline - Date.now();
-    if (left > 0) { el.textContent = clockText(left); el.className = 'paper-clock' + (left <= 5 * 60000 ? ' low' : ''); el.title = 'Time left'; }
+    const show = t => paper.hideClock ? '⏱' : t;
+    if (left > 0) { el.textContent = show(clockText(left)); el.className = 'paper-clock' + (left <= 5 * 60000 ? ' low' : ''); el.title = paper.hideClock ? 'Clock hidden: tap to show' : 'Time left: tap to hide'; }
     else {
-      el.textContent = '+' + clockText(-left); el.className = 'paper-clock over'; el.title = 'Over the time limit';
+      el.textContent = show('+' + clockText(-left)); el.className = 'paper-clock over'; el.title = 'Over the time limit';
       if (!paper.timeUpShown && document.getElementById('screen-question').classList.contains('active')) { paper.timeUpShown = true; timeUp(); }
     }
   };
@@ -1317,7 +1481,7 @@ function timeUp() {
   const box = document.createElement('div');
   box.className = 'timeup';
   box.innerHTML = `<div class="timeup-box" role="dialog" aria-modal="true" aria-labelledby="tu-h"><h3 id="tu-h">⏰ Time's up!</h3>
-    <p>That's ${paper.minutes} minute${paper.minutes === 1 ? '' : 's'}. In the real test you'd put your pencil down now. You can see how you did, or finish the paper without the clock (we'll show what you had when the time ran out too).</p>
+    <p>That's ${paper.minutes} minute${paper.minutes === 1 ? '' : 's'}. In the real test you'd put your pencil down now. You can see how you did, or finish the ${paper.exam ? 'exam' : 'paper'} without the clock (we'll show what you had when the time ran out too).</p>
     <button type="button" class="btn btn-primary" id="tu-stop">See my results</button><button type="button" class="btn btn-secondary" id="tu-go">Finish without the clock</button></div>`;
   document.body.appendChild(box);
   document.getElementById('tu-stop').onclick = () => { box.remove(); finishPaper(); };
@@ -1329,13 +1493,13 @@ function finishPaper() {
     if (answerLog[i]) continue;
     const q = questions[i];
     answerLog[i] = { type: q.type, text: q.question || q.sentence || q.instruction || '', why: q.explanation || '', yours: '', right: rightText(q), notDone: true };
-    paperMarks[i] = { got: 0, of: methodMarks(q), how: 'none' };
+    paperMarks[i] = { got: 0, of: qMarks(q), how: 'none' };
     results[i] = false;
   }
   currentIdx = questions.length;
   showResults();
 }
-const rightText = q => q.type === 'mcq' ? ((q.options || []).find(o => o.correct)?.text || '') : String(q.answer ?? '');
+const rightText = q => q.type === 'mcq' ? ((q.options || []).find(o => o.correct)?.text || '') : q.type === 'short' ? (q.markScheme || q.modelAnswer || '') : String(q.answer ?? '');
 
 // An answer in a paper: record it (got null = still being checked) and move on
 function paperAnswered(got, of, how = 'answer') {
@@ -1353,7 +1517,7 @@ document.getElementById('btn-skip').onclick = () => {
   const extra = { yours: '', right: rightText(q), skipped: true };
   if (q.type === 'method') extra.method = q.method || '';
   logAnswer(extra);
-  paperAnswered(0, methodMarks(q), 'none');
+  paperAnswered(0, qMarks(q), 'none');
 };
 
 // When the paper ends: wait for any working still being checked, then add up the marks
@@ -1361,23 +1525,35 @@ async function paperTotals() {
   stopClock();
   const pend = paperMarks.map(m => m?.pending).filter(Boolean);
   if (pend.length) {
-    document.getElementById('results-title').textContent = 'Checking your working…';
+    document.getElementById('results-title').textContent = paper.exam ? 'Marking your answers…' : 'Checking your working…';
     document.getElementById('results-sub').textContent = 'Nearly there.';
     await Promise.allSettled(pend);
   }
-  let got = 0, of = 0, inTime = 0, answeredN = 0;
+  let got = 0, of = 0, inTime = 0, answeredN = 0, notMarked = 0;
   questions.forEach((q, i) => {
-    const m = paperMarks[i] || { got: 0, of: methodMarks(q) };
+    const m = paperMarks[i] || { got: 0, of: qMarks(q) };
+    if (answerLog[i] && !answerLog[i].notDone && !answerLog[i].skipped) answeredN++;
+    // Exam mode: a written answer the marker couldn't mark is left out of the total
+    // (not counted as 0), as in practice quizzes
+    if (paper.exam && q.type === 'short' && m.how === 'error') { unmarked.add(i); notMarked++; return; }
     got += m.got; of += m.of;
     if (answeredAt[i] && answeredAt[i] <= paper.deadline) inTime += m.got;
-    if (answerLog[i] && !answerLog[i].notDone && !answerLog[i].skipped) answeredN++;
-    results[i] = m.got === m.of && m.of > 0;
+    // A written answer counts as right for reviews at 60%, as in practice quizzes
+    results[i] = q.type === 'short' ? m.of > 0 && m.got / m.of >= 0.6 : m.got === m.of && m.of > 0;
   });
-  const notChecked = paperMarks.filter(m => m && (m.how === 'used_up' || m.how === 'error')).length;
-  return { got, of, inTime, answeredN, notChecked, seconds: Math.round((Date.now() - paper.startedAt) / 1000) };
+  const notChecked = paperMarks.filter((m, i) => m && (m.how === 'used_up' || (m.how === 'error' && questions[i]?.type !== 'short'))).length;
+  return { got, of, inTime, answeredN, notChecked, notMarked, seconds: Math.round((Date.now() - paper.startedAt) / 1000) };
 }
 
 window._startQuiz = function() {
+  if (examMode) {
+    if (chosenTopics && !chosenTopics.size) return;
+    try {
+      if (chosenTopics && !allChosen()) localStorage.setItem(TOPICS_KEY(), JSON.stringify([...chosenTopics]));
+      else if (chosenTopics) localStorage.removeItem(TOPICS_KEY());
+    } catch (e) {}
+    startExam(); beginQuestions(); return;
+  }
   if (paper) { beginQuestions(); return; }
   if (selectedTypes.size === 0 || (chosenTopics && !chosenTopics.size)) return;
   try { localStorage.setItem(TYPES_KEY(), JSON.stringify([...selectedTypes])); } catch(e) {}
@@ -1389,6 +1565,7 @@ window._startQuiz = function() {
 };
 
 window._changeTypes = function() {
+  if (paper?.exam) stopClock();
   document.getElementById('progress-bar').style.width = '0%';
   renderTypeList();
   showScreen('setup');
@@ -1437,7 +1614,7 @@ function renderQuestion() {
   // Written answers show their marks, as on an exam paper
   const qm = document.getElementById('q-marks');
   if (q.type === 'short') { qm.textContent = `[${marksLabel(marksOf(q))}]`; qm.hidden = false; }
-  else if (q.type === 'method' || (paper && Number(q.marks) > 1)) { qm.textContent = `[${marksLabel(methodMarks(q))}]`; qm.hidden = false; }
+  else if (q.type === 'method' || (paper && (paper.exam || Number(q.marks) > 1))) { qm.textContent = `[${marksLabel(qMarks(q))}]`; qm.hidden = false; }
   else qm.hidden = true;
 
   // Image
@@ -1451,7 +1628,7 @@ function renderQuestion() {
   document.querySelectorAll('.q-input').forEach(el => el.style.display = 'none');
   document.getElementById('feedback-banner').classList.remove('visible','correct','wrong');
   document.getElementById('btn-submit').style.display = 'inline-flex';
-  document.getElementById('btn-submit').textContent = paper ? (currentIdx < questions.length - 1 ? 'Next →' : 'Finish the paper') : 'Check answer';
+  document.getElementById('btn-submit').textContent = paper ? (currentIdx < questions.length - 1 ? 'Next →' : `Finish the ${paper.exam ? 'exam' : 'paper'}`) : 'Check answer';
   document.getElementById('btn-skip').style.display = paper ? 'inline-flex' : 'none';
   document.getElementById('btn-next').style.display = 'none';
 
@@ -1609,6 +1786,7 @@ window._submitTF = function(btn) {
   const correct = userVal === answer;
   answered = true;
   logAnswer({ yours: userVal ? 'True' : 'False', right: answer ? 'True' : 'False' });
+  if (paper) { paperAnswered(correct ? 1 : 0, 1); return; }
 
   document.querySelectorAll('.tf-btn').forEach(b => b.disabled = true);
   btn.classList.add('selected');
@@ -1683,6 +1861,15 @@ function submitMatch() {
   if (Object.keys(picks).length < matchState.total) { showToast('Match every item first', 'error'); return; }
   answered = true;
   matchState.selectedLeft = null;
+  // Exam: marks for the pairs matched (worth up to 4), nothing shown until the end
+  if (paper) {
+    const okAt = i => picks[i] === i || (picks[i] !== undefined && sameText(pairs[i]?.right, pairs[picks[i]]?.right));
+    const pairLog = pairs.map((p, i) => ({ left: p.left, right: p.right, yours: pairs[picks[i]]?.right || '', ok: okAt(i) }));
+    logAnswer({ pairs: pairLog });
+    const of = qMarks(questions[currentIdx]), n = pairs.length || 1;
+    paperAnswered(Math.round(pairLog.filter(p => p.ok).length / n * of), of);
+    return;
+  }
   let right = 0;
   matchItems('left').forEach(el => {
     const i = +el.dataset.pairIdx;
@@ -1791,6 +1978,15 @@ window._submitAnswer = async function() {
     inp.disabled = true;
     answered = true;
     logAnswer({ yours: userAns, right: q.markScheme || q.modelAnswer || '' });
+    if (paper) {
+      // Exam: marked in the background while the student carries on
+      const idx = currentIdx, of = marksOf(q);
+      paperMarks[idx] = { got: 0, of, how: 'checking', pending: markShortQuiet(q, userAns).then(r => {
+        paperMarks[idx] = r;
+        if (answerLog[idx] && r.how === 'ai') Object.assign(answerLog[idx], { marks: `${r.got}/${r.of}`, aiWhy: r.feedback, missed: r.missed, toFull: r.toFull });
+      }) };
+      paperAnswered(null, of); return;
+    }
     document.getElementById('btn-submit').style.display = 'none';
     markShortWritten(q, userAns);
   }
@@ -1886,32 +2082,9 @@ async function markShortWritten(q, userAnswer) {
   // Without Plus: this week's free AI marks are used up, so check against the model answer
   if (marksInfo && marksInfo.left <= 0) { showMarksUsedUp(q, idx); showNextBtn(); return; }
 
-  // Mark at the student's real level, and spelling the way an examiner would
   const subj = await subjectOf(q);
-  const level = subj.level || 'GCSE';
-  const about = [level, subj.examBoard, subj.name].filter(Boolean).join(' ');
   const plus = plusMarking();
-  const outOf = marksOf(q);
-  const withSpag = plus && spagApplies(subj, userAnswer);
-  // Plus: examiner-style feedback (points hit and missed, how to get full marks) and, on
-  // longer answers in subjects where exams award them, separate SPaG feedback
-  const format = plus
-    ? `{"score":${Math.ceil(outOf / 2)},"outOf":${outOf},"feedback":"Specific feedback in 2-3 sentences.","covered":["each mark scheme point the answer gets credit for, in a few words"],"missed":["each mark scheme point it misses or only half makes"],"toFull":"One or two sentences: exactly what to add or change to get ${outOf}/${outOf}."${withSpag ? `,"spag":{"band":"High, Intermediate, Threshold or Not yet","feedback":"One or two sentences on spelling, punctuation and grammar, with one specific example to fix."}` : ''}}`
-    : `{"score":${Math.ceil(outOf / 2)},"outOf":${outOf},"feedback":"Specific feedback in 2-3 sentences. What they got right. What was missing or could be improved."}`;
-  const prompt = `You are marking a ${level} student's short answer question${subj.name ? ` (${about})` : ''}.
-
-Question: ${q.question}
-Mark scheme / model answer: ${q.markScheme}
-Student's answer: ${userAnswer}
-
-This question is worth ${outOf} mark${outOf === 1 ? '' : 's'}, and the student was told so. Score the answer out of ${outOf}. Be fair but rigorous about the content, as a teacher marking a test would be. ${markingGuide(outOf)}
-${markingSpellingRules(spellingMode(subj))}${plus ? `
-Mark like an examiner: compare the answer point by point with the mark scheme. List the points it gets credit for and the points it misses, then say exactly what would get it to full marks.` : ''}${withSpag ? `
-Also assess spelling, punctuation and grammar (SPaG) separately, the way GCSE exam boards do on extended answers: High (accurate spelling and punctuation, grammar controls meaning, wide range of specialist terms), Intermediate (considerable accuracy, a good range of specialist terms), Threshold (reasonable accuracy, some specialist terms), or Not yet. SPaG does not change the ${outOf}-mark score.` : ''}
-
-Respond ONLY with a JSON object in this exact format (no markdown, no backticks):
-${format}`;
-
+  const { prompt, outOf } = shortPrompt(q, userAnswer, subj, plus);
   try {
     // Model chosen in Admin → Settings (falls back automatically if it fails)
     const result = jsonOf(await askClaude('marking', prompt, 1000));   // room for newer models' thinking before the reply
@@ -1963,6 +2136,50 @@ ${format}`;
     showModelAnswer(q);
   }
   showNextBtn();
+}
+
+// Exam mode: mark a written answer in the background (the student carries on), with
+// examiner-style feedback kept for the answer review: { got, of, how, feedback, missed, toFull }
+async function markShortQuiet(q, userAnswer) {
+  const of = marksOf(q);
+  try {
+    const subj = await subjectOf(q);
+    const { prompt } = shortPrompt(q, userAnswer, subj, plusMarking());
+    const r = jsonOf(await askClaude('marking', prompt, 1000));
+    const got = Math.max(0, Math.min(of, Math.round(Number(r.score) || 0)));
+    return { got, of, how: 'ai', feedback: r.feedback || '', missed: Array.isArray(r.missed) ? r.missed.slice(0, 6) : [], toFull: r.toFull || '', spag: r.spag || null };
+  } catch (e) {
+    console.warn('Exam marking failed:', e.status || '', e.message);
+    return { got: 0, of, how: 'error' };
+  }
+}
+
+// The marking prompt for a written answer: { prompt, outOf }
+function shortPrompt(q, userAnswer, subj, plus) {
+  // Mark at the student's real level, and spelling the way an examiner would
+  const level = subj.level || 'GCSE';
+  const about = [level, subj.examBoard, subj.name].filter(Boolean).join(' ');
+  const outOf = marksOf(q);
+  const withSpag = plus && spagApplies(subj, userAnswer);
+  // Plus: examiner-style feedback (points hit and missed, how to get full marks) and, on
+  // longer answers in subjects where exams award them, separate SPaG feedback
+  const format = plus
+    ? `{"score":${Math.ceil(outOf / 2)},"outOf":${outOf},"feedback":"Specific feedback in 2-3 sentences.","covered":["each mark scheme point the answer gets credit for, in a few words"],"missed":["each mark scheme point it misses or only half makes"],"toFull":"One or two sentences: exactly what to add or change to get ${outOf}/${outOf}."${withSpag ? `,"spag":{"band":"High, Intermediate, Threshold or Not yet","feedback":"One or two sentences on spelling, punctuation and grammar, with one specific example to fix."}` : ''}}`
+    : `{"score":${Math.ceil(outOf / 2)},"outOf":${outOf},"feedback":"Specific feedback in 2-3 sentences. What they got right. What was missing or could be improved."}`;
+  const prompt = `You are marking a ${level} student's short answer question${subj.name ? ` (${about})` : ''}.
+
+Question: ${q.question}
+Mark scheme / model answer: ${q.markScheme}
+Student's answer: ${userAnswer}
+
+This question is worth ${outOf} mark${outOf === 1 ? '' : 's'}, and the student was told so. Score the answer out of ${outOf}. Be fair but rigorous about the content, as a teacher marking a test would be. ${markingGuide(outOf)}
+${markingSpellingRules(spellingMode(subj))}${plus ? `
+Mark like an examiner: compare the answer point by point with the mark scheme. List the points it gets credit for and the points it misses, then say exactly what would get it to full marks.` : ''}${withSpag ? `
+Also assess spelling, punctuation and grammar (SPaG) separately, the way GCSE exam boards do on extended answers: High (accurate spelling and punctuation, grammar controls meaning, wide range of specialist terms), Intermediate (considerable accuracy, a good range of specialist terms), Threshold (reasonable accuracy, some specialist terms), or Not yet. SPaG does not change the ${outOf}-mark score.` : ''}
+
+Respond ONLY with a JSON object in this exact format (no markdown, no backticks):
+${format}`;
+  return { prompt, outOf };
 }
 
 // Plus: what earned marks, what didn't, how to get full marks, and SPaG
@@ -2085,7 +2302,9 @@ async function showResults() {
   if (!isPreview()) syncLobey(currentProfile);
   // A paper is scored in marks; a quiz in questions (unmarked written answers left out)
   let total, pct, got = score, pt = null;
-  document.getElementById('btn-change-types').style.display = paper ? 'none' : '';
+  document.getElementById('btn-change-types').style.display = paper && !paper.exam ? 'none' : '';
+  document.getElementById('btn-change-types').innerHTML = paper?.exam ? '<i data-icon="sliders-horizontal"></i> Change exam settings' : '<i data-icon="sliders-horizontal"></i> Change question types';
+  document.getElementById('exam-topics').hidden = true;
   if (paper) {
     document.getElementById('nav-progress').textContent = '';
     pt = await paperTotals();
@@ -2105,13 +2324,15 @@ async function showResults() {
   document.getElementById('stat-wrong-label').textContent = pt ? 'Marks missed' : 'Wrong';
   document.getElementById('stat-total-label').textContent = pt ? 'Answered' : 'Questions';
   renderAnswerReview();
+  if (paper?.exam) renderExamTopics();
 
   const resultTitle = pct >= 80 ? 'Excellent work!' : pct >= 60 ? 'Good effort!' : pct >= 40 ? 'Keep practising' : 'Don\'t give up!';
   document.getElementById('results-title').textContent = resultTitle;
   document.getElementById('results-sub').textContent = pt
-    ? `You got ${got} out of ${total} marks on ${paper.name}, in ${(m => `${m} minute${m === 1 ? '' : 's'}`)(Math.max(1, Math.round(pt.seconds / 60)))}.`
+    ? `You got ${got} out of ${total} marks ${paper.exam ? 'in your' : 'on'} ${paper.name}, in ${(m => `${m} minute${m === 1 ? '' : 's'}`)(Math.max(1, Math.round(pt.seconds / 60)))}.`
       + (paper.overtime ? ` When the ${paper.minutes} minute${paper.minutes === 1 ? ' was' : 's were'} up, you had ${pt.inTime} mark${pt.inTime === 1 ? '' : 's'}.` : '')
       + (pt.notChecked ? ` ${pt.notChecked === 1 ? 'One answer\'s working' : `${pt.notChecked} answers' working`} couldn't be checked, so compare it with the method in your answers below.` : '')
+      + (pt.notMarked ? ` ${pt.notMarked === 1 ? 'One written answer' : `${pt.notMarked} written answers`} couldn't be marked just now, so ${pt.notMarked === 1 ? 'it\'s' : 'they\'re'} left out of the total: compare with the full answer below.` : '')
     : `You scored ${score} out of ${total} on ${reviewMode ? 'today\'s review' : (topicName || subjectName)}`;
   document.getElementById('results-icon').innerHTML = `<i data-icon="${pct >= 80 ? 'party-popper' : pct >= 60 ? 'thumbs-up' : pct >= 40 ? 'book-open' : 'dumbbell'}"></i>`;
   document.getElementById('results-icon').dataset.band = pct >= 80 ? 'great' : pct >= 60 ? 'good' : 'low';
@@ -2135,7 +2356,9 @@ async function showResults() {
     const session = {
       date: Date.now(),
       subject: reviewMode ? reviewSubject : subjectName,
-      topic: reviewMode ? 'Review today' : (topicName || scopeLabel() || subjectName),
+      topic: reviewMode ? 'Review today'
+        : paper?.exam ? [`Exam mode (${paper.minutes} min)`, topicName || scopeLabel()].filter(Boolean).join(' · ')
+        : (topicName || scopeLabel() || subjectName),
       score: got, total, pct,
       minutesSpent,
       secondsSpent,
@@ -2151,6 +2374,7 @@ async function showResults() {
     if (reviewMode) session.review = true;   // (Firestore won't store 'undefined')
     // A timed paper: scored in marks; what they had when the time ran out
     if (pt) session.timedPaper = { minutes: paper.minutes, marks: got, of: total, inTime: pt.inTime, overtime: !!paper.overtime, answered: pt.answeredN, questions: questions.length };
+    if (pt && paper.exam) Object.assign(session.timedPaper, { exam: true, extra: paper.extra });
     try {
       // Save session
       await updateDoc(doc(db, 'users', currentUser.uid), {
@@ -2182,6 +2406,31 @@ async function showResults() {
       console.warn('Session/XP save failed:', e.message);
     }
   }
+}
+
+// Exam mode: marks for each topic, weakest first, and a quiz on the weakest ones
+function renderExamTopics() {
+  const box = document.getElementById('exam-topics');
+  const names = {};
+  subjectTopicList.forEach(t => { names[t.id] = t.name; });
+  const by = {};
+  questions.forEach((q, i) => {
+    if (unmarked.has(i)) return;
+    const t = q.loc?.t || q.topicId || topicId || '_';
+    const m = paperMarks[i] || { got: 0, of: qMarks(q) };
+    const row = by[t] = by[t] || { id: t, name: names[t] || topicName || 'Topic', got: 0, of: 0 };
+    row.got += m.got; row.of += m.of;
+  });
+  const rows = Object.values(by).filter(r => r.of > 0).sort((a, b) => a.got / a.of - b.got / b.of || b.of - a.of);
+  if (rows.length < 2) { box.hidden = true; return; }
+  const weak = rows.filter(r => r.got / r.of < 0.6 && r.id !== '_');
+  const practise = weak.length ? `quiz.html?${new URLSearchParams({ groupId, subjectId, subjectName, topics: weak.map(r => r.id).join(','), test: 'Exam: topics to work on' })}` : '';
+  box.innerHTML = `<h3>Your marks by topic</h3>
+    <div class="et-sub">Weakest first. A small number of marks in a topic is a rough guide, not the full picture.</div>
+    ${rows.map(r => { const p = r.got / r.of; return `<div class="et-row"><div class="et-name">${esc(r.name)}</div><div class="et-marks">${r.got}/${r.of}</div>
+      <div class="et-bar"><span class="${p < 0.4 ? 'low' : p < 0.7 ? 'mid' : ''}" style="width:${Math.max(3, Math.round(p * 100))}%"></span></div></div>`; }).join('')}
+    ${practise ? `<a class="btn btn-primary" href="${esc(practise)}"><i data-icon="zap"></i> Practise ${weak.length === 1 ? 'this topic' : `these ${weak.length} topics`}</a>` : ''}`;
+  box.hidden = false;
 }
 
 function showResultLobey(mood, line) {
@@ -2237,7 +2486,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261208j');
+    const { openSupport } = await import('./support.js?v=20261208k');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,
@@ -2298,6 +2547,8 @@ function renderAnswerReview() {
     }
     if (a.type === 'short') {
       if (a.aiWhy) html += `<div class="ans-why"><span class="ans-label">Marker's feedback</span>${esc(a.aiWhy)}</div>`;
+      if (a.missed?.length) html += `<div class="ans-why"><span class="ans-label">Points to add</span><ul class="ans-list-pts">${a.missed.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+      if (a.toFull) html += `<div class="ans-why"><span class="ans-label">To get full marks</span>${esc(a.toFull)}</div>`;
       if (a.right) html += `<div class="ans-why"><span class="ans-label">What a full answer includes</span>${esc(a.right)}</div>`;
       if (status === 'unmarked') html += `<div class="ans-row ans-label">This one couldn't be marked, so it doesn't count as right or wrong.</div>`;
     } else if (a.type === 'method') {

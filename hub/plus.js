@@ -4,7 +4,7 @@
 // this dialog, with a link to the Plus page to upgrade.
 // ============================================================
 
-import { isPlusTier } from './auth.js?v=20261208j';
+import { isPlusTier } from './auth.js?v=20261208k';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -12,6 +12,7 @@ export const PLUS_FEATURES = [
   'Every topic in the ready-made Lobe Limpet packs (each subject has free sample topics)',
   'Notes and questions made for you, from your own notes, a document or just a topic name',
   'Unlimited marking of written answers, with examiner-style feedback and spelling, punctuation and grammar (SPaG) feedback on longer answers',
+  'Exam mode: timed exams mixed from a subject\'s topics, marked out of a total, with marks for each topic',
   'Flashcards made for you, with meanings filled in for the terms you type',
   'Upload PDFs and Word documents to build revision from',
   'Read scanned pages, photos and diagrams',
