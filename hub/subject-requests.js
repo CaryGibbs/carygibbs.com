@@ -10,20 +10,21 @@
 // "Won't build" (8 Dec 2026) marks a group declined, with the choice to
 // tell the students who asked: an optional message on each request (msg,
 // tell), shown once on their hub (subject-setup.js declinedNotes), and
-// optionally emailed to whoever asked (Worker 'subjectDeclineEmail', which
-// saves emailedAt on each request).
+// optionally emailed to whoever asked (Worker 'subjectRequestEmail', which
+// saves emailedAt on each request). "We'll build it" (status planned) and
+// "Built it" (done) can tell them the same way.
 // Tick some and "Copy for Claude": a ready-made brief to paste into a
 // Claude chat in the project, which builds the packs the standard way
 // (spec topics, notes and 30 questions a topic, answers checked, free
 // samples) and marks them built.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261208f';
-import { listPacks } from './packs.js?v=20261208f';
-import { matchPick, normSubject } from './subject-setup.js?v=20261208f';
-import { logEvent } from './log.js?v=20261208f';
-import { workerAction } from './ai.js?v=20261208f';
-import { setNavCount } from './shell.js?v=20261208f';
+import { db } from './firebase-config.js?v=20261208g';
+import { listPacks } from './packs.js?v=20261208g';
+import { matchPick, normSubject } from './subject-setup.js?v=20261208g';
+import { logEvent } from './log.js?v=20261208g';
+import { workerAction } from './ai.js?v=20261208g';
+import { setNavCount } from './shell.js?v=20261208g';
 import { collection, getDocs, getDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -63,6 +64,12 @@ let state = { show: 'open', rows: [], official: [], sel: new Set(), people: new 
 const person = uid => state.people.get(uid) || { name: '', email: '' };
 const nameOf = uid => person(uid).name || person(uid).email || (person(uid).gone ? 'a deleted account' : 'an account with no name');
 // Who asked: "Sam Jones" or "Alex Smith (parent, for Jamie)"
+// "told in the app, emailed all" for a set of requests
+const sentText = list => {
+  const told = list.filter(r => r.tell).length, e = list.filter(r => r.emailedAt).length;
+  if (!told) return 'not told';
+  return `told in the app${e ? `, emailed ${e === list.length ? (e === 1 ? 'them' : 'all') : `${e} of ${list.length}`}` : ', not emailed'}`;
+};
 const whoText = r => r.role === 'teacher' ? `${nameOf(r.uid)} (teacher)`
   : r.role === 'parent' || r.forUid ? `${nameOf(r.uid)} (parent${r.forUid ? `, for ${nameOf(r.forUid)}` : ', no student chosen'})` : nameOf(r.uid);
 
@@ -95,11 +102,13 @@ function groups() {
     map.set(key, g);
   }
   return [...map.values()].map(g => {
-    const open = g.items.filter(r => r.status !== 'done' && r.status !== 'declined');
+    const open = g.items.filter(r => r.status !== 'done' && r.status !== 'declined');   // open or planned
     const declined = g.items.filter(r => r.status === 'declined');
+    const planned = open.filter(r => r.status === 'planned');
     const m = matchPick({ level: g.level, subject: g.subject, board: g.board }, state.official);
     return { ...g, open, status: open.length ? 'open' : declined.length ? 'declined' : 'done',
-      msg: (declined.find(r => r.tell && r.msg) || {}).msg || '', told: declined.filter(r => r.tell).length, declined, students: g.items.filter(r => r.role === 'student').length,
+      msg: (declined.find(r => r.tell && r.msg) || {}).msg || '', told: declined.filter(r => r.tell).length, declined, planned, unplanned: open.filter(r => r.status !== 'planned'),
+      planMsg: (planned.find(r => r.tell && r.msg) || {}).msg || '', students: g.items.filter(r => r.role === 'student').length,
       parents: g.items.filter(r => r.role === 'parent').length, other: g.items.filter(r => r.kind === 'otherBoard').length,
       tiers: [...new Set(g.items.map(r => r.tier).filter(Boolean))], m };
   });
@@ -163,15 +172,17 @@ function draw(box, ctx) {
           ${g.other ? `<div class="sr-sub">${g.other} took another board's pack meanwhile</div>` : ''}
           ${g.tiers.length ? `<div class="sr-sub">Tier: ${esc(g.tiers.join(', '))}</div>` : ''}
           ${haveText(g)}
+          ${g.status === 'open' && g.planned.length ? `<div class="sr-msg">We'll build it${g.unplanned.length ? ` (${g.planned.length} of ${g.open.length} told)` : ''} · ${sentText(g.planned)}${g.planMsg ? `: “${esc(g.planMsg)}”` : ''}</div>` : ''}
+          ${g.status === 'done' ? `<div class="sr-msg">Built · ${sentText(g.items.filter(r => r.status === 'done'))}</div>` : ''}
           ${g.status === 'declined' ? `<div class="sr-msg">Won't build · ${g.told ? `told on their hub${(() => { const e = g.declined.filter(r => r.emailedAt).length; return e ? `, emailed ${e === g.declined.length ? (e === 1 ? 'them' : 'all') : `${e} of ${g.declined.length}`}` : ', not emailed'; })()}: “${esc(g.msg)}”` : 'not told'}</div>` : ''}</td>
         <td class="sr-hide">${[g.students ? `${g.students} student${g.students === 1 ? '' : 's'}` : '', g.parents ? `${g.parents} parent${g.parents === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ')}
           <div class="sr-who">${g.items.map(r => esc(whoText(r))).join('<br>')}</div></td>
         <td class="sr-hide">${esc(day(g.latest))}</td>
         <td style="text-align:right;white-space:nowrap">${g.status === 'open'
-          ? `<span class="sr-act"><button class="btn btn-sm btn-ghost" data-sr-no="${esc(g.key)}">Won't build</button><button class="btn btn-sm btn-primary" data-sr-done="${esc(g.key)}">Built it</button></span>`
+          ? `<span class="sr-act">${g.unplanned.length ? `<button class="btn btn-sm btn-secondary" data-sr-plan="${esc(g.key)}" title="Tell them it's on its way">We'll build it</button>` : ''}<button class="btn btn-sm btn-ghost" data-sr-no="${esc(g.key)}">Won't build</button><button class="btn btn-sm btn-primary" data-sr-done="${esc(g.key)}">Built it</button></span>`
           : `<button class="btn btn-sm btn-ghost" data-sr-open="${esc(g.key)}">Reopen</button>`}</td></tr>`).join('')}
     </tbody></table>` : `<div class="empty-state"><p>${state.show === 'open' ? 'Nothing waiting. When a student or parent asks for a subject we don\'t have, it shows here.' : state.show === 'declined' ? 'Nothing marked won\'t build.' : 'Nothing here yet.'}</p></div>`}
-    <p style="color:var(--color-text-muted);font-size:0.8rem;margin-top:12px;line-height:1.5">Students who asked see "Your subject is here" on their hub as soon as a matching Lobe Limpet pack exists (same level, subject and board), whether or not you mark it built here. Won't build: if you choose to tell them, students see your message once on their hub (for a parent's request, the student they asked for sees it), and you can email it to whoever asked. Reopen takes the hub note back (emails already sent can't be).</p>`;
+    <p style="color:var(--color-text-muted);font-size:0.8rem;margin-top:12px;line-height:1.5">We'll build it, Built it and Won't build can each tell the people who asked, in the app (a note on the student's hub, and "Subjects you asked for" on a parent's or teacher's home page) and by email. Students also see "Your subject is here" as soon as a matching Lobe Limpet pack exists (same level, subject and board), whether or not you mark it built. Reopen takes the app notes back (emails already sent can't be).</p>`;
   box.querySelectorAll('[data-sr-show]').forEach(b => b.onclick = () => { state.show = b.dataset.srShow; draw(box, ctx); });
   box.querySelectorAll('[data-sr-sel]').forEach(c => c.onchange = () => { c.checked ? state.sel.add(c.dataset.srSel) : state.sel.delete(c.dataset.srSel); draw(box, ctx); });
   box.querySelector('#sr-copy')?.addEventListener('click', async () => {
@@ -188,43 +199,53 @@ function draw(box, ctx) {
       ctx.showToast("Couldn't copy automatically: select the text and copy it.", 'info');
     }
   });
-  // status: done (built), declined (won't build, extra: { msg, tell }) or open (reopen)
+  // status: planned (we'll build it), done (built), declined (won't build), each
+  // with extra { tell, email, msg }; or open (reopen)
   const mark = async (key, status, btn, extra = {}) => {
     const g = all.find(x => x.key === key); if (!g) return false;
     btn?.classList.add('loading');
     try {
       const todo = status === 'open' ? g.items.filter(r => r.status === 'done' || r.status === 'declined')
-        : g.items.filter(r => r.status !== 'done' && r.status !== 'declined');
-      const msg = status === 'declined' && extra.tell ? String(extra.msg || '').trim().slice(0, 500) : '';
+        : status === 'planned' ? g.unplanned : g.open;
+      const msg = status !== 'open' && extra.tell ? String(extra.msg || '').trim().slice(0, 500) : '';
       const ch = { status, doneAt: status === 'open' ? null : Date.now(), msg, tell: !!msg, emailedAt: null };
       await Promise.all(todo.map(r => updateDoc(doc(db, 'subjectRequests', r.id), ch)));
       todo.forEach(r => Object.assign(r, ch));
-      if (status !== 'open') state.sel.delete(key);
-      const what = { done: 'built', open: 'reopened', declined: msg ? `won't build (told ${todo.length})` : "won't build (not told)" }[status];
-      logEvent('admin.subject_request', { detail: `${g.level} ${g.subject}${g.board ? ` (${g.board})` : ''}: ${what}` });
-      let note = { done: 'Marked built', open: 'Reopened', declined: msg ? `Marked won't build. The message is on their hub.` : "Marked won't build" }[status];
+      if (status === 'done' || status === 'declined') state.sel.delete(key);
+      const word = { planned: "we'll build it", done: 'built', declined: "won't build", open: 'reopened' }[status];
+      logEvent('admin.subject_request', { detail: `${g.level} ${g.subject}${g.board ? ` (${g.board})` : ''}: ${word}${status === 'open' ? '' : msg ? ` (told ${todo.length})` : ' (not told)'}` });
+      const Word = { planned: "Marked we'll build it", done: 'Marked built', declined: "Marked won't build", open: 'Reopened' }[status];
+      let note = msg ? `${Word}. They'll see it in the app.` : Word;
       if (msg && extra.email) {
         try {
-          const res = await workerAction('subjectDeclineEmail', { ids: todo.map(r => r.id) });
+          const res = await workerAction('subjectRequestEmail', { ids: todo.map(r => r.id) });
           const now = Date.now();
           (res.sent || []).forEach(x => { const r = todo.find(y => y.id === x.id); if (r) r.emailedAt = now; });
           const why = [...new Set((res.skipped || []).map(x => x.why))];
-          note = `Marked won't build. Emailed ${(res.sent || []).length} of ${todo.length}${why.length ? ` (not sent: ${why.join(', ')})` : ''}; the message is on their hub too.`;
-        } catch (e) { note = `Marked won't build and the message is on their hub, but the emails didn't send: ${e.message}`; }
+          note = `${Word}. Emailed ${(res.sent || []).length} of ${todo.length}${why.length ? ` (not sent: ${why.join(', ')})` : ''}, and it's in the app too.`;
+        } catch (e) { note = `${Word} and it's in the app, but the emails didn't send: ${e.message}`; }
       }
       ctx.showToast(note, 'success');
       draw(box, ctx);
       return true;
     } catch (e) { btn?.classList.remove('loading'); ctx.showToast('Could not update: ' + e.message, 'error'); return false; }
   };
-  box.querySelectorAll('[data-sr-done]').forEach(b => b.onclick = () => mark(b.dataset.srDone, 'done', b));
+  const open = (k, kind) => { const g = all.find(x => x.key === k); if (g) notifyDialog(g, kind, (extra, btn) => mark(g.key, kind, btn, extra)); };
+  box.querySelectorAll('[data-sr-plan]').forEach(b => b.onclick = () => open(b.dataset.srPlan, 'planned'));
+  box.querySelectorAll('[data-sr-done]').forEach(b => b.onclick = () => open(b.dataset.srDone, 'done'));
+  box.querySelectorAll('[data-sr-no]').forEach(b => b.onclick = () => open(b.dataset.srNo, 'declined'));
   box.querySelectorAll('[data-sr-open]').forEach(b => b.onclick = () => mark(b.dataset.srOpen, 'open', b));
-  box.querySelectorAll('[data-sr-no]').forEach(b => b.onclick = () => {
-    const g = all.find(x => x.key === b.dataset.srNo); if (g) declineDialog(g, (extra, btn) => mark(g.key, 'declined', btn, extra));
-  });
 }
 
-// A starting message for "Won't build", in Lobe Limpet's voice
+// Starting messages, in Lobe Limpet's voice
+const nameText = g => `${g.board ? `${g.board} ` : ''}${g.level === 'Other' ? g.subject : `${g.level} ${g.subject}`}`;
+export function planText(g) {
+  return `Good news: we're making a ${nameText(g)} pack, with notes and questions for every topic. We'll let you know as soon as it's ready.`;
+}
+export function builtText(g) {
+  const pack = g.m?.status === 'ready' ? g.m.pack.name : nameText(g);
+  return `Good news: ${pack} is now on Lobe Limpet, with notes and questions for every topic. Thank you for asking for it.`;
+}
 export function declineText(g) {
   const name = `${g.board ? `${g.board} ` : ''}${g.level === 'Other' ? g.subject : `${g.level} ${g.subject}`}`;
   const close = g.m?.status === 'close' ? g.m.packs.map(p => p.name) : [];
@@ -233,25 +254,34 @@ export function declineText(g) {
       : ' In the meantime, you can make your own topics from your class notes.');
 }
 
-function declineDialog(g, onSave) {
+const KIND = {
+  planned: { title: "We'll build it", intro: "It stays in To build (and in Copy for Claude), marked as planned.", text: planText, verb: "We'll build it" },
+  done: { title: 'Built', intro: 'It moves to Built.', text: builtText, verb: 'Built it' },
+  declined: { title: "Won't build", intro: "It moves to Won't build and leaves the Copy for Claude list. Reopen any time.", text: declineText, verb: "Won't build" },
+};
+function notifyDialog(g, kind, onSave) {
   document.getElementById('sr-dlg')?.remove();
-  const n = g.open.length;
+  const K = KIND[kind];
+  const reqs = kind === 'planned' ? g.unplanned : g.open;
+  const n = reqs.length;
   const who = n === 1 ? 'the 1 person who asked' : `the ${n} people who asked`;
   const title = `${g.level === 'Other' ? g.subject : `${g.level} ${g.subject}`}${g.board ? ` · ${g.board}` : ''}`;
+  const noPack = kind === 'done' && g.m?.status !== 'ready'
+    ? `<p class="sr-hint" style="margin:0 0 12px;color:#9a4b05">No matching Lobe Limpet pack found yet (same level, subject and board), so the app won't show it as ready. Check the pack's name, level and board, or mark it built once it's there.</p>` : '';
   document.body.insertAdjacentHTML('beforeend', `<div class="modal-overlay open sr-dlg" id="sr-dlg" role="dialog" aria-modal="true" aria-labelledby="sr-dlg-t">
     <div class="modal" style="max-width:540px">
-      <div class="modal-header"><div class="modal-title" id="sr-dlg-t">Won't build: ${esc(title)}</div>
+      <div class="modal-header"><div class="modal-title" id="sr-dlg-t">${esc(K.title)}: ${esc(title)}</div>
         <button class="modal-close" data-sr-x aria-label="Close">✕</button></div>
-      <p class="sr-hint" style="margin:0 0 12px">It moves to Won't build and leaves the Copy for Claude list. Reopen any time.</p>
+      <p class="sr-hint" style="margin:0 0 12px">${esc(K.intro)}</p>${noPack}
       <label class="sr-tick"><input type="checkbox" id="sr-tell" checked> <span><b>Tell ${esc(who)}</b><br><span class="sr-hint" style="margin:0">In the app: a note on the student's hub (shown once), and under "Subjects you asked for" on a parent's or teacher's home page.</span></span></label>
       <div id="sr-msgbox">
         <label class="sr-tick" style="margin-left:24px"><input type="checkbox" id="sr-email" checked> <span><b>Email them too</b><br><span class="sr-hint" style="margin:0">To whoever asked: the student, or the parent who asked for them. From Lobe Limpet, replies to support@.</span></span></label>
         <ul class="sr-people" id="sr-people"></ul>
-        <textarea id="sr-text" maxlength="500" aria-label="Message">${esc(declineText(g))}</textarea>
+        <textarea id="sr-text" maxlength="500" aria-label="Message">${esc(K.text(g))}</textarea>
         <p class="sr-hint">Up to 500 characters. Signed "Lobe Limpet".</p></div>
       <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">
         <button class="btn btn-ghost" data-sr-x>Cancel</button>
-        <button class="btn btn-primary" id="sr-save">Won't build</button></div>
+        <button class="btn btn-primary" id="sr-save">${esc(K.verb)}</button></div>
     </div></div>`);
   const dlg = document.getElementById('sr-dlg');
   const close = () => dlg.remove();
@@ -259,10 +289,9 @@ function declineDialog(g, onSave) {
   dlg.onclick = e => { if (e.target === dlg) close(); };
   dlg.onkeydown = e => { if (e.key === 'Escape') close(); };
   const tell = dlg.querySelector('#sr-tell'), mail = dlg.querySelector('#sr-email'), save = dlg.querySelector('#sr-save');
-  // Each person and how they'll hear: hub note (the student) and/or email (whoever asked)
   // Each person and how they'll hear: email (whoever asked), the student's hub,
   // and "Subjects you asked for" on a parent's or teacher's home
-  const people = () => g.open.map(r => {
+  const people = () => reqs.map(r => {
     const em = person(r.uid).email;
     const email = mail.checked ? (em ? `email to ${esc(em)}` : 'no email address') : '';
     let who, how;
@@ -276,7 +305,7 @@ function declineDialog(g, onSave) {
   const sync = () => {
     dlg.querySelector('#sr-msgbox').style.display = tell.checked ? '' : 'none';
     dlg.querySelector('#sr-people').innerHTML = people();
-    save.textContent = !tell.checked ? "Won't build" : mail.checked ? "Won't build, tell and email" : "Won't build and tell them";
+    save.textContent = !tell.checked ? K.verb : mail.checked ? `${K.verb}, tell and email` : `${K.verb} and tell them`;
   };
   tell.onchange = sync; mail.onchange = sync; sync();
   save.onclick = async () => {

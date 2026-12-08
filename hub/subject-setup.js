@@ -12,8 +12,9 @@
 //       another board, or board not sure) or none (not on Lobe Limpet yet)
 //   newlyReady       requested subjects that now have a pack (hub card)
 //   requestSubject   subjectRequests/{uid}_{key}: one per person per subject
-//   declinedNotes    requests Cary marked "Won't build" with a message for
-//       the student (hub card, shown once; seen saved as dn on the subject)
+//   declinedNotes    requests Cary marked "Won't build" or "We'll build it"
+//       with a message for the student (hub card, shown once; seen saved as
+//       dn / pn on the subject). Built ones show as "X is here".
 //
 // Whole subjects come from Lobe Limpet packs that Cary builds; a student's
 // own packs are for smaller things (a topic, homework, class notes), so a
@@ -25,15 +26,16 @@
 //   st: added (exact pack) · close (took another board's pack) ·
 //       requested (asked for it) · none (not asked) · skipped (unticked)
 //   dn: 1 once they've seen a "won't build" message for that subject
+//   pn: 1 once they've seen a "we'll build it" message
 //   l: the subject's own level, when it differs from the profile's (asked
 //      for from Make revision, e.g. an A level subject on a GCSE profile)
 // No change to users rules (studyProfile is the student's own field).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261208f';
-import { listPacks, flatPackIds } from './packs.js?v=20261208f';
-import { packMeta } from './pack-picker.js?v=20261208f';
-import { logEvent } from './log.js?v=20261208f';
+import { db } from './firebase-config.js?v=20261208g';
+import { listPacks, flatPackIds } from './packs.js?v=20261208g';
+import { packMeta } from './pack-picker.js?v=20261208g';
+import { logEvent } from './log.js?v=20261208g';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -513,7 +515,7 @@ export async function declinedNotes(uid, profile = {}) {
   const sp = profile.studyProfile;
   if (!sp?.subjects?.length) return [];
   const askers = [...new Set([uid, profile.parentUid, ...(profile.guardianIds || [])].filter(Boolean))];
-  const want = sp.subjects.map((x, i) => ({ x, i })).filter(({ x }) => (x.st === 'requested' || x.st === 'close') && !x.dn);
+  const want = sp.subjects.map((x, i) => ({ x, i })).filter(({ x }) => (x.st === 'requested' || x.st === 'close') && !(x.dn && x.pn));
   const out = [];
   await Promise.all(want.map(async ({ x, i }) => {
     const lv = x.l || sp.level;
@@ -525,9 +527,9 @@ export async function declinedNotes(uid, profile = {}) {
       try {
         const d = await getDoc(doc(db, 'subjectRequests', id));
         const r = d.exists() ? d.data() : null;
-        if (r && r.status === 'declined' && r.tell && r.msg && (a === uid || r.forUid === uid)) {
-          out.push({ i, subject: x.s, board: b, msg: r.msg }); return;
-        }
+        if (!r || !r.tell || !r.msg || !(a === uid || r.forUid === uid)) continue;
+        if (r.status === 'declined' && !x.dn) { out.push({ i, kind: 'declined', subject: x.s, board: b, msg: r.msg }); return; }
+        if (r.status === 'planned' && !x.pn) { out.push({ i, kind: 'planned', subject: x.s, board: b, msg: r.msg }); return; }
       } catch (e) { /* not theirs to read: skip */ }
     }
   }));
@@ -536,17 +538,21 @@ export async function declinedNotes(uid, profile = {}) {
 export function declinedCardHtml(items) {
   addSetupCss();
   const name = r => `${r.subject}${r.board ? ` (${r.board})` : ''}`;
-  return `<div class="sx-card" id="sx-declined" style="border-color:var(--color-border)"><div class="sx-ce">📮</div>
-    <div class="sx-ct"><b>${items.length === 1 ? `About ${esc(name(items[0]))}` : 'About the subjects you asked for'}</b>
+  const no = items.some(r => r.kind === 'declined'), allPlanned = items.every(r => r.kind === 'planned');
+  const title = items.length > 1 ? 'News about the subjects you asked for'
+    : allPlanned ? `${name(items[0])} is on its way` : `About ${name(items[0])}`;
+  return `<div class="sx-card" id="sx-declined" style="border-color:${allPlanned ? 'var(--color-primary)' : 'var(--color-border)'}"><div class="sx-ce">${allPlanned ? '🛠️' : '📮'}</div>
+    <div class="sx-ct"><b>${esc(title)}</b>
       ${items.map(r => `<small style="display:block;margin-top:4px">${items.length > 1 ? `<b style="display:inline;font-size:inherit">${esc(name(r))}:</b> ` : ''}${esc(r.msg)}</small>`).join('')}
       <small style="display:block;margin-top:4px">From Lobe Limpet</small></div>
-    <a class="btn btn-secondary" href="admin.html?mine=student&start=classnotes" data-sx-declnotes>Make a topic from class notes</a>
+    ${no ? `<a class="btn btn-secondary" href="admin.html?mine=student&start=classnotes" data-sx-declnotes>Make a topic from class notes</a>` : ''}
     <button class="sx-x" data-sx-declx aria-label="Got it">✕</button></div>`;
 }
 // Seen: don't show those messages again (the subject stays requested, so
 // "X is here" still appears if the pack is made later)
 export async function dismissDeclined(uid, profile, items) {
-  const sp = { ...profile.studyProfile, subjects: profile.studyProfile.subjects.map((x, i) => items.some(y => y.i === i) ? { ...x, dn: 1 } : x) };
+  const sp = { ...profile.studyProfile, subjects: profile.studyProfile.subjects.map((x, i) => {
+    const y = items.find(z => z.i === i); return y ? { ...x, [y.kind === 'planned' ? 'pn' : 'dn']: 1 } : x; }) };
   await updateDoc(doc(db, 'users', uid), { studyProfile: sp });
   profile.studyProfile = sp;
 }

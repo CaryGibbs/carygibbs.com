@@ -696,8 +696,9 @@ service cloud.firestore {
     // One per person per subject ({uid}_{level-subject-board}): asked for
     // when setting up subjects we don't have a pack for yet (kind 'none'),
     // or only have on another board ('otherBoard'). A parent asking for
-    // their student names them in forUid. Admins mark them done, or declined
-    // ("won't build") with an optional message for the student (msg, tell).
+    // their student names them in forUid. Admins mark them planned ("we'll
+    // build it"), done or declined ("won't build"), with an optional message
+    // for the people who asked (msg, tell).
     // emailedAt is set by the AI Worker when it emails them; admins can only clear it.
     match /subjectRequests/{id} {
       function subjectRequestOK() {
@@ -724,7 +725,7 @@ service cloud.firestore {
       allow update: if signedIn() && ((resource.data.uid == me() && subjectRequestOK())
         || (isAdmin() && changedKeys().hasOnly(['status', 'doneAt', 'msg', 'tell', 'emailedAt'])
           && (!changedKeys().hasAny(['emailedAt']) || request.resource.data.emailedAt == null)
-          && request.resource.data.status in ['open', 'done', 'declined']
+          && request.resource.data.status in ['open', 'planned', 'done', 'declined']
           && request.resource.data.get('msg', '') is string && request.resource.data.get('msg', '').size() <= 500
           && request.resource.data.get('tell', false) is bool));
     }

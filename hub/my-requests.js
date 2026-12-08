@@ -4,21 +4,23 @@
 // it", or Add a student step 2) and where each one is:
 //   Asked        waiting (Admin → Subject requests, To build)
 //   Ready        a matching Lobe Limpet pack exists → "Give it to Jamie"
+//   On its way   "We'll build it", when he chose to tell them: his message
 //   Won't build  Cary marked it and chose to tell them: his message
 // Rows can be hidden with ✕ (users.srHidden, own field). A request marked
 // won't build without telling them isn't shown. Students see theirs on the
 // hub instead (subject-setup.js). Needs the rules' own-requests list (8 Dec).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261208f';
-import { listPacks, flatPackIds } from './packs.js?v=20261208f';
-import { matchPick } from './subject-setup.js?v=20261208f';
-import { givePackToChild } from './first-steps.js?v=20261208f';
+import { db } from './firebase-config.js?v=20261208g';
+import { listPacks, flatPackIds } from './packs.js?v=20261208g';
+import { matchPick } from './subject-setup.js?v=20261208g';
+import { givePackToChild } from './first-steps.js?v=20261208g';
 import { collection, query, where, getDocs, getDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const ms = x => x?.toMillis ? x.toMillis() : (Number(x) || 0);
 const day = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+const ORDER = ['ready', 'planned', 'no', 'built', 'asked'];
 const first = n => String(n || '').trim().split(/\s+/)[0] || 'your student';
 
 const CSS = `
@@ -60,19 +62,21 @@ export async function mountMyRequests(box, { uid, role = 'parent', students = []
       if (s && flatPackIds(s).includes(m.pack.id)) return null;      // they have it already: nothing to do
       return { r, name, s, state: 'ready', pack: m.pack };
     }
+    if (r.status === 'planned' && r.tell && r.msg) return { r, name, s, state: 'planned' };
     return r.status === 'done' ? { r, name, s, state: 'built' } : { r, name, s, state: 'asked' };
-  }).filter(Boolean).sort((a, b) => ['ready', 'no', 'built', 'asked'].indexOf(a.state) - ['ready', 'no', 'built', 'asked'].indexOf(b.state) || ms(b.r.at) - ms(a.r.at));
+  }).filter(Boolean).sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || ms(b.r.at) - ms(a.r.at));
 
   if (!items.length) { box.innerHTML = ''; return; }
   addCss();
   const rowHtml = it => {
     const who = it.s ? ` · for ${esc(first(it.s.name))}` : '';
     const pill = { asked: `<span class="mq-pill">Asked ${esc(day(ms(it.r.at)))}</span>`, ready: `<span class="mq-pill ready">Ready</span>`,
-      no: `<span class="mq-pill no">Not for now</span>`, built: `<span class="mq-pill ready">Made</span>` }[it.state];
+      no: `<span class="mq-pill no">Not for now</span>`, planned: `<span class="mq-pill ready">On its way</span>`, built: `<span class="mq-pill ready">Made</span>` }[it.state];
     const sub = {
       asked: "It'll show as ready here when we've made it.",
       ready: it.pack ? `${esc(it.pack.name)} is on Lobe Limpet now.${role === 'teacher' ? ' Add it to a class from My classes.' : ''}` : '',
       no: `“${esc(it.r.msg)}” From Lobe Limpet`,
+      planned: `“${esc(it.r.msg)}” From Lobe Limpet`,
       built: 'Look for it in Choose a pack.',
     }[it.state];
     const btn = it.state === 'ready' && role === 'parent' && it.s ? `<button class="btn btn-primary btn-sm" data-mq-give="${esc(it.r.id)}">Give it to ${esc(first(it.s.name))}</button>` : '';
