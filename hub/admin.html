@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261208s"></script>
+  <script src="dev-flag.js?v=20261208t"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208s">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208s">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208s">
-  <link rel="manifest" href="manifest.webmanifest?v=20261208s">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208t">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208t">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208t">
+  <link rel="manifest" href="manifest.webmanifest?v=20261208t">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261208s">
-  <script src="icons.js?v=20261208s"></script>
+  <link rel="stylesheet" href="theme.css?v=20261208t">
+  <script src="icons.js?v=20261208t"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -751,6 +751,9 @@
   #panel-feedback .fb-stage, #panel-feedback .fb-type { white-space: nowrap; display: inline-flex; align-items: center; }
   #panel-feedback .fb-item .sp-top { align-items: center; flex-wrap: nowrap; gap: 10px; }
   #panel-feedback .fb-title { font-size: 1.02rem; line-height: 1.35; flex: 1 1 auto; min-width: 0; }
+  #panel-feedback .fb-ref { flex: 0 0 auto; font: 700 0.74rem var(--font-ui); letter-spacing: 0.02em; color: var(--color-text-muted); background: var(--color-surface-2, rgba(0,0,0,0.05)); border: 1px solid var(--color-border); border-radius: 6px; padding: 2px 7px; cursor: pointer; white-space: nowrap; }
+  #panel-feedback .fb-ref:hover { color: var(--color-text); border-color: var(--color-text-muted); }
+  #panel-feedback .fb-refnote { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: var(--color-surface-2, rgba(0,0,0,0.04)); font-size: 0.85rem; }
   #panel-feedback .fb-item .sp-top .sp-when { flex: 0 0 auto; white-space: nowrap; }
   #panel-feedback .fb-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0 28px; }
   #panel-feedback .fb-item .sp-who { margin-left: 28px; }
@@ -868,8 +871,8 @@
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261208s">
-  <link rel="stylesheet" href="stats.css?v=20261208s">
+  <link rel="stylesheet" href="ui.css?v=20261208t">
+  <link rel="stylesheet" href="stats.css?v=20261208t">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1271,12 +1274,13 @@
         <label class="log-f">Where<select id="fb-area"><option value="">All</option><option value="app">App</option><option value="website">Website</option><option value="content">📚 Content</option></select></label>
         <label class="log-f">Priority<select id="fb-prio"><option value="">Any</option><option value="next">Do next</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="none">Not rated</option></select></label>
         <label class="log-f">Sort<select id="fb-sort"><option value="prio">Priority</option><option value="new">Newest first</option><option value="old">Oldest first</option></select></label>
-        <label class="log-f fb-search">Search<input type="search" id="fb-search" placeholder="Words, page, name"></label>
+        <label class="log-f fb-search">Search<input type="search" id="fb-search" placeholder="Words, name, or a ref like FB-12"></label>
       </div>
-      <p class="fb-prio-help">Rate each card's <strong>importance</strong> (how much it matters to students, parents or the business) and <strong>urgency</strong> (how soon it's needed). Importance counts double, so the bands are: <strong>Do next</strong> (high and now or soon), <strong>High</strong>, <strong>Medium</strong>, <strong>Low</strong>. Size is optional; among equals, smaller jobs come first.</p>
+      <p class="fb-prio-help">Rate each card's <strong>importance</strong> (how much it matters to students, parents or the business) and <strong>urgency</strong> (how soon it's needed). Importance counts double, so the bands are: <strong>Do next</strong> (high and now or soon), <strong>High</strong>, <strong>Medium</strong>, <strong>Low</strong>. Size is optional; among equals, smaller jobs come first. Every card has a reference like <strong>FB-12</strong> (click it to copy); search for one or several (e.g. paste "Done: FB-12, FB-15" from Claude) to find them in any stage.</p>
       <div class="fb-bar" id="fb-bar">
         <label class="fb-all"><input type="checkbox" id="fb-all"> Select all shown</label>
         <span id="fb-sel-n" class="muted">None selected</span>
+        <label class="log-f">Move ticked to<select id="fb-move" disabled><option value="">Choose a stage</option><option value="new">New</option><option value="shortlist">Shortlisted</option><option value="later">Later</option><option value="sent">Sent to Claude</option><option value="devdone">Done · on dev</option><option value="done">Live</option><option value="wont">Won't do</option></select></label>
         <span class="fb-gap"></span>
         <label class="log-f">Ask Claude to<select id="fb-ask">
           <option value="opinion">Give an opinion on each first</option>
@@ -2159,60 +2163,60 @@
 </script>
 
 <script type="module">
-import { chartHtml, addChartStyles } from './q-chart.js?v=20261208s';
+import { chartHtml, addChartStyles } from './q-chart.js?v=20261208t';
 addChartStyles();
-import { auth, db, storage } from './firebase-config.js?v=20261208s';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261208s';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261208s';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261208s';
-import { syncFamilyPlus } from './family-plus.js?v=20261208s';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261208s';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261208s';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261208s';
-import { openPasswordHelp } from './password-help.js?v=20261208s';
-import { addDocumentButton } from './doc-text.js?v=20261208s';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261208s';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261208s';
-import { mountMarksTool } from './marks-tool.js?v=20261208s';
-import { mountExamTool, openTopicDrafts } from './exam-questions.js?v=20261208s';
-import { levelsToText, levelsFromText, levelsOf, levelProblems, plainScheme } from './extended.js?v=20261208s';
-import { schemeToText, schemeFromText, schemeTotal } from './methodmark.js?v=20261208s';
-import { showPlusUpsell } from './plus.js?v=20261208s';
-import { offerGivePack } from './first-steps.js?v=20261208s';
-import { openSplitTopic } from './split-topic.js?v=20261208s';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261208s';
-import { openSubjectMove } from './subject-move.js?v=20261208s';
-import { topicNameHint, packNameHint } from './names.js?v=20261208s';
+import { auth, db, storage } from './firebase-config.js?v=20261208t';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261208t';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261208t';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261208t';
+import { syncFamilyPlus } from './family-plus.js?v=20261208t';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261208t';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261208t';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261208t';
+import { openPasswordHelp } from './password-help.js?v=20261208t';
+import { addDocumentButton } from './doc-text.js?v=20261208t';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261208t';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261208t';
+import { mountMarksTool } from './marks-tool.js?v=20261208t';
+import { mountExamTool, openTopicDrafts } from './exam-questions.js?v=20261208t';
+import { levelsToText, levelsFromText, levelsOf, levelProblems, plainScheme } from './extended.js?v=20261208t';
+import { schemeToText, schemeFromText, schemeTotal } from './methodmark.js?v=20261208t';
+import { showPlusUpsell } from './plus.js?v=20261208t';
+import { offerGivePack } from './first-steps.js?v=20261208t';
+import { openSplitTopic } from './split-topic.js?v=20261208t';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261208t';
+import { openSubjectMove } from './subject-move.js?v=20261208t';
+import { topicNameHint, packNameHint } from './names.js?v=20261208t';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261208s';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261208s';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261208s';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261208s';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261208s';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261208t';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261208t';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261208t';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261208t';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261208t';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261208s';
-import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261208s';
-import { loadSubjectRequests } from './subject-requests.js?v=20261208s';
-import { openInviteDialog, signupLink } from './invite.js?v=20261208s';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261208s';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261208s';
-import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261208s';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261208s';
-import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, getReferralSettings, normCode } from './referral.js?v=20261208s';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261208s';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261208s';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261208s';
-import { freshenNames } from './fresh-names.js?v=20261208s';
-import { dueEntries } from './srs.js?v=20261208s';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261208s';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261208s';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261208t';
+import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261208t';
+import { loadSubjectRequests } from './subject-requests.js?v=20261208t';
+import { openInviteDialog, signupLink } from './invite.js?v=20261208t';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261208t';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261208t';
+import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261208t';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261208t';
+import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, getReferralSettings, normCode } from './referral.js?v=20261208t';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261208t';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261208t';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261208t';
+import { freshenNames } from './fresh-names.js?v=20261208t';
+import { dueEntries } from './srs.js?v=20261208t';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261208t';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261208t';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -2226,11 +2230,11 @@ async function aiFetch(prompt, maxTokens) {
 }
 import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
-  query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer
+  query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261208s';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261208s';
-import { inOrder } from './order.js?v=20261208s';
+import { saveEmailIndex } from './email-index.js?v=20261208t';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261208t';
+import { inOrder } from './order.js?v=20261208t';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -5936,12 +5940,67 @@ function fbBuildCmp(a, b) {
   return (Number(pa[1]) - Number(pb[1])) || (pa[2].length - pb[2].length) || (pa[2] < pb[2] ? -1 : pa[2] > pb[2] ? 1 : 0);
 }
 const fbTester = s => s.uid !== currentAdminUid && !!s.email && s.category !== 'beta-planned';
-const FB_TYPES = { planned: ['📋', 'Planned'], enhancement: ['📝', 'Enhancement'], bug: ['🐞', 'Something broke'], wording: ['✏️', 'Wording'], look: ['🎨', 'Look and feel'], idea: ['💡', 'Idea'], question: ['❓', 'Question'], like: ['💚', 'Liked this'] };
+/* Types (8 Dec 2026): what kind of work each card is, saved as ftype. Where it came from (the plan, your
+   notes, testers) is the From filter, not a type. Older cards and testers' own picks (category beta-…)
+   map across until someone changes the type. */
+const FB_TYPES = { bug: ['🐞', 'Bug'], security: ['🔒', 'Security'], enhancement: ['✨', 'Enhancement'], content: ['📚', 'Content'], wording: ['✏️', 'Wording'], look: ['🎨', 'Look and feel'], question: ['❓', 'Question'], praise: ['💚', 'Praise'] };
+const FB_FROM_CAT = { bug: 'bug', wording: 'wording', look: 'look', idea: 'enhancement', enhancement: 'enhancement', question: 'question', like: 'praise', security: 'security', content: 'content' };
 let fbItems = [], fbStage = 'new', fbEditSum = '';
 const fbOpenSum = new Set();   // "What's planned" folds left open, kept across re-renders
 const fbSel = new Set();
 const fbStageOf = s => s.stage || (s.status === 'done' ? 'done' : 'new');
-const fbTypeOf = s => String(s.category || '').replace(/^beta-/, '') || 'idea';
+function fbTypeOf(s) {
+  if (FB_TYPES[s.ftype]) return s.ftype;
+  const cat = String(s.category || '').replace(/^beta-/, '');
+  if (cat === 'planned') return s.ctx?.area === 'content' ? 'content' : 'enhancement';
+  return FB_FROM_CAT[cat] || 'enhancement';
+}
+/* Reference numbers: FB-1, FB-2 … in the order cards arrived, so a card can be named in a Claude chat
+   and found again with Search. The board numbers any card without one when it loads (testers' feedback
+   included), using a counter in settings/feedbackRefs inside a transaction, so numbers never repeat. */
+const fbRef = s => Number.isInteger(s.ref) && s.ref > 0 ? s.ref : 0;
+const fbRefText = s => fbRef(s) ? `FB-${fbRef(s)}` : '';
+let fbRefBusy = false, fbRefWarned = false;
+async function fbAssignRefs() {
+  if (fbRefBusy) return;
+  const todo = fbItems.filter(s => !fbRef(s)).sort((a, b) => (spMs(a.at) - spMs(b.at)) || (a.id < b.id ? -1 : 1));
+  if (!todo.length) return;
+  fbRefBusy = true;
+  const known = Math.max(0, ...fbItems.map(fbRef));
+  try {
+    for (let i = 0; i < todo.length; i += 100) {
+      const chunk = todo.slice(i, i + 100);
+      const got = await runTransaction(db, async tx => {
+        const cRef = doc(db, 'settings', 'feedbackRefs');
+        const c = await tx.get(cRef);
+        let n = Math.max(Number(c.exists() ? c.data().last : 0) || 0, known);
+        const snaps = await Promise.all(chunk.map(s => tx.get(doc(db, 'supportRequests', s.id))));
+        const out = {};
+        snaps.forEach(d => {
+          if (!d.exists()) return;
+          const have = d.data().ref;
+          if (Number.isInteger(have) && have > 0) { out[d.id] = have; return; }
+          n++; tx.update(d.ref, { ref: n }); out[d.id] = n;
+        });
+        tx.set(cRef, { last: n }, { merge: true });
+        return out;
+      });
+      chunk.forEach(s => { if (got[s.id]) s.ref = got[s.id]; });
+    }
+    renderFeedback();
+  } catch (e) {
+    console.warn('Feedback board: reference numbers', e.message);
+    if (!fbRefWarned) { fbRefWarned = true; showToast(/permission/i.test(e.message) ? 'Cards need the new database rules for reference numbers: publish them (Firestore → Rules).' : 'Could not number the cards: ' + e.message, 'error'); }
+  }
+  fbRefBusy = false;
+}
+// Search that is only refs ("FB-12", "12, 15", "Done: FB-12, FB-15") finds those cards in any stage
+function fbRefQuery(q) {
+  const nums = (q.match(/\d+/g) || []).map(Number);
+  if (!nums.length) return null;
+  const rest = q.replace(/(?:fb\s*-?\s*|#)?\d+/gi, '').replace(/\b(?:done|and|refs?)\b|[:,;.&\/\s-]/gi, '');
+  return rest ? null : new Set(nums);
+}
 const fbPlanned = s => s.category === 'beta-planned';
 /* Priority: importance (3 high, 2 medium, 1 low) weighted over urgency (3 now, 2 soon, 1 can wait),
    score = 2 × importance + urgency, in four bands. Size (s/m/l) is a tie-breaker: smaller first. */
@@ -5962,7 +6021,7 @@ async function loadFeedback() {
     const snap = await getDocs(query(collection(db, 'supportRequests'), where('kind', '==', 'beta'), limit(500)));
     fbItems = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => spMs(b.at) - spMs(a.at));
     wireFeedback(); renderFeedback();
-    fbCheckLive();
+    fbCheckLive(); fbAssignRefs();
   } catch (e) { box.innerHTML = `<div class="empty-state"><p>Could not load feedback: ${esc(e.message)}</p></div>`; }
 }
 // Move "Done · on dev" cards to Live once the live site runs a build that includes them
@@ -5996,6 +6055,12 @@ function wireFeedback() {
   ['fb-type', 'fb-from', 'fb-area', 'fb-search', 'fb-prio', 'fb-sort'].forEach(id => document.getElementById(id).addEventListener('input', () => { fbSel.clear(); renderFeedback(); }));
   document.getElementById('fb-all').onchange = e => { fbShown().forEach(s => e.target.checked ? fbSel.add(s.id) : fbSel.delete(s.id)); renderFeedback(); };
   document.getElementById('fb-copy').onclick = () => fbExport('copy');
+  document.getElementById('fb-move').onchange = async e => {
+    const stage = e.target.value; e.target.value = '';
+    const ids = [...fbSel]; if (!stage || !ids.length) return;
+    fbSel.clear(); await fbSetStage(ids, stage);
+    showToast(`Moved ${ids.length} to ${(FB_STAGES.find(([k]) => k === stage) || [, stage])[1]}`, 'success');
+  };
   document.getElementById('fb-plan-add').onclick = fbOpenPlan;
   document.getElementById('fbp-starter').onclick = () => { const t = document.getElementById('fbp-text'); t.value = (t.value.trim() ? t.value.trim() + '\n' : '') + FB_STARTER.map(([ti, d]) => `${ti} | ${d}`).join('\n'); fbPlanInfo(); };
   document.getElementById('fbp-ext').onclick = () => { const t = document.getElementById('fbp-text'); t.value = (t.value.trim() ? t.value.trim() + '\n' : '') + FB_EXT.map(([ti, d]) => `${ti} | ${d}`).join('\n'); document.getElementById('fbp-area').value = 'content'; fbPlanInfo(); };
@@ -6022,6 +6087,8 @@ function wireFeedback() {
     }
   });
   document.getElementById('fb-list').addEventListener('click', e => {
+    const cr = e.target.closest('[data-fb-copyref]');
+    if (cr) { navigator.clipboard.writeText(cr.dataset.fbCopyref).then(() => showToast(`Copied ${cr.dataset.fbCopyref}`, 'success'), () => {}); return; }
     const b = e.target.closest('[data-fb-reply]'); if (b) { fbOpenReply(b.dataset.fbReply, ''); return; }
     const tl = e.target.closest('[data-fb-tell]'); if (tl) { fbOpenReply(tl.dataset.fbTell, 'done'); return; }
     const sk = e.target.closest('[data-fb-skip]'); if (sk) { fbToldLive(sk.dataset.fbSkip, true); return; }
@@ -6043,12 +6110,14 @@ function fbShown() {
   const type = document.getElementById('fb-type').value, from = document.getElementById('fb-from').value;
   const area = document.getElementById('fb-area').value, q = document.getElementById('fb-search').value.trim().toLowerCase();
   const pf = document.getElementById('fb-prio').value, sort = document.getElementById('fb-sort').value;
+  const refs = fbRefQuery(q);
+  if (refs) return fbItems.filter(s => refs.has(fbRef(s))).sort((a, b) => fbRef(a) - fbRef(b));
   const list = fbItems.filter(s => (!fbStage || fbStageOf(s) === fbStage)
     && (!type || fbTypeOf(s) === type)
     && (!from || (from === 'plan' ? fbPlanned(s) : from === 'me' ? s.uid === currentAdminUid && !fbPlanned(s) : s.uid !== currentAdminUid))
     && (!area || (s.ctx?.area || 'app') === area)
     && (!pf || (pf === 'none' ? !fbPrio(s).band : fbPrio(s).band === pf))
-    && (!q || [s.name, s.message, s.ctx?.title, s.ctx?.page, s.ctx?.doc, fbSummaryOf(s)].join(' ').toLowerCase().includes(q)));
+    && (!q || [fbRefText(s), s.name, s.message, s.ctx?.title, s.ctx?.page, s.ctx?.doc, fbSummaryOf(s)].join(' ').toLowerCase().includes(q)));
   // Newest first, except the plan on its own, which keeps the order it was added; Priority sorts by score, then size
   const byTime = (a, b) => (sort === 'old' || (sort === 'prio' && from === 'plan') ? 1 : -1) * (spMs(a.at) - spMs(b.at));
   const sz = s => ({ s: 0, m: 1, l: 2 })[s.prio?.size] ?? 1;
@@ -6057,7 +6126,7 @@ function fbShown() {
 function fbSelInfo() {
   const n = fbSel.size;
   document.getElementById('fb-sel-n').textContent = n ? `${n} selected` : 'None selected';
-  document.getElementById('fb-copy').disabled = document.getElementById('fb-dl').disabled = !n;
+  document.getElementById('fb-copy').disabled = document.getElementById('fb-dl').disabled = document.getElementById('fb-move').disabled = !n;
 }
 function renderFeedback() {
   setNavCount('nav-feedback-count', fbItems.filter(s => fbIsNew(s, currentAdminUid)).length);   // the orange count in the sidebar
@@ -6080,18 +6149,21 @@ function renderFeedback() {
   document.getElementById('fb-all').checked = list.length > 0 && list.every(s => fbSel.has(s.id));
   fbSelInfo();
   if (!fbItems.length) { box.innerHTML = `<div class="empty-state"><p>Nothing yet. Feedback from the 🧪 Beta feedback tab, your own notes and planned items appear here.</p></div>`; return; }
-  if (!list.length) { box.innerHTML = `<div class="empty-state"><p>Nothing here${fbStage === 'new' ? ' right now' : ''}.</p></div>`; return; }
+  const refQ = fbRefQuery(document.getElementById('fb-search').value.trim().toLowerCase());
+  const refNote = refQ ? `<p class="fb-refnote">Showing ${[...refQ].map(n => 'FB-' + n).join(', ')} in any stage, type or filter.${[...refQ].filter(n => !fbItems.some(s => fbRef(s) === n)).length ? ` Not found: ${[...refQ].filter(n => !fbItems.some(s => fbRef(s) === n)).map(n => 'FB-' + n).join(', ')}.` : ''} Tick them and use "Move ticked to" to move them on.</p>` : '';
+  if (!list.length) { box.innerHTML = refNote + `<div class="empty-state"><p>Nothing here${fbStage === 'new' ? ' right now' : ''}.</p></div>`; return; }
   const when = x => spMs(x) ? new Date(spMs(x)).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-  box.innerHTML = list.map(s => {
-    const [ic, tl] = FB_TYPES[fbTypeOf(s)] || FB_TYPES.idea, c = s.ctx || {};
+  box.innerHTML = refNote + list.map(s => {
+    const [ic, tl] = FB_TYPES[fbTypeOf(s)] || FB_TYPES.enhancement, c = s.ctx || {};
     const mine = s.uid === currentAdminUid, plan = fbPlanned(s);
     return `<div class="sp-item fb-item${plan ? ' fb-plan' : ''}${fbSel.has(s.id) ? ' sel' : ''}">
       <div class="sp-top">
         <input type="checkbox" data-fb-sel="${esc(s.id)}"${fbSel.has(s.id) ? ' checked' : ''} aria-label="Select">
+        ${fbRef(s) ? `<button class="fb-ref" data-fb-copyref="${fbRefText(s)}" title="Copy ${fbRefText(s)}">${fbRefText(s)}</button>` : ''}
         <strong class="fb-title">${esc(plan ? s.message : (c.title || c.page || ''))}</strong>
         <span class="sp-when">${esc(when(s.at))}</span>
       </div>
-      <div class="fb-chips"><span class="sp-chip q">${ic} ${tl}</span>${c.area === 'content' ? '<span class="sp-chip">📚 Content</span>' : plan ? '' : `<span class="sp-chip">${c.area === 'website' ? 'Website' : 'App'}</span>`}
+      <div class="fb-chips"><span class="sp-chip q">${ic} ${tl}</span>${c.area === 'content' ? (fbTypeOf(s) === 'content' ? '' : '<span class="sp-chip">📚 Content</span>') : plan ? '' : `<span class="sp-chip">${c.area === 'website' ? 'Website' : 'App'}</span>`}
         ${(() => { const p = fbPrio(s); return `<span class="fb-pchip ${p.band || 'none'}">${p.band ? p.label : 'Not rated'}</span>`; })()}
         ${fbStageOf(s) === 'devdone' ? `<span class="fb-live dev" title="${s.doneBuild ? `Finished in dev build ${esc(s.doneBuild)}` : ''}">On dev</span>` : fbStageOf(s) === 'done' && s.liveAt ? `<span class="fb-live on">Live${spMs(s.liveAt) ? ' · ' + esc(new Date(spMs(s.liveAt)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) : ''}</span>` : ''}</div>
       <div class="sp-who">${plan ? `From the plan${c.doc ? ` · 📄 ${esc(c.doc)}` : ''}` : mine ? 'Your note' : `${esc(s.name || 'Someone')} · ${esc((s.roles || []).filter(r => r !== 'admin').join(', ') || 'user')}`}${c.device ? ` · ${esc(c.device)}` : ''}${c.url ? ` · <a href="${escUrl(c.url)}" target="_blank" rel="noopener">open page</a>` : ''}</div>
@@ -6134,17 +6206,21 @@ function fbOpenReply(id, stage) {
       bug: `Thanks for spotting that${page}. It's fixed now, so it should work properly next time you try.`,
       wording: `Thanks for flagging the wording${page}. We've changed it, so you'll see the new version next time.`,
       look: `Thanks for spotting that${page}. We've tidied it up, so it should look right next time.`,
-      idea: `Thanks for the idea. We've built it, so you'll find it in Lobe Limpet next time. Do tell us what you think.`,
+      enhancement: `Thanks for the idea. We've built it, so you'll find it in Lobe Limpet next time. Do tell us what you think.`,
+      content: `Thanks for spotting that${page}. We've corrected it, so you'll see the right version next time.`,
+      security: `Thanks for flagging that${page}. We've sorted it now.`,
       question: `Thanks for asking.`,
-      like: `Thank you, that's lovely to hear.`,
+      praise: `Thank you, that's lovely to hear.`,
     },
     wont: {
       bug: `Thanks for flagging this${page}. We've looked into it and are leaving it as it is for now, because `,
       wording: `Thanks for flagging the wording${page}. We've thought about it and are keeping it as it is for now, because `,
       look: `Thanks for flagging how this looks${page}. We've thought about it and are keeping it as it is for now, because `,
-      idea: `Thanks for the idea. We've thought about it and it isn't one we'll do for now, because `,
+      enhancement: `Thanks for the idea. We've thought about it and it isn't one we'll do for now, because `,
+      content: `Thanks for flagging this${page}. We've checked it and are keeping it as it is, because `,
+      security: `Thanks for flagging this${page}. We've looked into it and are leaving it as it is, because `,
       question: `Thanks for asking.`,
-      like: `Thank you, that's lovely to hear.`,
+      praise: `Thank you, that's lovely to hear.`,
     },
   };
   document.getElementById('fbr-title').textContent = stage ? 'Let them know?' : `Reply to ${first}`;
@@ -6205,9 +6281,8 @@ async function fbSetType(id, type) {
   const was = fbTypeOf(s);
   if (was === type) return;
   try {
-    await updateDoc(doc(db, 'supportRequests', id), { category: 'beta-' + type });
-    s.category = 'beta-' + type;
-    const t = supportItems.find(x => x.id === id); if (t) t.category = s.category;
+    await updateDoc(doc(db, 'supportRequests', id), { ftype: type });
+    s.ftype = type;
     logEvent('admin.support', { detail: `Feedback board: ${FB_TYPES[was]?.[1] || was} → ${FB_TYPES[type][1]}` });
     showToast(`Now ${FB_TYPES[type][1]}`, 'success');
     renderFeedback();
@@ -6262,26 +6337,28 @@ function fbBrief(items) {
   const day = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   const lines = [`# Lobe Limpet feedback for Claude (${day})`, '', lead, '', `${items.length} item${items.length === 1 ? '' : 's'}, from Admin → Feedback board.`, ''];
   items.forEach((s, i) => {
-    const [, tl] = FB_TYPES[fbTypeOf(s)] || FB_TYPES.idea, c = s.ctx || {};
+    const [, tl] = FB_TYPES[fbTypeOf(s)] || FB_TYPES.enhancement, c = s.ctx || {};
+    const refLine = `- Ref: ${fbRefText(s) || 'not numbered yet'} (id ${s.id})`, head = `## ${fbRefText(s) || i + 1}.`;
     if (fbPlanned(s)) {
-      lines.push(`## ${i + 1}. Planned: ${s.message || 'untitled'}`);
+      lines.push(`${head} Planned ${tl.toLowerCase()}: ${s.message || 'untitled'}`);
       lines.push(`- From: the business / project plan (next development items)`);
       if (fbSummaryOf(s)) lines.push(`- What's planned: ${fbSummaryOf(s)}`);
       if (c.doc) lines.push(`- Project doc: ${c.doc} (read it first for the full spec)`);
       lines.push(fbPrioLine(s));
-      lines.push(`- Ref: ${s.id}`, '');
+      lines.push(refLine, '');
       return;
     }
     const who = s.uid === currentAdminUid ? 'my own note' : `${s.name || 'a tester'} (${(s.roles || []).filter(r => r !== 'admin').join(', ') || 'user'})`;
-    lines.push(`## ${i + 1}. ${tl}: ${c.title || c.page || 'no page'} (${c.area === 'website' ? 'website' : c.area === 'content' ? 'content' : 'app'})`);
+    lines.push(`${head} ${tl}: ${c.title || c.page || 'no page'} (${c.area === 'website' ? 'website' : c.area === 'content' ? 'content' : 'app'})`);
     lines.push(`- From: ${who}, ${spMs(s.at) ? new Date(spMs(s.at)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}`);
     if (c.url) lines.push(`- Page: ${c.url}`);
     if (c.device) lines.push(`- Device: ${c.device}${c.screen ? `, ${c.screen}` : ''}`);
     (s.message || '').split('\n').filter(Boolean).forEach((l, j) => lines.push(j === 0 ? `- Feedback: ${l}` : `  ${l}`));
     if (s.shotUrl) lines.push(`- Screenshot: ${s.shotUrl}`);
     lines.push(fbPrioLine(s));
-    lines.push(`- Ref: ${s.id}`, '');
+    lines.push(refLine, '');
   });
+  lines.push('When you finish any of these, end your reply with "Done:" and their refs (e.g. Done: FB-12, FB-15), so I can paste that into the board\'s Search and move them on.');
   return lines.join('\n');
 }
 async function fbExport(how) {
@@ -6452,6 +6529,7 @@ async function fbAddPlan() {
     logEvent('admin.support', { detail: `Feedback board: ${n} planned item${n === 1 ? '' : 's'} added` });
     showToast(`Added ${n} planned item${n === 1 ? '' : 's'}.`, 'success');
     fbStage = add.every(it => FB_PRESET[it.title.toLowerCase()]) ? '' : stage; document.getElementById('fb-from').value = 'plan'; fbSel.clear(); renderFeedback();
+    fbAssignRefs();
   } catch (e) {
     b.disabled = false;
     if (n) renderFeedback();
@@ -8012,6 +8090,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261208s"></script>
+<script src="site.js?v=20261208t"></script>
 </body>
 </html>
