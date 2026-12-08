@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261208p"></script>
+  <script src="dev-flag.js?v=20261208q"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208p">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208p">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208p">
-  <link rel="manifest" href="manifest.webmanifest?v=20261208p">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208q">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208q">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208q">
+  <link rel="manifest" href="manifest.webmanifest?v=20261208q">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261208p">
-  <script src="icons.js?v=20261208p"></script>
-  <script src="help-sheet.js?v=20261208p" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261208q">
+  <script src="icons.js?v=20261208q"></script>
+  <script src="help-sheet.js?v=20261208q" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -207,6 +207,20 @@
     .et-bar span.low { background: var(--color-danger); }
     .exam-topics .btn { margin-top: 12px; width: 100%; }
     .ans-list-pts { margin: 4px 0 0 1.1em; padding: 0; font-size: 0.88rem; line-height: 1.5; }
+    /* Maths marked for method (a mark scheme): photo of working, and each mark got or missed */
+    .method-photo[hidden], .method-photo .mp-btn[hidden] { display: none; }
+    .method-photo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 12px; }
+    .method-photo .mp-btn { font-size: 0.85rem; padding: 7px 12px; cursor: pointer; }
+    .mp-plus { font-size: 0.64rem; font-weight: 800; color: #fff; background: linear-gradient(135deg, #ff7a59, #e0643f); padding: 2px 7px; border-radius: 999px; }
+    .mp-done { font-size: 0.85rem; font-weight: 700; color: var(--color-success); }
+    .mp-done button { background: none; border: 0; color: var(--color-text-muted); text-decoration: underline; cursor: pointer; font: inherit; font-weight: 400; }
+    .mp-thumb { width: 100%; max-height: 260px; object-fit: contain; border: 1px solid var(--color-border); border-radius: 10px; background: #fff; }
+    .mk-lines { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; }
+    .mk-lines li { display: grid; grid-template-columns: 22px 34px 1fr; gap: 6px; align-items: start; }
+    .mk-lines .mk-code { font-family: var(--font-ui); font-weight: 800; }
+    .mk-lines .mk-why { grid-column: 3; color: var(--color-text-muted); font-size: 0.8rem; }
+    .mk-read { margin-top: 10px; background: var(--color-surface-2); border-radius: 10px; padding: 8px 10px; font-size: 0.85rem; white-space: pre-wrap; }
+    .mk-read b { display: block; font-family: var(--font-ui); font-size: 0.75rem; margin-bottom: 4px; }
     /* Exam-style questions: your answer beside an example top-band answer (Plus) */
     .tb-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
     @media (max-width: 640px) { .tb-wrap { grid-template-columns: 1fr; } }
@@ -493,7 +507,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261208p">
+  <link rel="stylesheet" href="ui.css?v=20261208q">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -630,7 +644,14 @@
       <div class="method-wrap">
         <label class="method-label" for="method-working">Show your method</label>
         <textarea class="method-working" id="method-working" placeholder="Type your working here, one step a line. For example:&#10;36 × 20 = 720&#10;36 × 4 = 144&#10;720 + 144 = 864" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
-        <label class="method-label" for="method-answer">Answer</label>
+        <!-- Exam-style maths (a mark scheme): or a photo of handwritten working (Plus) -->
+        <div class="method-photo" id="method-photo" hidden>
+          <label class="btn btn-secondary mp-btn"><i data-icon="camera"></i> <span id="mp-label">Or add a photo of your working</span><input type="file" id="mp-input" accept="image/*" capture="environment" hidden></label>
+          <span class="mp-plus" id="mp-plus" hidden>PLUS</span>
+          <span class="mp-done" id="mp-done" hidden>✓ Photo added <button type="button" id="mp-remove">Remove</button></span>
+          <img class="mp-thumb" id="mp-thumb" alt="Your working" hidden>
+        </div>
+        <label class="method-label" for="method-answer" id="method-answer-label">Answer</label>
         <div class="method-answer-row"><input type="text" inputmode="decimal" class="method-answer" id="method-answer" placeholder="Your answer" autocomplete="off" autocorrect="off" spellcheck="false"></div>
         <p class="method-hint" id="method-hint"></p>
         <div class="ai-marking-wrap" id="method-marking">
@@ -769,24 +790,25 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261208p';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261208p';
-import { marksLeft, marksLeftText } from './marks.js?v=20261208p';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261208p';
-import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf } from './extended.js?v=20261208p';
-import { showPlusUpsell } from './plus.js?v=20261208p';
-import { askClaude, jsonOf } from './ai.js?v=20261208p';
-import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261208p';
-import { logEvent } from './log.js?v=20261208p';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261208p';
-import { showBadgePops } from './badge-pop.js?v=20261208p';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261208p';
-import { inOrder } from './order.js?v=20261208p';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261208p';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261208p';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261208p';
-import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261208p';
-import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261208p';
+import { auth, db } from './firebase-config.js?v=20261208q';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261208q';
+import { marksLeft, marksLeftText } from './marks.js?v=20261208q';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261208q';
+import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261208q';
+import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261208q';
+import { showPlusUpsell } from './plus.js?v=20261208q';
+import { askClaude, jsonOf } from './ai.js?v=20261208q';
+import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261208q';
+import { logEvent } from './log.js?v=20261208q';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261208q';
+import { showBadgePops } from './badge-pop.js?v=20261208q';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261208q';
+import { inOrder } from './order.js?v=20261208q';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261208q';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261208q';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261208q';
+import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261208q';
+import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261208q';
 addChartStyles();
 import {
   collection, getDocs, getDoc, query, orderBy,
@@ -1555,7 +1577,7 @@ async function paperTotals() {
     got += m.got; of += m.of;
     if (answeredAt[i] && answeredAt[i] <= paper.deadline) inTime += m.got;
     // A written answer counts as right for reviews at 60%, as in practice quizzes
-    results[i] = q.type === 'short' ? m.of > 0 && m.got / m.of >= 0.6 : m.got === m.of && m.of > 0;
+    results[i] = q.type === 'short' || isSchemed(q) ? m.of > 0 && m.got / m.of >= 0.6 : m.got === m.of && m.of > 0;
   });
   const notChecked = paperMarks.filter((m, i) => m && (m.how === 'used_up' || (m.how === 'error' && questions[i]?.type !== 'short'))).length;
   return { got, of, inTime, answeredN, notChecked, notMarked, seconds: Math.round((Date.now() - paper.startedAt) / 1000) };
@@ -1768,6 +1790,49 @@ function renderShort(q) {
   inp.focus();
 }
 
+// Exam-style maths: an optional photo of handwritten working (Plus), as a small JPEG
+let methodPhoto = null;
+function setupMethodPhoto() {
+  const inp = document.getElementById('mp-input'), done = document.getElementById('mp-done'), thumb = document.getElementById('mp-thumb');
+  document.getElementById('mp-plus').hidden = plusMarking();
+  document.querySelector('#method-photo .mp-btn').hidden = false;
+  done.hidden = true; thumb.hidden = true; inp.value = '';
+  document.getElementById('mp-label').textContent = 'Or add a photo of your working';
+  inp.onclick = e => { if (!plusMarking()) { e.preventDefault(); showPlusUpsell('Marking a photo of your working'); } };
+  inp.onchange = async () => {
+    const f = inp.files?.[0]; if (!f) return;
+    try {
+      methodPhoto = await shrinkPhoto(f);
+      thumb.src = 'data:image/jpeg;base64,' + methodPhoto; thumb.hidden = false; done.hidden = false;
+      document.getElementById('mp-label').textContent = 'Change photo';
+    } catch (e) { showToast(e.message, 'error'); }
+  };
+  document.getElementById('mp-remove').onclick = () => { methodPhoto = null; done.hidden = true; thumb.hidden = true; inp.value = ''; document.getElementById('mp-label').textContent = 'Or add a photo of your working'; };
+}
+
+// Mark exam-style maths against its scheme (typed working, or a photo with Plus):
+// { got, of, how, feedback, lines, transcript }
+async function markSchemed(q, ans, work, photo) {
+  const of = methodMarks(q);
+  if (!photo && marksInfo && marksInfo.left <= 0) return { got: 0, of, how: 'used_up', feedback: '' };
+  try {
+    const subj = await subjectOf(q);
+    const prompt = schemedPrompt(q, ans, work, subj, { photo: !!photo });
+    // A photo is read on the Plus job that can see pictures; typed working uses marking (free marks count)
+    const reply = photo
+      ? await askClaude('generation', photoContent(prompt, photo), 3000)
+      : await askClaude('marking', prompt, 2000, { model: of >= 6 ? EXT_MODEL : undefined });
+    const r = scoreSchemed(q, jsonOf(reply));
+    if (!photo && marksInfo) { marksInfo.left = Math.max(0, marksInfo.left - 1); marksInfo.used++; }
+    return { got: r.score, of: r.outOf, how: 'ai', feedback: r.feedback, lines: r.lines, transcript: photo ? r.transcript : '' };
+  } catch (e) {
+    console.warn('Maths marking failed:', e.status || '', e.message);
+    if (e.code === 'marks_used_up') { if (marksInfo) marksInfo.left = 0; else marksInfo = { cap: e.cap || 0, used: e.cap || 0, left: 0 }; return { got: 0, of, how: 'used_up', feedback: '' }; }
+    return { got: 0, of, how: 'error', feedback: e.status === 429 ? e.message : '' };
+  }
+}
+const markLinesHtml = lines => (lines || []).length ? `<ul class="mk-lines">${lines.map(l => `<li><span>${l.got ? '✅' : '❌'}</span><span class="mk-code">${esc(l.code)}</span><span>${esc(l.desc)}</span>${l.why ? `<span class="mk-why">${esc(l.why)}</span>` : ''}</li>`).join('')}</ul>` : '';
+
 // Show your method: working box, then the answer box
 const methodMarks = q => Math.max(1, Number(q.marks) || (q.type === 'method' ? 2 : 1));
 function renderMethod(q) {
@@ -1775,9 +1840,25 @@ function renderMethod(q) {
   const w = document.getElementById('method-working'), a = document.getElementById('method-answer');
   w.value = ''; w.disabled = false; a.value = ''; a.disabled = false; a.className = 'method-answer';
   document.getElementById('method-marking').classList.remove('visible');
+  document.querySelector('#method-thinking span').textContent = 'Checking your working…';
   document.getElementById('method-worked').style.display = 'none';
   document.getElementById('method-extra').innerHTML = '';
   const n = methodMarks(q);
+  // Exam-style maths with a mark scheme: marks for each step; a photo of handwritten working (Plus)
+  const sch = isSchemed(q);
+  methodPhoto = null;
+  document.getElementById('method-photo').hidden = !sch;
+  if (sch) setupMethodPhoto();
+  a.setAttribute('inputmode', sch ? 'text' : 'decimal');
+  w.placeholder = sch ? 'Type your working, one step a line. For example:\n2x^2 - 5x - 3 = (2x + 1)(x - 3)\nso x = -1/2 or x = 3\n(Use ^ for powers, sqrt() for square roots.)'
+    : 'Type your working here, one step a line. For example:\n36 × 20 = 720\n36 × 4 = 144\n720 + 144 = 864';
+  a.placeholder = sch ? (q.answer ? 'Your final answer' : 'Leave blank for a "show that" question') : 'Your answer';
+  document.getElementById('method-answer-label').textContent = sch ? 'Final answer' : 'Answer';
+  if (sch) {
+    document.getElementById('method-hint').innerHTML = `<b>${marksLabel(n)}.</b> Show every step: marks are for the method (M), accurate results (A) and correct statements (B), as in the real exam, so you can still get marks if the final answer is wrong.${paper ? ' Marked at the end.' : marksInfo && !methodPhoto ? ` (${marksInfo.left > 0 ? marksLeftText(marksInfo.left) : 'free marks used this week'})` : ''}`;
+    (window.matchMedia?.('(pointer: fine)').matches ? w : null)?.focus();
+    return;
+  }
   document.getElementById('method-hint').innerHTML = `<b>${marksLabel(n)}.</b> ${paper
     ? 'Show your working: if your answer is wrong, a correct method can still get a mark.'
     : `Show your working: if your answer is wrong, a correct method can still get ${n > 2 ? 'marks' : 'a mark'}${marksInfo ? (marksInfo.left > 0 ? ` (your working is checked: ${marksLeftText(marksInfo.left)})` : ' (you\'ve used this week\'s free marks, so you\'ll compare your working with ours)') : ''}.`}`;
@@ -2010,6 +2091,23 @@ window._submitAnswer = async function() {
   else if (q.type === 'method') {
     const w = document.getElementById('method-working'), a = document.getElementById('method-answer');
     const ans = a.value.trim(), work = w.value.trim();
+    if (isSchemed(q)) {
+      if (!ans && !work && !methodPhoto) { showToast(paper ? 'Show your working, or press Skip' : 'Show your working first (type it, or add a photo)', 'error'); return; }
+      answered = true; w.disabled = true; a.disabled = true;
+      const photo = methodPhoto; methodPhoto = null;
+      logAnswer({ yours: ans, working: work || (photo ? '(photo of working)' : ''), right: String(q.answer ?? ''), method: q.method || '' });
+      // Keep the photo on show for reference, without the buttons
+      document.querySelector('#method-photo .mp-btn').hidden = true; ['mp-done', 'mp-plus'].forEach(id => { document.getElementById(id).hidden = true; });
+      if (!photo) document.getElementById('method-photo').hidden = true;
+      if (paper) {
+        const idx = currentIdx, of = methodMarks(q);
+        paperMarks[idx] = { got: 0, of, how: 'checking', pending: markSchemed(q, ans, work, photo).then(r => { paperMarks[idx] = r; if (answerLog[idx]) Object.assign(answerLog[idx], { marks: r.how === 'ai' ? `${r.got}/${r.of}` : '', aiWhy: r.feedback || '', lines: r.lines, transcript: r.transcript }); }) };
+        paperAnswered(null, of); return;
+      }
+      document.getElementById('btn-submit').style.display = 'none';
+      markSchemedNow(q, ans, work, photo);
+      return;
+    }
     if (!ans) { showToast(paper ? 'Type your answer, or press Skip' : 'Type your answer first', 'error'); return; }
     answered = true;
     w.disabled = true; a.disabled = true;
@@ -2082,6 +2180,41 @@ async function markMethodNow(q, ans, work, right) {
   }
   if (answerLog[idx] && !String(answerLog[idx].marks || '').startsWith('self')) { answerLog[idx].marks = r.how === 'used_up' ? '' : `${r.got}/${r.of}`; answerLog[idx].aiWhy = r.feedback || ''; }
   if (q.method) { const wk = document.getElementById('method-worked'); wk.innerHTML = `<span class="worked-title">A method that works</span>${esc(q.method)}`; wk.style.display = 'block'; }
+  showNextBtn();
+}
+
+// Practice: mark exam-style maths now and show each mark got or missed
+async function markSchemedNow(q, ans, work, photo) {
+  const idx = currentIdx;
+  const box = document.getElementById('method-marking');
+  box.classList.add('visible');
+  const thinking = document.getElementById('method-thinking'), res = document.getElementById('method-result');
+  thinking.style.display = 'flex'; res.style.display = 'none';
+  thinking.querySelector('span').textContent = photo ? 'Reading and marking your working…' : 'Marking your working…';
+  const r = await markSchemed(q, ans, work, photo);
+  if (idx !== currentIdx) return;
+  thinking.style.display = 'none'; res.style.display = 'block';
+  const fb = document.getElementById('method-feedback'), extra = document.getElementById('method-extra');
+  extra.innerHTML = '';
+  if (r.how === 'ai') {
+    document.getElementById('method-score').textContent = `${r.got}/${r.of}`;
+    document.getElementById('method-score-label').textContent = 'marks';
+    fb.innerHTML = `${r.got === r.of ? '<strong>Full marks!</strong> ' : ''}${esc(r.feedback)}`;
+    extra.innerHTML = markLinesHtml(r.lines) + (r.transcript ? `<div class="mk-read"><b>What we read from your photo (check it's right)</b>${esc(r.transcript)}</div>` : '');
+    if (r.got / r.of >= 0.6) score++;
+    if (answerLog[idx]) Object.assign(answerLog[idx], { marks: `${r.got}/${r.of}`, aiWhy: r.feedback, lines: r.lines, transcript: r.transcript });
+    if (!plusMarking() && marksInfo) extra.insertAdjacentHTML('beforeend', `<div class="ax-teaser"><b>${marksLeftText(marksInfo.left)}.</b> ✨ With Plus: unlimited marking, and take a photo of handwritten working instead of typing it. <button type="button" id="ax-plus">See Plus</button></div>`);
+    document.getElementById('ax-plus')?.addEventListener('click', () => showPlusUpsell('Unlimited marking'));
+  } else {
+    unmarked.add(idx);
+    document.getElementById('method-score').textContent = '–';
+    document.getElementById('method-score-label').textContent = 'not marked';
+    fb.innerHTML = r.how === 'used_up'
+      ? `You've used this week's free marks, so compare your working with the method below.${q.answer ? ` The answer is <strong>${esc(q.answer)}</strong>.` : ''} It won't count as right or wrong.`
+      : `We couldn't mark this one just now${r.feedback ? ` (${esc(r.feedback)})` : ''}. Compare your working with the method below. It won't count as right or wrong.`;
+  }
+  if (q.method) { const wk = document.getElementById('method-worked'); wk.innerHTML = `<span class="worked-title">A method that works</span>${esc(q.method)}`; wk.style.display = 'block'; }
+  updateTally();
   showNextBtn();
 }
 
@@ -2523,7 +2656,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261208p');
+    const { openSupport } = await import('./support.js?v=20261208q');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,
@@ -2593,6 +2726,8 @@ function renderAnswerReview() {
       if (status === 'unmarked') html += `<div class="ans-row ans-label">This one couldn't be marked, so it doesn't count as right or wrong.</div>`;
     } else if (a.type === 'method') {
       if (a.aiWhy) html += `<div class="ans-why"><span class="ans-label">Marker's feedback</span>${esc(a.aiWhy)}</div>`;
+      if (a.lines?.length) html += `<div class="ans-why"><span class="ans-label">Marks</span>${markLinesHtml(a.lines)}</div>`;
+      if (a.transcript) html += `<div class="ans-why"><span class="ans-label">What we read from your photo</span><span class="ans-working">${esc(a.transcript)}</span></div>`;
       if (a.method) html += `<div class="ans-why"><span class="ans-label">A method that works</span><span class="ans-working">${esc(a.method)}</span></div>`;
       else if (a.why) html += `<div class="ans-why"><span class="ans-label">Explanation</span>${esc(a.why)}</div>`;
     } else if (a.why) {

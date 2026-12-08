@@ -9,13 +9,13 @@
 // wizard and the older screens write notes and questions the same way.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261208p';
-import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261208p';
-import { mergeReads, siteOf } from './videos.js?v=20261208p';
-import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261208p';
-import { logEvent } from './log.js?v=20261208p';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261208p';
-import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261208p';
+import { db } from './firebase-config.js?v=20261208q';
+import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261208q';
+import { mergeReads, siteOf } from './videos.js?v=20261208q';
+import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261208q';
+import { logEvent } from './log.js?v=20261208q';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261208q';
+import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261208q';
 import {
   doc, getDoc, getDocs, updateDoc, addDoc, collection, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -29,8 +29,8 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 const NOTES_JSON = `Leave out exam admin (marks, timings, word counts, assessment objectives, how many questions or tasks, how the paper is laid out): teach the subject itself. Exam technique is fine as advice on how to do it well, without numbers.
 Return ONLY a JSON array of groups, no markdown, no backticks, no preamble. Use between 3 and 12 groups, with no more than 12 points in a group. Every group MUST have a clear descriptive name about the SUBJECT (e.g. "Atoms and Elements", "Balancing Equations"), never about the document (not "Revision Checklist Format" or "Row 3"). Keep each explanation under 30 words. Write each fact ONCE: merge points that overlap, never repeat a fact in another group, and don't pad with filler. But cover everything a student needs: don't leave out content to keep it short.
 [{"group":"Grid References","points":[{"term":"4-figure grid reference","explanation":"Identifies a 1km grid square using 4 digits: 2 for easting, 2 for northing"},{"term":"Easting","explanation":"The horizontal value, read first"}]},{"group":"Scale & Distance","points":[{"term":"Map scale","explanation":"The ratio between map distance and real-world distance"}]}]`;
-export { levelOf } from './level-of.js?v=20261208p';
-import { levelOf } from './level-of.js?v=20261208p';
+export { levelOf } from './level-of.js?v=20261208q';
+import { levelOf } from './level-of.js?v=20261208q';
 const IGNORE_LAYOUT = `Ignore everything about how the document is laid out or used, and never make notes about it: tables and columns, row numbers, tick boxes, confidence or traffic-light columns, smiley faces, page headers and footers, logos, instructions to the student (e.g. "tick when revised"), and messages like "Good luck".`;
 // opts.fromWeb: the content is a published web page (e.g. BBC Bitesize), so
 // the notes are written in our own words and the page's extras are skipped

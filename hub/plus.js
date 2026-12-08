@@ -4,7 +4,7 @@
 // this dialog, with a link to the Plus page to upgrade.
 // ============================================================
 
-import { isPlusTier } from './auth.js?v=20261208p';
+import { isPlusTier } from './auth.js?v=20261208q';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -14,6 +14,7 @@ export const PLUS_FEATURES = [
   'Unlimited marking of written answers, with examiner-style feedback and spelling, punctuation and grammar (SPaG) feedback on longer answers',
   'Exam mode: timed exams mixed from a subject\'s topics, marked out of a total, with marks for each topic',
   'Exam-style questions: an example top-band answer beside yours, and what would get full marks',
+  'Maths: a photo of your handwritten working, marked step by step (method, accuracy and independent marks)',
   'Flashcards made for you, with meanings filled in for the terms you type',
   'Upload PDFs and Word documents to build revision from',
   'Read scanned pages, photos and diagrams',
