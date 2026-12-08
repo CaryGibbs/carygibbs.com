@@ -16,14 +16,14 @@
 // See extended.js for the data model and prompts.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261208n';
+import { db, auth } from './firebase-config.js?v=20261208o';
 import { collection, doc, getDoc, getDocs, addDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { askClaude, jsonOf } from './ai.js?v=20261208n';
-import { isOfficialPack } from './packs.js?v=20261208n';
-import { logEvent } from './log.js?v=20261208n';
-import { inOrder } from './order.js?v=20261208n';
+import { askClaude, jsonOf } from './ai.js?v=20261208o';
+import { isOfficialPack } from './packs.js?v=20261208o';
+import { logEvent } from './log.js?v=20261208o';
+import { inOrder } from './order.js?v=20261208o';
 import { extWritePrompt, extCheckPrompt, tidyDraft, levelsToText, levelsFromText, levelProblems, levelsOf, plainScheme,
-  isExtended, MARKING_CHECKS, extMarkingPrompt, clampToLevel, checkPassed, EXT_MODEL } from './extended.js?v=20261208n';
+  isExtended, MARKING_CHECKS, extMarkingPrompt, clampToLevel, checkPassed, EXT_MODEL } from './extended.js?v=20261208o';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -163,7 +163,7 @@ export async function openTopicDrafts(p, s, t, { onChange = () => {} } = {}) {
       if (prob.length) throw new Error(`Fix the levels first: ${prob.join('; ')}.`);
     }
     for (const q of list) {
-      const { id, at, check, ...data } = q;
+      const { id, at, check, revised, ...data } = q;
       await addDoc(collection(db, c.qPath), { ...data, type: 'short', ext: true, marksBy: 'ai', source: 'ai', createdAt: serverTimestamp(), approvedBy: auth.currentUser?.uid || '', approvedAt: Date.now() });
     }
     const gone = new Set(list.map(q => q.id));
@@ -230,16 +230,32 @@ export function mountExamTool(root, { showToast = () => {} } = {}) {
     rows = await Promise.all(inOrder(ts).map(async t => {
       const q = await getDocs(collection(db, `content/${p}/subjects/${s}/topics/${t.id}/questions`)).catch(() => null);
       let ext = 0; q?.forEach(d => { if (isExtended(d.data())) ext++; });
-      return { id: t.id, name: t.name || 'Topic', notes: (t.keyPoints || []).reduce((n, g) => n + (g.points || []).length, 0), ext, drafts: (t.extDrafts || []).length };
+      const ds = t.extDrafts || [];
+      return { id: t.id, name: t.name || 'Topic', notes: (t.keyPoints || []).reduce((n, g) => n + (g.points || []).length, 0), ext, drafts: ds.length, passed: ds.filter(d => d.check?.ok).length };
     }));
     const none = rows.filter(r => r.notes && !r.ext && !r.drafts).length;
-    box.innerHTML = `<div class="xq-bar"><button class="btn btn-primary btn-sm" id="xq-all"${none ? '' : ' disabled'}><i data-icon="sparkles"></i> Write 2 drafts for each topic with none (${none})</button><button class="btn btn-secondary btn-sm" id="xq-stop" hidden>Stop</button><span class="ai-status" id="xq-st"></span></div>
-      <table class="xq-table"><thead><tr><th>Topic</th><th class="n">Live</th><th class="n">Drafts</th><th></th></tr></thead><tbody>
-      ${rows.map(r => `<tr data-t="${esc(r.id)}"><td>${esc(r.name)}${r.notes ? '' : ' <small style="color:var(--color-text-muted)">(no notes yet)</small>'}</td><td class="n">${r.ext}</td><td class="n">${r.drafts}</td>
+    const passed = rows.reduce((n, r) => n + r.passed, 0);
+    box.innerHTML = `<div class="xq-bar"><button class="btn btn-primary btn-sm" id="xq-all"${none ? '' : ' disabled'}><i data-icon="sparkles"></i> Write 2 drafts for each topic with none (${none})</button>
+      <button class="btn btn-secondary btn-sm" id="xq-okall"${passed ? '' : ' disabled'}><i data-icon="check"></i> Approve the ${plural(passed, 'draft')} that passed the check</button><button class="btn btn-secondary btn-sm" id="xq-stop" hidden>Stop</button><span class="ai-status" id="xq-st"></span></div>
+      <table class="xq-table"><thead><tr><th>Topic</th><th class="n">Live</th><th class="n">Drafts (passed)</th><th></th></tr></thead><tbody>
+      ${rows.map(r => `<tr data-t="${esc(r.id)}"><td>${esc(r.name)}${r.notes ? '' : ' <small style="color:var(--color-text-muted)">(no notes yet)</small>'}</td><td class="n">${r.ext}</td><td class="n">${r.drafts}${r.drafts ? ` (${r.passed})` : ''}</td>
         <td class="n"><button class="btn btn-secondary" data-open="${esc(r.id)}"${r.notes ? '' : ' disabled'}>${r.drafts ? 'Check drafts' : 'Open'}</button></td></tr>`).join('')}</tbody></table>`;
     window.claspHydrateIcons?.(box);
     box.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openTopicDrafts(p, s, b.dataset.open, { onChange: loadTopics }));
     $('xq-stop').onclick = () => { stop = true; };
+    // Approve every draft in this subject that passed the AI check (an admin's choice, after reading them)
+    $('xq-okall').onclick = async () => {
+      if (!confirm(`Approve ${plural(passed, 'draft')} in ${subj.name || 'this subject'} that passed the check? Students can then get them in quizzes and Exam mode. Drafts with issues stay as drafts.`)) return;
+      $('xq-okall').disabled = true;
+      let n = 0;
+      for (const r of rows.filter(r => r.passed)) {
+        $('xq-st').textContent = `Approving: ${r.name}…`;
+        try { n += await approvePassed(p, s, r.id); } catch (e) { console.warn(r.name, e.message); }
+      }
+      $('xq-st').textContent = `${plural(n, 'question')} approved.`;
+      showToast(`${plural(n, 'exam-style question')} approved`, 'success');
+      setTimeout(loadTopics, 300);
+    };
     $('xq-all').onclick = async () => {
       const todo = rows.filter(r => r.notes && !r.ext && !r.drafts);
       stop = false; $('xq-all').disabled = true; $('xq-stop').hidden = false;
@@ -256,6 +272,24 @@ export function mountExamTool(root, { showToast = () => {} } = {}) {
     };
   }
   $('xq-check').onclick = () => openMarkingCheck();
+}
+
+// Approve a topic's drafts that passed the check (and whose levels are sound): returns how many
+export async function approvePassed(p, s, t) {
+  const c = await contextOf(p, s, t);
+  const drafts = c.topic.extDrafts || [];
+  const ok = drafts.filter(d => d.check?.ok && !levelProblems(d.levels, d.marks).length && d.question && d.topBand);
+  for (const d of ok) {
+    const { id, at, check, revised, ...data } = d;
+    data.markScheme = plainScheme(data);
+    await addDoc(collection(db, c.qPath), { ...data, type: 'short', ext: true, marksBy: 'ai', source: 'ai', createdAt: serverTimestamp(), approvedBy: auth.currentUser?.uid || '', approvedAt: Date.now() });
+  }
+  if (ok.length) {
+    const gone = new Set(ok.map(d => d.id));
+    await updateDoc(c.ref, { extDrafts: drafts.filter(d => !gone.has(d.id)) });
+    logEvent('content.questions', { target: `${c.subj.name || ''} › ${c.topic.name || ''}`, detail: `Approved ${plural(ok.length, 'exam-style question')}` });
+  }
+  return ok.length;
 }
 
 /* ── Marking check ──────────────────────────────────────────── */
