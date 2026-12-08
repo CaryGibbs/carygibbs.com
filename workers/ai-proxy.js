@@ -3936,89 +3936,102 @@ const parentsOfDoc = d => [...new Set([d?.parentUid, ...(d?.guardianIds || [])].
    change (action linksChanged, sharing, invites) and every morning. */
 const adultsOfStudent = d => [...new Set([...parentsOfDoc(d), d?.teacherUid, ...(d?.teacherIds || [])].filter(Boolean))];
 const isAdultDoc = d => { const r = rolesOf(d); return r.has('parent') || r.has('teacher') || r.has('admin'); };
-// Like fsQuery, but a failed query stops everything (an empty answer must
-// never wipe someone's list)
-async function fsQueryStrict(tok, collectionId, field, op, value) {
+// Firestore query that stops everything if it fails (an empty answer must
+// never wipe someone's list). Cloudflare allows ~50 calls per request on the
+// free plan, so these work in bulk: a few queries and one write for everyone.
+async function fsRunStrict(tok, structuredQuery) {
   const r = await fetch(`${FS}:runQuery`, {
     method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ structuredQuery: { from: [{ collectionId }], where: { fieldFilter: { field: { fieldPath: field }, op, value: { stringValue: value } } }, limit: 5000 } }),
+    body: JSON.stringify({ structuredQuery }),
   });
   if (!r.ok) throw oops(500, `Firestore query failed (${r.status})`);
   return (await r.json()).filter(x => x.document).map(x => ({ id: x.document.name.split('/').pop(), ...fields(x.document.fields) }));
 }
-async function studentsOfAdult(tok, uid) {
-  const lists = await Promise.all([
-    fsQueryStrict(tok, 'users', 'parentUid', 'EQUAL', uid),
-    fsQueryStrict(tok, 'users', 'guardianIds', 'ARRAY_CONTAINS', uid),
-    fsQueryStrict(tok, 'users', 'teacherIds', 'ARRAY_CONTAINS', uid),
-  ]);
+const LINK_FIELDS = ['role', 'roles', 'name', 'parentUid', 'guardianIds', 'teacherUid', 'teacherIds', 'linkedAdults'];
+const svList = a => ({ arrayValue: { values: a.map(v => ({ stringValue: v })) } });
+// Students linked to any of these adults (3 queries per 30 adults)
+async function studentsLinkedTo(tok, ids) {
   const byId = new Map();
-  lists.flat().forEach(d => byId.set(d.id, d));
+  for (let i = 0; i < ids.length; i += 30) {
+    const chunk = ids.slice(i, i + 30), values = { arrayValue: { values: chunk.map(v => ({ stringValue: v })) } };
+    const q = (field, op) => fsRunStrict(tok, { from: [{ collectionId: 'users' }], select: { fields: LINK_FIELDS.map(f => ({ fieldPath: f })) },
+      where: { fieldFilter: { field: { fieldPath: field }, op, value: values } }, limit: 5000 });
+    (await Promise.all([q('parentUid', 'IN'), q('guardianIds', 'ARRAY_CONTAINS_ANY'), q('teacherIds', 'ARRAY_CONTAINS_ANY'), q('teacherUid', 'IN')]))
+      .flat().forEach(d => byId.set(d.id, d));
+  }
   return [...byId.values()];
 }
+// Each adult's list, from the students' records
+function listsFrom(adultIds, students) {
+  const want = new Map(adultIds.map(id => [id, new Set()]));
+  students.forEach(st => {
+    const ad = adultsOfStudent(st);
+    ad.forEach(a => { if (want.has(a)) ad.forEach(b => { if (b !== a) want.get(a).add(b); }); });
+  });
+  return new Map([...want].map(([id, set]) => [id, [...set].sort()]));
+}
+// Save the lists that changed, in one write (for up to 450 accounts)
+async function saveLists(tok, docs, lists) {
+  const writes = [];
+  docs.forEach(d => {
+    const want = lists.get(d.id); if (!want) return;
+    const had = Array.isArray(d.linkedAdults) ? [...d.linkedAdults].sort() : null;
+    if (had && had.length === want.length && had.every((x, i) => x === want[i])) return;
+    writes.push({ update: { name: `${DOCS}/users/${d.id}`, fields: { linkedAdults: svList(want) } },
+      updateMask: { fieldPaths: ['linkedAdults'] }, currentDocument: { exists: true } });
+  });
+  if (writes.length) await fsCommit(tok, writes);
+  return writes.length;
+}
+async function getUsers(tok, ids) {
+  const out = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const r = await fetch(`${FS}:batchGet`, {
+      method: 'POST', headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ documents: ids.slice(i, i + 100).map(id => `${DOCS}/users/${id}`), mask: { fieldPaths: LINK_FIELDS } }),
+    });
+    if (!r.ok) throw oops(500, `Firestore read failed (${r.status})`);
+    (await r.json()).forEach(x => { if (x.found) out.push({ id: x.found.name.split('/').pop(), ...fields(x.found.fields) }); });
+  }
+  return out;
+}
 async function linkedAdultsFor(tok, uid) {
-  const set = new Set();
-  (await studentsOfAdult(tok, uid)).forEach(st => adultsOfStudent(st).forEach(a => set.add(a)));
-  set.delete(uid);
-  return [...set].sort();
+  return listsFrom([uid], await studentsLinkedTo(tok, [uid])).get(uid) || [];
 }
 // Recompute and save the lists for these accounts (adults only). Returns how many changed.
 async function refreshLinkedAdults(tok, uids) {
   const ids = [...new Set((uids || []).filter(x => typeof x === 'string' && x))].slice(0, 200);
-  let changed = 0;
-  for (const uid of ids) {
-    const d = await fsGet(tok, `users/${uid}`).catch(() => null);
-    if (!d || !isAdultDoc(d)) continue;
-    let want;
-    try { want = await linkedAdultsFor(tok, uid); } catch (e) { console.warn('Linked adults: skipped', uid, e.message); continue; }
-    const had = Array.isArray(d.linkedAdults) ? [...d.linkedAdults].sort() : null;
-    if (had && had.length === want.length && had.every((x, i) => x === want[i])) continue;
-    await fsCommit(tok, [{ update: { name: `${DOCS}/users/${uid}`, fields: {
-      linkedAdults: { arrayValue: { values: want.map(v => ({ stringValue: v })) } } } },
-      updateMask: { fieldPaths: ['linkedAdults'] }, currentDocument: { exists: true } }]);
-    changed++;
-  }
-  return changed;
+  if (!ids.length) return 0;
+  const adults = (await getUsers(tok, ids)).filter(isAdultDoc);
+  if (!adults.length) return 0;
+  const students = await studentsLinkedTo(tok, adults.map(a => a.id));
+  return saveLists(tok, adults, listsFrom(adults.map(a => a.id), students));
 }
 // After a link change: the caller, everyone linked to the student now, and
 // everyone the caller was linked to before (so removed links clear too)
 async function linksChangedFor(tok, callerUid, studentUid) {
   const ids = new Set([callerUid]);
-  const me = await fsGet(tok, `users/${callerUid}`).catch(() => null);
+  const [me, st] = await getUsers(tok, [callerUid, studentUid].filter(Boolean)).then(list => [
+    list.find(d => d.id === callerUid), studentUid ? list.find(d => d.id === studentUid) : null]);
   (me?.linkedAdults || []).forEach(a => ids.add(a));
-  if (studentUid) {
-    const st = await fsGet(tok, `users/${studentUid}`).catch(() => null);
-    adultsOfStudent(st).forEach(a => ids.add(a));
-    (st?.linkedAdults || []).forEach(a => ids.add(a));
-  }
-  // A student changing their own links (joining a class, accepting a parent)
-  adultsOfStudent(me).forEach(a => ids.add(a));
+  adultsOfStudent(me).forEach(a => ids.add(a));   // a student changing their own links
+  if (st) { adultsOfStudent(st).forEach(a => ids.add(a)); }
   return refreshLinkedAdults(tok, [...ids]);
 }
-// Every adult (every morning, and the one-off fill from Admin). With report,
-// also returns each adult who has links, with names, for checking by hand.
+// Every adult (every morning, and the fill from Admin): reads every account
+// once and writes every changed list at once. With report, also returns each
+// adult who has links, with names, for checking by hand.
 async function linkedSweep(env, report = false) {
   const tok = await serviceToken(env);
-  const lists = await Promise.all([
-    ...['parent', 'teacher', 'admin'].map(r => fsQueryStrict(tok, 'users', 'roles', 'ARRAY_CONTAINS', r)),
-    ...['parent', 'teacher', 'admin'].map(r => fsQueryStrict(tok, 'users', 'role', 'EQUAL', r)),
-  ]);
-  const adults = new Map();
-  lists.flat().forEach(d => adults.set(d.id, d));
-  let changed = 0;
-  const ids = [...adults.keys()];
-  for (let i = 0; i < ids.length; i += 100) changed += await refreshLinkedAdults(tok, ids.slice(i, i + 100));
-  const out = { ok: true, adults: ids.length, changed };
+  const all = await fsRunStrict(tok, { from: [{ collectionId: 'users' }], select: { fields: LINK_FIELDS.map(f => ({ fieldPath: f })) }, limit: 20000 });
+  const adults = all.filter(isAdultDoc);
+  const lists = listsFrom(adults.map(a => a.id), all);
+  const changed = await saveLists(tok, adults, lists);
+  const out = { ok: true, adults: adults.length, changed };
   if (report) {
-    const rows = [];
-    for (const id of ids) {
-      const d = await fsGet(tok, `users/${id}`).catch(() => null);
-      const linked = d?.linkedAdults || [];
-      if (!linked.length) continue;
-      rows.push({ id, name: d?.name || '', linked: linked.map(x => ({ id: x, name: adults.get(x)?.name || '' })) });
-    }
-    out.linked = rows;
-    out.missing = (await Promise.all(ids.map(async id => ((await fsGet(tok, `users/${id}`).catch(() => null))?.linkedAdults ? null : id)))).filter(Boolean);
+    const name = new Map(all.map(d => [d.id, d.name || '']));
+    out.linked = adults.filter(a => lists.get(a.id).length).map(a => ({ id: a.id, name: a.name || '', linked: lists.get(a.id).map(x => ({ id: x, name: name.get(x) || '' })) }));
+    out.missing = [];   // every adult has a list after this run
   }
   return out;
 }
