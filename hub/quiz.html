@@ -2090,7 +2090,7 @@ async function showResults() {
   const resultTitle = pct >= 80 ? 'Excellent work!' : pct >= 60 ? 'Good effort!' : pct >= 40 ? 'Keep practising' : 'Don\'t give up!';
   document.getElementById('results-title').textContent = resultTitle;
   document.getElementById('results-sub').textContent = pt
-    ? `You got ${got} out of ${total} marks on ${paper.name}, in ${Math.max(1, Math.round(pt.seconds / 60))} minute${Math.round(pt.seconds / 60) === 1 ? '' : 's'}.`
+    ? `You got ${got} out of ${total} marks on ${paper.name}, in ${(m => `${m} minute${m === 1 ? '' : 's'}`)(Math.max(1, Math.round(pt.seconds / 60)))}.`
       + (paper.overtime ? ` When the ${paper.minutes} minute${paper.minutes === 1 ? ' was' : 's were'} up, you had ${pt.inTime} mark${pt.inTime === 1 ? '' : 's'}.` : '')
       + (pt.notChecked ? ` ${pt.notChecked === 1 ? 'One answer\'s working' : `${pt.notChecked} answers' working`} couldn't be checked, so compare it with the method in your answers below.` : '')
     : `You scored ${score} out of ${total} on ${reviewMode ? 'today\'s review' : (topicName || subjectName)}`;
@@ -2276,7 +2276,7 @@ function renderAnswerReview() {
       if (a.right) html += `<div class="ans-why"><span class="ans-label">What a full answer includes</span>${esc(a.right)}</div>`;
       if (status === 'unmarked') html += `<div class="ans-row ans-label">This one couldn't be marked, so it doesn't count as right or wrong.</div>`;
     } else if (a.type === 'method') {
-      if (a.aiWhy) html += `<div class="ans-why"><span class="ans-label">Your working</span>${esc(a.aiWhy)}</div>`;
+      if (a.aiWhy) html += `<div class="ans-why"><span class="ans-label">Marker's feedback</span>${esc(a.aiWhy)}</div>`;
       if (a.method) html += `<div class="ans-why"><span class="ans-label">A method that works</span><span class="ans-working">${esc(a.method)}</span></div>`;
       else if (a.why) html += `<div class="ans-why"><span class="ans-label">Explanation</span>${esc(a.why)}</div>`;
     } else if (a.why) {
