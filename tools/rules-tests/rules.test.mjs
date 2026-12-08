@@ -238,3 +238,40 @@ test('only admins change settings', async () => {
 test('parent link requests only come from the Worker', () => assertFails(setDoc(doc(as('Q'), 'parentLinks/Q_S'), { by: 'Q', studentUid: 'S', status: 'pending' })));
 test('you cannot ask for Plus on someone else\'s behalf', () => assertFails(setDoc(doc(as('X'), 'plusRequests/P'), { uid: 'P', status: 'pending' })));
 test('nobody reads the rate limits', () => assertFails(getDoc(doc(as('A'), 'rateLimits/x'))));
+
+// ── Shared cheat sheets and short answers (tightened Dec 2026) ──
+const csPath = 'content/official/subjects/bio/topics/cells';
+test('a student saves a cheat sheet when there is none', () => assertSucceeds(updateDoc(doc(as('X'), csPath), { cheatSheet: { sections: ['a'] } })));
+test('a student cannot replace an existing cheat sheet', async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), csPath), { cheatSheet: { sections: ['good'] } }));
+  await assertFails(updateDoc(doc(as('X'), csPath), { cheatSheet: { sections: ['rude'] } }));
+});
+test('a student cannot clear an existing cheat sheet', async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), csPath), { cheatSheet: { sections: ['good'] } }));
+  const { deleteField } = await import('firebase/firestore');
+  await assertFails(updateDoc(doc(as('X'), csPath), { cheatSheet: deleteField() }));
+});
+test('an admin can rewrite a cheat sheet', async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), csPath), { cheatSheet: { sections: ['old'] } }));
+  await assertSucceeds(updateDoc(doc(as('A'), csPath), { cheatSheet: { sections: ['new'] } }));
+});
+test('the pack owner can rewrite their own pack\'s cheat sheet', async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), 'content/packP/subjects/bio/topics/cells'), { cheatSheet: { sections: ['old'] } }));
+  await assertSucceeds(updateDoc(doc(as('P'), 'content/packP/subjects/bio/topics/cells'), { cheatSheet: { sections: ['new'] } }));
+});
+test('a student adds new short answers', async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), csPath), { shortAnswers: { a1: { s: 'one' } } }));
+  await assertSucceeds(updateDoc(doc(as('X'), csPath), { 'shortAnswers.q2': { q: 'Two?' }, 'shortAnswers.b3': { s: 'three', k: 'x' } }));
+});
+test('a student adds short answers to a topic with none yet', () => assertSucceeds(updateDoc(doc(as('X'), csPath), { 'shortAnswers.a1': { s: 'one' } })));
+test('a student cannot change an existing short answer', async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), csPath), { shortAnswers: { a1: { s: 'one' } } }));
+  await assertFails(updateDoc(doc(as('X'), csPath), { 'shortAnswers.a1': { s: 'rude' } }));
+});
+test('a student cannot remove short answers', async () => {
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), csPath), { shortAnswers: { a1: { s: 'one' } } }));
+  await assertFails(updateDoc(doc(as('X'), csPath), { shortAnswers: {} }));
+});
+test('a student cannot change a topic\'s name or notes', () => assertFails(updateDoc(doc(as('X'), csPath), { name: 'x' })));
+test('a stranger cannot save a cheat sheet on a family\'s pack', () => assertFails(updateDoc(doc(as('X'), 'content/packP/subjects/bio/topics/cells'), { cheatSheet: { sections: ['a'] } })));
+test('a student given the pack saves a cheat sheet on it', () => assertSucceeds(updateDoc(doc(as('S'), 'content/packP/subjects/bio/topics/cells'), { cheatSheet: { sections: ['a'] } })));

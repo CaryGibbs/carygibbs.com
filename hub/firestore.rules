@@ -481,9 +481,21 @@ service cloud.firestore {
       }
     }
     // Students can save AI-made cheat sheets, short answers and point notes
-    // (shared with everyone using the pack, so they're only made once)
+    // (shared with everyone using the pack, so they're only made once).
+    // Readers can only fill a gap: a cheat sheet when there isn't one, and new
+    // short answers; changing or clearing them is for the pack's owner and
+    // admins (Rewrite), so nobody can overwrite what everyone else sees.
+    function onlyAddsAnswers() {
+      let d = request.resource.data.get('shortAnswers', {}).diff(resource.data.get('shortAnswers', {}));
+      return d.changedKeys().size() == 0 && d.removedKeys().size() == 0;
+    }
+    function fillsCheatSheet() {
+      return request.resource.data.get('cheatSheet', null) == resource.data.get('cheatSheet', null)
+        || (resource.data.get('cheatSheet', null) == null && request.resource.data.get('cheatSheet', null) != null);
+    }
     match /content/{p}/subjects/{s}/topics/{t} {
-      allow update: if canReadPack(packDoc(p), p) && !libraryPack(packDoc(p)) && changedKeys().hasOnly(['cheatSheet', 'shortAnswers']);
+      allow update: if canReadPack(packDoc(p), p) && !libraryPack(packDoc(p)) && changedKeys().hasOnly(['cheatSheet', 'shortAnswers'])
+        && fillsCheatSheet() && onlyAddsAnswers();
       match /notes/{n} {
         allow create: if canReadPack(packDoc(p), p) && !libraryPack(packDoc(p)) && safeId(n);
       }
