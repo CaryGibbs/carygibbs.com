@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261208l"></script>
+  <script src="dev-flag.js?v=20261208m"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208l">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208l">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208l">
-  <link rel="manifest" href="manifest.webmanifest?v=20261208l">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261208m">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261208m">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261208m">
+  <link rel="manifest" href="manifest.webmanifest?v=20261208m">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261208l">
-  <script src="icons.js?v=20261208l"></script>
-  <script src="help-sheet.js?v=20261208l" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261208m">
+  <script src="icons.js?v=20261208m"></script>
+  <script src="help-sheet.js?v=20261208m" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -207,6 +207,15 @@
     .et-bar span.low { background: var(--color-danger); }
     .exam-topics .btn { margin-top: 12px; width: 100%; }
     .ans-list-pts { margin: 4px 0 0 1.1em; padding: 0; font-size: 0.88rem; line-height: 1.5; }
+    /* Exam-style questions: your answer beside an example top-band answer (Plus) */
+    .tb-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    @media (max-width: 640px) { .tb-wrap { grid-template-columns: 1fr; } }
+    .tb-col { background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; }
+    .tb-col h4 { font-family: var(--font-ui); font-size: 0.8rem; font-weight: 800; margin: 0 0 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .tb-top { border-color: var(--color-success); background: color-mix(in srgb, var(--color-success) 7%, var(--color-surface)); }
+    .tb-tag { font-size: 0.7rem; font-weight: 800; color: var(--color-success); border: 1px solid var(--color-success); border-radius: 999px; padding: 1px 7px; }
+    .tb-text { font-size: 0.88rem; line-height: 1.55; white-space: pre-wrap; }
+    .tb-note { font-size: 0.75rem; color: var(--color-text-muted); margin: 8px 0 0; }
 
     /* Reading texts: a passage shared by a set of questions, shown above each one */
     .q-passage { margin: 0 0 var(--space-md); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); }
@@ -484,7 +493,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261208l">
+  <link rel="stylesheet" href="ui.css?v=20261208m">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -760,23 +769,24 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261208l';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261208l';
-import { marksLeft, marksLeftText } from './marks.js?v=20261208l';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261208l';
-import { showPlusUpsell } from './plus.js?v=20261208l';
-import { askClaude, jsonOf } from './ai.js?v=20261208l';
-import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261208l';
-import { logEvent } from './log.js?v=20261208l';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261208l';
-import { showBadgePops } from './badge-pop.js?v=20261208l';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261208l';
-import { inOrder } from './order.js?v=20261208l';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261208l';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261208l';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261208l';
-import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261208l';
-import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261208l';
+import { auth, db } from './firebase-config.js?v=20261208m';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261208m';
+import { marksLeft, marksLeftText } from './marks.js?v=20261208m';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261208m';
+import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf } from './extended.js?v=20261208m';
+import { showPlusUpsell } from './plus.js?v=20261208m';
+import { askClaude, jsonOf } from './ai.js?v=20261208m';
+import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261208m';
+import { logEvent } from './log.js?v=20261208m';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261208m';
+import { showBadgePops } from './badge-pop.js?v=20261208m';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261208m';
+import { inOrder } from './order.js?v=20261208m';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261208m';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261208m';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261208m';
+import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261208m';
+import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261208m';
 addChartStyles();
 import {
   collection, getDocs, getDoc, query, orderBy,
@@ -843,7 +853,9 @@ function showShortHint(q = questions[currentIdx]) {
   const el = document.getElementById('short-hint');
   if (!el) return;
   const n = q?.type === 'short' ? marksOf(q) : 0;
-  const guide = n ? `<b>${marksLabel(n)}.</b> ${writingGuide(n)} ` : 'Write as much detail as you can. ';
+  const guide = !n ? 'Write as much detail as you can. '
+    : isExtended(q) ? `<b>${marksLabel(n)} · exam-style.</b> ${writingGuide(n)} It's marked in levels, like the real exam. `
+    : `<b>${marksLabel(n)}.</b> ${writingGuide(n)} `;
   if (paper?.exam) { el.innerHTML = `${guide}It's marked at the end of the exam.`; return; }
   if (!marksInfo) { el.innerHTML = `${guide}Your answer will be marked.`; return; }
   el.innerHTML = marksInfo.left > 0
@@ -888,8 +900,12 @@ const TYPE_INFO = {
   fill:  { name: 'Fill in the blank', desc: 'Type the missing word',             level: 'Medium' },
   method: { name: 'Show your method', desc: 'Work it out and show your working', level: 'Harder' },
   short: { name: 'Written answer',    desc: 'Explain in your own words',         level: 'Harder' },
+  // Exam-style: longer written answers with a levels mark scheme (extended.js); a
+  // picker choice only (the questions are type 'short')
+  ext:   { name: 'Exam-style questions', desc: 'Longer answers marked in levels, like the real exam', level: 'Hardest' },
 };
-const TYPE_ORDER = ['mcq', 'tf', 'match', 'fill', 'method', 'short'];
+const TYPE_ORDER = ['mcq', 'tf', 'match', 'fill', 'method', 'short', 'ext'];
+const tkey = q => isExtended(q) ? 'ext' : q.type;   // the picker's type for a question
 const EASY_TYPES = ['mcq', 'tf'];
 const TYPES_KEY  = () => 'clasp_qtypes_' + (currentUser?.uid || 'anon');
 
@@ -1148,7 +1164,7 @@ window.toggleTopic = id => {
 /* ── Question type picker ────────────────────────────────── */
 function countByType() {
   const c = {};
-  questionPool.forEach(q => { c[q.type] = (c[q.type] || 0) + 1; });
+  questionPool.forEach(q => { c[tkey(q)] = (c[tkey(q)] || 0) + 1; });
   return c;
 }
 
@@ -1179,7 +1195,7 @@ function renderTypeList() {
   }).join('');
   const btn  = document.getElementById('btn-start-quiz');
   const note = document.getElementById('setup-note');
-  const available = questionPool.filter(q => selectedTypes.has(q.type)).length;
+  const available = questionPool.filter(q => selectedTypes.has(tkey(q))).length;
   btn.disabled = selectedTypes.size === 0 || (chosenTopics && !chosenTopics.size);
   if (chosenTopics && !chosenTopics.size) note.textContent = 'Pick at least one topic.';
   else if (selectedTypes.size === 0) note.textContent = 'Pick at least one question type.';
@@ -1194,8 +1210,8 @@ function renderTypeList() {
   else {
     const hist = questionHistory(), now = Date.now();
     const fresh = q => hist.lastSeen[q.id] === undefined || now - hist.lastSeen[q.id] >= REPEAT_GAP;
-    const freshHere = questionPool.filter(q => selectedTypes.has(q.type) && fresh(q)).length;
-    const freshElsewhere = questionPool.some(q => !selectedTypes.has(q.type) && fresh(q));
+    const freshHere = questionPool.filter(q => selectedTypes.has(tkey(q)) && fresh(q)).length;
+    const freshElsewhere = questionPool.some(q => !selectedTypes.has(tkey(q)) && fresh(q));
     note.textContent = freshHere < QUIZ_SIZE && freshElsewhere
       ? `You've had most of these recently. Tick more question types for fresh ones.`
       : `${QUIZ_SIZE} questions, mixed from your chosen types.`;
@@ -1263,10 +1279,10 @@ function groupBySubject(list) {
 }
 function pickQuestions() {
   if (reviewMode) return groupBySubject(reviewList);
-  const pool = questionPool.filter(q => selectedTypes.has(q.type));
+  const pool = questionPool.filter(q => selectedTypes.has(tkey(q)));
   const hist = questionHistory();
   const byType = {};
-  pool.forEach(q => (byType[q.type] = byType[q.type] || []).push(q));
+  pool.forEach(q => (byType[tkey(q)] = byType[tkey(q)] || []).push(q));
   const types = Object.keys(byType);
   const size = Math.min(QUIZ_SIZE, pool.length);
 
@@ -1381,7 +1397,7 @@ function buildExam(minutes) {
       }
     }
   }
-  picked.sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) || examMarks(a) - examMarks(b));
+  picked.sort((a, b) => TYPE_ORDER.indexOf(tkey(a)) - TYPE_ORDER.indexOf(tkey(b)) || examMarks(a) - examMarks(b));
   return { qs: picked, total, target };
 }
 const allMarks = () => questionPool.reduce((n, q) => n + examMarks(q), 0);
@@ -1593,7 +1609,7 @@ function renderQuestion() {
   // Type pill
   const typeLabels = { mcq:'MCQ', tf:'True/False', fill:'Fill blank', match:'Match pairs', method:'Show your method', short:'Short written' };
   const typePill = document.getElementById('q-type-pill');
-  typePill.textContent = typeLabels[q.type] || q.type;
+  typePill.textContent = isExtended(q) ? 'Exam-style' : (typeLabels[q.type] || q.type);
   typePill.className = 'q-type-pill q-type-' + q.type;
 
   // Reading text shared by a set of questions: open for the first question on it,
@@ -1983,7 +1999,7 @@ window._submitAnswer = async function() {
       const idx = currentIdx, of = marksOf(q);
       paperMarks[idx] = { got: 0, of, how: 'checking', pending: markShortQuiet(q, userAns).then(r => {
         paperMarks[idx] = r;
-        if (answerLog[idx] && r.how === 'ai') Object.assign(answerLog[idx], { marks: `${r.got}/${r.of}`, aiWhy: r.feedback, missed: r.missed, toFull: r.toFull });
+        if (answerLog[idx] && r.how === 'ai') Object.assign(answerLog[idx], { marks: `${r.got}/${r.of}`, aiWhy: r.feedback, missed: r.missed, toFull: r.toFull, level: r.level });
       }) };
       paperAnswered(null, of); return;
     }
@@ -2084,21 +2100,23 @@ async function markShortWritten(q, userAnswer) {
 
   const subj = await subjectOf(q);
   const plus = plusMarking();
-  const { prompt, outOf } = shortPrompt(q, userAnswer, subj, plus);
+  const { prompt, outOf, ext } = shortPrompt(q, userAnswer, subj, plus);
   try {
-    // Model chosen in Admin → Settings (falls back automatically if it fails)
-    const result = jsonOf(await askClaude('marking', prompt, 1000));   // room for newer models' thinking before the reply
-    // Always out of the question's marks, whatever comes back
+    // Model chosen in Admin → Settings (falls back automatically if it fails); longer
+    // exam-style answers (9 marks and up) use the more careful model
+    let result = jsonOf(await askClaude('marking', prompt, 1000, { model: extModelFor(q) || undefined }));   // room for newer models' thinking before the reply
+    // Always out of the question's marks, whatever comes back (and inside the chosen level)
+    if (ext) result = clampToLevel(q, result);
     result.outOf = outOf;
     result.score = Math.max(0, Math.min(outOf, Math.round(Number(result.score) || 0)));
 
     document.getElementById('ai-thinking').style.display = 'none';
     document.getElementById('ai-result').style.display = 'block';
     document.getElementById('ai-score-badge').textContent = `${result.score}/${result.outOf}`;
-    document.getElementById('ai-score-label').textContent = `marks`;
+    document.getElementById('ai-score-label').textContent = ext ? (result.level ? `marks · Level ${result.level}` : 'marks · no level reached') : `marks`;
     document.getElementById('ai-feedback').textContent = result.feedback;
-    if (answerLog[idx]) { answerLog[idx].marks = `${result.score}/${result.outOf}`; answerLog[idx].aiWhy = result.feedback || ''; }
-    if (plus) showPlusMarking(result);
+    if (answerLog[idx]) { answerLog[idx].marks = `${result.score}/${result.outOf}`; answerLog[idx].aiWhy = result.feedback || ''; if (ext) Object.assign(answerLog[idx], { level: result.level, missed: plus ? result.missed : null, toFull: plus ? result.toFull : '' }); }
+    if (plus) { showPlusMarking(result); if (ext) showTopBand(q, userAnswer); }
     else {
       if (marksInfo) { marksInfo.left = Math.max(0, marksInfo.left - 1); marksInfo.used++; }
       showPlusTeaser();
@@ -2144,10 +2162,11 @@ async function markShortQuiet(q, userAnswer) {
   const of = marksOf(q);
   try {
     const subj = await subjectOf(q);
-    const { prompt } = shortPrompt(q, userAnswer, subj, plusMarking());
-    const r = jsonOf(await askClaude('marking', prompt, 1000));
+    const { prompt, ext } = shortPrompt(q, userAnswer, subj, plusMarking());
+    let r = jsonOf(await askClaude('marking', prompt, 1000, { model: extModelFor(q) || undefined }));
+    if (ext) r = clampToLevel(q, r);
     const got = Math.max(0, Math.min(of, Math.round(Number(r.score) || 0)));
-    return { got, of, how: 'ai', feedback: r.feedback || '', missed: Array.isArray(r.missed) ? r.missed.slice(0, 6) : [], toFull: r.toFull || '', spag: r.spag || null };
+    return { got, of, how: 'ai', level: ext ? r.level : null, feedback: r.feedback || '', missed: Array.isArray(r.missed) ? r.missed.slice(0, 6) : [], toFull: r.toFull || '', spag: r.spag || null };
   } catch (e) {
     console.warn('Exam marking failed:', e.status || '', e.message);
     return { got: 0, of, how: 'error' };
@@ -2156,6 +2175,8 @@ async function markShortQuiet(q, userAnswer) {
 
 // The marking prompt for a written answer: { prompt, outOf }
 function shortPrompt(q, userAnswer, subj, plus) {
+  // Exam-style questions: marked in levels against their own mark scheme (extended.js)
+  if (isExtended(q)) return { prompt: extMarkingPrompt(q, userAnswer, subj, { plus, spellingRules: markingSpellingRules(spellingMode(subj)), spag: plus && spagApplies(subj, userAnswer) }), outOf: marksOf(q), ext: true };
   // Mark at the student's real level, and spelling the way an examiner would
   const level = subj.level || 'GCSE';
   const about = [level, subj.examBoard, subj.name].filter(Boolean).join(' ');
@@ -2197,7 +2218,8 @@ function showPlusMarking(r) {
 // Without Plus: what's left this week, and what Plus marking adds
 function showPlusTeaser() {
   const left = marksInfo ? `<b>${marksLeftText(marksInfo.left)}.</b> ` : '';
-  document.getElementById('ai-extra').innerHTML = `<div class="ax-teaser">${left}✨ With Plus: unlimited marking, the points you got and missed, how to reach full marks, and spelling, punctuation and grammar feedback on longer answers. <button type="button" id="ax-plus">See Plus</button></div>`;
+  const q = questions[currentIdx];
+  document.getElementById('ai-extra').innerHTML = `<div class="ax-teaser">${left}✨ With Plus: unlimited marking, the points you got and missed, how to reach full marks${isExtended(q) && q.topBand ? ', an example top-band answer beside yours' : ''}, and spelling, punctuation and grammar feedback on longer answers. <button type="button" id="ax-plus">See Plus</button></div>`;
   document.getElementById('ax-plus').onclick = () => showPlusUpsell('Unlimited, examiner-style marking');
 }
 
@@ -2228,8 +2250,23 @@ function showMarksUsedUp(q, idx) {
   showModelAnswer(q);
 }
 
+// Plus, exam-style questions: the student's answer beside an example top-band answer
+function showTopBand(q, yours) {
+  if (!q.topBand) return;
+  document.getElementById('ai-extra').insertAdjacentHTML('beforeend', `<div class="tb-wrap">
+    <div class="tb-col"><h4>Your answer</h4><div class="tb-text">${esc(yours)}</div></div>
+    <div class="tb-col tb-top"><h4>Example top-band answer <span class="tb-tag">Level ${levelsOf(q)[0]?.lvl || ''} · ${marksOf(q)}/${marksOf(q)}</span></h4><div class="tb-text">${esc(q.topBand)}</div>
+      <p class="tb-note">One way to reach the top level, written by us. Yours can be different and still get full marks.</p></div>
+  </div>`);
+}
+
 function showModelAnswer(q) {
   const el = document.getElementById('model-answer');
+  // Exam-style: the points a good answer might make (the levels are long for this box)
+  if (isExtended(q) && (q.indicative || []).length) {
+    el.innerHTML = `<strong>Points a good answer might make:</strong><ul class="ans-list-pts">${q.indicative.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+    el.style.display = 'block'; return;
+  }
   const model = q.markScheme || q.modelAnswer || '';
   if (!model) { el.style.display = 'none'; return; }
   el.innerHTML = `<strong>What a full answer includes:</strong><br>${esc(model)}`;
@@ -2486,7 +2523,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261208l');
+    const { openSupport } = await import('./support.js?v=20261208m');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,
@@ -2541,7 +2578,7 @@ function renderAnswerReview() {
         a.pairs.map(p => `<li>${p.ok ? '✓' : '✗'} <strong>${esc(p.left)}</strong> → <span class="ans-right">${esc(p.right)}</span>` +
           (!p.ok && p.yours ? ` <span class="ans-yours bad">(you picked: ${esc(p.yours)})</span>` : '') + `</li>`).join('') + `</ul>`;
     } else {
-      if (a.yours !== undefined) html += `<div class="ans-row"><span class="ans-label">You answered:</span><span class="ans-yours ${bad ? 'bad' : status === 'right' ? 'good' : ''}">${esc(a.yours) || `<em>(${a.skipped ? 'skipped' : a.notDone ? 'not reached in time' : 'no answer'})</em>`}</span>${a.marks ? ` <span class="ans-label">(${esc(a.marks)} marks)</span>` : ''}</div>`;
+      if (a.yours !== undefined) html += `<div class="ans-row"><span class="ans-label">You answered:</span><span class="ans-yours ${bad ? 'bad' : status === 'right' ? 'good' : ''}">${esc(a.yours) || `<em>(${a.skipped ? 'skipped' : a.notDone ? 'not reached in time' : 'no answer'})</em>`}</span>${a.marks ? ` <span class="ans-label">(${esc(a.marks)} marks${a.level ? `, Level ${a.level}` : ''})</span>` : ''}</div>`;
       if (a.type === 'method' && a.working) html += `<div class="ans-row"><span class="ans-label">Your working:</span><span class="ans-working">${esc(a.working)}</span></div>`;
       if (bad && a.right && a.type !== 'short') html += `<div class="ans-row"><span class="ans-label">Right answer:</span><span class="ans-right">${esc(a.right)}</span></div>`;
     }
@@ -2549,7 +2586,10 @@ function renderAnswerReview() {
       if (a.aiWhy) html += `<div class="ans-why"><span class="ans-label">Marker's feedback</span>${esc(a.aiWhy)}</div>`;
       if (a.missed?.length) html += `<div class="ans-why"><span class="ans-label">Points to add</span><ul class="ans-list-pts">${a.missed.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
       if (a.toFull) html += `<div class="ans-why"><span class="ans-label">To get full marks</span>${esc(a.toFull)}</div>`;
-      if (a.right) html += `<div class="ans-why"><span class="ans-label">What a full answer includes</span>${esc(a.right)}</div>`;
+      if (isExtended(qq)) {
+        if ((qq.indicative || []).length) html += `<div class="ans-why"><span class="ans-label">Points a good answer might make</span><ul class="ans-list-pts">${qq.indicative.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+        if (qq.topBand && plusMarking()) html += `<div class="ans-why tb-review"><span class="ans-label">Example top-band answer</span>${esc(qq.topBand)}</div>`;
+      } else if (a.right) html += `<div class="ans-why"><span class="ans-label">What a full answer includes</span>${esc(a.right)}</div>`;
       if (status === 'unmarked') html += `<div class="ans-row ans-label">This one couldn't be marked, so it doesn't count as right or wrong.</div>`;
     } else if (a.type === 'method') {
       if (a.aiWhy) html += `<div class="ans-why"><span class="ans-label">Marker's feedback</span>${esc(a.aiWhy)}</div>`;
