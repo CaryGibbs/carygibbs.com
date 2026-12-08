@@ -114,11 +114,18 @@ export function clampToLevel(q, r) {
 export const TARIFF_HINT = `Use the extended mark tariffs this board actually sets for this subject and level, for example: GCSE sciences 6 marks (levels of response); OCR A level Biology A and Chemistry A 6 marks (level of response, Papers 1 to 3); GCSE Geography (AQA) 6 and 9 marks; GCSE History (AQA) 8, 12 and 16 marks; GCSE English Literature (AQA) 30 marks; A level Economics (AQA) 9, 15 and 25 marks; A level Economics A (Edexcel) 8, 10, 12, 15 and 25 marks; A level Media Studies 15 to 30 marks. Never set extended levels questions for maths.`;
 
 // Subject-specific rules for writing and checking (lessons from the 8 Dec content run)
-export function subjectRules(subj = {}) {
-  const name = `${subj?.name || ''}`, level = `${subj?.level || ''}`;
+// Eduqas A level set-product topic names (the pack's own topics)
+const EDUQAS_SET_PRODUCT = /\b(tide|kiss of the vampire|daily mirror|the times|super\.? ?human|wateraid)\b/i;
+
+export function subjectRules(subj = {}, topic = '') {
+  const name = `${subj?.name || ''}`, level = `${subj?.level || ''}`, board = `${subj?.examBoard || ''}`;
   const rules = ['Any data, figures or tables must be internally consistent and realistic: check every number against the others and against the science or economics.'];
   if (/gcse/i.test(level) && /(science|biology|chemistry|physics)/i.test(name)) rules.push('GCSE: the question must not need Higher-tier-only content for the top level. Higher-only points may appear in indicative content marked "(Higher tier)" as optional credit.');
-  if (/media/i.test(name)) rules.push('Media Studies: the set (close study) products change, so never name, quote or depend on a specific set product. Use either an unseen product described in words within the question, or ask the student to refer to set products they have studied. Where the top-band answer refers to set products, describe them in general terms without naming them, and put the close analysis into the unseen product or the theory.');
+  // Eduqas: the pack has a topic for each set product, so a question on that topic may name it (8 Dec 2026, Cary).
+  // Only that product, and only features that don't depend on a dated edition.
+  const eduqasSet = /media/i.test(name) && /eduqas|wjec/i.test(board) && EDUQAS_SET_PRODUCT.test(`${topic}`);
+  if (eduqasSet) rules.push(`Media Studies (Eduqas): this topic is a set product ("${topic}"), so the question may name it and ask students to analyse it, and the top-band answer must analyse it closely and accurately, with specific detail, linked to theory and context. Use only features that are stable across editions: for print adverts and film posters, the product itself; for newspapers, the paper as a whole (ownership, industry, regulation, audiences, political stance, typical style and content), never a dated front page or edition. Never name or depend on any other set product.`);
+  else if (/media/i.test(name)) rules.push('Media Studies: the set (close study) products change, so never name, quote or depend on a specific set product. Use either an unseen product described in words within the question, or ask the student to refer to set products they have studied. Where the top-band answer refers to set products, describe them in general terms without naming them, and put the close analysis into the unseen product or the theory.');
   return rules.length ? `\nSubject rules:\n- ${rules.join('\n- ')}\n` : '';
 }
 
@@ -130,7 +137,7 @@ Topic notes (stay within this content and the specification; do not drift into n
 ${notes}
 
 Write ${count} different extended questions on this topic, in the style and command words of this board's real papers, but written by you: never copy or closely paraphrase a real past paper question, mark scheme or examiner's exemplar. ${TARIFF_HINT}
-${subjectRules(subj)}${avoid.length ? `\nThe topic already has these extended questions, so write different ones:\n- ${avoid.slice(0, 20).join('\n- ')}\n` : ''}
+${subjectRules(subj, topic)}${avoid.length ? `\nThe topic already has these extended questions, so write different ones:\n- ${avoid.slice(0, 20).join('\n- ')}\n` : ''}
 For each question give:
 - "question": the question as it would appear on the paper, with any short context or data it needs. No mark value in the text.
 - "marks": the mark value.
@@ -155,7 +162,7 @@ For each question, check:
 5. The example top-band answer is accurate throughout and would genuinely reach the top of the top level.
 6. It reads as original, not a copy of a real past paper question.
 
-${subjectRules(subj)}
+${subjectRules(subj, topic)}
 Drafts:
 ${JSON.stringify(questions.map((q, i) => ({ n: i + 1, question: q.question, marks: q.marks, levels: q.levels, indicative: q.indicative, topBand: q.topBand })))}
 
