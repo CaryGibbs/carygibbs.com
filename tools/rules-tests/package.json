@@ -2,7 +2,8 @@
   "name": "lobe-limpet-rules-tests",
   "description": "Database rules tests for hub/firestore.rules (run in the Firestore emulator)",
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project lobe-limpet-rules-test \"node --test --test-reporter=spec rules.test.mjs\""
+    "test": "firebase emulators:exec --only firestore --project lobe-limpet-rules-test \"node --test --test-reporter=spec rules.test.mjs\"",
+    "pretest": "node -e \"require('fs').copyFileSync('../../hub/firestore.rules','firestore.rules')\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^3.0.4",
