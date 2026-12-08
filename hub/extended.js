@@ -90,6 +90,7 @@ How to mark:
 2. Then choose the mark within that level: the top of the level if it fully meets the descriptor, the bottom if it only just does.
 3. Judge the quality of the knowledge, application, analysis and evaluation the descriptors ask for, not the length. Do not reward repetition or padding.
 4. Be fair but rigorous, like a real examiner. Don't be generous to be kind.
+5. Judge against what a strong student can write in the time the real exam allows (roughly a minute and a half per mark), not against a perfect answer. If an answer meets the top level's descriptor overall, it belongs in the top level even if some points could be developed further; use the mark within the level to reflect that.
 ${spellingRules}${spag ? `
 Also assess spelling, punctuation and grammar (SPaG) separately: High, Intermediate, Threshold or Not yet. SPaG does not change the ${marks}-mark score.` : ''}
 
