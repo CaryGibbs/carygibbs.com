@@ -148,7 +148,13 @@ For each question, check:
 Drafts:
 ${JSON.stringify(questions.map((q, i) => ({ n: i + 1, question: q.question, marks: q.marks, levels: q.levels, indicative: q.indicative, topBand: q.topBand })))}
 
-Respond ONLY with JSON (no markdown, no backticks): {"checks":[{"n":1,"ok":true,"issues":["each problem, specific, or empty if none"],"fix":"one sentence on the fix, or empty"}]}`;
+Rules for your reply:
+- "issues" lists PROBLEMS only. Never list things that are correct or fine (no "the data are correct", "the level is right", "it does not copy a past paper").
+- Don't list a missing Level 0 or "no creditworthy response" band: the app always gives 0 marks for that.
+- A point is only an issue if it is inaccurate, off the specification, would make a marker give the wrong mark, or makes the question unanswerable or unfair. Wording preferences and small tightenings that wouldn't change a mark are not issues.
+- "ok" is true when there are no issues.
+
+Respond ONLY with JSON (no markdown, no backticks): {"checks":[{"n":1,"ok":true,"issues":["each real problem, specific; empty if none"],"fix":"one sentence on the fix, or empty"}]}`;
 }
 
 // Tidy what the writer sent back into stored fields
