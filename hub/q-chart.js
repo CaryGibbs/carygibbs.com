@@ -795,7 +795,7 @@ function histogram(c) {
   cls.forEach((k, i) => {
     if (hide.has(i)) return;
     const xa = X(k.from), xb = X(k.to), yt = Y(fd(k));
-    b += `<rect x="${fmt(xa)}" y="${fmt(yt)}" width="${fmt(xb - xa)}" height="${fmt(Y(0) - yt)}" fill="#cfcfcf" fill-opacity="0.75" stroke="${INK}" stroke-width="1.5"/>`;
+    b += `<rect x="${fmt(xa)}" y="${fmt(yt)}" width="${fmt(xb - xa)}" height="${fmt(Y(0) - yt)}" fill="#c4c4c4" fill-opacity="0.45" stroke="${INK}" stroke-width="1.5"/>`;
   });
   (c.barLabels || []).forEach(l => { const k = cls[num(l.index)]; if (k) b += halo((X(k.from) + X(k.to)) / 2, Math.min(Y(fd(k)) + 16, (Y(fd(k)) + Y(0)) / 2), l.text, 'middle', 14); });
   return svg(Math.round(w), Math.round(h), b, describe(c));
@@ -803,7 +803,8 @@ function histogram(c) {
 
 /* ── Box plots ─────────────────────────────────────────────── */
 //   { type: 'boxplot', title?, min, max, step, minor?: 2, xLabel,
-//     plots: [{ label?, min, q1, median, q3, max }] }   (several stack, for comparing)
+//     plots: [{ label?, min, q1, median, q3, max, outliers?: [values] }] }   (several stack, for comparing;
+//     min and max are the whisker ends, outliers are crosses beyond them)
 function boxplot(c) {
   const plots = c.plots || [];
   const x0 = num(c.min, 0), x1 = num(c.max, 10), xs = num(c.step, niceStep(x1 - x0, 8)) || 1;
@@ -820,6 +821,7 @@ function boxplot(c) {
     b += ln(v('min'), cy - 9, v('min'), cy + 9) + ln(v('max'), cy - 9, v('max'), cy + 9);
     b += `<rect x="${fmt(v('q1'))}" y="${fmt(cy - hh)}" width="${fmt(v('q3') - v('q1'))}" height="${2 * hh}" fill="#fff" fill-opacity="0.6" stroke="${INK}" stroke-width="1.8"/>`;
     b += ln(v('median'), cy - hh, v('median'), cy + hh);
+    (p.outliers || []).forEach(o => { b += cross(X(num(o)), cy, 5); });
     if (p.label) b += text(left - 8, cy, p.label, { size: 13, anchor: 'end', bold: true });
   });
   return svg(Math.round(w), Math.round(h), b, describe(c));
@@ -845,7 +847,7 @@ function numberline(c) {
     : Array.isArray(nn) ? nn.some(x => Math.abs(num(x) - v) < 1e-9) : (i % Math.max(1, num(nn, 1)) === 0);
   ticks.forEach((v, i) => {
     b += `<line x1="${fmt(X(v))}" x2="${fmt(X(v))}" y1="${ly - 6}" y2="${ly + 6}" stroke="${INK}" stroke-width="1.3"/>`;
-    if (show(v, i)) b += text(X(v), ly + 19, minus(v), { size: 13 });
+    if (show(v, i)) b += text(X(v), ly + 19, Math.abs(v) >= 1000 ? minus(v).replace(/\d+/, d => Number(d).toLocaleString('en-GB')) : minus(v), { size: 13 });
   });
   regions.forEach((r, i) => {
     const y = ly - 18 - i * 18;
@@ -884,14 +886,21 @@ function tree(c) {
   const leaves = n => (n.then && n.then.length ? n.then.reduce((s, k) => s + leaves(k), 0) : 1);
   const depth = ns => (ns && ns.length ? 1 + Math.max(...ns.map(n => depth(n.then))) : 0);
   const D = Math.max(1, depth(root)), L = root.reduce((s, n) => s + leaves(n), 0) || 1;
-  const gap = Math.max(L > 4 ? 46 : 34, Math.min(56, 300 / L)), stageW = D > 2 ? 130 : 150, lineW = stageW - 52;
-  const top = (c.title ? 28 : 6) + (c.stages ? 24 : 4), outW = c.outcomes ? 96 : 0;
-  const w = 24 + D * stageW + outW, h = top + L * gap + 10;
+  const gap = Math.max(L > 4 ? 46 : 34, Math.min(56, 300 / L)), lineW = D > 2 ? 80 : 98;
+  // Room for the longest label at each stage, so labels never run into the next branches
+  const labW = Array(D).fill(30);
+  const measure = (ns, d) => (ns || []).forEach(n => { labW[d] = Math.max(labW[d], String(n.label ?? '').length * 7.6 + 16); measure(n.then, d + 1); });
+  measure(root, 0);
+  const xAt = d => 24 + labW.slice(0, d).reduce((s, v) => s + v + lineW, 0);
+  const top = (c.title ? 28 : 6) + (c.stages ? 24 : 4);
+  const outX = xAt(D) + 6;
+  const outLen = c.outcomes ? Math.max(...(function paths(ns, pre) { return ns.flatMap(n => n.then && n.then.length ? paths(n.then, [...pre, n.label]) : [n.end ?? [...pre, n.label].join(', ')]); })(root, []).map(t => String(t).length)) : 0;
+  const w = outX + (c.outcomes ? outLen * 7 + 12 : 0), h = top + L * gap + 10;
   let b = c.title ? text(w / 2, 16, c.title, { bold: true, size: 15 }) : '';
-  (c.stages || []).slice(0, D).forEach((s, i) => { b += text(24 + i * stageW + lineW / 2 + 10, top - 12, s, { size: 13, bold: true }); });
+  (c.stages || []).slice(0, D).forEach((s, i) => { b += text(xAt(i) + lineW / 2 + 10, top - 12, s, { size: 13, bold: true }); });
   let row = 0, probs = '';
-  const draw = (ns, x, y, path) => {
-    const total = ns.reduce((s, n) => s + leaves(n), 0);
+  const draw = (ns, d, y, path) => {
+    const x = xAt(d);
     ns.forEach(n => {
       const span = leaves(n), ny = top + (row + span / 2) * gap;
       const xe = x + lineW;
@@ -899,19 +908,18 @@ function tree(c) {
       b += text(xe + 6, ny, n.label, { size: 14, anchor: 'start' });
       // Probability beside the middle of the branch: above it when it goes up, below when it goes down
       const mx = (x + xe) / 2, my = (y + ny) / 2, up = ny < y - 1, down = ny > y + 1;
-      const py = my + (up ? -20 : down ? 20 : -18), px = mx + (up ? -6 : down ? -6 : 0);
+      const py = my + (up ? -20 : down ? 20 : -18), px = mx - (up || down ? 6 : 0);
       if (n.p === '') probs += `<rect x="${fmt(px - 15)}" y="${fmt(py - 13)}" width="30" height="26" fill="#fff" stroke="${INK}" stroke-width="1.2" stroke-dasharray="3 2"/>`;
       else if (n.p !== undefined && n.p !== null) probs += frac(px, py, n.p, 'middle');
       const here = [...path, n.label];
-      if (n.then && n.then.length) draw(n.then, xe + 52, ny, here);
+      if (n.then && n.then.length) draw(n.then, d + 1, ny, here);
       else {
-        if (c.outcomes || n.end) b += text(24 + D * stageW + 4, ny, n.end ?? here.join(', '), { size: 13, anchor: 'start' });
+        if (c.outcomes || n.end) b += text(outX, ny, n.end ?? here.join(', '), { size: 13, anchor: 'start' });
         row += 1;
       }
     });
-    return total;
   };
-  draw(root, 24, top + L * gap / 2, []);
+  draw(root, 0, top + L * gap / 2, []);
   return svg(Math.round(w), Math.round(h), b + probs, describe(c));
 }
 
@@ -954,7 +962,7 @@ function venn(c) {
     shade += g;
   });
   let b = `<defs>${defs}</defs>` + (c.title ? text(w / 2, 16, c.title, { bold: true, size: 15 }) : '') + shade;
-  if (c.universal !== false) b += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" stroke="${INK}" stroke-width="1.6"/>` + text(bx + 8, by + 15, c.universal || 'ξ', { size: 16, anchor: 'start' });
+  if (c.universal !== false) b += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" stroke="${INK}" stroke-width="1.6"/>` + halo(bx + 8, by + 15, c.universal || 'ξ', 'start', 16);
   C.forEach(([x, y, r]) => { b += `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${INK}" stroke-width="1.8"/>`; });
   // Set names just outside each circle
   const namePos = n === 2 ? [[C[0][0] - 64, C[0][1] - 76, 'end'], [C[1][0] + 64, C[1][1] - 76, 'start']]
