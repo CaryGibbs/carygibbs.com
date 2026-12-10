@@ -1,24 +1,23 @@
 // ============================================================
 // LOBE LIMPET: Admin → Show me how (FB-75)
-// Hints for the Lobe Limpet (official) packs are written and checked here,
-// ahead of time, so students get checked hints straight away and nothing
-// is written live for them. For each subject: how many questions can have
+// Hints are written and checked the first time a student asks (on demand,
+// from 11 Dec 2026, to keep AI costs down), then kept for everyone. Here
+// an admin can also write a subject's hints ahead, to read them first. For each subject: how many questions can have
 // hints (multiple choice, fill the blank, maths answers), how many have
 // checked hints, how many were flagged by the check, and how many are
 // still to write (new, or the question changed since).
 // "Write and check" goes through the missing ones, a few at a time, through
-// the AI Worker (action 'hintAdmin': written with Haiku, checked with
-// Sonnet). Anything the check flags is listed below to read, edit and
+// the AI Worker (action 'hintAdmin': written and checked with Haiku). Anything the check flags is listed below to read, edit and
 // approve, or write again. "Read through" shows a subject's checked hints.
 // Hints are kept in hints/{p~s~t~q} (see the Worker's notes).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210v';
-import { listPacks } from './packs.js?v=20261210v';
-import { workerAction } from './ai.js?v=20261210v';
-import { inOrder } from './order.js?v=20261210v';
-import { logEvent } from './log.js?v=20261210v';
-import { isSchemed } from './methodmark.js?v=20261210v';
+import { db } from './firebase-config.js?v=20261211a';
+import { listPacks } from './packs.js?v=20261211a';
+import { workerAction } from './ai.js?v=20261211a';
+import { inOrder } from './order.js?v=20261211a';
+import { logEvent } from './log.js?v=20261211a';
+import { isSchemed } from './methodmark.js?v=20261211a';
 import { collection, getDocs, doc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -101,15 +100,15 @@ function draw() {
   const counted = subjects.filter(s => s.counted);
   const tot = k => counted.reduce((a, s) => a + (s[k] || 0), 0);
   root.innerHTML = `
-    <p class="ha-intro">Show me how gives students up to three steps on a wrong answer, written from the topic's own notes. For the Lobe Limpet packs, the hints are written and checked here first (written with Haiku, checked with Sonnet), so students only ever see checked hints. Anything the check isn't happy with is listed at the bottom to read and approve, edit, or write again. Hints for families' own packs are written the first time someone asks, and checked the same way.</p>
+    <p class="ha-intro">Show me how gives students up to three steps on a wrong answer, written from the topic's own notes. Hints are written and checked automatically the first time a student asks for one (a few seconds' wait), then kept for everyone, so you only pay for questions students actually get stuck on. Students never see hints the check isn't happy with: they're listed at the bottom to read and approve, edit, or write again. To read a subject's hints before students see them, write it ahead here (about 1p a question in AI credit).</p>
     <div class="ha-bar">
       <button class="btn btn-secondary" id="ha-count">Count every subject</button>
-      <button class="btn btn-primary" id="ha-all" ${running ? 'disabled' : ''}>Write and check every subject</button>
+      <button class="btn btn-ghost" id="ha-all" ${running ? 'disabled' : ''}>Write every subject ahead</button>
       ${running ? '<button class="btn btn-ghost" id="ha-stop">Stop</button>' : ''}
-      ${counted.length ? `<span style="font-size:0.85rem;color:var(--color-text-muted)">Counted ${counted.length} of ${subjects.length} subjects: <span class="ha-ok">${tot('ok')} checked</span> · <span class="ha-flag">${tot('flagged')} to look at</span> · <span class="ha-todo">${tot('todo')} to write</span></span>` : ''}
+      ${counted.length ? `<span style="font-size:0.85rem;color:var(--color-text-muted)">Counted ${counted.length} of ${subjects.length} subjects: <span class="ha-ok">${tot('ok')} checked</span> · <span class="ha-flag">${tot('flagged')} to look at</span> · <span class="ha-todo">${tot('todo')} not written yet</span></span>` : ''}
     </div>
     <div class="ha-prog" id="ha-prog" ${running ? '' : 'hidden'}></div>
-    <table class="ha-table"><thead><tr><th>Subject</th><th class="n">Questions</th><th class="n">Checked</th><th class="n">To look at</th><th class="n">To write</th><th></th></tr></thead><tbody>
+    <table class="ha-table"><thead><tr><th>Subject</th><th class="n">Questions</th><th class="n">Checked</th><th class="n">To look at</th><th class="n">Not written yet</th><th></th></tr></thead><tbody>
       ${subjects.map((s, i) => `<tr>
         <td><strong>${esc(s.name)}</strong> <span class="ha-pack">${esc([s.level, s.board].filter(Boolean).join(' '))} · ${esc(s.packName)}</span></td>
         <td class="n">${s.counted ? s.qs.length : '–'}</td>
@@ -118,7 +117,7 @@ function draw() {
         <td class="n ha-todo">${s.counted && s.todo ? s.todo : ''}</td>
         <td style="white-space:nowrap;text-align:right">
           ${s.counted ? '' : `<button class="btn btn-ghost" data-count="${i}">Count</button>`}
-          ${s.counted && s.todo ? `<button class="btn btn-secondary" data-run="${i}" ${running ? 'disabled' : ''}>Write and check ${s.todo}</button>` : ''}
+          ${s.counted && s.todo ? `<button class="btn btn-secondary" data-run="${i}" ${running ? 'disabled' : ''} title="Roughly £${Math.max(1, Math.round(s.todo * 0.01))} of AI credit">Write ahead (${s.todo})</button>` : ''}
           ${s.counted && s.ok ? `<button class="btn btn-ghost" data-read="${i}">Read through</button>` : ''}
         </td></tr>`).join('')}
     </tbody></table>
@@ -134,9 +133,9 @@ function draw() {
   };
   document.getElementById('ha-all').onclick = async () => {
     for (const s of subjects) if (!s.counted) await countSubject(s).catch(() => {});
-    const n = subjects.reduce((a, s) => a + (s.todo || 0), 0);
+    const n = subjects.reduce((a, s) => a + (s.todo || 0), 0);   // (warns with a rough cost first)
     if (!n) { ctx.showToast?.('Every question has hints already', 'success'); draw(); return; }
-    if (!confirm(`Write and check hints for ${n} question${n === 1 ? '' : 's'}? Each one is two short AI calls, so this takes a while: keep this page open. You can stop at any time and carry on later.`)) { draw(); return; }
+    if (!confirm(`Write and check hints for ${n} question${n === 1 ? '' : 's'} now? That's roughly £${Math.max(1, Math.round(n * 0.01))} of AI credit, and it takes a while: keep this page open. You don't need to: hints are written anyway when a student first asks. You can stop at any time and carry on later.`)) { draw(); return; }
     run(subjects.filter(s => s.todo));
   };
   document.getElementById('ha-stop')?.addEventListener('click', () => { if (running) running.stop = true; });

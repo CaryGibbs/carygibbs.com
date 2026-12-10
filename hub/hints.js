@@ -15,9 +15,9 @@
 // student's own if they have no parent).
 // ============================================================
 
-import { auth } from './firebase-config.js?v=20261210v';
-import { PROXY_URL } from './ai.js?v=20261210v';
-import { isSchemed } from './methodmark.js?v=20261210v';
+import { auth } from './firebase-config.js?v=20261211a';
+import { PROXY_URL } from './ai.js?v=20261211a';
+import { isSchemed } from './methodmark.js?v=20261211a';
 
 export const HINT_TYPES = ['mcq', 'fill', 'method'];
 export const FREE_HINTS_DEFAULT = 2;
@@ -34,7 +34,7 @@ export function hintable(q, profile) {
 }
 
 // Ask the Worker for the hints: { steps: [3], why, covered, plus, cap, left }
-// Throws with .code: hints_used_up, hints_off, hints_unavailable, ai_busy, ai_paused
+// Throws with .code: hints_used_up, hints_off, hints_unavailable, hints_allowance, ai_busy, ai_paused
 export async function fetchHints(q, chosen = '') {
   const h = { 'Content-Type': 'application/json' };
   try { const t = await auth.currentUser?.getIdToken(); if (t) h.Authorization = `Bearer ${t}`; } catch (e) {}

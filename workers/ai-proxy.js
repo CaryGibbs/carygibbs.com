@@ -4915,6 +4915,10 @@ async function calFeedAction(env, user, body) {
    sig is a fingerprint of the question: if the question is edited, its
    hints are written again. Official packs are written in Admin (hintAdmin);
    anything else is written the first time someone asks, then kept.
+   (11 Dec 2026: official packs are written on demand too, to keep costs
+   down; Admin can still write a subject ahead to read it first.) Writing
+   counts towards the asker's AI allowance (daily, monthly and the Plus
+   family pot), like any other AI use; kept hints cost nothing.
    Plus, or settings/aiLimits.freeHintsWeek free tries a week (default 2,
    0 = none), counted per question in aiHints/{uid}_{monday}: all three
    steps of one question are one try. A parent can switch Show me how off
@@ -4922,7 +4926,7 @@ async function calFeedAction(env, user, body) {
    ============================================================ */
 const HINT_TYPES = ['mcq', 'fill', 'method'];
 const FREE_HINTS_DEFAULT = 2;
-const HINT_MODELS = { live: ['claude-haiku-5-5', 'claude-haiku-5-5'], admin: ['claude-haiku-5-5', 'claude-sonnet-5-5'] };   // [write, check]
+const HINT_MODELS = { live: ['claude-haiku-5-5', 'claude-haiku-5-5'], admin: ['claude-haiku-5-5', 'claude-haiku-5-5'] };   // [write, check] (Haiku for both: cost, 11 Dec 2026)
 const hintIdOK = x => typeof x === 'string' && /^[^/~]{1,200}$/.test(x);
 const hintKey = (p, s, t, q) => [p, s, t, q].join('~');
 const encSeg = x => encodeURIComponent(String(x));
@@ -5129,6 +5133,22 @@ async function hintAction(env, user, body) {
   let h = await fsGet(svc, `hints/${encSeg(key)}`).catch(() => null);
   const recentFlag = h && h.sig === sig && h.status !== 'ok' && Number(h.at) > Date.now() - 7 * 86400000;
   if (!(h && h.sig === sig && h.status === 'ok') && !recentFlag) {
+    // Writing them is AI use: held to the same allowances as everything else
+    if (!isAdmin) {
+      const lim = { ...LIMIT_DEFAULTS, ...(limits || {}) };
+      const [used, usedMonth] = await Promise.all([fsGet(svc, `aiUsage/${user.uid}_${londonDay()}`).catch(() => null), fsGet(svc, `aiUsageMonth/${user.uid}_${londonMonth()}`).catch(() => null)]);
+      const over = msg => Object.assign(oops(429, msg), { code: 'hints_allowance' });
+      const cap = Number(who.aiLimit) > 0 ? Number(who.aiLimit) : Number(isPlus ? lim.plus : lim.free);
+      if (cap > 0 && (used?.tokens || 0) >= cap) throw over("You've used today's AI allowance, so Show me how can't write new hints until tomorrow.");
+      const capMonth = Number(who.aiLimitMonth) > 0 ? Number(who.aiLimitMonth) : Number(isPlus ? lim.plusMonth : lim.freeMonth);
+      if (capMonth > 0 && (usedMonth?.tokens || 0) >= capMonth) throw over(`You've used this month's AI allowance, so Show me how can't write new hints until ${nextMonthText()}.`);
+      const capFamily = Number(lim.familyMonth);
+      if (isPlus && capFamily > 0 && !(Number(who.aiLimitMonth) > 0)) {
+        who._familyKey = (ownPlus(who) || !who.plusFrom) ? user.uid : who.plusFrom;
+        const fam = await fsGet(svc, `aiUsageFamily/${who._familyKey}_${londonMonth()}`).catch(() => null);
+        if ((fam?.tokens || 0) >= capFamily) throw over(`Your Plus has used this month's AI allowance, so Show me how can't write new hints until ${nextMonthText()}.`);
+      }
+    }
     const [topic, subj] = await Promise.all([fsGetAs(user.idToken, base), fsGetAs(user.idToken, `content/${encSeg(p)}/subjects/${encSeg(s)}`).catch(() => null)]);
     h = await writeHints(env, svc, { p, s, t, q, qd, sig, topic, subj, mode: 'live', user, who });
   }
