@@ -5,16 +5,17 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261210h';
+import { auth, db } from './firebase-config.js?v=20261210i';
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261210h';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261210h';
-import { openDeleteAccount } from './account.js?v=20261210h';
-import { formatAccountNo } from './account-no.js?v=20261210h';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261210h';
-import { sendPasswordEmail } from './mail.js?v=20261210h';
-import { openEmailChange } from './email-change.js?v=20261210h';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261210h';
+import { workerAction } from './ai.js?v=20261210i';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261210i';
+import { openDeleteAccount } from './account.js?v=20261210i';
+import { formatAccountNo } from './account-no.js?v=20261210i';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261210i';
+import { sendPasswordEmail } from './mail.js?v=20261210i';
+import { openEmailChange } from './email-change.js?v=20261210i';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261210i';
+import { logEvent } from './log.js?v=20261210i';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -234,7 +235,7 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
 async function fillShare(user) {
   const el = document.getElementById('as-share');
   if (!el || user.isPreview) return;
-  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage, SHARE_KINDS, DEFAULT_SHARE_TEXTS } = await import('./referral.js?v=20261210h');
+  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage, SHARE_KINDS, DEFAULT_SHARE_TEXTS } = await import('./referral.js?v=20261210i');
   const settings = await getReferralSettings();
   if (!referralsLive(settings)) return;
   const r = await myCode();
@@ -269,7 +270,18 @@ async function fillShare(user) {
       <button class="as-copy" id="as-copy-msg">Copy message</button>
     </div>
     <p class="as-hint">${r.joined ? `${fams} got Plus with your code so far. ` : ''}Please share it with people you know, in your own words. It's for other families, not your own.</p>`;
+  // Each share tap goes in the Activity log (ref.share): what was used, and which message.
+  // Admin → Friend's codes counts them per parent. (What happens in WhatsApp can't be seen.)
+  const kindLabel = () => SHARE_KINDS.find(x => x.id === kind)?.label || kind;
+  let lastLog = '';
+  const logShare = (how, withKind = true) => {
+    const key = how + (withKind ? kind : '');
+    if (key === lastLog) return;   // the same tap twice in a row counts once
+    lastLog = key;
+    logEvent('ref.share', { target: r.code, targetId: withKind ? kind : '', detail: withKind ? `${how} · ${kindLabel()} message` : how });
+  };
   el.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
+    logShare(b.textContent.trim().replace(/^Copy /, 'Copied ').replace(/^Copied code$/, 'Copied their code').replace(/^Copied link$/, 'Copied their link').replace(/^Copied demo link$/, 'Copied their demo link'), false);
     const was = b.textContent;
     navigator.clipboard?.writeText(b.dataset.copy).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = was; }, 1500); }).catch(() => {});
   });
@@ -285,11 +297,13 @@ async function fillShare(user) {
   el.querySelectorAll('.as-kind').forEach(b => b.onclick = () => pick(b.dataset.kind));
   box.addEventListener('input', sync);
   pick(kind);
+  wa.addEventListener('click', () => logShare('Shared on WhatsApp'));
   el.querySelector('#as-copy-msg').onclick = e => {
+    logShare('Copied the message');
     navigator.clipboard?.writeText(msg).then(() => { e.target.textContent = 'Copied'; setTimeout(() => { e.target.textContent = 'Copy message'; }, 1500); }).catch(() => {});
   };
   const more = document.getElementById('as-share-more');
-  if (more) more.onclick = () => navigator.share({ title: 'Lobe Limpet', text: msg }).catch(() => {});
+  if (more) more.onclick = () => { logShare('Shared another way'); navigator.share({ title: 'Lobe Limpet', text: msg }).catch(() => {}); };
 }
 
 // This month's AI use as a bar (ai-allowance.js); the person who pays sees who used it

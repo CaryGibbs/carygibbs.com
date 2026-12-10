@@ -13,8 +13,8 @@
 // Logging never blocks or breaks the action it records.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261210h';
-import { PROXY_URL } from './ai.js?v=20261210h';
+import { db, auth } from './firebase-config.js?v=20261210i';
+import { PROXY_URL } from './ai.js?v=20261210i';
 import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const KEEP_DAYS = 365;
@@ -38,6 +38,7 @@ export const ACTIONS = {
   'admin.view_shared_pack': { label: 'Viewed a shared pack', cat: 'admin' },
   'admin.shared_pack':   { label: 'Changed a pack share code', cat: 'admin' },
   'admin.reset_free_pack': { label: "Reset a family's free shared pack", cat: 'admin' },
+  'ref.share':           { label: "Shared their friend's code", cat: 'promotions' },
   'admin.view_student':  { label: "Opened a student's progress", cat: 'admin' },
   'admin.forget_progress': { label: "Removed a subject from a student's progress", cat: 'admin' },
   'admin.settings':      { label: 'Changed settings',        cat: 'admin' },
@@ -136,7 +137,7 @@ export const ACTIONS = {
 export const CATS = {
   account: 'Accounts', admin: 'Admin', content: 'Content', class: 'Classes',
   family: 'Students', plan: 'Study plans', study: 'Studying', cards: 'Flashcards',
-  email: 'Emails',
+  email: 'Emails', promotions: 'Promotions',
 };
 
 // Who is acting. Set by auth.js once the profile has loaded; the role

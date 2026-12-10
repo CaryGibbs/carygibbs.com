@@ -1,12 +1,12 @@
 // Admin → Settings: set marks on the written questions in official packs (or people's own) in one go.
 // Scan finds the written questions, AI (or the estimate) suggests a mark value for each,
 // the admin checks and changes any, then Save writes them.
-import { db } from './firebase-config.js?v=20261210h';
+import { db } from './firebase-config.js?v=20261210i';
 import { collection, getDocs, doc, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261210h';
-import { isOfficialPack } from './packs.js?v=20261210h';
-import { logEvent } from './log.js?v=20261210h';
-import { MARK_OPTIONS, estimateMarks, marksLabel } from './question-marks.js?v=20261210h';
+import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261210i';
+import { isOfficialPack } from './packs.js?v=20261210i';
+import { logEvent } from './log.js?v=20261210i';
+import { MARK_OPTIONS, estimateMarks, marksLabel } from './question-marks.js?v=20261210i';
 
 const BATCH = 40;   // questions per AI request
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
