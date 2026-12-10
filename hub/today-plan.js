@@ -12,10 +12,10 @@
 // Nothing is saved. See claude/today-plan.md.
 // ============================================================
 
-import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261210m';
-import { activeFocus, focusTopics } from './focus.js?v=20261210m';
-import { practiseHref } from './paper-insights.js?v=20261210m';
-import { upcomingTests } from './tests.js?v=20261210m';
+import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261210n';
+import { activeFocus, focusTopics } from './focus.js?v=20261210n';
+import { practiseHref } from './paper-insights.js?v=20261210n';
+import { upcomingTests } from './tests.js?v=20261210n';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
@@ -62,8 +62,9 @@ function topicStep(pic, t, { why, kind }) {
 
 /* Build today's steps.
    opts: { profile, pictures: { 'pack/subject': subjectPicture }, due: reviews due now,
-           reviewSize, reviewHref, planFocus: [{ s }] from the study plan } */
-export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, reviewHref = '', planFocus = [] }) {
+           reviewSize, reviewHref, reviewAlt: { label, href } (e.g. review by topic),
+           planFocus: [{ s }] from the study plan } */
+export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, reviewHref = '', reviewAlt = null, planFocus = [] }) {
   const steps = [];
   const usedTopics = new Set();
   const pic = (packId, subjectId) => pictures[`${packId}/${subjectId}`] || Object.values(pictures).find(p => p.sub.id === subjectId) || null;
@@ -71,7 +72,7 @@ export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, r
   // 1. Reviews
   if (due) {
     const n = Math.min(due, reviewSize);
-    steps.push({ kind: 'review', icon: 'repeat', title: `Review ${n} question${n === 1 ? '' : 's'}`, sub: 'Things you\'ve met before, back at just the right time', mins: Math.max(3, Math.round(n * 0.4)), href: reviewHref, done: false });
+    steps.push({ kind: 'review', icon: 'repeat', title: `Review ${n} question${n === 1 ? '' : 's'}`, sub: 'Things you\'ve met before, back at just the right time', mins: Math.max(3, Math.round(n * 0.4)), href: reviewHref, done: false, ...(reviewAlt ? { alt: reviewAlt } : {}) });
   } else if (reviewedToday(profile)) {
     steps.push({ kind: 'review', icon: 'repeat', title: 'Reviews', sub: 'All caught up', mins: 0, href: '', done: true });
   }
@@ -136,7 +137,7 @@ export function todayPlanHtml({ steps, head = '', allDoneText = '' }) {
         <span class="tp-title"><i data-icon="${s.icon}"></i> ${esc(s.title)}${s.done ? '<span class="sr-only"> (done)</span>' : ''}</span>
         <span class="tp-sub">${col ? `<span class="tp-dot" style="background:${col}"></span>` : ''}${esc(s.sub)}${s.mins && !s.done ? ` · ~${s.mins} min` : ''}</span>
       </a>
-      ${s.alt && !s.done ? `<a class="tp-alt" href="${esc(s.alt.href)}">${esc(s.alt.label)}</a>` : ''}
+      ${s.alt && !s.done ? `<a class="tp-alt${s.alt.keep ? ' keep' : ''}" href="${esc(s.alt.href)}">${esc(s.alt.label)}</a>` : ''}
     </li>`;
   }).join('');
   const start = next
@@ -189,6 +190,7 @@ export const TODAY_CSS = `
 .tp-sub { font-size: 0.8rem; color: var(--color-text-muted); }
 .tp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
 .tp-alt { flex: 0 0 auto; font-size: 0.78rem; color: var(--color-text-muted); white-space: nowrap; }
+.tp-alt.keep { color: var(--color-primary); font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--color-primary); text-decoration: none; background: var(--color-surface); }
 .tp-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin-top: 12px; }
 .tp-start { font-size: 0.95rem; padding: 10px 18px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tp-left { font-size: 0.8rem; color: var(--color-text-muted); }
@@ -214,5 +216,6 @@ export const TODAY_CSS = `
   .ss-row { grid-template-columns: 1fr 16px; grid-template-areas: "name go" "bar go" "next go"; gap: 4px 10px; }
   .ss-name { grid-area: name; } .ss-bar { grid-area: bar; } .ss-next { grid-area: next; } .ss-go { grid-area: go; }
   .tp-alt { display: none; }
+  .tp-alt.keep { display: inline-block; }
 }
 `;

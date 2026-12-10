@@ -9,7 +9,7 @@
 //   inviteParentCardHtml(...)    a small card for the hub
 // ============================================================
 
-import { workerAction } from './ai.js?v=20261210m';
+import { workerAction } from './ai.js?v=20261210n';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 

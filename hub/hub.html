@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261210m"></script>
+  <script src="dev-flag.js?v=20261210n"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Hub</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261210m">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261210m">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261210m">
-  <link rel="manifest" href="manifest.webmanifest?v=20261210m">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261210n">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261210n">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261210n">
+  <link rel="manifest" href="manifest.webmanifest?v=20261210n">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261210m">
-  <script src="icons.js?v=20261210m"></script>
-  <link rel="stylesheet" href="stats.css?v=20261210m">
+  <link rel="stylesheet" href="theme.css?v=20261210n">
+  <script src="icons.js?v=20261210n"></script>
+  <link rel="stylesheet" href="stats.css?v=20261210n">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -140,7 +140,8 @@
       padding: 8px 12px;
     }
     .topic-row-name { font-size: 0.85rem; color: var(--color-text); font-family: var(--font-ui); }
-    .topic-row-actions { display: flex; gap: 6px; }
+    .topic-row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .topic-row { flex-wrap: wrap; gap: 6px 10px; }
     .topic-btn {
       padding: 4px 10px; border-radius: var(--radius-pill);
       font-family: var(--font-ui); font-size: 0.75rem; font-weight: 600;
@@ -189,6 +190,9 @@
     .review-title { font-family: var(--font-heading); font-weight: 800; font-size: 1.05rem; color: var(--color-text); }
     .review-sub { font-size: 0.86rem; color: var(--color-text-muted); }
     .review-card .btn { flex-shrink: 0; }
+    .review-by { color: var(--color-primary); font-weight: 700; white-space: nowrap; }
+    .topic-btn-review { background: var(--color-surface); border: 1px solid var(--color-primary); color: var(--color-primary); text-decoration: none; }
+    .topic-btn-review:hover { background: var(--color-primary); color: var(--color-on-primary); }
     @media (max-width: 600px) { .review-card .btn { width: 100%; } }
     /* ── Study plan ───────────────────────────────────────── */
     .plan-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card);
@@ -327,7 +331,7 @@
     .join-msg.err { color: #e03131; }
     .join-msg.ok { color: #0ca678; }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261210m">
+  <link rel="stylesheet" href="ui.css?v=20261210n">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -446,34 +450,35 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261210m';
-import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole, hasPlus, canUseAI } from './auth.js?v=20261210m';
-import { mountUpcomingTests } from './tests.js?v=20261210m';
-import { mountResultNudge, openPastExams, pastExams } from './exam-results.js?v=20261210m';
-import { openAddTest } from './add-test.js?v=20261210m';
-import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261210m';
-import { getLevelInfo, streakStatus, loadStreakSettings } from './gamification.js?v=20261210m';
-import { statsSectionsHtml, renderStats } from './stats.js?v=20261210m';
-import { freshenNames } from './fresh-names.js?v=20261210m';
-import { findClass, joinClass, cleanCode } from './join-class.js?v=20261210m';
-import { listPacks, samePackIds } from './packs.js?v=20261210m';
-import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261210m';
-import { inOrder } from './order.js?v=20261210m';
-import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261210m';
-import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261210m';
-import { showLinkRequests } from './parent-link.js?v=20261210m';
-import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261210m';
-import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261210m';
-import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261210m';
-import { logEvent } from './log.js?v=20261210m';
-import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261210m';
-import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261210m';
-import { loadCardSets } from './card-sets.js?v=20261210m';
-import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261210m';
-import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES } from './weekly.js?v=20261210m';
-import { mountMyRequests } from './my-requests.js?v=20261210m';
-import { openSubjectSetup, wantsSetupCard, setupCardHtml, newlyReady, readyCardHtml, addReady, dismissReady, declinedNotes, declinedCardHtml, dismissDeclined } from './subject-setup.js?v=20261210m';
-import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261210m';
+import { auth, db } from './firebase-config.js?v=20261210n';
+import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole, hasPlus, canUseAI } from './auth.js?v=20261210n';
+import { mountUpcomingTests } from './tests.js?v=20261210n';
+import { mountResultNudge, openPastExams, pastExams } from './exam-results.js?v=20261210n';
+import { openAddTest } from './add-test.js?v=20261210n';
+import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261210n';
+import { getLevelInfo, streakStatus, loadStreakSettings } from './gamification.js?v=20261210n';
+import { statsSectionsHtml, renderStats } from './stats.js?v=20261210n';
+import { freshenNames } from './fresh-names.js?v=20261210n';
+import { findClass, joinClass, cleanCode } from './join-class.js?v=20261210n';
+import { listPacks, samePackIds } from './packs.js?v=20261210n';
+import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261210n';
+import { inOrder } from './order.js?v=20261210n';
+import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261210n';
+import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261210n';
+import { showLinkRequests } from './parent-link.js?v=20261210n';
+import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261210n';
+import { openReviewPicker, reviewUrl, dueCount, dueTree } from './review-pick.js?v=20261210n';
+import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261210n';
+import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261210n';
+import { logEvent } from './log.js?v=20261210n';
+import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261210n';
+import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261210n';
+import { loadCardSets } from './card-sets.js?v=20261210n';
+import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261210n';
+import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES } from './weekly.js?v=20261210n';
+import { mountMyRequests } from './my-requests.js?v=20261210n';
+import { openSubjectSetup, wantsSetupCard, setupCardHtml, newlyReady, readyCardHtml, addReady, dismissReady, declinedNotes, declinedCardHtml, dismissDeclined } from './subject-setup.js?v=20261210n';
+import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261210n';
 import {
   collection, getDocs, doc, getDoc, updateDoc, query, orderBy
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -504,7 +509,7 @@ window._toggleTopics = (btn) => {
 
 requireAuth(async (user, profile) => {
   hubProfile = profile; hubUser = user;
-  import('./confirm-note.js?v=20261210m').then(m => m.showConfirmNote(document.querySelector('.welcome-banner'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261210n').then(m => m.showConfirmNote(document.querySelector('.welcome-banner'), profile)).catch(() => {});
   await Promise.all([loadStreakSettings(), loadPlanSettings()]);   // admin's streak and study plan rules
   // Allow student, parent, admin — parents/admins can preview hub
   const firstName = (profile.name || 'there').split(' ')[0];
@@ -782,7 +787,26 @@ function dueAll(profile) {
   const ids = new Set(hubPackIds);
   return dueEntries(profile).filter(e => !ids.size || ids.has(e.p));
 }
-function reviewHref() { return `quiz.html?review=1&groupId=${ALL}`; }
+function reviewHref() { return reviewUrl(); }
+// Review by subject or topic (FB-113): worth offering when what's due spans more than one topic
+const BY_TOPIC = '#review-by-topic';
+function reviewSpread(profile) {
+  const tree = dueTree(dueAll(profile));
+  return tree.length > 1 || (tree[0]?.topics.length || 0) > 1;
+}
+function openByTopic() {
+  if (!hubProfile) return;
+  const topics = {};
+  Object.entries(hubTopics).forEach(([k, list]) => { topics[k] = (list || []).map(t => ({ id: t.id, name: t.name, locked: topicLocked(t, hubProfile) })); });
+  openReviewPicker({ entries: dueAll(hubProfile), subjects: hubSubjects, topics, showPack: hubShowPack, reviewSize: REVIEW_SIZE });
+  logEvent('study.review_by_topic', { detail: `${dueAll(hubProfile).length} due` });
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest(`a[href="${BY_TOPIC}"]`);
+  if (!a) return;
+  e.preventDefault();
+  openByTopic();
+});
 async function renderPackPicker(user, ids, current) {
   const names = await Promise.all(ids.map(packName));
   const options = ids.map((id, i) => ({ id, name: names[i] })).filter(o => o.name);
@@ -910,6 +934,7 @@ function renderTodayPlan({ g, L, pct, parts, sum, toExam, nextFocus, focusLoadin
   const shown = Object.values(pictures).filter(p => p.topics.length);
   if (hubShowPack && new Set(shown.map(p => p.sub.packId)).size > 1) shown.forEach(p => { p.sub.packTag = p.sub.packName; });
   const steps = todaySteps({ profile, pictures, due: dueAll(profile).length, reviewSize: REVIEW_SIZE, reviewHref: reviewHref(),
+    reviewAlt: reviewSpread(profile) ? { label: 'By topic', href: BY_TOPIC, keep: true } : null,
     planFocus: focusLoading ? [] : nextFocus });
   const head = `<div class="plan-top">
       <div class="plan-ring${g.done ? ' done' : ''}" style="--p:${pct}"><span>${g.done ? '✓' : pct + '%'}</span></div>
@@ -973,7 +998,7 @@ function renderReviewCard() {
     wrap.innerHTML = `<div class="review-card due">
       ${lobeyIcon('cards', 'repeat')}
       <div class="review-text"><div class="review-title">Review today · ${due} due</div>
-        <div class="review-sub">Questions you've met before, back at just the right time to make them stick${due > n ? `. ${n} at a time.` : '.'}</div></div>
+        <div class="review-sub">Questions you've met before, back at just the right time to make them stick${due > n ? `. ${n} at a time.` : '.'}${reviewSpread(hubProfile) ? ` <a href="${BY_TOPIC}" class="review-by">Review by topic</a>` : ''}</div></div>
       <a class="btn btn-primary" href="${go}"><i data-icon="repeat"></i> Start review</a></div>`;
   } else if (scheduled) {
     wrap.innerHTML = `<div class="review-card">
@@ -1047,10 +1072,14 @@ async function loadSubjects(user, groupId) {
     return `<div class="topics-section"><button class="topics-toggle" onclick="toggleTopics(this)"><span class="chevron">›</span> Official resources</button>
       <div class="topics-list">${ok.map(r => `<div class="topic-row"><a class="topic-row-name" href="${esc(r.url)}" target="_blank" rel="noopener" style="color:var(--color-primary);text-decoration:none;">${esc(r.label)} <span style="opacity:.6">↗</span></a></div>`).join('')}</div></div>`;
   };
+  // Due for review, so each subject and topic can offer its own review (FB-113)
+  const dueNow = hubProfile && isStudent(hubProfile) ? dueAll(hubProfile) : [];
+  const reviewBtn = (n, href, cls, label) => n ? `<a class="${cls}" href="${esc(href)}" title="Review the ${n} question${n === 1 ? '' : 's'} due here"><i data-icon="repeat"></i> ${label} (${n})</a>` : '';
   subjects.forEach((s, i) => {
     const topics = subjectTopics[s.packId + '/' + s.id] || [];
     const groupId = s.packId;
     const topicCount = topics.length;
+    const subjDue = dueCount(dueNow, s.packId, s.id);
 
     // Explainer videos set on the topic: one opens directly, several open a list
     // Web pages to read first (e.g. the BBC Bitesize page the topic was made from)
@@ -1097,6 +1126,7 @@ async function loadSubjects(user, groupId) {
             data-go="mindmap" data-nav="${nav({groupId:groupId,subjectId:s.id,topicId:t.id,topicName:t.name,subjectName:s.name,view:'cheatsheet'})}">
             <i data-icon="file-text"></i> Cheat sheet
           </button>
+          ${reviewBtn(dueCount(dueNow, s.packId, s.id, t.id), reviewUrl({ p: s.packId, s: s.id, t: t.id, name: t.name }), 'topic-btn topic-btn-review', 'Review')}
           ${watchHtml(t)}
         </div>
       </div>${watchListHtml(t)}`).join('');
@@ -1122,6 +1152,7 @@ async function loadSubjects(user, groupId) {
           data-go="quiz" data-nav="${nav({groupId:groupId,subjectId:s.id,subjectName:s.name})}">
           <i data-icon="zap"></i> Quiz
         </button>
+        ${reviewBtn(subjDue, reviewUrl({ p: s.packId, s: s.id, name: s.name }), 'btn btn-secondary', 'Review')}
       </div>
       ${resHtml(s.resources)}
       ${topicCount > 0 ? `
@@ -1291,6 +1322,6 @@ window.showToast = function(msg, type='info') {
 window.addEventListener('error',function(e){if(e&&e.target&&e.target.tagName==='SCRIPT'||/import|export|module/i.test(String(e&&e.message)))setTimeout(offer,1500);},true);
 setTimeout(function(){var w=document.getElementById('welcome-sub');if(w&&/Loading/.test(w.textContent))offer();},12000);})();
 </script>
-<script src="site.js?v=20261210m"></script>
+<script src="site.js?v=20261210n"></script>
 </body>
 </html>

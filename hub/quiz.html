@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261210m"></script>
+  <script src="dev-flag.js?v=20261210n"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261210m">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261210m">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261210m">
-  <link rel="manifest" href="manifest.webmanifest?v=20261210m">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261210n">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261210n">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261210n">
+  <link rel="manifest" href="manifest.webmanifest?v=20261210n">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261210m">
-  <script src="icons.js?v=20261210m"></script>
-  <script src="help-sheet.js?v=20261210m" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261210n">
+  <script src="icons.js?v=20261210n"></script>
+  <script src="help-sheet.js?v=20261210n" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -206,6 +206,9 @@
     .et-bar span.mid { background: var(--color-warning, #f59f00); }
     .et-bar span.low { background: var(--color-danger); }
     .exam-topics .btn { margin-top: 12px; width: 100%; }
+    .et-subj { font-weight: 500; font-size: 0.78rem; color: var(--color-text-muted); }
+    .et-learn { margin-left: 6px; font-size: 0.78rem; font-weight: 700; color: var(--color-primary); text-decoration: none; }
+    .exam-topics .et-row:has(.et-learn) { grid-template-columns: 1fr auto; }
     .ans-list-pts { margin: 4px 0 0 1.1em; padding: 0; font-size: 0.88rem; line-height: 1.5; }
     /* Maths marked for method (a mark scheme): photo of working, and each mark got or missed */
     .method-photo[hidden], .method-photo .mp-btn[hidden] { display: none; }
@@ -507,7 +510,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261210m">
+  <link rel="stylesheet" href="ui.css?v=20261210n">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -790,25 +793,25 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261210m';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261210m';
-import { marksLeft, marksLeftText } from './marks.js?v=20261210m';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261210m';
-import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261210m';
-import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261210m';
-import { showPlusUpsell } from './plus.js?v=20261210m';
-import { askClaude, jsonOf } from './ai.js?v=20261210m';
-import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261210m';
-import { logEvent } from './log.js?v=20261210m';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261210m';
-import { showBadgePops } from './badge-pop.js?v=20261210m';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261210m';
-import { inOrder } from './order.js?v=20261210m';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261210m';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261210m';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261210m';
-import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261210m';
-import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261210m';
+import { auth, db } from './firebase-config.js?v=20261210n';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261210n';
+import { marksLeft, marksLeftText } from './marks.js?v=20261210n';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261210n';
+import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261210n';
+import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261210n';
+import { showPlusUpsell } from './plus.js?v=20261210n';
+import { askClaude, jsonOf } from './ai.js?v=20261210n';
+import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261210n';
+import { logEvent } from './log.js?v=20261210n';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261210n';
+import { showBadgePops } from './badge-pop.js?v=20261210n';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261210n';
+import { inOrder } from './order.js?v=20261210n';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261210n';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261210n';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261210n';
+import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261210n';
+import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261210n';
 addChartStyles();
 import {
   collection, getDocs, getDoc, query, orderBy,
@@ -831,6 +834,10 @@ const testName    = params.get('test') || '';
 const reviewMode  = params.get('review') === '1';   // "Review today": questions that are due
 const examParam   = params.get('exam') === '1';     // open in Exam mode (Plus)
 let reviewSubject = '';                                // subject name to file a review session under
+// Review just one subject (rp + rs) or one topic (+ rt) from the hub (FB-113); rn is its name
+const reviewP = params.get('rp') || '', reviewS = params.get('rs') || '', reviewT = params.get('rt') || '';
+const reviewScoped = reviewMode && !!(reviewP && reviewS);
+let reviewLabel = reviewScoped ? (params.get('rn') || '') : '';
 
 /* ── State ───────────────────────────────────────────────── */
 let questions    = [];
@@ -949,7 +956,7 @@ requireAuth(async (user, profile) => {
     if (bl) { bl.href = home[0]; bl.textContent = '← ' + home[1]; }
   }
   if (reviewMode && groupId) {
-    document.getElementById('nav-title').textContent = 'Review today';
+    document.getElementById('nav-title').textContent = reviewLabel ? `Review · ${reviewLabel}` : 'Review today';
     const again = document.querySelector('[onclick="restartQuiz()"]');
     if (again) again.innerHTML = '<i data-icon="refresh-cw"></i> Review more';
     const types = document.querySelector('[onclick="changeTypes()"]');
@@ -1022,10 +1029,12 @@ async function loadQuestions() {
 let reviewList = [];
 const allPacks = groupId === 'all';
 // Due entries for this review: one pack, or (all) every pack the student has
-function reviewDue(today) {
-  if (!allPacks) return dueEntries(currentProfile, groupId, today);
+// (a subject or topic review: just those)
+function reviewDue(today, scoped = true) {
+  const inScope = e => !scoped || !reviewScoped || (e.p === reviewP && e.s === reviewS && (!reviewT || e.t === reviewT));
+  if (!allPacks) return dueEntries(currentProfile, groupId, today).filter(inScope);
   const mine = new Set(currentProfile.packIds || []);
-  return dueEntries(currentProfile, null, today).filter(e => !mine.size || mine.has(e.p));
+  return dueEntries(currentProfile, null, today).filter(e => (!mine.size || mine.has(e.p)) && inScope(e));
 }
 async function loadReview() {
   try {
@@ -1036,13 +1045,16 @@ async function loadReview() {
     due.forEach(e => { const p = allPacks ? e.p : groupId, k = p + '/' + e.s + '/' + e.t; (topics[k] = topics[k] || { p, s: e.s, t: e.t, ids: new Set() }).ids.add(e.id); });
     const found = {};
     const subjectNames = {};
+    const topicNames = {};     // 'pack/subject/topic' -> name, for the title and the results by topic
     const subjectMoved = {};   // questions moved to another topic by Split topic: { questionId: newTopicId }
     await Promise.all(Object.values(topics).map(async tp => {
-      const [qSnap, sSnap] = await Promise.all([
+      const [qSnap, sSnap, tSnap] = await Promise.all([
         // (a topic that has since become Plus only is skipped, not an error)
         getDocs(collection(db, `content/${tp.p}/subjects/${tp.s}/topics/${tp.t}/questions`)).catch(() => null),
         subjectNames[tp.s] ? null : getDoc(doc(db, `content/${tp.p}/subjects/${tp.s}`)).catch(() => null),
+        getDoc(doc(db, `content/${tp.p}/subjects/${tp.s}/topics/${tp.t}`)).catch(() => null),
       ]);
+      if (tSnap?.exists?.()) topicNames[tp.p + '/' + tp.s + '/' + tp.t] = tSnap.data().name || '';
       if (sSnap?.exists?.()) { subjectNames[tp.s] = sSnap.data().name; subjectMoved[tp.p + '/' + tp.s] = sSnap.data().moved || {}; }
       qSnap?.forEach(d => { if (tp.ids.has(d.id)) found[d.id] = { id: d.id, ...d.data(), loc: { p: tp.p, s: tp.s, t: tp.t } }; });
     }));
@@ -1055,7 +1067,11 @@ async function loadReview() {
     });
     const fixes = {};
     await Promise.all(Object.values(movedTo).map(async tp => {
-      const qSnap = await getDocs(collection(db, `content/${tp.p}/subjects/${tp.s}/topics/${tp.t}/questions`)).catch(() => null);
+      const [qSnap, tSnap] = await Promise.all([
+        getDocs(collection(db, `content/${tp.p}/subjects/${tp.s}/topics/${tp.t}/questions`)).catch(() => null),
+        getDoc(doc(db, `content/${tp.p}/subjects/${tp.s}/topics/${tp.t}`)).catch(() => null),
+      ]);
+      if (tSnap?.exists?.()) topicNames[tp.p + '/' + tp.s + '/' + tp.t] = tSnap.data().name || '';
       qSnap?.forEach(d => { if (tp.ids.has(d.id)) { found[d.id] = { id: d.id, ...d.data(), loc: { p: tp.p, s: tp.s, t: tp.t } }; fixes[`srs.${d.id}.t`] = tp.t; } });
     }));
     if (Object.keys(fixes).length && !isPreview() && currentUser?.uid && currentUser.uid !== 'preview-readonly') {
@@ -1069,7 +1085,8 @@ async function loadReview() {
     reviewList.forEach(q => { count[q.loc.s] = (count[q.loc.s] || 0) + 1; });
     const topSubject = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
     reviewSubject = subjectNames[topSubject] || 'Review';
-    reviewList.forEach(q => { q.subjectName = subjectNames[q.loc.s] || ''; });
+    reviewList.forEach(q => { q.subjectName = subjectNames[q.loc.s] || ''; q.topicName = topicNames[q.loc.p + '/' + q.loc.s + '/' + q.loc.t] || ''; });
+    if (reviewScoped) reviewLabel = (reviewT ? reviewList[0]?.topicName : reviewList[0]?.subjectName) || reviewLabel;
     questionPool = reviewList;
     beginQuestions();
   } catch (e) {
@@ -1090,9 +1107,16 @@ function showCaughtUp() {
   setNoqLobey('party', LINES.caughtUp);
   const next = allPacks ? (reviewDue('9999-12-31')[0]?.d || null) : nextDueDay(currentProfile, groupId);
   document.getElementById('noq-title').textContent = 'All caught up!';
-  document.getElementById('noq-text').textContent = next
+  document.getElementById('noq-text').textContent = reviewScoped
+    ? `Nothing left to review in ${reviewLabel || 'this one'} right now.${next ? ` It's back ${whenText(next)}.` : ''}`
+    : next
     ? `Nothing to review right now. Your next review is ${whenText(next)}.`
     : 'Answer some quiz questions and they\'ll come back here for review at just the right time.';
+  // A subject or topic review: the rest of today's review, if there's more
+  document.getElementById('noq-more')?.remove();
+  const rest = reviewScoped ? reviewDue(undefined, false).length : 0;
+  if (rest) document.getElementById('noq-text').insertAdjacentHTML('afterend',
+    `<a class="btn btn-primary" id="noq-more" href="quiz.html?review=1&groupId=all" style="margin-bottom:10px"><i data-icon="repeat"></i> Review everything else (${rest} due)</a>`);
   showScreen('no-questions');
 }
 
@@ -1292,12 +1316,17 @@ function rankQuestions(list, hist) {
 }
 
 // Reviews: keep each subject's questions together (no jumping from
-// Geography to Maths and back), mixing the topics within a subject.
-// The subject with the most due questions goes first.
+// Geography to Maths and back), and within a subject each topic's
+// together too (FB-113), shuffled within the topic. The subject and
+// topic with the most due questions go first.
 function groupBySubject(list) {
-  const by = {};
-  list.forEach(q => (by[q.loc?.s || ''] = by[q.loc?.s || ''] || []).push(q));
-  return Object.values(by).sort((a, b) => b.length - a.length).flatMap(g => shuffle(g));
+  const bySubj = {};
+  list.forEach(q => { const k = (q.loc?.p || '') + '/' + (q.loc?.s || ''); (bySubj[k] = bySubj[k] || []).push(q); });
+  return Object.values(bySubj).sort((a, b) => b.length - a.length).flatMap(g => {
+    const byTopic = {};
+    g.forEach(q => (byTopic[q.loc?.t || ''] = byTopic[q.loc?.t || ''] || []).push(q));
+    return Object.values(byTopic).sort((a, b) => b.length - a.length).flatMap(t => shuffle(t));
+  });
 }
 function pickQuestions() {
   if (reviewMode) return groupBySubject(reviewList);
@@ -1623,7 +1652,10 @@ function renderQuestion() {
   // Reviews: say which subject this one is from, and flag a change of subject
   if (reviewMode) {
     const subj = q.subjectName || '';
-    document.getElementById('nav-title').textContent = subj ? `Review · ${subj}` : 'Review today';
+    const ne = x => String(x || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    document.getElementById('nav-title').innerHTML = subj && q.topicName
+      ? `<span class="nav-kicker">Review · ${ne(subj)}</span><span class="nav-main">${ne(q.topicName)}</span>`
+      : ne(subj ? `Review · ${subj}` : 'Review today');
     const prev = questions[currentIdx - 1];
     if (currentIdx > 0 && subj && prev?.subjectName !== subj) showToast(`Now on to ${subj}`, 'info');
   }
@@ -2472,7 +2504,7 @@ async function showResults() {
   if (!isPreview()) syncLobey(currentProfile);
   // A paper is scored in marks; a quiz in questions (unmarked written answers left out)
   let total, pct, got = score, pt = null;
-  document.getElementById('btn-change-types').style.display = paper && !paper.exam ? 'none' : '';
+  document.getElementById('btn-change-types').style.display = (paper && !paper.exam) || reviewMode ? 'none' : '';   // (reviews have no type picker)
   document.getElementById('btn-change-types').innerHTML = paper?.exam ? '<i data-icon="sliders-horizontal"></i> Change exam settings' : '<i data-icon="sliders-horizontal"></i> Change question types';
   document.getElementById('exam-topics').hidden = true;
   if (paper) {
@@ -2495,6 +2527,8 @@ async function showResults() {
   document.getElementById('stat-total-label').textContent = pt ? 'Answered' : 'Questions';
   renderAnswerReview();
   if (paper?.exam) renderExamTopics();
+  else if (reviewMode) renderReviewTopics();
+  else document.getElementById('exam-topics').hidden = true;
 
   const resultTitle = pct >= 80 ? 'Excellent work!' : pct >= 60 ? 'Good effort!' : pct >= 40 ? 'Keep practising' : 'Don\'t give up!';
   document.getElementById('results-title').textContent = resultTitle;
@@ -2503,7 +2537,7 @@ async function showResults() {
       + (paper.overtime ? ` When the ${paper.minutes} minute${paper.minutes === 1 ? ' was' : 's were'} up, you had ${pt.inTime} mark${pt.inTime === 1 ? '' : 's'}.` : '')
       + (pt.notChecked ? ` ${pt.notChecked === 1 ? 'One answer\'s working' : `${pt.notChecked} answers' working`} couldn't be checked, so compare it with the method in your answers below.` : '')
       + (pt.notMarked ? ` ${pt.notMarked === 1 ? 'One written answer' : `${pt.notMarked} written answers`} couldn't be marked just now, so ${pt.notMarked === 1 ? 'it\'s' : 'they\'re'} left out of the total: compare with the full answer below.` : '')
-    : `You scored ${score} out of ${total} on ${reviewMode ? 'today\'s review' : (topicName || subjectName)}`;
+    : `You scored ${score} out of ${total} on ${reviewMode ? (reviewScoped && reviewLabel ? `your ${reviewLabel} review` : 'today\'s review') : (topicName || subjectName)}`;
   document.getElementById('results-icon').innerHTML = `<i data-icon="${pct >= 80 ? 'party-popper' : pct >= 60 ? 'thumbs-up' : pct >= 40 ? 'book-open' : 'dumbbell'}"></i>`;
   document.getElementById('results-icon').dataset.band = pct >= 80 ? 'great' : pct >= 60 ? 'good' : 'low';
   // Lobey cheers the result (never sad: encouraging for low scores)
@@ -2542,6 +2576,7 @@ async function showResults() {
     };
     if (chosenTopics && !allChosen()) session.scope = { n: chosenTopics.size, of: usableTopics().length };
     if (reviewMode) session.review = true;   // (Firestore won't store 'undefined')
+    if (reviewScoped) session.reviewScope = { p: reviewP, s: reviewS, t: reviewT || null, name: reviewLabel || '' };   // a subject or topic review
     // A timed paper: scored in marks; what they had when the time ran out
     if (pt) session.timedPaper = { minutes: paper.minutes, marks: got, of: total, inTime: pt.inTime, overtime: !!paper.overtime, answered: pt.answeredN, questions: questions.length };
     if (pt && paper.exam) Object.assign(session.timedPaper, { exam: true, extra: paper.extra });
@@ -2603,6 +2638,27 @@ function renderExamTopics() {
   box.hidden = false;
 }
 
+// A review's score by topic (FB-113): weakest first, with Learn for a topic that went badly
+function renderReviewTopics() {
+  const box = document.getElementById('exam-topics');
+  const by = {};
+  questions.forEach((q, i) => {
+    if (unmarked.has(i) || !q.loc) return;
+    const k = q.loc.p + '/' + q.loc.s + '/' + q.loc.t;
+    const row = by[k] = by[k] || { loc: q.loc, name: q.topicName || 'Topic', subject: q.subjectName || '', got: 0, of: 0 };
+    row.of++; if (results[i]) row.got++;
+  });
+  const rows = Object.values(by).sort((a, b) => a.got / a.of - b.got / b.of || b.of - a.of);
+  if (rows.length < 2) { box.hidden = true; return; }
+  const subjects = new Set(rows.map(r => r.loc.s)).size;
+  const learn = r => `mindmap.html?${new URLSearchParams({ groupId: r.loc.p, subjectId: r.loc.s, subjectName: r.subject, topicId: r.loc.t, topicName: r.name })}`;
+  box.innerHTML = `<h3>Your review by topic</h3>
+    <div class="et-sub">Weakest first. Anything you got wrong comes back tomorrow.</div>
+    ${rows.map(r => { const p = r.got / r.of; return `<div class="et-row"><div class="et-name">${esc(r.name)}${subjects > 1 && r.subject ? ` <span class="et-subj">${esc(r.subject)}</span>` : ''}</div><div class="et-marks">${r.got}/${r.of}${p < 0.6 ? ` <a class="et-learn" href="${esc(learn(r))}">Learn</a>` : ''}</div>
+      <div class="et-bar"><span class="${p < 0.4 ? 'low' : p < 0.7 ? 'mid' : ''}" style="width:${Math.max(3, Math.round(p * 100))}%"></span></div></div>`; }).join('')}`;
+  box.hidden = false;
+}
+
 function showResultLobey(mood, line) {
   const html = lobeySays(mood, line, { big: true, size: 112, cls: 'center' });
   if (!html) return;
@@ -2656,7 +2712,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261210m');
+    const { openSupport } = await import('./support.js?v=20261210n');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,
