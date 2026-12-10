@@ -14,9 +14,9 @@
 // asks it for a checkout or "Manage billing" link and goes there.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210p';
+import { db } from './firebase-config.js?v=20261210q';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261210p';
+import { workerAction } from './ai.js?v=20261210q';
 
 export const IS_DEV = (() => {
   const h = location.hostname;

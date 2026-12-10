@@ -18,7 +18,9 @@
 //   { type: 'table', title, headers: ['Day', 'Cakes'], rows: [{ cells: ['Monday', 24] }, ...] }
 //
 //   Shapes and grids: { type: 'shape' }, { type: 'rays' }, { type: 'grid' }, { type: 'cuboid' },
-//   curves and circles on axes: { type: 'graph' }
+//   curves and circles on axes: { type: 'graph' }, economics: { type: 'econ' },
+//   statistics: { type: 'scatter' } (also cumulative frequency), { type: 'histogram' }, { type: 'boxplot' },
+//   { type: 'numberline' }, { type: 'tree' }, { type: 'venn' }; geography: { type: 'climate' }, { type: 'pyramid' }
 //   (see each function below for its fields).
 //
 // chartSvg(chart) returns an SVG (or HTML table) string; the data is only ever
@@ -51,6 +53,14 @@ function describe(c) {
       .concat(c.costs ? (c.costs.show || ['MC', 'ATC', 'AVC']).map(k => c.costs.labels?.[k] || k) : []);
     return `${t}Economics diagram${c.yLabel || c.xLabel ? ` of ${c.yLabel || ''}${c.yLabel && c.xLabel ? ' against ' : ''}${c.xLabel || ''}` : ''}${names.length ? `, with ${names.join(', ')}` : ''}`;
   }
+  if (c.type === 'scatter') return `${t}${c.join === 'curve' ? 'Cumulative frequency graph' : 'Scatter graph'}${c.yLabel ? ` of ${c.yLabel}` : ''}${c.xLabel ? ` against ${c.xLabel}` : ''}`;
+  if (c.type === 'histogram') return `${t}Histogram${c.xLabel ? ` of ${c.xLabel}` : ''}`;
+  if (c.type === 'boxplot') { const ls = (c.plots || []).map(p => p.label).filter(Boolean); return `${t}${(c.plots || []).length > 1 ? 'Box plots' : 'Box plot'}${c.xLabel ? ` of ${c.xLabel}` : ''}${ls.length ? `: ${ls.join(', ')}` : ''}`; }
+  if (c.type === 'numberline') return `${t}Number line from ${minus(num(c.min, -5))} to ${minus(num(c.max, 5))}`;
+  if (c.type === 'tree') return `${t}Probability tree diagram${c.stages ? `: ${c.stages.join(', then ')}` : ''}`;
+  if (c.type === 'venn') return `${t}Venn diagram with sets ${(c.sets || ['A', 'B']).join(', ')}${(c.shade || []).length ? ', with part of it shaded' : ''}`;
+  if (c.type === 'climate') return `${t}Climate graph: monthly rainfall as bars and temperature as a line`;
+  if (c.type === 'pyramid') return `${t}Population pyramid by age group, ${c.left || 'male'} and ${c.right || 'female'}`;
   if (c.type === 'pie') return `${t}Pie chart with sectors: ${(c.slices || []).map(s => s.label).join(', ')}`;
   return `${t}Chart`;
 }
@@ -660,7 +670,379 @@ function econ(c) {
   return svg(w, h, b, describe(c));
 }
 
-const DRAW = { pictogram, bar, line, pie, table, shape, rays, grid, cuboid, graph, econ };
+
+/* ══ Statistics, probability and geography (10 Dec) ═════════════ */
+
+// A "nice" step for an axis: 1, 2, 2.5 or 5 times a power of ten
+function niceStep(range, target = 6) {
+  const raw = Math.abs(range) / target || 1, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
+// Values from a to z in steps of s, without floating-point creep
+const steps = (a, z, s) => { const out = []; if (!(s > 0)) return out; const n = Math.floor((z - a) / s + 1e-9); for (let i = 0; i <= n && i < 400; i++) out.push(+(a + i * s).toFixed(9)); return out; };
+const cross = (x, y, k = 5) => `<path d="M${fmt(x - k)} ${fmt(y - k)} L${fmt(x + k)} ${fmt(y + k)} M${fmt(x + k)} ${fmt(y - k)} L${fmt(x - k)} ${fmt(y + k)}" stroke="${INK}" stroke-width="1.8"/>`;
+const uid = p => p + Math.random().toString(36).slice(2, 8);
+
+// Graph-paper plot with numbered axes, as on the statistics papers.
+//   o: { x0, x1, xs, y0, y1, ys, minor, left, top, pw, ph, xLabel, yLabel, xNums, yNums, yGrid }
+function paperAxes(o) {
+  const X = x => o.left + (x - o.x0) / ((o.x1 - o.x0) || 1) * o.pw;
+  const Y = y => o.top + o.ph - (y - o.y0) / ((o.y1 - o.y0) || 1) * o.ph;
+  const m = Math.max(1, Math.min(10, Math.round(num(o.minor, 2))));
+  let b = '';
+  const vline = (x, col) => `<line x1="${fmt(X(x))}" x2="${fmt(X(x))}" y1="${fmt(Y(o.y0))}" y2="${fmt(Y(o.y1))}" stroke="${col}" stroke-width="1"/>`;
+  const hline = (y, col) => `<line x1="${fmt(X(o.x0))}" x2="${fmt(X(o.x1))}" y1="${fmt(Y(y))}" y2="${fmt(Y(y))}" stroke="${col}" stroke-width="1"/>`;
+  if (m > 1) {
+    steps(o.x0, o.x1, o.xs / m).forEach(x => { b += vline(x, FAINT); });
+    if (o.yGrid !== false) steps(o.y0, o.y1, o.ys / m).forEach(y => { b += hline(y, FAINT); });
+  }
+  const xt = steps(o.x0, o.x1, o.xs), yt = steps(o.y0, o.y1, o.ys);
+  xt.forEach(x => { b += vline(x, GRID); });
+  if (o.yGrid !== false) yt.forEach(y => { b += hline(y, GRID); });
+  b += `<line x1="${fmt(X(o.x0))}" x2="${fmt(X(o.x1))}" y1="${fmt(Y(o.y0))}" y2="${fmt(Y(o.y0))}" stroke="${INK}" stroke-width="1.6"/>`;
+  if (o.yNums !== false || o.yLabel) b += `<line x1="${fmt(X(o.x0))}" x2="${fmt(X(o.x0))}" y1="${fmt(Y(o.y0))}" y2="${fmt(Y(o.y1))}" stroke="${INK}" stroke-width="1.6"/>`;
+  const xEvery = xt.length > 11 ? 2 : 1, yEvery = yt.length > 11 ? 2 : 1;
+  if (o.xNums !== false) xt.forEach((x, i) => {
+    if (i % xEvery) return;
+    b += `<line x1="${fmt(X(x))}" x2="${fmt(X(x))}" y1="${fmt(Y(o.y0))}" y2="${fmt(Y(o.y0) + 5)}" stroke="${INK}" stroke-width="1.2"/>` + text(X(x), Y(o.y0) + 16, minus(x), { size: 12 });
+  });
+  if (o.yNums !== false) yt.forEach((y, i) => {
+    if (i % yEvery) return;
+    b += `<line x1="${fmt(X(o.x0) - 5)}" x2="${fmt(X(o.x0))}" y1="${fmt(Y(y))}" y2="${fmt(Y(y))}" stroke="${INK}" stroke-width="1.2"/>` + text(X(o.x0) - 8, Y(y), minus(y), { size: 12, anchor: 'end' });
+  });
+  if (o.xLabel) b += text(o.left + o.pw / 2, Y(o.y0) + 36, o.xLabel, { size: 13 });
+  if (o.yLabel) b += text(14, o.top + o.ph / 2, o.yLabel, { size: 13, rotate: -90 });
+  return { b, X, Y };
+}
+
+/* ── Scatter graphs and cumulative frequency ───────────────── */
+//   { type: 'scatter', title?, xMin, xMax, xStep, yMin, yMax, yStep, minor?: 2, xLabel, yLabel,
+//     points: [{ x, y, label? }],          crosses (label writes a letter beside one)
+//     join?: 'curve' | 'line',             join the points (cumulative frequency: 'curve')
+//     line?: { from: { x, y }, to: { x, y }, label? },   e.g. a line of best fit
+//     guides?: [{ y } or { x }, label?],   dashed reading lines: from an axis to the curve
+//       (or line), then to the other axis (e.g. reading the median off a cumulative frequency curve)
+//     dots?: false (no crosses, just the curve) }
+function scatter(c) {
+  const x0 = num(c.xMin, 0), x1 = num(c.xMax, 10), y0 = num(c.yMin, 0), y1 = num(c.yMax, 10);
+  const xs = num(c.xStep, niceStep(x1 - x0)) || 1, ys = num(c.yStep, niceStep(y1 - y0)) || 1;
+  const top = c.title ? 34 : 14, left = c.yLabel ? 64 : 46, pw = 330, ph = 240, w = left + pw + 20, h = top + ph + (c.xLabel ? 50 : 30);
+  const { b: axes, X, Y } = paperAxes({ x0, x1, xs, y0, y1, ys, minor: c.minor ?? 2, left, top, pw, ph, xLabel: c.xLabel, yLabel: c.yLabel });
+  let b = (c.title ? text(w / 2, 18, c.title, { bold: true, size: 15 }) : '') + axes;
+  const pts = (c.points || []).map(p => ({ x: num(p.x), y: num(p.y), label: p.label })).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y));
+  // The joined curve or line, as a function, so guides can read off it
+  let f = null;
+  if (c.join === 'curve' && pts.length > 1) f = curveFn({ kind: 'points', points: pts });
+  else if (c.join === 'line' && pts.length > 1) f = curveFn({ kind: 'points', points: pts, smooth: false });
+  if (f) {
+    const s = [...pts].sort((p, q) => p.x - q.x), a = s[0].x, z = s[s.length - 1].x;
+    let d = '';
+    for (let i = 0; i <= 300; i++) { const x = a + (z - a) * i / 300, y = f(x); if (Number.isFinite(y)) d += `${d ? 'L' : 'M'}${fmt(X(x))} ${fmt(Y(y))}`; }
+    b += `<path d="${d}" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  }
+  if (c.line) {
+    const A = c.line.from || {}, B = c.line.to || {};
+    b += `<line x1="${fmt(X(num(A.x)))}" y1="${fmt(Y(num(A.y)))}" x2="${fmt(X(num(B.x)))}" y2="${fmt(Y(num(B.y)))}" stroke="${INK}" stroke-width="1.8"/>`;
+    if (c.line.label) b += halo(X(num(B.x)) + 4, Y(num(B.y)) - 10, c.line.label, 'end', 13);
+    if (!f) { const m = (num(B.y) - num(A.y)) / ((num(B.x) - num(A.x)) || 1); f = x => num(A.y) + m * (x - num(A.x)); }
+  }
+  // Reading lines
+  (c.guides || []).forEach(g => {
+    if (!f) return;
+    let gx, gy;
+    if (g.x !== undefined) { gx = num(g.x); gy = f(gx); }
+    else if (g.y !== undefined) {
+      gy = num(g.y);
+      // Where the curve reaches this height (the curve rises, as cumulative frequency does)
+      for (let i = 0, prev = null; i <= 2000; i++) {
+        const x = x0 + (x1 - x0) * i / 2000, y = f(x);
+        if (Number.isFinite(y) && prev && (prev[1] - gy) * (y - gy) <= 0) { gx = prev[0] + (x - prev[0]) * ((gy - prev[1]) / ((y - prev[1]) || 1)); break; }
+        if (Number.isFinite(y)) prev = [x, y];
+      }
+    }
+    if (!Number.isFinite(gx) || !Number.isFinite(gy)) return;
+    const dash = `stroke="${INK}" stroke-width="1.3" stroke-dasharray="6 4"`;
+    b += `<line x1="${fmt(X(x0))}" y1="${fmt(Y(gy))}" x2="${fmt(X(gx))}" y2="${fmt(Y(gy))}" ${dash}/><line x1="${fmt(X(gx))}" y1="${fmt(Y(gy))}" x2="${fmt(X(gx))}" y2="${fmt(Y(y0))}" ${dash}/>`;
+    if (g.label) b += halo(X(gx) + 6, Y(y0) - 12, g.label, 'start', 13);
+  });
+  if (c.dots !== false) pts.forEach(p => {
+    b += cross(X(p.x), Y(p.y), 4.5);
+    if (p.label) b += halo(X(p.x) + 8, Y(p.y) - 10, p.label, 'start', 14);
+  });
+  return svg(Math.round(w), Math.round(h), b, describe(c));
+}
+
+/* ── Histograms (unequal class widths) ─────────────────────── */
+//   { type: 'histogram', title?, xLabel, yLabel?: 'Frequency density',
+//     classes: [{ from, to, freq }],     bar heights are worked out: frequency ÷ class width
+//     xMin?, xMax?, xStep?, yMax?, yStep?, minor?: 2,
+//     yNums?: false (hide the scale, for "use the bar marked ..." questions),
+//     hide?: [index]  (leave a bar out, for "complete the histogram"),
+//     barLabels?: [{ index, text }]  (a letter or note on a bar) }
+function histogram(c) {
+  const cls = (c.classes || []).map(k => ({ from: num(k.from), to: num(k.to), freq: num(k.freq) })).filter(k => k.to > k.from);
+  const fd = k => k.freq / (k.to - k.from);
+  const x0 = num(c.xMin, cls.length ? Math.min(...cls.map(k => k.from)) : 0), x1 = num(c.xMax, cls.length ? Math.max(...cls.map(k => k.to)) : 10);
+  const most = Math.max(0.0001, ...cls.map(fd));
+  const ys = num(c.yStep, niceStep(most * 1.1, 6)) || 1;
+  const y1 = num(c.yMax, Math.ceil((most * 1.08) / ys - 1e-9) * ys);
+  const xs = num(c.xStep, niceStep(x1 - x0, 8)) || 1;
+  const yLabel = c.yLabel ?? 'Frequency density';
+  const top = c.title ? 34 : 14, left = c.yNums === false ? 40 : 66, pw = 330, ph = 230, w = left + pw + 20, h = top + ph + (c.xLabel ? 50 : 30);
+  const { b: axes, X, Y } = paperAxes({ x0, x1, xs, y0: 0, y1, ys, minor: c.minor ?? 2, left, top, pw, ph, xLabel: c.xLabel, yLabel, yNums: c.yNums });
+  let b = (c.title ? text(w / 2, 18, c.title, { bold: true, size: 15 }) : '') + axes;
+  const hide = new Set((c.hide || []).map(Number));
+  cls.forEach((k, i) => {
+    if (hide.has(i)) return;
+    const xa = X(k.from), xb = X(k.to), yt = Y(fd(k));
+    b += `<rect x="${fmt(xa)}" y="${fmt(yt)}" width="${fmt(xb - xa)}" height="${fmt(Y(0) - yt)}" fill="#cfcfcf" fill-opacity="0.75" stroke="${INK}" stroke-width="1.5"/>`;
+  });
+  (c.barLabels || []).forEach(l => { const k = cls[num(l.index)]; if (k) b += halo((X(k.from) + X(k.to)) / 2, Math.min(Y(fd(k)) + 16, (Y(fd(k)) + Y(0)) / 2), l.text, 'middle', 14); });
+  return svg(Math.round(w), Math.round(h), b, describe(c));
+}
+
+/* ── Box plots ─────────────────────────────────────────────── */
+//   { type: 'boxplot', title?, min, max, step, minor?: 2, xLabel,
+//     plots: [{ label?, min, q1, median, q3, max }] }   (several stack, for comparing)
+function boxplot(c) {
+  const plots = c.plots || [];
+  const x0 = num(c.min, 0), x1 = num(c.max, 10), xs = num(c.step, niceStep(x1 - x0, 8)) || 1;
+  const labW = Math.min(90, Math.max(0, ...plots.map(p => String(p.label || '').length)) * 7.5);
+  const top = c.title ? 34 : 12, left = 20 + labW + (labW ? 8 : 0), pw = 380 - labW, rowH = 62, ph = Math.max(1, plots.length) * rowH + 10;
+  const w = left + pw + 22, h = top + ph + (c.xLabel ? 50 : 30);
+  const { b: axes, X } = paperAxes({ x0, x1, xs, y0: 0, y1: 1, ys: 1, minor: c.minor ?? 2, left, top, pw, ph, xLabel: c.xLabel, yNums: false, yGrid: false });
+  let b = (c.title ? text(w / 2, 18, c.title, { bold: true, size: 15 }) : '') + axes;
+  plots.forEach((p, i) => {
+    const cy = top + 10 + i * rowH + rowH / 2, hh = 16;
+    const v = k => X(num(p[k]));
+    const ln = (xa, ya, xb, yb) => `<line x1="${fmt(xa)}" y1="${fmt(ya)}" x2="${fmt(xb)}" y2="${fmt(yb)}" stroke="${INK}" stroke-width="1.8"/>`;
+    b += ln(v('min'), cy, v('q1'), cy) + ln(v('q3'), cy, v('max'), cy);
+    b += ln(v('min'), cy - 9, v('min'), cy + 9) + ln(v('max'), cy - 9, v('max'), cy + 9);
+    b += `<rect x="${fmt(v('q1'))}" y="${fmt(cy - hh)}" width="${fmt(v('q3') - v('q1'))}" height="${2 * hh}" fill="#fff" fill-opacity="0.6" stroke="${INK}" stroke-width="1.8"/>`;
+    b += ln(v('median'), cy - hh, v('median'), cy + hh);
+    if (p.label) b += text(left - 8, cy, p.label, { size: 13, anchor: 'end', bold: true });
+  });
+  return svg(Math.round(w), Math.round(h), b, describe(c));
+}
+
+/* ── Number lines ──────────────────────────────────────────── */
+//   { type: 'numberline', min, max, step?: 1, numbers?: 'all' | n (every n-th tick) | [values] | 'ends' | 'none',
+//     regions?: [{ from?, to?, fromOpen?, toOpen? }],  inequalities: open ○ or filled ● circles;
+//       leave out from (or to) for an arrow to the end of the line,
+//     marks?: [{ at, label }],                        arrows pointing at a place (e.g. "A")
+//     title? }
+function numberline(c) {
+  const lo = num(c.min, -5), hi = num(c.max, 5), st = num(c.step, 1) || 1;
+  const regions = c.regions || [], marks = c.marks || [];
+  const w = 420, left = 30, right = 30, pw = w - left - right;
+  const top = (c.title ? 28 : 6) + (marks.length ? 40 : 0) + regions.length * 18 + 14;
+  const ly = top, h = ly + 34;
+  const X = v => left + (v - lo) / ((hi - lo) || 1) * pw;
+  let b = c.title ? text(w / 2, 16, c.title, { bold: true, size: 15 }) : '';
+  b += `<line x1="${left - 16}" x2="${w - right + 16}" y1="${ly}" y2="${ly}" stroke="${INK}" stroke-width="1.6"/>`;
+  const ticks = steps(lo, hi, st), nn = c.numbers ?? 'all';
+  const show = (v, i) => nn === 'all' ? true : nn === 'none' ? false : nn === 'ends' ? (i === 0 || i === ticks.length - 1)
+    : Array.isArray(nn) ? nn.some(x => Math.abs(num(x) - v) < 1e-9) : (i % Math.max(1, num(nn, 1)) === 0);
+  ticks.forEach((v, i) => {
+    b += `<line x1="${fmt(X(v))}" x2="${fmt(X(v))}" y1="${ly - 6}" y2="${ly + 6}" stroke="${INK}" stroke-width="1.3"/>`;
+    if (show(v, i)) b += text(X(v), ly + 19, minus(v), { size: 13 });
+  });
+  regions.forEach((r, i) => {
+    const y = ly - 18 - i * 18;
+    const a = r.from !== undefined && r.from !== null ? X(num(r.from)) : left - 14;
+    const z = r.to !== undefined && r.to !== null ? X(num(r.to)) : w - right + 14;
+    b += `<line x1="${fmt(a)}" x2="${fmt(z)}" y1="${y}" y2="${y}" stroke="${INK}" stroke-width="2.2"/>`;
+    if (r.from === undefined || r.from === null) b += `<path d="M${fmt(a - 6)} ${y} l9 -5 l0 10 Z" fill="${INK}"/>`;
+    else b += `<line x1="${fmt(a)}" x2="${fmt(a)}" y1="${y}" y2="${ly}" stroke="${INK}" stroke-width="1" stroke-dasharray="2 2"/>` +
+      `<circle cx="${fmt(a)}" cy="${y}" r="5.5" fill="${r.fromOpen ? '#fff' : INK}" stroke="${INK}" stroke-width="1.8"/>`;
+    if (r.to === undefined || r.to === null) b += `<path d="M${fmt(z + 6)} ${y} l-9 -5 l0 10 Z" fill="${INK}"/>`;
+    else b += `<line x1="${fmt(z)}" x2="${fmt(z)}" y1="${y}" y2="${ly}" stroke="${INK}" stroke-width="1" stroke-dasharray="2 2"/>` +
+      `<circle cx="${fmt(z)}" cy="${y}" r="5.5" fill="${r.toOpen ? '#fff' : INK}" stroke="${INK}" stroke-width="1.8"/>`;
+  });
+  marks.forEach(m => {
+    const x = X(num(m.at)), y2 = ly - 8 - regions.length * 18, y1 = y2 - 22;
+    b += `<line x1="${fmt(x)}" x2="${fmt(x)}" y1="${y1}" y2="${y2 - 6}" stroke="${INK}" stroke-width="1.6"/><path d="M${fmt(x)} ${y2} l-5 -8 l10 0 Z" fill="${INK}"/>`;
+    if (m.label) b += text(x, y1 - 10, m.label, { size: 15, bold: true });
+  });
+  return svg(w, Math.round(h), b, describe(c));
+}
+
+/* ── Tree diagrams ─────────────────────────────────────────── */
+//   { type: 'tree', stages?: ['First counter', 'Second counter'],
+//     branches: [{ label: 'Red', p: '3/5', then: [{ label: 'Red', p: '2/4' }, ...] }, ...],
+//     outcomes?: true (write each path at the end, e.g. "Red, Red"; a branch's `end` text overrides) }
+//   p is text: "3/5" is drawn as a stacked fraction; p: '' draws an empty box to fill in.
+function frac(x, y, s, anchor) {
+  const m = /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(String(s));
+  if (!m) return halo(x, y, s, anchor, 14);
+  const wd = Math.max(m[1].length, m[2].length) * 8 + 4, cx = anchor === 'start' ? x + wd / 2 : anchor === 'end' ? x - wd / 2 : x;
+  return `<rect x="${fmt(cx - wd / 2 - 2)}" y="${fmt(y - 17)}" width="${fmt(wd + 4)}" height="34" fill="#fff" opacity="0.85"/>` +
+    text(cx, y - 8, m[1], { size: 13 }) + `<line x1="${fmt(cx - wd / 2)}" x2="${fmt(cx + wd / 2)}" y1="${fmt(y)}" y2="${fmt(y)}" stroke="${INK}" stroke-width="1.2"/>` + text(cx, y + 9, m[2], { size: 13 });
+}
+function tree(c) {
+  const root = c.branches || [];
+  const leaves = n => (n.then && n.then.length ? n.then.reduce((s, k) => s + leaves(k), 0) : 1);
+  const depth = ns => (ns && ns.length ? 1 + Math.max(...ns.map(n => depth(n.then))) : 0);
+  const D = Math.max(1, depth(root)), L = root.reduce((s, n) => s + leaves(n), 0) || 1;
+  const gap = Math.max(L > 4 ? 46 : 34, Math.min(56, 300 / L)), stageW = D > 2 ? 130 : 150, lineW = stageW - 52;
+  const top = (c.title ? 28 : 6) + (c.stages ? 24 : 4), outW = c.outcomes ? 96 : 0;
+  const w = 24 + D * stageW + outW, h = top + L * gap + 10;
+  let b = c.title ? text(w / 2, 16, c.title, { bold: true, size: 15 }) : '';
+  (c.stages || []).slice(0, D).forEach((s, i) => { b += text(24 + i * stageW + lineW / 2 + 10, top - 12, s, { size: 13, bold: true }); });
+  let row = 0, probs = '';
+  const draw = (ns, x, y, path) => {
+    const total = ns.reduce((s, n) => s + leaves(n), 0);
+    ns.forEach(n => {
+      const span = leaves(n), ny = top + (row + span / 2) * gap;
+      const xe = x + lineW;
+      b += `<line x1="${fmt(x)}" y1="${fmt(y)}" x2="${fmt(xe)}" y2="${fmt(ny)}" stroke="${INK}" stroke-width="1.6"/>`;
+      b += text(xe + 6, ny, n.label, { size: 14, anchor: 'start' });
+      // Probability beside the middle of the branch: above it when it goes up, below when it goes down
+      const mx = (x + xe) / 2, my = (y + ny) / 2, up = ny < y - 1, down = ny > y + 1;
+      const py = my + (up ? -20 : down ? 20 : -18), px = mx + (up ? -6 : down ? -6 : 0);
+      if (n.p === '') probs += `<rect x="${fmt(px - 15)}" y="${fmt(py - 13)}" width="30" height="26" fill="#fff" stroke="${INK}" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+      else if (n.p !== undefined && n.p !== null) probs += frac(px, py, n.p, 'middle');
+      const here = [...path, n.label];
+      if (n.then && n.then.length) draw(n.then, xe + 52, ny, here);
+      else {
+        if (c.outcomes || n.end) b += text(24 + D * stageW + 4, ny, n.end ?? here.join(', '), { size: 13, anchor: 'start' });
+        row += 1;
+      }
+    });
+    return total;
+  };
+  draw(root, 24, top + L * gap / 2, []);
+  return svg(Math.round(w), Math.round(h), b + probs, describe(c));
+}
+
+/* ── Venn diagrams ─────────────────────────────────────────── */
+//   { type: 'venn', sets: ['A', 'B'] or ['A', 'B', 'C'], universal?: 'ξ' (false: no box),
+//     values?: { A: 5, AB: 3, B: 7, out: 2 },   numbers or text in each region
+//     shade?: ['AB'],                           regions to shade (hatched, so it prints)
+//     title? }
+//   Region codes name the circles a region is inside, by position: A first circle, B second, C third,
+//   so 'A' is "first circle only", 'AB' is "first and second only", 'ABC' all three, 'out' none.
+function venn(c) {
+  const names = (c.sets || ['A', 'B']).slice(0, 3), n = names.length === 3 ? 3 : 2;
+  const top = c.title ? 28 : 6, w = 400, h = top + (n === 3 ? 300 : 240);
+  const bx = 16, by = top + 8, bw = w - 32, bh = h - top - 16;
+  const C = n === 2
+    ? [[160, by + bh / 2 + 4, 86], [240, by + bh / 2 + 4, 86]]
+    : [[163, by + 112, 78], [237, by + 112, 78], [200, by + 178, 78]];
+  const letters = ['A', 'B', 'C'].slice(0, n);
+  const id = uid('vn');
+  const codeOf = s => String(s).toUpperCase() === 'OUT' ? '' : letters.filter(l => String(s).toUpperCase().includes(l)).join('');
+  const inside = (x, y, k) => Math.hypot(x - C[k][0], y - C[k][1]) < C[k][2];
+  // Centre of a region: the grid point furthest from every edge
+  const centre = code => {
+    let best = null, bd = -1;
+    for (let x = bx + 8; x < bx + bw - 8; x += 4) for (let y = by + 8; y < by + bh - 8; y += 4) {
+      let ok = true, d = Math.min(x - bx, bx + bw - x, y - by, by + bh - y);
+      for (let k = 0; k < n && ok; k++) { const inn = inside(x, y, k); if (inn !== code.includes(letters[k])) ok = false; d = Math.min(d, Math.abs(Math.hypot(x - C[k][0], y - C[k][1]) - C[k][2])); }
+      if (ok && d > bd) { bd = d; best = [x, y]; }
+    }
+    return best;
+  };
+  let defs = `<pattern id="${id}h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#e4e4e4"/><line x1="0" y1="0" x2="0" y2="7" stroke="#555" stroke-width="1.6"/></pattern>`;
+  C.forEach(([x, y, r], k) => { defs += `<clipPath id="${id}c${k}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath>`; });
+  let shade = '';
+  (c.shade || []).forEach((s, si) => {
+    const code = codeOf(s), inc = letters.map((l, k) => code.includes(l) ? k : -1).filter(k => k >= 0), exc = letters.map((l, k) => code.includes(l) ? -1 : k).filter(k => k >= 0);
+    defs += `<mask id="${id}m${si}"><rect x="0" y="0" width="${w}" height="${h}" fill="#fff"/>${exc.map(k => `<circle cx="${C[k][0]}" cy="${C[k][1]}" r="${C[k][2]}" fill="#000"/>`).join('')}</mask>`;
+    let g = `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="url(#${id}h)" mask="url(#${id}m${si})"/>`;
+    inc.forEach(k => { g = `<g clip-path="url(#${id}c${k})">${g}</g>`; });
+    shade += g;
+  });
+  let b = `<defs>${defs}</defs>` + (c.title ? text(w / 2, 16, c.title, { bold: true, size: 15 }) : '') + shade;
+  if (c.universal !== false) b += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" stroke="${INK}" stroke-width="1.6"/>` + text(bx + 8, by + 15, c.universal || 'ξ', { size: 16, anchor: 'start' });
+  C.forEach(([x, y, r]) => { b += `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${INK}" stroke-width="1.8"/>`; });
+  // Set names just outside each circle
+  const namePos = n === 2 ? [[C[0][0] - 64, C[0][1] - 76, 'end'], [C[1][0] + 64, C[1][1] - 76, 'start']]
+    : [[C[0][0] - 58, C[0][1] - 62, 'end'], [C[1][0] + 58, C[1][1] - 62, 'start'], [C[2][0] + 70, C[2][1] + 56, 'start']];
+  names.forEach((s, k) => { b += halo(namePos[k][0], namePos[k][1], s, namePos[k][2], 15); });
+  Object.entries(c.values || {}).forEach(([k, v]) => {
+    if (v === null || v === undefined || v === '') return;
+    // Outside the circles: bottom right corner of the box, as on the papers
+    const p = codeOf(k) === '' ? [bx + bw - 26, by + bh - 18] : centre(codeOf(k));
+    if (p) b += halo(p[0], p[1], v, 'middle', 15);
+  });
+  return svg(w, h, b, describe(c));
+}
+
+/* ── Climate graphs ────────────────────────────────────────── */
+//   { type: 'climate', title?, temp: [12 numbers °C], rain: [12 numbers mm],
+//     tempMin?, tempMax?, tempStep?, rainMax?, rainStep?, months?: ['J', 'F', ...] }
+//   Rainfall as bars (right axis, mm), temperature as a line (left axis, °C).
+function climate(c) {
+  const T = (c.temp || []).map(v => num(v, NaN)), R = (c.rain || []).map(v => num(v, NaN));
+  const months = c.months || ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+  const tLo = num(c.tempMin, Math.min(0, Math.floor(Math.min(...T.filter(Number.isFinite), 0) / 5) * 5));
+  const tStep = num(c.tempStep, 5) || 5;
+  const tHi = num(c.tempMax, Math.max(tLo + tStep, Math.ceil(Math.max(...T.filter(Number.isFinite), 1) / 5) * 5 + 5));
+  const nT = Math.round((tHi - tLo) / tStep);
+  const rStep = num(c.rainStep, niceStep(Math.max(...R.filter(Number.isFinite), 10) / nT * 1.05, 1)) || 10;
+  const rHi = num(c.rainMax, rStep * nT);
+  const top = c.title ? 34 : 14, left = 58, right = 58, pw = 300, ph = 230, w = left + pw + right, h = top + ph + 58;
+  const Yt = v => top + ph - (v - tLo) / ((tHi - tLo) || 1) * ph, Yr = v => top + ph - v / (rHi || 1) * ph;
+  const slot = pw / months.length, Xm = i => left + slot * (i + 0.5);
+  let b = c.title ? text(w / 2, 18, c.title, { bold: true, size: 15 }) : '';
+  steps(tLo, tHi, tStep).forEach(v => {
+    b += `<line x1="${left}" x2="${left + pw}" y1="${fmt(Yt(v))}" y2="${fmt(Yt(v))}" stroke="${GRID}" stroke-width="1"/>`;
+    b += text(left - 8, Yt(v), minus(v), { size: 12, anchor: 'end' });
+  });
+  steps(0, rHi, rStep).forEach(v => { b += text(left + pw + 8, Yr(v), minus(v), { size: 12, anchor: 'start' }); });
+  R.forEach((v, i) => {
+    if (!Number.isFinite(v) || v <= 0) return;
+    const bw = slot * 0.72;
+    b += `<rect x="${fmt(Xm(i) - bw / 2)}" y="${fmt(Yr(v))}" width="${fmt(bw)}" height="${fmt(Yr(0) - Yr(v))}" fill="#c9c9c9" stroke="${INK}" stroke-width="1.2"/>`;
+  });
+  const tp = T.map((v, i) => Number.isFinite(v) ? [Xm(i), Yt(v)] : null).filter(Boolean);
+  if (tp.length > 1) b += `<polyline points="${tp.map(p => p.map(fmt).join(',')).join(' ')}" fill="none" stroke="${INK}" stroke-width="2.2"/>`;
+  tp.forEach(([x, y]) => { b += `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="3.4" fill="${INK}"/>`; });
+  b += `<line x1="${left}" x2="${left}" y1="${top}" y2="${top + ph}" stroke="${INK}" stroke-width="1.6"/>`;
+  b += `<line x1="${left + pw}" x2="${left + pw}" y1="${top}" y2="${top + ph}" stroke="${INK}" stroke-width="1.6"/>`;
+  b += `<line x1="${left}" x2="${left + pw}" y1="${top + ph}" y2="${top + ph}" stroke="${INK}" stroke-width="1.6"/>`;
+  months.forEach((m, i) => { b += text(Xm(i), top + ph + 14, m, { size: 12 }); });
+  b += text(14, top + ph / 2, 'Temperature (°C)', { size: 13, rotate: -90 }) + text(w - 12, top + ph / 2, 'Rainfall (mm)', { size: 13, rotate: 90 });
+  // Key
+  const ky = h - 16;
+  b += `<rect x="${left}" y="${ky - 7}" width="16" height="14" fill="#c9c9c9" stroke="${INK}" stroke-width="1.2"/>` + text(left + 22, ky, 'Rainfall', { size: 12, anchor: 'start' });
+  b += `<line x1="${left + 120}" x2="${left + 144}" y1="${ky}" y2="${ky}" stroke="${INK}" stroke-width="2.2"/><circle cx="${left + 132}" cy="${ky}" r="3.4" fill="${INK}"/>` + text(left + 150, ky, 'Temperature', { size: 12, anchor: 'start' });
+  return svg(w, h, b, describe(c));
+}
+
+/* ── Population pyramids ───────────────────────────────────── */
+//   { type: 'pyramid', title?, groups: ['0–4', '5–9', ...] (youngest first, drawn at the bottom),
+//     male: [percentages], female: [percentages], max?: 10, step?: 2, unit?: '%',
+//     left?: 'Male', right?: 'Female' }
+function pyramid(c) {
+  const G = c.groups || [], M = (c.male || []).map(v => num(v)), F = (c.female || []).map(v => num(v));
+  const most = Math.max(1, ...M, ...F), ns = niceStep(most, 4), step = num(c.step, ns === 2.5 ? 2 : ns) || 1, max = num(c.max, Math.ceil(most / step) * step);
+  const unit = c.unit ?? '%';
+  const top = (c.title ? 34 : 12) + 22, rowH = Math.max(13, Math.min(26, 280 / Math.max(1, G.length))), ph = rowH * G.length;
+  const mid = 50, half = 160, w = half * 2 + mid + 24, h = top + ph + 54;
+  const cxL = 12 + half, cxR = cxL + mid;   // inner edges of the two halves
+  const XL = v => cxL - v / max * half, XR = v => cxR + v / max * half;
+  let b = c.title ? text(w / 2, 18, c.title, { bold: true, size: 15 }) : '';
+  steps(0, max, step).forEach(v => {
+    b += `<line x1="${fmt(XL(v))}" x2="${fmt(XL(v))}" y1="${top}" y2="${top + ph}" stroke="${GRID}" stroke-width="1"/><line x1="${fmt(XR(v))}" x2="${fmt(XR(v))}" y1="${top}" y2="${top + ph}" stroke="${GRID}" stroke-width="1"/>`;
+    b += text(XL(v), top + ph + 14, fmt(v), { size: 11 }) + text(XR(v), top + ph + 14, fmt(v), { size: 11 });
+  });
+  const fs = Math.min(12, rowH * 0.78);
+  G.forEach((g, i) => {
+    const y = top + ph - (i + 1) * rowH;
+    if (M[i] > 0) b += `<rect x="${fmt(XL(M[i]))}" y="${fmt(y + 1)}" width="${fmt(cxL - XL(M[i]))}" height="${fmt(rowH - 2)}" fill="#bdbdbd" stroke="${INK}" stroke-width="1"/>`;
+    if (F[i] > 0) b += `<rect x="${fmt(cxR)}" y="${fmt(y + 1)}" width="${fmt(XR(F[i]) - cxR)}" height="${fmt(rowH - 2)}" fill="#e8e8e8" stroke="${INK}" stroke-width="1"/>`;
+    b += text(cxL + mid / 2, y + rowH / 2, g, { size: fs });
+  });
+  b += `<line x1="${cxL}" x2="${cxL}" y1="${top}" y2="${top + ph}" stroke="${INK}" stroke-width="1.4"/><line x1="${cxR}" x2="${cxR}" y1="${top}" y2="${top + ph}" stroke="${INK}" stroke-width="1.4"/>`;
+  b += `<line x1="${fmt(XL(max))}" x2="${cxL}" y1="${top + ph}" y2="${top + ph}" stroke="${INK}" stroke-width="1.4"/><line x1="${cxR}" x2="${fmt(XR(max))}" y1="${top + ph}" y2="${top + ph}" stroke="${INK}" stroke-width="1.4"/>`;
+  b += text(cxL - half / 2, top - 12, c.left || 'Male', { size: 13, bold: true }) + text(cxR + half / 2, top - 12, c.right || 'Female', { size: 13, bold: true }) + text(cxL + mid / 2, top - 12, 'Age', { size: 12 });
+  b += text(w / 2, top + ph + 34, `Population${unit ? ` (${unit})` : ''}`, { size: 12 });
+  return svg(Math.round(w), Math.round(h), b, describe(c));
+}
+
+const DRAW = { pictogram, bar, line, pie, table, shape, rays, grid, cuboid, graph, econ, scatter, histogram, boxplot, numberline, tree, venn, climate, pyramid };
 
 export function chartSvg(chart) {
   if (!chart || typeof chart !== 'object' || !DRAW[chart.type]) return '';
