@@ -13,12 +13,12 @@
 // without sending the whole document again and again (cost).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210e';
-import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261210e';
-import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261210e';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261210e';
-import { notesPromptFromText, notesPromptResearch, questionsPrompt, notesToText, QUESTION_TYPES, injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210e';
-import { logEvent } from './log.js?v=20261210e';
+import { db } from './firebase-config.js?v=20261210f';
+import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261210f';
+import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261210f';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261210f';
+import { notesPromptFromText, notesPromptResearch, questionsPrompt, notesToText, QUESTION_TYPES, injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210f';
+import { logEvent } from './log.js?v=20261210f';
 import {
   doc, getDocs, updateDoc, addDoc, collection, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -346,7 +346,7 @@ export async function openSubjectBuilder({ pack, subject, mode = 'sheet', trialT
       const n = st.plan.filter(t => t.on).length;
       const mins = Math.max(1, Math.ceil(n / AT_ONCE) * 2);
       let s = n ? `${n} topic${n === 1 ? '' : 's'}, about ${n * st.qty} questions in all. Takes about ${mins} minute${mins === 1 ? '' : 's'}: keep this open while it works.` : 'Tick at least one topic.';
-      if (trialTopics != null && n > trialTopics) s += ` Your free try covers about ${Math.max(1, trialTopics)} of these; the rest need Plus. Fewer questions per topic stretches it further.`;
+      if (trialTopics != null && n > trialTopics) s += ` About ${Math.max(1, trialTopics)} of these are free to try; Plus makes the rest. Fewer questions per topic stretches it further.`;
       box.querySelector('#sb-est').textContent = s;
       const go = foot().querySelector('[data-go="build"]'); if (go) { go.disabled = !n; go.textContent = `✨ Make ${n} topic${n === 1 ? '' : 's'}`; }
     };

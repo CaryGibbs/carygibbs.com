@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261210e"></script>
+  <script src="dev-flag.js?v=20261210f"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Paper quiz results</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261210e">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261210e">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261210e">
-  <link rel="manifest" href="manifest.webmanifest?v=20261210e">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261210f">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261210f">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261210f">
+  <link rel="manifest" href="manifest.webmanifest?v=20261210f">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261210e">
-  <script src="icons.js?v=20261210e"></script>
+  <link rel="stylesheet" href="theme.css?v=20261210f">
+  <script src="icons.js?v=20261210f"></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px;
@@ -115,14 +115,14 @@
 </div>
 
 <script type="module">
-import { db, auth } from './firebase-config.js?v=20261210e';
-import { requireAuth, isStudent, hasRole, canUseAI, showToast } from './auth.js?v=20261210e';
-import { askClaude, jsonOf } from './ai.js?v=20261210e';
-import { showPlusUpsell } from './plus.js?v=20261210e';
-import { logEvent } from './log.js?v=20261210e';
-import { recordAnswers } from './srs.js?v=20261210e';
-import { awardXp } from './gamification.js?v=20261210e';
-import { okFromMarks, markingPrompt, readMarks, normCode } from './paper-log.js?v=20261210e';
+import { db, auth } from './firebase-config.js?v=20261210f';
+import { requireAuth, isStudent, hasRole, canUseAI, showToast } from './auth.js?v=20261210f';
+import { askClaude, jsonOf } from './ai.js?v=20261210f';
+import { showPlusUpsell } from './plus.js?v=20261210f';
+import { logEvent } from './log.js?v=20261210f';
+import { recordAnswers } from './srs.js?v=20261210f';
+import { awardXp } from './gamification.js?v=20261210f';
+import { okFromMarks, markingPrompt, readMarks, normCode } from './paper-log.js?v=20261210f';
 import { collection, doc, getDoc, getDocs, updateDoc, query, where, limit, arrayUnion }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -269,7 +269,7 @@ $('photo-in').onchange = async () => {
     st.textContent = `Marked ${n} of ${quiz.items.length} answer${n === 1 ? '' : 's'}. Check each one and change any marks you disagree with.${n < quiz.items.length ? ' Tick the rest yourself.' : ''}`;
     logEvent('paper.photo_mark', { target: quiz.title, detail: `${quiz.code} · ${n}/${quiz.items.length} read from ${files.length} photo${files.length === 1 ? '' : 's'}` });
   } catch (e) {
-    st.textContent = e.status === 403 && /confirm/i.test(e.message || '') ? e.message : e.status === 403 || e.status === 402 ? 'Marking from a photo is part of Plus, or the allowance has run out for now.' : (e.message || 'Something went wrong. Please try again.');
+    st.textContent = e.status === 403 && /confirm/i.test(e.message || '') ? e.message : e.status === 403 || e.status === 402 ? 'Marking from a photo comes with Plus. If you already have Plus, the allowance has run out for now. Try again later.' : (e.message || 'Something went wrong. Please try again.');
     st.classList.add('err');
   } finally { $('btn-photo').disabled = false; }
 };
@@ -343,6 +343,6 @@ function showDone(stu, marks, xp) {
   window.scrollTo(0, 0);
 }
 </script>
-<script src="site.js?v=20261210e"></script>
+<script src="site.js?v=20261210f"></script>
 </body>
 </html>

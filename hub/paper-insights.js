@@ -14,14 +14,14 @@
 // See claude/test-paper-insights.md.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210e';
-import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261210e';
-import { logEvent } from './log.js?v=20261210e';
-import { showPlusUpsell } from './plus.js?v=20261210e';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210e';
-import { pdfPagePictures, docxParts } from './doc-text.js?v=20261210e';
+import { db } from './firebase-config.js?v=20261210f';
+import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261210f';
+import { logEvent } from './log.js?v=20261210f';
+import { showPlusUpsell } from './plus.js?v=20261210f';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210f';
+import { pdfPagePictures, docxParts } from './doc-text.js?v=20261210f';
 import { readingPrompt, mergeBatches, sumQuestions, topicStats, skillStats, lostStats, resultText, examKeyOf, textPages, batchesOf, FOCUS_DAYS }
-  from './paper-insights-core.js?v=20261210e';
+  from './paper-insights-core.js?v=20261210f';
 import { doc, getDoc, getDocs, collection, updateDoc, FieldPath }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -151,8 +151,8 @@ export async function openPaperInsights(opts) {
       const over = n > a.left;
       return `<p class="pi-allow${over ? ' warn' : ''}">${n ? `Reading this paper uses ${n} page${n === 1 ? '' : 's'}. ` : ''}${a.left} of ${a.cap} pages left this month${a.shared ? ', shared by your family' : ''}${over ? '. Take out some pages, such as the cover or blank pages.' : '.'}</p>`;
     }
-    if (a.kind === 'trial' && !a.trialUsed) return `<p class="pi-allow">Your free try reads one paper of up to ${a.maxPerPaper || MAX_PAGES} pages. After that, it's part of Plus. You can always fill it in yourself.</p>`;
-    if (a.kind === 'trial' || a.kind === 'none') return `<p class="pi-allow">Reading the paper for you is part of Plus. You can fill it in yourself for free.</p>`;
+    if (a.kind === 'trial' && !a.trialUsed) return `<p class="pi-allow">Your first marked paper (up to ${a.maxPerPaper || MAX_PAGES} pages) is free to try. After that, Plus reads them for you, or you can fill in the results yourself for free.</p>`;
+    if (a.kind === 'trial' || a.kind === 'none') return `<p class="pi-allow">Plus reads the paper for you. You can also fill in the results yourself, for free.</p>`;
     return '';
   }
   const aiLocked = () => { const a = st.allowance || {}; return (a.kind === 'trial' && a.trialUsed) || a.kind === 'none'; };
@@ -255,7 +255,7 @@ export async function openPaperInsights(opts) {
       const locked = e.status === 403 && !/confirm/i.test(e.message || '');
       if (e.code === 'pages_used_up') st.allowance = null;
       show(`<p class="pi-err">${esc(e.code === 'pages_used_up' || /confirm/i.test(e.message || '') ? e.message
-          : locked ? 'Reading marked test papers is part of Lobe Limpet Plus.'
+          : locked ? 'Reading marked test papers comes with Plus.'
           : /Unknown task/.test(e.message || '') ? "Reading test papers isn't switched on yet. Please try again later."
           : (e.message || 'Something went wrong.'))}</p>
         ${st.replies.length ? `<p class="pi-muted">${st.replies.length * BATCH} pages were read before this. Trying again carries on from there.</p>` : ''}

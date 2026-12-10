@@ -26,11 +26,11 @@
 // redirectByRole (auth.js) opens My packs with it after signing in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210e';
-import { hasRole } from './auth.js?v=20261210e';
-import { showToast } from './auth.js?v=20261210e';
-import { logEvent } from './log.js?v=20261210e';
-import { showPlusUpsell } from './plus.js?v=20261210e';
+import { db } from './firebase-config.js?v=20261210f';
+import { hasRole } from './auth.js?v=20261210f';
+import { showToast } from './auth.js?v=20261210f';
+import { logEvent } from './log.js?v=20261210f';
+import { showPlusUpsell } from './plus.js?v=20261210f';
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, writeBatch,
   serverTimestamp, getCountFromServer, Timestamp,
@@ -217,7 +217,7 @@ export async function addFromCode(code, { uid, profile, fields, plus }) {
   if (!d) throw new Error('That code isn\'t working any more.');
   if (!plus && !hasRole(profile, 'admin')) {
     const f = await familyFreeState(profile, uid, code);
-    if (f.state === 'used') throw new Error('Your family has already added its free shared pack. Adding more is part of Plus.');
+    if (f.state === 'used') throw new Error('Your family has already added its free shared pack. Plus lets you add as many as you like.');
     if (f.state === 'free') {
       await setDoc(doc(db, 'familyFreePacks', familyOf(profile, uid)),
         { code, name: String(d.name || '').slice(0, 120), by: uid, byName: shortName(profile?.name).slice(0, 40), at: Date.now() });
@@ -431,8 +431,8 @@ export function openGotPackCode(ctx, prefill = '') {
       <p class="pks-muted" style="margin:4px 0 0">${esc(countsText(d.info))} · shared by ${esc(d.ownerName || 'a parent')}</p>
       ${outlineHtml(d)}
       ${mine ? '<p class="pks-muted" style="margin-top:8px">This is your own pack.</p>'
-        : ctx.plus || free !== 'used' ? `<p class="pks-muted" style="margin-top:8px">You'll get your own copy in My packs${ctx.student ? ', in your hub,' : ' to give to your students'} to change however you like.${ctx.plus ? '' : free === 'free' ? ' <strong>Your family\'s first shared pack is free.</strong> Adding more after this one is part of Plus.' : ''}</p>`
-        : `<p class="pks-muted" style="margin-top:8px">Your family has already added its free shared pack${fam.name ? ` ("${esc(fam.name)}"${fam.by ? `, added by ${esc(fam.by)}` : ''})` : ''}. Adding more is part of Plus, and your copy would be yours to change however you like.</p>`}`;
+        : ctx.plus || free !== 'used' ? `<p class="pks-muted" style="margin-top:8px">You'll get your own copy in My packs${ctx.student ? ', in your hub,' : ' to give to your students'} to change however you like.${ctx.plus ? '' : free === 'free' ? ' <strong>Your family\'s first shared pack is free.</strong> Plus lets you add as many as you like.' : ''}</p>`
+        : `<p class="pks-muted" style="margin-top:8px">Your family has already added its free shared pack${fam.name ? ` ("${esc(fam.name)}"${fam.by ? `, added by ${esc(fam.by)}` : ''})` : ''}. Plus lets you add as many as you like, each yours to change however you like.</p>`}`;
     found.className = 'pks-found';
     const acts = box.querySelector('.pks-actions');
     acts.querySelector('#pks-find')?.remove();

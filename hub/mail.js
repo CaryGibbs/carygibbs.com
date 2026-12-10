@@ -9,9 +9,9 @@
 //   sendPasswordEmail(email) "Forgot your password?" and reset links
 // ============================================================
 
-import { auth } from './firebase-config.js?v=20261210e';
+import { auth } from './firebase-config.js?v=20261210f';
 import { sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { PROXY_URL, workerAction } from './ai.js?v=20261210e';
+import { PROXY_URL, workerAction } from './ai.js?v=20261210f';
 
 const timeout = (ms) => new Promise((_, no) => setTimeout(() => no(new Error('Timed out')), ms));
 

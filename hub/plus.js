@@ -1,10 +1,10 @@
 // ============================================================
-// LOBE LIMPET: "This is part of Plus" message
+// LOBE LIMPET: "This comes with Plus" message
 // Plus features are shown to everyone. Choosing one without Plus opens
 // this dialog, with a link to the Plus page to upgrade.
 // ============================================================
 
-import { isPlusTier } from './auth.js?v=20261210e';
+import { isPlusTier } from './auth.js?v=20261210f';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -39,13 +39,13 @@ export function showPlusUpsell(feature = '') {
     <div class="pu-overlay" id="plus-upsell" role="dialog" aria-modal="true" aria-labelledby="pu-title">
       <div class="pu-box">
         <span class="pu-badge">✨ Plus</span>
-        <h2 id="pu-title">${feature ? `${esc(feature)} is part of Lobe Limpet Plus` : 'This is part of Lobe Limpet Plus'}</h2>
-        <p>Upgrade to Plus to unlock it. Everything else, including writing your own notes and questions, stays free.</p>
+        <h2 id="pu-title">${feature ? `${esc(feature)} comes with Plus` : 'This comes with Plus'}</h2>
+        <p>Plus does the setting up for you, so revision's ready when they are. Everything you use now stays free, including writing your own notes and questions.</p>
         <ul>${PLUS_FEATURES.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
         <p style="font-size:0.82rem;margin:-4px 0 14px;"><a href="help.html#plus" target="_blank" rel="noopener" style="color:inherit;">Questions about Plus? See Help</a></p>
         <div class="pu-actions">
-          <button class="btn btn-secondary" id="pu-close">Not now</button>
-          <a class="btn btn-primary" href="plus.html" id="pu-go">Upgrade to Plus</a>
+          <button class="btn btn-secondary" id="pu-close">Maybe later</button>
+          <a class="btn btn-primary" href="plus.html" id="pu-go">See what Plus adds</a>
         </div>
       </div>
     </div>`);

@@ -5,16 +5,16 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261210e';
+import { auth, db } from './firebase-config.js?v=20261210f';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261210e';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261210e';
-import { openDeleteAccount } from './account.js?v=20261210e';
-import { formatAccountNo } from './account-no.js?v=20261210e';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261210e';
-import { sendPasswordEmail } from './mail.js?v=20261210e';
-import { openEmailChange } from './email-change.js?v=20261210e';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261210e';
+import { workerAction } from './ai.js?v=20261210f';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261210f';
+import { openDeleteAccount } from './account.js?v=20261210f';
+import { formatAccountNo } from './account-no.js?v=20261210f';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261210f';
+import { sendPasswordEmail } from './mail.js?v=20261210f';
+import { openEmailChange } from './email-change.js?v=20261210f';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261210f';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -60,7 +60,7 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
   const trial = aiTrialLeft(profile);
   const plan = plus
     ? `<strong>Plus</strong>${hasFamilyPlus(profile) ? ' (through your family)' : viewsOf(profile).includes('admin') && profile.tier !== 'plus' ? ' (included as an admin)' : ''}`
-    : `<strong>Free</strong>${trial > 0 ? ` · free try: about ${trialSheetsText(profile)} left to turn into revision` : ''} · <a href="plus.html">See Plus</a>`;
+    : `<strong>Free</strong>${trial > 0 ? ` · ${trialSheetsText(profile)} left to try` : ''} · <a href="plus.html">See what Plus adds</a>`;
   const terms = profile.terms?.at
     ? `You agreed to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> on ${dateText(profile.terms.at)}.`
     : `Read the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a>.`;
@@ -234,7 +234,7 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
 async function fillShare(user) {
   const el = document.getElementById('as-share');
   if (!el || user.isPreview) return;
-  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage } = await import('./referral.js?v=20261210e');
+  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage } = await import('./referral.js?v=20261210f');
   if (!referralsLive(await getReferralSettings())) return;
   const r = await myCode();
   if (!r?.on || !r.code || !el.isConnected) return;
