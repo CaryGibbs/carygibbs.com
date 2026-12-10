@@ -5,16 +5,16 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261210f';
-import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261210f';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261210f';
-import { openDeleteAccount } from './account.js?v=20261210f';
-import { formatAccountNo } from './account-no.js?v=20261210f';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261210f';
-import { sendPasswordEmail } from './mail.js?v=20261210f';
-import { openEmailChange } from './email-change.js?v=20261210f';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261210f';
+import { auth, db } from './firebase-config.js?v=20261210g';
+import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { workerAction } from './ai.js?v=20261210g';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261210g';
+import { openDeleteAccount } from './account.js?v=20261210g';
+import { formatAccountNo } from './account-no.js?v=20261210g';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261210g';
+import { sendPasswordEmail } from './mail.js?v=20261210g';
+import { openEmailChange } from './email-change.js?v=20261210g';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261210g';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -234,12 +234,21 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
 async function fillShare(user) {
   const el = document.getElementById('as-share');
   if (!el || user.isPreview) return;
-  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage } = await import('./referral.js?v=20261210f');
-  if (!referralsLive(await getReferralSettings())) return;
+  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage, SHARE_KINDS, DEFAULT_SHARE_TEXTS } = await import('./referral.js?v=20261210g');
+  const settings = await getReferralSettings();
+  if (!referralsLive(settings)) return;
   const r = await myCode();
   if (!r?.on || !r.code || !el.isConnected) return;
   const link = shareLink(r.code);
-  const msg = shareMessage(r.shareText, r);
+  // My children's first names, for {kids}
+  const kids = [];
+  (await getDocs(collection(db, 'users', user.uid, 'children')).catch(() => null))?.forEach(d => { const n = String(d.data().name || '').trim().split(/\s+/)[0]; if (n) kids.push(n); });
+  const texts = { ...DEFAULT_SHARE_TEXTS, ...(settings.shareTexts || {}) };
+  let kind = 'friends';
+  try { kind = localStorage.getItem('ll_share_kind') || 'friends'; } catch (e) {}
+  if (!SHARE_KINDS.some(k => k.id === kind)) kind = 'friends';
+  const msgFor = k => shareMessage(texts[k] || DEFAULT_SHARE_TEXTS[k], r, { kids });
+  let msg = msgFor(kind);
   const fams = r.joined === 1 ? '1 family has' : `${r.joined} families have`;
   el.hidden = false;
   el.innerHTML = `<h3>Share Lobe Limpet</h3>
@@ -250,16 +259,35 @@ async function fillShare(user) {
       <button class="as-copy" data-copy="${esc(link)}">Copy link</button>
       <button class="as-copy" data-copy="${esc(demoLink(r.code))}">Copy demo link</button></div>
     <p class="as-hint">The demo link lets them look around with an example student first, no sign-up needed, and keeps your code for them.</p>
+    <p class="as-msg-q"><strong>Ready-made message for:</strong></p>
+    <div class="as-kinds" role="group" aria-label="Message for">${SHARE_KINDS.map(k => `<button type="button" class="as-kind" data-kind="${k.id}" aria-pressed="false">${esc(k.label)}</button>`).join('')}</div>
+    <p class="as-hint" id="as-kind-hint"></p>
+    <textarea id="as-msg" class="as-msg" rows="7" aria-label="Your message (you can change it)"></textarea>
     <div class="as-share-btns">
-      <a class="btn btn-secondary" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Share on WhatsApp</a>
+      <a class="btn btn-secondary" id="as-wa" target="_blank" rel="noopener">Share on WhatsApp</a>
       ${navigator.share ? '<button class="btn btn-secondary" id="as-share-more">More ways to share</button>' : ''}
-      <button class="as-copy" data-copy="${esc(msg)}">Copy message</button>
+      <button class="as-copy" id="as-copy-msg">Copy message</button>
     </div>
     <p class="as-hint">${r.joined ? `${fams} got Plus with your code so far. ` : ''}Please share it with people you know, in your own words. It's for other families, not your own.</p>`;
   el.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
     const was = b.textContent;
     navigator.clipboard?.writeText(b.dataset.copy).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = was; }, 1500); }).catch(() => {});
   });
+  const box = el.querySelector('#as-msg'), wa = el.querySelector('#as-wa');
+  const sync = () => { msg = box.value; wa.href = `https://wa.me/?text=${encodeURIComponent(msg)}`; };
+  const pick = k => {
+    kind = k;
+    try { localStorage.setItem('ll_share_kind', k); } catch (e) {}
+    el.querySelectorAll('.as-kind').forEach(b => { const on = b.dataset.kind === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    el.querySelector('#as-kind-hint').textContent = SHARE_KINDS.find(x => x.id === k)?.hint || '';
+    box.value = msgFor(k); sync();
+  };
+  el.querySelectorAll('.as-kind').forEach(b => b.onclick = () => pick(b.dataset.kind));
+  box.addEventListener('input', sync);
+  pick(kind);
+  el.querySelector('#as-copy-msg').onclick = e => {
+    navigator.clipboard?.writeText(msg).then(() => { e.target.textContent = 'Copied'; setTimeout(() => { e.target.textContent = 'Copy message'; }, 1500); }).catch(() => {});
+  };
   const more = document.getElementById('as-share-more');
   if (more) more.onclick = () => navigator.share({ title: 'Lobe Limpet', text: msg }).catch(() => {});
 }
@@ -340,6 +368,11 @@ function injectStyle() {
   .as-amb { font-weight: 600; color: #8a5a00; background: #fff6df; border-radius: 10px; padding: 8px 12px; }
   .as-code { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
   .as-code-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.08em; padding: 4px 12px; border: 1.5px dashed var(--color-primary); border-radius: 10px; }
+  .as-msg-q { margin: 12px 0 6px !important; }
+  .as-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+  .as-kind { font: inherit; font-size: 0.85rem; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--color-border); background: var(--color-surface); color: inherit; cursor: pointer; }
+  .as-kind.on { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
+  .as-msg { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.9rem; line-height: 1.45; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-bg, #fff); color: inherit; resize: vertical; }
   .as-share-btns { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
   .as-del:hover { background: color-mix(in srgb, var(--color-danger, #c0392b) 10%, transparent); }
   </style>`);
