@@ -50,7 +50,7 @@ rules_version = '2';
 //   Pack share codes (packShares, Dec 2026): a snapshot of a parent's or
 //   teacher's own pack. Anyone signed in with the code sees the preview while
 //   it's on; people with Plus (and admins) read the snapshot to add a copy,
-//   and so can anyone for the one free shared pack they chose (freeSharedPack). Admins list them and can turn one off.
+//   and so can anyone for their family's one free shared pack (familyFreePacks). Admins list them and can turn one off.
 //   Settings: any signed-in user can read; admins write.
 //   Deleted accounts (users.deleted, 14 days in Recently deleted): set and
 //   cleared only by the AI Worker (the owner too); nobody else can change it.
@@ -165,7 +165,7 @@ service cloud.firestore {
         return (!hasRole(newData(), 'student') || studentSelfSignupOn())
           && (!hasRole(newData(), 'admin') || adminInvite(newData().get('inviteCode', '')))
           && newData().get('plan', null) != 'plus' && newData().get('tier', null) != 'plus'
-          && !newData().keys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'parentConfirmedAt', 'deleted', 'linkedAdults', 'freeSharedPack'])
+          && !newData().keys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'parentConfirmedAt', 'deleted', 'linkedAdults'])
           // Students signing themselves up give an age band; 13 to 15s get at
           // most 7 days before a parent must join
           && (!hasRole(newData(), 'student') || newData().get('ageBand', '') in ['13-15', '16+'])
@@ -176,7 +176,7 @@ service cloud.firestore {
       function studentCreateOK() {
         return newData().get('role', '') == 'student'
           && newData().get('roles', ['student']) == ['student']
-          && !newData().keys().hasAny(['accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults', 'freeSharedPack'])
+          && !newData().keys().hasAny(['accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults'])
           && newData().get('plan', null) != 'plus' && newData().get('tier', null) != 'plus'
           && ((newData().get('parentUid', '') == me() && hasRole(userDoc(me()), 'parent'))
               || (newData().get('teacherUid', '') == me() && newData().get('teacherIds', []) == [me()]
@@ -191,15 +191,6 @@ service cloud.firestore {
               && exists(/databases/$(database)/documents/accountNos/$(no))
               && get(/databases/$(database)/documents/accountNos/$(no)).data.uid == uid);
       }
-      // The one shared pack (pack code) someone without Plus may add
-      // (pack-share.js): set once, by the person, to a pack code; never
-      // changed or cleared after that (admins can)
-      function freeSharedPackOK() {
-        return !changedKeys().hasAny(['freeSharedPack'])
-          || (resource.data.get('freeSharedPack', '') == ''
-              && newData().get('freeSharedPack', '') is string
-              && newData().get('freeSharedPack', '').matches('PK-[A-Z0-9]{5}'));
-      }
       // Editing yourself: can't change plan or who your parents are; can only
       // add admin with a valid admin invite
       function selfUpdateOK() {
@@ -210,14 +201,13 @@ service cloud.firestore {
                                       'deleted',                                        // Recently deleted: the Worker only
                                       'linkedAdults'])                                  // who may read my record: the Worker only
           && accountNoOK()
-          && freeSharedPackOK()
           && !gainsPlus()
           && teacherIdsUpdateOK()
           && (!gainsAdmin() || adminInvite(newData().get('inviteCode', '')));
       }
       // A parent editing their student: anything except roles, paid plan and teacher links
       function guardianUpdateOK() {
-        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults', 'freeSharedPack']) && !gainsPlus();
+        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults']) && !gainsPlus();
       }
       // Accepting an invite that shares this student: add only yourself as a guardian
       function inviteGuardianOK() {
@@ -600,10 +590,39 @@ service cloud.firestore {
     // (packShares/{code}: name, outline and counts for the preview; the
     // revision itself in chunks/{v<ver>_<n>}, JSON text). Anyone signed in
     // with the code can read the preview while it's on. The chunks need
-    // Plus (or the owner, or an admin), or this being the one free shared
-    // pack the person has chosen (users.freeSharedPack, set once).
+    // Plus (or the owner, or an admin), or this being the family's one free
+    // shared pack (familyFreePacks, below).
     // Each family that adds a copy is recorded under copies/{uid}. Admins
     // list them all and can turn a code off (adminOff); the owner can't undo it.
+    // A family, for the one free shared pack: a parent's own account, with
+    // the students whose main parent (parentUid) they are; a student who
+    // signed up themselves goes with their first linked parent; anyone else
+    // on their own. (Co-parents who are only guardians count separately.)
+    function familyOf(u, id) {
+      return u.get('parentUid', '') != '' ? u.get('parentUid', '')
+        : u.get('guardianIds', []).size() > 0 ? u.get('guardianIds', [])[0]
+        : id;
+    }
+    function myFamily() { return familyOf(userDoc(me()), me()); }
+    function familyFreeCode() {
+      return exists(/databases/$(database)/documents/familyFreePacks/$(myFamily()))
+        ? get(/databases/$(database)/documents/familyFreePacks/$(myFamily())).data.get('code', '') : '';
+    }
+    // familyFreePacks/{family}: the one shared pack a family without Plus
+    // added free. Made once by someone in the family; never changed or
+    // removed (admins can, to reset it).
+    match /familyFreePacks/{fid} {
+      allow get: if signedIn() && (isAdmin() || fid == myFamily());
+      allow list: if isAdmin();
+      allow create: if signedIn() && fid == myFamily()
+        && request.resource.data.keys().hasOnly(['code', 'name', 'by', 'byName', 'at'])
+        && request.resource.data.code is string && request.resource.data.code.matches('PK-[A-Z0-9]{5}')
+        && request.resource.data.by == me()
+        && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 120
+        && request.resource.data.get('byName', '') is string && request.resource.data.get('byName', '').size() <= 40;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
     function packShareDoc(code) { return get(/databases/$(database)/documents/packShares/$(code)).data; }
     function packShareOn(d) { return d.get('active', false) == true && d.get('adminOff', false) != true; }
     match /packShares/{code} {
@@ -624,8 +643,7 @@ service cloud.firestore {
       allow delete: if isAdmin() || (signedIn() && resource.data.ownerUid == me());
       match /chunks/{n} {
         allow read: if signedIn() && (isAdmin() || packShareDoc(code).ownerUid == me()
-          || (packShareOn(packShareDoc(code))
-              && (iHavePlus() || userDoc(me()).get('freeSharedPack', '') == code)));
+          || (packShareOn(packShareDoc(code)) && (iHavePlus() || familyFreeCode() == code)));
         allow create, update: if signedIn() && packShareDoc(code).ownerUid == me() && n.matches('v[0-9]{1,15}_[0-9]{1,2}')
           && request.resource.data.keys().hasOnly(['json']) && request.resource.data.json is string
           && request.resource.data.json.size() <= 900000;
