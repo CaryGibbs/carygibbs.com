@@ -8,10 +8,10 @@
 // referralsDev on the dev site). With "on" false, none of this shows.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210g';
+import { db } from './firebase-config.js?v=20261210h';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261210g';
-import { IS_DEV } from './billing.js?v=20261210g';
+import { workerAction } from './ai.js?v=20261210h';
+import { IS_DEV } from './billing.js?v=20261210h';
 
 export const REFERRALS_DOC = IS_DEV ? 'referralsDev' : 'referrals';
 export const REF_DEFAULTS = {
@@ -77,8 +77,8 @@ export const SHARE_KINDS = [
   { id: 'secondary', label: 'Secondary school group', hint: 'For Year 7 to 11 parents. Your link gives them the discount.' },
 ];
 export const DEFAULT_SHARE_TEXTS = {
-  friends: "Do you use any revision websites at home? There's one that's really helped {kids}, called Lobe Limpet. A friend of mine launched it recently. You upload their revision notes and it makes quizzes and flashcards for them, so you know they're revising the right stuff, and you can see their progress and what they need to work on. There are loads of free resources on there, and Plus (for making revision from your own notes) isn't expensive. Have a look: {site}\n\nLet me know if you'd like my code for {pct}% off the first year. Anything for revision without the row, right?!",
-  sats: "Hi everyone. If you're looking for something more fun and interactive than past papers to help the kids prep for SATs, have a look at Lobe Limpet, made by a friend of mine: {link}\n\nIt has loads of quick-fire quizzes and flashcards, all the SATs revision is free, and you can see their progress and where they might need extra support. Worth a look. Anything for revision without the row, right?!",
+  friends: "Do you use any revision websites at home? There's one that's really helped {kids}, called Lobe Limpet. It's new, made by a dad for his own kids. You upload their revision notes and it makes quizzes and flashcards for them, so you know they're revising the right stuff, and you can see their progress and what they need to work on. There are loads of free resources on there, and Plus (for making revision from your own notes) isn't expensive. Have a look: {site}\n\nLet me know if you'd like my code for {pct}% off the first year. Anything for revision without the row, right?!",
+  sats: "Hi everyone. If you're looking for something more fun and interactive than past papers to help the kids prep for SATs, have a look at Lobe Limpet, made by a dad for his own kids: {link}\n\nIt has loads of quick-fire quizzes and flashcards, all the SATs revision is free, and you can see their progress and where they might need extra support. Worth a look. Anything for revision without the row, right?!",
   secondary: "Hi everyone. If you're looking for something to help the kids prepare for their next assessments, we've been using Lobe Limpet. You upload the exact pages they need to learn (a screenshot, photo or PDF) and it turns them into quick quizzes and flashcards, so you know they're learning the right stuff and you can watch their progress. It's been helping {kids} loads.\n\nHave a look: {link} (that link gets you {pct}% off the first year of Plus). You can also try it with an example student first, no sign-up needed: {demo}",
 };
 // "Jacob", "Jacob and Georgie", "Jacob, Georgie and Sam"; "us" if none
