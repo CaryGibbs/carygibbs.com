@@ -834,6 +834,9 @@
   .log-detail { color: var(--color-text-muted); font-size: 0.82rem; }
   .log-summary { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 10px; font-size: 0.85rem; color: var(--color-text-muted); }
   .log-summary strong { color: var(--color-text); }
+  .log-export { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 12px; border: 1px dashed var(--color-border); border-radius: 10px; font-size: 0.84rem; color: var(--color-text-muted); }
+  .log-export > span:first-child { flex: 1 1 260px; }
+  .log-export-btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .log-more { display: flex; gap: 14px; align-items: center; margin-top: 14px; font-size: 0.82rem; color: var(--color-text-muted); }
   @media (max-width: 760px) {
     .log-table thead { display: none; }
@@ -1412,7 +1415,6 @@
           <div class="panel-title">Activity log</div>
           <div class="panel-subtitle">Who did what, newest first. Entries can't be edited and are kept for 12 months.</div>
         </div>
-        <button class="btn btn-secondary" id="log-export"><i data-icon="file-text"></i> Export CSV</button>
       </div>
       <div class="log-tabs" id="log-tabs" role="tablist"></div>
       <div class="log-filters">
@@ -1422,7 +1424,8 @@
         <label class="log-f"><span>To</span><input type="date" id="log-to"></label>
         <button class="btn btn-ghost btn-sm" id="log-clear">Clear filters</button>
       </div>
-      <div class="log-summary"><span id="log-summary"></span><button class="btn btn-ghost btn-sm" id="log-more-top" style="display:none;">Load older entries</button></div>
+      <div class="log-summary"><span id="log-summary"></span><button class="btn btn-ghost btn-sm" id="log-more-top" style="display:none;">Load older entries</button><button class="btn btn-ghost btn-sm" id="log-all" style="display:none;">Load all</button></div>
+      <div class="log-export"><span id="log-export-text"></span><span class="log-export-btns"><button class="btn btn-secondary btn-sm" id="log-export"><i data-icon="file-text"></i> Export these</button><button class="btn btn-secondary btn-sm" id="log-export-all" style="display:none;"><i data-icon="file-text"></i> Load all and export</button></span></div>
       <div id="log-list"><div class="empty-state"><div class="spinner" style="margin:0 auto;"></div></div></div>
       <div class="log-more"><button class="btn btn-secondary" id="log-more" style="display:none;">Load older entries</button><span id="log-count"></span></div>
     </div>
@@ -7414,7 +7417,8 @@ function renderLogs() {
       </tr>`;
     }).join('')}</tbody></table>`;
   }
-  ['log-more', 'log-more-top'].forEach(id => { document.getElementById(id).style.display = logState.done ? 'none' : ''; });
+  ['log-more', 'log-more-top', 'log-all', 'log-export-all'].forEach(id => { document.getElementById(id).style.display = logState.done || logState.loadingAll ? 'none' : ''; });
+  logExportText(rows.length);
   const n = logState.rows.length, total = logState.done ? n : logState.total;
   const ranged = document.getElementById('log-from').value || document.getElementById('log-to').value;
   const oldest = n ? logDayText(logState.rows[n - 1].ts).replace(/^(Today|Yesterday)$/, m => m.toLowerCase()) : '';
@@ -7423,7 +7427,7 @@ function renderLogs() {
     : `Showing the newest <strong>${n.toLocaleString('en-GB')}</strong>${total != null ? ` of <strong>${total.toLocaleString('en-GB')}</strong>` : ''}${ranged ? ' in these dates' : ''}, back to ${esc(oldest)}. Older entries load ${LOG_PAGE} at a time.`;
   document.getElementById('log-count').textContent = `${n.toLocaleString('en-GB')}${total != null ? ' of ' + total.toLocaleString('en-GB') : ''} entr${n === 1 ? 'y' : 'ies'} loaded${logState.done ? ' (that\'s everything in this range)' : ''}`;
 }
-async function loadLogs(reset = false) {
+async function loadLogs(reset = false, size = LOG_PAGE) {
   if (logState.busy) return;
   logState.busy = true;
   if (reset) { logState.rows = []; logState.cursor = null; logState.done = false; document.getElementById('log-list').innerHTML = `<div class="empty-state"><div class="spinner" style="margin:0 auto;"></div></div>`; }
@@ -7442,15 +7446,40 @@ async function loadLogs(reset = false) {
     }
     parts.push(orderBy('ts', 'desc'));
     if (logState.cursor) parts.push(startAfter(logState.cursor));
-    parts.push(limit(LOG_PAGE));
+    parts.push(limit(size));
     const snap = await getDocs(query(collection(db, 'logs'), ...parts));
     snap.forEach(d => logState.rows.push({ id: d.id, ...d.data() }));
     logState.cursor = snap.docs[snap.docs.length - 1] || logState.cursor;
-    logState.done = snap.size < LOG_PAGE;
+    logState.done = snap.size < size;
     renderLogs();
   } catch (e) {
     document.getElementById('log-list').innerHTML = `<div class="empty-state"><h3>Couldn't load the log</h3><p>${esc(e.message)}</p></div>`;
   } finally { logState.busy = false; }
+}
+// What "Export these" will include, in words
+function logExportText(count) {
+  const el = document.getElementById('log-export-text'); if (!el) return;
+  if (logState.loadingAll) { el.textContent = `Loading everything… ${logState.rows.length.toLocaleString('en-GB')}${logState.total != null ? ' of ' + logState.total.toLocaleString('en-GB') : ''}`; return; }
+  const q = document.getElementById('log-search').value.trim(), cat = document.getElementById('log-cat').value;
+  const from = document.getElementById('log-from').value, to = document.getElementById('log-to').value;
+  const bits = [];
+  if (logState.tab !== 'all') bits.push(`in the ${LOG_ROLES.find(r => r[0] === logState.tab)?.[1]} tab`);
+  if (cat) bits.push(`of type ${LOG_CATS[cat]}`);
+  if (q) bits.push(`matching “${q}”`);
+  if (from || to) bits.push(from && to ? `from ${new Date(from).toLocaleDateString('en-GB')} to ${new Date(to).toLocaleDateString('en-GB')}` : from ? `from ${new Date(from).toLocaleDateString('en-GB')}` : `up to ${new Date(to).toLocaleDateString('en-GB')}`);
+  const which = bits.length ? ` ${bits.join(', ')}` : '';
+  el.innerHTML = logState.done
+    ? `Export will include all <strong>${count.toLocaleString('en-GB')}</strong> entr${count === 1 ? 'y' : 'ies'}${esc(which)}.`
+    : `Export these: the <strong>${count.toLocaleString('en-GB')}</strong> loaded entr${count === 1 ? 'y' : 'ies'}${esc(which)}. Older entries aren't loaded yet, so aren't included. <strong>Load all and export</strong> fetches everything${from || to ? ' in these dates' : ''} first, with the same tab and filters.`;
+}
+// Fetch every remaining entry (1,000 at a time), then optionally export
+async function loadAllLogs(thenExport = false) {
+  if (logState.loadingAll) return;
+  logState.loadingAll = true; renderLogs();
+  try {
+    while (!logState.done) { const before = logState.rows.length; await loadLogs(false, 1000); if (logState.rows.length === before) break; }
+  } finally { logState.loadingAll = false; renderLogs(); }
+  if (thenExport) exportLogs();
 }
 function exportLogs() {
   const rows = logFiltered();
@@ -7478,6 +7507,8 @@ function initLogPanel() {
   document.getElementById('log-clear').onclick = () => { ['log-search', 'log-from', 'log-to'].forEach(id => document.getElementById(id).value = ''); document.getElementById('log-cat').value = ''; logState.tab = 'all'; loadLogs(true); };
   document.getElementById('log-more').onclick = () => loadLogs();
   document.getElementById('log-more-top').onclick = () => loadLogs();
+  document.getElementById('log-all').onclick = () => loadAllLogs();
+  document.getElementById('log-export-all').onclick = () => loadAllLogs(true);
   document.getElementById('log-export').onclick = exportLogs;
 }
 
