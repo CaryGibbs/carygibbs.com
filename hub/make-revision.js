@@ -21,16 +21,16 @@
 // (a student's flashcard pack).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210j';
-import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261210j';
-import { packMeta } from './pack-picker.js?v=20261210j';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261210j';
-import { isLanguageSubject } from './spelling.js?v=20261210j';
-import { yearPackName } from './school-year.js?v=20261210j';
-import { packNameHint, topicNameHint } from './names.js?v=20261210j';
-import { logEvent } from './log.js?v=20261210j';
-import { requestSubject, withRequestedSubject, normSubject } from './subject-setup.js?v=20261210j';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210j';
+import { db } from './firebase-config.js?v=20261210k';
+import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261210k';
+import { packMeta } from './pack-picker.js?v=20261210k';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261210k';
+import { isLanguageSubject } from './spelling.js?v=20261210k';
+import { yearPackName } from './school-year.js?v=20261210k';
+import { packNameHint, topicNameHint } from './names.js?v=20261210k';
+import { logEvent } from './log.js?v=20261210k';
+import { requestSubject, withRequestedSubject, y6Fits } from './subject-setup.js?v=20261210k';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210k';
 import {
   doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -69,22 +69,12 @@ export function matchingPacks(packs, { name, level, board }) {
   if (!n) return [];
   const sameBoard = (a, b) => { const x = norm(a).replace(/^pearson /, '').replace(/^wjec eduqas$/, 'eduqas'), y = norm(b).replace(/^pearson /, '').replace(/^wjec eduqas$/, 'eduqas'); return x === y; };
   return packs.filter(p => p.official && !/demo/i.test(p.name || '')).map(p => ({ p, m: packMeta(p) }))
-    .filter(({ m }) => m.subject && (norm(m.subject) === n || (n.length > 3 && norm(m.subject).startsWith(n)) || y6Fits(m, name, level)))
+    // Year 6 SATs packs match on their name (two are subject "English"), others on the subject
+    .filter(({ p, m }) => m.level === 'Year 6' && (!level || level === 'Year 6') ? y6Fits(p, name)
+      : m.subject && (norm(m.subject) === n || (n.length > 3 && norm(m.subject).startsWith(n))))
     .filter(({ m }) => !level || level === 'Other' || !m.level || norm(m.level) === norm(level))
     .filter(({ m }) => !board || board === 'Other' || !m.board || sameBoard(m.board, board))
     .slice(0, level === 'Year 6' ? 3 : 2).map(({ p }) => p);
-}
-
-// Year 6: "English" finds both the Reading and the Grammar, punctuation and spelling packs;
-// "SPaG", "GPS", "spelling" or "grammar" find the GPS pack (names as subject-setup.js reads them)
-function y6Fits(m, name, level) {
-  if (level !== 'Year 6' || m.level !== 'Year 6') return false;
-  const a = normSubject(m.subject), b = normSubject(name);
-  if (!a || !b) return false;
-  if (a === b) return true;
-  if (b === 'english') return a === 'reading' || a === 'grammar punctuation and spelling';
-  if (/^(spelling|grammar|punctuation|grammar and punctuation|spag|gps)$/.test(b)) return a === 'grammar punctuation and spelling';
-  return false;
 }
 
 // presetWho: a student (parent) or class (teacher) id to choose for them, e.g. from
