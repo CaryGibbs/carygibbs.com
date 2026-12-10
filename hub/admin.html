@@ -832,6 +832,8 @@
   .log-action { font-weight: 600; }
   .log-action.warn { color: var(--color-danger); }
   .log-detail { color: var(--color-text-muted); font-size: 0.82rem; }
+  .log-summary { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 10px; font-size: 0.85rem; color: var(--color-text-muted); }
+  .log-summary strong { color: var(--color-text); }
   .log-more { display: flex; gap: 14px; align-items: center; margin-top: 14px; font-size: 0.82rem; color: var(--color-text-muted); }
   @media (max-width: 760px) {
     .log-table thead { display: none; }
@@ -1420,6 +1422,7 @@
         <label class="log-f"><span>To</span><input type="date" id="log-to"></label>
         <button class="btn btn-ghost btn-sm" id="log-clear">Clear filters</button>
       </div>
+      <div class="log-summary"><span id="log-summary"></span><button class="btn btn-ghost btn-sm" id="log-more-top" style="display:none;">Load older entries</button></div>
       <div id="log-list"><div class="empty-state"><div class="spinner" style="margin:0 auto;"></div></div></div>
       <div class="log-more"><button class="btn btn-secondary" id="log-more" style="display:none;">Load older entries</button><span id="log-count"></span></div>
     </div>
@@ -7355,7 +7358,7 @@ async function confirmDeleteAllQuestions() {
    The date range is applied in the query, so older days load fast. */
 const LOG_PAGE = 200;
 const LOG_ROLES = [['all', 'All'], ['student', 'Student'], ['parent', 'Parent'], ['teacher', 'Teacher'], ['admin', 'Admin']];
-const logState = { rows: [], cursor: null, done: false, busy: false, tab: 'all', users: null };
+const logState = { rows: [], cursor: null, done: false, busy: false, tab: 'all', users: null, total: null };
 function logRoleOf(e) {
   if (['student', 'parent', 'teacher', 'admin'].includes(e.role)) return e.role;
   const u = logState.users?.[e.uid];
@@ -7376,6 +7379,11 @@ function logFiltered(ignoreTab = false) {
     (!q || [logName(e), e.name, logTarget(e), e.detail, LOG_ACTIONS[e.action]?.label].join(' ').toLowerCase().includes(q)));
 }
 function logTimeText(ts) { return new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+// Date and time on every row (e.g. "10 Dec 09:14"; year added if not this year)
+function logWhenText(ts) {
+  const d = new Date(ts), sameYear = d.getFullYear() === new Date().getFullYear();
+  return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: sameYear ? undefined : 'numeric' })} ${logTimeText(ts)}`;
+}
 function logDayText(ts) {
   const d = new Date(ts), t = new Date(); t.setHours(0, 0, 0, 0);
   const diff = Math.round((t - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY);
@@ -7393,12 +7401,12 @@ function renderLogs() {
     box.innerHTML = `<div class="empty-state"><h3>${logState.rows.length ? 'Nothing matches these filters' : 'No activity logged yet'}</h3><p>${logState.rows.length ? 'Try another tab or clear the filters.' : 'Sign-ins, changes and revision will appear here as they happen.'}</p></div>`;
   } else {
     let lastDay = '';
-    box.innerHTML = `<table class="log-table"><thead><tr><th>Time</th><th>Who</th><th>What</th><th>Affected</th><th>Details</th></tr></thead><tbody>${rows.map(e => {
+    box.innerHTML = `<table class="log-table"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Affected</th><th>Details</th></tr></thead><tbody>${rows.map(e => {
       const day = logDayText(e.ts), role = logRoleOf(e);
       const head = day !== lastDay ? `<tr class="log-day"><td colspan="5">${esc(day)}</td></tr>` : '';
       lastDay = day;
       return `${head}<tr>
-        <td class="log-time" title="${esc(new Date(e.ts).toLocaleString('en-GB'))}">${logTimeText(e.ts)}</td>
+        <td class="log-time" title="${esc(new Date(e.ts).toLocaleString('en-GB'))}">${logWhenText(e.ts)}</td>
         <td class="log-who"><button data-who="${esc(logName(e))}" title="Show only ${esc(logName(e))}">${esc(logName(e) || 'Unknown')}</button><span class="log-role ${role}">${role === 'other' ? '—' : role[0].toUpperCase() + role.slice(1)}</span></td>
         <td class="log-action${e.action === 'account.signin_fail' || /delete/.test(e.action) ? ' warn' : ''}">${esc(LOG_ACTIONS[e.action]?.label || e.action)}</td>
         <td>${esc(logTarget(e))}</td>
@@ -7406,8 +7414,14 @@ function renderLogs() {
       </tr>`;
     }).join('')}</tbody></table>`;
   }
-  document.getElementById('log-more').style.display = logState.done ? 'none' : '';
-  document.getElementById('log-count').textContent = `${logState.rows.length} entr${logState.rows.length === 1 ? 'y' : 'ies'} loaded${logState.done ? ' (that\'s everything in this range)' : ''}`;
+  ['log-more', 'log-more-top'].forEach(id => { document.getElementById(id).style.display = logState.done ? 'none' : ''; });
+  const n = logState.rows.length, total = logState.done ? n : logState.total;
+  const ranged = document.getElementById('log-from').value || document.getElementById('log-to').value;
+  const oldest = n ? logDayText(logState.rows[n - 1].ts).replace(/^(Today|Yesterday)$/, m => m.toLowerCase()) : '';
+  document.getElementById('log-summary').innerHTML = !n ? '' : logState.done
+    ? `Showing all <strong>${n.toLocaleString('en-GB')}</strong> entr${n === 1 ? 'y' : 'ies'}${ranged ? ' in these dates' : ''}.`
+    : `Showing the newest <strong>${n.toLocaleString('en-GB')}</strong>${total != null ? ` of <strong>${total.toLocaleString('en-GB')}</strong>` : ''}${ranged ? ' in these dates' : ''}, back to ${esc(oldest)}. Older entries load ${LOG_PAGE} at a time.`;
+  document.getElementById('log-count').textContent = `${n.toLocaleString('en-GB')}${total != null ? ' of ' + total.toLocaleString('en-GB') : ''} entr${n === 1 ? 'y' : 'ies'} loaded${logState.done ? ' (that\'s everything in this range)' : ''}`;
 }
 async function loadLogs(reset = false) {
   if (logState.busy) return;
@@ -7422,6 +7436,10 @@ async function loadLogs(reset = false) {
     const parts = [];
     if (from) parts.push(where('ts', '>=', new Date(from + 'T00:00:00').getTime()));
     if (to) parts.push(where('ts', '<', new Date(to + 'T00:00:00').getTime() + DAY));
+    if (reset) {
+      logState.total = null;
+      getCountFromServer(query(collection(db, 'logs'), ...parts)).then(r => { logState.total = r.data().count; if (!logState.busy) renderLogs(); }).catch(() => {});
+    }
     parts.push(orderBy('ts', 'desc'));
     if (logState.cursor) parts.push(startAfter(logState.cursor));
     parts.push(limit(LOG_PAGE));
@@ -7459,6 +7477,7 @@ function initLogPanel() {
   document.getElementById('log-to').onchange = () => loadLogs(true);
   document.getElementById('log-clear').onclick = () => { ['log-search', 'log-from', 'log-to'].forEach(id => document.getElementById(id).value = ''); document.getElementById('log-cat').value = ''; logState.tab = 'all'; loadLogs(true); };
   document.getElementById('log-more').onclick = () => loadLogs();
+  document.getElementById('log-more-top').onclick = () => loadLogs();
   document.getElementById('log-export').onclick = exportLogs;
 }
 
