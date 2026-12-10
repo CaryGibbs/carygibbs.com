@@ -21,16 +21,16 @@
 // (a student's flashcard pack).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210l';
-import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261210l';
-import { packMeta } from './pack-picker.js?v=20261210l';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261210l';
-import { isLanguageSubject } from './spelling.js?v=20261210l';
-import { yearPackName } from './school-year.js?v=20261210l';
-import { packNameHint, topicNameHint } from './names.js?v=20261210l';
-import { logEvent } from './log.js?v=20261210l';
-import { requestSubject, withRequestedSubject, y6Fits } from './subject-setup.js?v=20261210l';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210l';
+import { db } from './firebase-config.js?v=20261210m';
+import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261210m';
+import { packMeta } from './pack-picker.js?v=20261210m';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261210m';
+import { isLanguageSubject } from './spelling.js?v=20261210m';
+import { yearPackName } from './school-year.js?v=20261210m';
+import { packNameHint, topicNameHint } from './names.js?v=20261210m';
+import { logEvent } from './log.js?v=20261210m';
+import { requestSubject, withRequestedSubject, y6Fits } from './subject-setup.js?v=20261210m';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210m';
 import {
   doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -177,9 +177,8 @@ export async function openMakeRevision({ role, uid, presetWho = '', skipPackIds 
           <select id="mr-level" class="tw-input">${opt('', 'Not sure')}${LEVELS.map(l => opt(l, LEVEL_LABEL[l] || l, st.level === l)).join('')}</select></div>
         <div class="mr-field" id="mr-boardf" ${noBoard(st.level) ? 'hidden' : ''}><label class="mr-label" for="mr-board">Exam board <span class="mr-opt">optional</span></label>
           <select id="mr-board" class="tw-input">${opt('', 'Not sure')}${BOARDS.map(b => opt(b, b, st.board === b)).join('')}</select></div>
-        <p class="tw-hint" id="mr-y6" style="margin:0 0 14px;align-self:center" ${noBoard(st.level) ? '' : 'hidden'}>No exam board needed. SATs in England are the same for every school. Wales, Scotland and Northern Ireland don't have SATs, but the maths, grammar and reading packs still suit this age.</p>
       </div>
-      <p class="tw-hint" style="margin:-4px 0 12px">Level and board help us match ${isStudent ? 'your' : 'their'} course, and find a ready-made pack if we have one.</p>
+      <p class="tw-hint" id="mr-hint" style="margin:-4px 0 12px">${levelHint(st.level)}</p>
       ${presetPack ? '' : `<div class="mr-field mr-pack"><label class="mr-label" for="mr-pack">Goes in</label>
         <select id="mr-pack" class="tw-input">${mine.map(p => opt(p.id, p.name || 'Untitled pack', st.pack === p.id)).join('')}${opt(NEW, '＋ A new pack', st.pack === NEW)}</select>
         <input id="mr-pack-new" class="tw-input" value="${esc(st.packName)}" placeholder="Name for the pack, e.g. ${isStudent ? 'Year 9' : 'Sam · Year 9'}" maxlength="60" ${st.pack === NEW ? '' : 'hidden'}>
@@ -193,7 +192,7 @@ export async function openMakeRevision({ role, uid, presetWho = '', skipPackIds 
     // Year 6: no board to pick, and the SATs subjects suggested first
     $('#mr-level').addEventListener('change', e => {
       const lv = e.target.value, nb = noBoard(lv);
-      $('#mr-boardf').hidden = nb; $('#mr-y6').hidden = !nb;
+      $('#mr-boardf').hidden = nb; $('#mr-hint').textContent = levelHint(lv);
       if (nb) $('#mr-board').value = '';
       $('#mr-subjects').innerHTML = subjectsFor(lv).map(s => `<option value="${esc(s)}">`).join('');
     });
@@ -201,6 +200,12 @@ export async function openMakeRevision({ role, uid, presetWho = '', skipPackIds 
     $('[data-go="close"]').onclick = close;
     $('[data-go="next"]').onclick = next;
     if (!st.subject) setTimeout(() => $('#mr-subj')?.focus(), 30);
+  }
+  // The line under Level and board. Year 6 / P7 has no board to pick (SATs are England's own tests)
+  function levelHint(lv) {
+    return noBoard(lv)
+      ? `No exam board needed: SATs are the same for every school in England. Wales, Scotland and Northern Ireland don't have SATs, but our Year 6 maths, grammar and reading packs still suit this age.`
+      : `Level and board help us match ${isStudent ? 'your' : 'their'} course, and find a ready-made pack if we have one.`;
   }
   function readStep1() {
     st.subject = ($('#mr-subj')?.value || '').trim();
@@ -430,7 +435,7 @@ function injectStyle() {
   .mr-opt { font-weight: 500; color: var(--color-text-muted); font-size: 0.78rem; }
   .mr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .mr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .mr-field[hidden], .mr-two .tw-hint[hidden] { display: none; }
+  .mr-field[hidden] { display: none; }
   .mr-pack select, .mr-field select { padding: 10px 12px; }
   .mr-ways { display: flex; flex-direction: column; gap: 10px; }
   .mr-way { flex-direction: row !important; align-items: flex-start; gap: 12px !important; display: grid !important; grid-template-columns: auto 1fr; }
