@@ -20,7 +20,8 @@
 //   Shapes and grids: { type: 'shape' }, { type: 'rays' }, { type: 'grid' }, { type: 'cuboid' },
 //   curves and circles on axes: { type: 'graph' }, economics: { type: 'econ' },
 //   statistics: { type: 'scatter' } (also cumulative frequency), { type: 'histogram' }, { type: 'boxplot' },
-//   { type: 'numberline' }, { type: 'tree' }, { type: 'venn' }; geography: { type: 'climate' }, { type: 'pyramid' }
+//   { type: 'numberline' }, { type: 'tree' }, { type: 'venn' }; geography: { type: 'climate' }, { type: 'pyramid' };
+//   circle theorems: { type: 'circle' }, vectors: { type: 'vector' }
 //   (see each function below for its fields).
 //
 // chartSvg(chart) returns an SVG (or HTML table) string; the data is only ever
@@ -61,6 +62,8 @@ function describe(c) {
   if (c.type === 'venn') return `${t}Venn diagram with sets ${(c.sets || ['A', 'B']).join(', ')}${(c.shade || []).length ? ', with part of it shaded' : ''}`;
   if (c.type === 'climate') return `${t}Climate graph: monthly rainfall as bars and temperature as a line`;
   if (c.type === 'pyramid') return `${t}Population pyramid by age group, ${c.left || 'male'} and ${c.right || 'female'}`;
+  if (c.type === 'circle') return `${t}Circle diagram${c.centre === false ? '' : ` with centre ${c.centre || 'O'}`}${(c.points || []).length ? `, points ${(c.points || []).map(p => p.name).join(', ')}` : ''}`;
+  if (c.type === 'vector') return `${t}${c.grid ? 'Vectors on a squared grid' : 'Vector diagram'}${(c.arrows || []).some(a => a.label) ? `, with arrows labelled ${(c.arrows || []).map(a => a.label).filter(Boolean).join(', ')}` : ''}`;
   if (c.type === 'pie') return `${t}Pie chart with sectors: ${(c.slices || []).map(s => s.label).join(', ')}`;
   return `${t}Chart`;
 }
@@ -1050,7 +1053,146 @@ function pyramid(c) {
   return svg(Math.round(w), Math.round(h), b, describe(c));
 }
 
-const DRAW = { pictogram, bar, line, pie, table, shape, rays, grid, cuboid, graph, econ, scatter, histogram, boxplot, numberline, tree, venn, climate, pyramid };
+/* ══ Circle theorems and vectors (FB-87 pass 2, 10 Dec) ═════════ */
+
+// Shared: a name → pixel position table, and labels pushed away from a middle point
+const outward = (p, mid, d) => { const [ux, uy] = unit(mid, p); return [p[0] + ux * d, p[1] + uy * d]; };
+// A side label: beside the line (at fraction t along it), on the side away from `mid`; flip puts it on the other side
+const segLabel = (A, B, mid, s, size = 15, t = 0.5, flip = false) => {
+  const mx = A[0] + (B[0] - A[0]) * t, my = A[1] + (B[1] - A[1]) * t, [ux, uy] = unit(A, B);
+  let nx = -uy, ny = ux;
+  if ((mx + nx - mid[0]) ** 2 + (my + ny - mid[1]) ** 2 < (mx - mid[0]) ** 2 + (my - mid[1]) ** 2) { nx = -nx; ny = -ny; }
+  if (flip) { nx = -nx; ny = -ny; }
+  const d = 12 + Math.abs(nx) * String(s).length * 3.6;
+  return halo(mx + nx * d, my + ny * d, s, 'middle', size);
+};
+
+/* ── Circle theorems ───────────────────────────────────────── */
+//   { type: 'circle', centre?: 'O' (its name; false for no centre dot),
+//     points: [{ name, at } on the circle (degrees, anticlockwise from pointing right)
+//              or { name, x, y } anywhere (the radius is 1 and the centre is at 0, 0),
+//              label? (text to write instead of the name, e.g. "P(3, 4)"; '' for none), side? (degrees: which way the label goes)],
+//     segments: [{ from, to, dashed?, label?, labelAt?: 0.5 (how far along), flip? (label on the other side) }]
+//       chords, radii, tangents (a tangent is a segment between two points),
+//     angles: [{ at, from, to, label?, right? }],
+//     notToScale? }
+function circle(c) {
+  const pts = {}, defs = c.points || [];
+  const centreName = c.centre === false ? null : (c.centre || 'O');
+  if (centreName) pts[centreName] = [0, 0];
+  defs.forEach(p => {
+    if (!p || p.name === undefined) return;
+    pts[p.name] = p.at !== undefined ? [Math.cos(deg(num(p.at))), Math.sin(deg(num(p.at)))] : [num(p.x), num(p.y)];
+  });
+  const all = Object.values(pts).concat([[-1, -1], [1, 1]]);
+  const x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0])), y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1]));
+  const longest = Math.max(1, ...defs.map(p => String(p.label ?? p.name ?? '').length));
+  const top = c.title ? 28 : 6, pad = 40 + Math.max(0, longest - 2) * 4, k = Math.min(115, (420 - 2 * pad) / (x1 - x0), (300 - 2 * pad) / (y1 - y0));
+  const w = Math.round((x1 - x0) * k + 2 * pad), h = Math.round((y1 - y0) * k + 2 * pad + top + 16);
+  const P = ([x, y]) => [pad + (x - x0) * k, top + pad + (y1 - y) * k];
+  const px = {}; Object.entries(pts).forEach(([n, p]) => { px[n] = P(p); });
+  const C = P([0, 0]);
+  let b = c.title ? text(w / 2, 16, c.title, { bold: true, size: 15 }) : '';
+  b += `<circle cx="${fmt(C[0])}" cy="${fmt(C[1])}" r="${fmt(k)}" fill="none" stroke="${INK}" stroke-width="1.8"/>`;
+  let labels = '';
+  (c.segments || []).forEach(s => {
+    const A = px[s.from], B = px[s.to]; if (!A || !B) return;
+    b += `<line x1="${fmt(A[0])}" y1="${fmt(A[1])}" x2="${fmt(B[0])}" y2="${fmt(B[1])}" stroke="${INK}" stroke-width="1.7"${s.dashed ? ' stroke-dasharray="6 4"' : ''}/>`;
+    if (s.label) labels += segLabel(A, B, C, s.label, 15, s.labelAt !== undefined ? num(s.labelAt) : 0.5, !!s.flip);
+  });
+  (c.angles || []).forEach(a => {
+    const V = px[a.at], A = px[a.from], B = px[a.to]; if (!V || !A || !B) return;
+    b += angleMark(V, A, B, a.label, a.right, a.r ? num(a.r) : 20);
+  });
+  if (centreName) b += `<circle cx="${fmt(C[0])}" cy="${fmt(C[1])}" r="2.8" fill="${INK}"/>`;
+  // Point names: outward from the centre (the centre's own name goes below left, or where `side` says)
+  Object.keys(px).forEach(n => {
+    const def = defs.find(p => p.name === n) || {};
+    const s = def.label ?? n; if (s === '') return;
+    let L;
+    if (def.side !== undefined) { const d = 17 + Math.max(0, String(s).length - 2) * 3.2; L = [px[n][0] + d * Math.cos(deg(num(def.side))), px[n][1] - d * Math.sin(deg(num(def.side)))]; }
+    else if (n === centreName) {
+      // The way out of the centre that is furthest from every line (and angle) at the centre
+      const used = [];
+      (c.segments || []).forEach(sg => { const o = sg.from === n ? sg.to : sg.to === n ? sg.from : null; if (o && px[o]) used.push(Math.atan2(px[o][1] - C[1], px[o][0] - C[0])); });
+      (c.angles || []).filter(a => a.at === n && px[a.from] && px[a.to]).forEach(a => {
+        const u1 = unit(C, px[a.from]), u2 = unit(C, px[a.to]); used.push(Math.atan2(u1[1] + u2[1], u1[0] + u2[0]));
+      });
+      let best = Math.PI * 0.75, bd = -1;
+      for (let i = 0; i < 24; i++) {
+        const t = i * Math.PI / 12, d = used.length ? Math.min(...used.map(u => { const x = Math.abs(((t - u) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI); return x; })) : (i === 9 ? 9 : 0);
+        if (d > bd + 1e-9) { bd = d; best = t; }
+      }
+      L = [C[0] + 15 * Math.cos(best), C[1] + 15 * Math.sin(best)];
+    }
+    else L = outward(px[n], C, 15 + Math.max(0, String(s).length - 2) * 3);
+    labels += halo(L[0], L[1], s, 'middle', String(s).length > 2 ? 14 : 16);
+  });
+  b += labels;
+  if (c.notToScale !== false) b += notScale(w, h, c);
+  return svg(w, h, b, describe(c));
+}
+
+/* ── Vectors ───────────────────────────────────────────────── */
+//   { type: 'vector', grid?: false (true: squared paper, whole-number points),
+//     points: [{ name, x, y, label?, dot?: true }],
+//     arrows: [{ from, to, label?, head?: 'mid' | 'end' }]   (head defaults to 'end' on a grid, 'mid' otherwise, as on the papers),
+//     segments: [{ from, to, dashed?, label? }],
+//     notToScale? (shown when there's no grid) }
+//   Arrow labels are written in bold, like the printed a and b on the papers.
+function vector(c) {
+  const defs = c.points || [];
+  const pos = {}; defs.forEach(p => { if (p && p.name !== undefined) pos[p.name] = [num(p.x), num(p.y)]; });
+  const all = Object.values(pos);
+  if (!all.length) return '';
+  let x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0])), y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1]));
+  const top = c.title ? 28 : 6;
+  let k, pad, w, h;
+  if (c.grid) {
+    x0 = Math.floor(x0) - 1; x1 = Math.ceil(x1) + 1; y0 = Math.floor(y0) - 1; y1 = Math.ceil(y1) + 1;
+    k = Math.min(34, 380 / (x1 - x0), 300 / (y1 - y0)); pad = 14;
+  } else { k = Math.min(70, 320 / ((x1 - x0) || 1), 230 / ((y1 - y0) || 1)); pad = 46; }
+  w = Math.round((x1 - x0) * k + 2 * pad); h = Math.round((y1 - y0) * k + 2 * pad + top + (c.grid ? 0 : 16));
+  const P = ([x, y]) => [pad + (x - x0) * k, top + pad + (y1 - y) * k];
+  const px = {}; Object.entries(pos).forEach(([n, p]) => { px[n] = P(p); });
+  const mid = [all.reduce((s, p) => s + P(p)[0], 0) / all.length, all.reduce((s, p) => s + P(p)[1], 0) / all.length];
+  let b = c.title ? text(w / 2, 16, c.title, { bold: true, size: 15 }) : '';
+  if (c.grid) {
+    for (let x = x0; x <= x1; x++) b += `<line x1="${fmt(P([x, y0])[0])}" x2="${fmt(P([x, y0])[0])}" y1="${fmt(P([x, y0])[1])}" y2="${fmt(P([x, y1])[1])}" stroke="${GRID}" stroke-width="1"/>`;
+    for (let y = y0; y <= y1; y++) b += `<line x1="${fmt(P([x0, y])[0])}" x2="${fmt(P([x1, y])[0])}" y1="${fmt(P([x0, y])[1])}" y2="${fmt(P([x0, y])[1])}" stroke="${GRID}" stroke-width="1"/>`;
+  }
+  let labels = '';
+  (c.segments || []).forEach(s => {
+    const A = px[s.from], B = px[s.to]; if (!A || !B) return;
+    b += `<line x1="${fmt(A[0])}" y1="${fmt(A[1])}" x2="${fmt(B[0])}" y2="${fmt(B[1])}" stroke="${INK}" stroke-width="1.7"${s.dashed ? ' stroke-dasharray="6 4"' : ''}/>`;
+    if (s.label) labels += segLabel(A, B, mid, s.label, 15, s.labelAt !== undefined ? num(s.labelAt) : 0.5, !!s.flip);
+  });
+  (c.arrows || []).forEach(a => {
+    const A = px[a.from], B = px[a.to]; if (!A || !B) return;
+    b += `<line x1="${fmt(A[0])}" y1="${fmt(A[1])}" x2="${fmt(B[0])}" y2="${fmt(B[1])}" stroke="${INK}" stroke-width="2"/>`;
+    const t = (a.head || (c.grid ? 'end' : 'mid')) === 'end' ? 1 : 0.5, [ux, uy] = unit(A, B);
+    const hx = A[0] + (B[0] - A[0]) * t + (t < 1 ? ux * 6 : 0), hy = A[1] + (B[1] - A[1]) * t + (t < 1 ? uy * 6 : 0);
+    b += `<path d="M${fmt(hx)} ${fmt(hy)} L${fmt(hx - ux * 12 - uy * 6)} ${fmt(hy - uy * 12 + ux * 6)} L${fmt(hx - ux * 12 + uy * 6)} ${fmt(hy - uy * 12 - ux * 6)} Z" fill="${INK}"/>`;
+    if (a.label) {
+      const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
+      let nx = -uy, ny = ux;
+      if ((mx + nx - mid[0]) ** 2 + (my + ny - mid[1]) ** 2 < (mx - mid[0]) ** 2 + (my - mid[1]) ** 2) { nx = -nx; ny = -ny; }
+      labels += `<text x="${fmt(mx + nx * 16)}" y="${fmt(my + ny * 16)}" font-family="${FONT}" font-size="17" font-weight="700" fill="${INK}" text-anchor="middle" dy="0.35em" paint-order="stroke" stroke="#fff" stroke-width="3.5">${esc(a.label)}</text>`;
+    }
+  });
+  Object.keys(px).forEach(n => {
+    const def = defs.find(p => p.name === n) || {};
+    if (def.dot) b += `<circle cx="${fmt(px[n][0])}" cy="${fmt(px[n][1])}" r="3" fill="${INK}"/>`;
+    const s = def.label ?? n; if (s === '') return;
+    const L = Math.hypot(px[n][0] - mid[0], px[n][1] - mid[1]) < 1 ? [px[n][0] - 12, px[n][1] + 14] : outward(px[n], mid, 15);
+    labels += halo(L[0], L[1], s, 'middle', 16);
+  });
+  b += labels;
+  if (!c.grid && c.notToScale !== false) b += notScale(w, h, c);
+  return svg(w, h, b, describe(c));
+}
+
+const DRAW = { pictogram, bar, line, pie, table, shape, rays, grid, cuboid, graph, econ, scatter, histogram, boxplot, numberline, tree, venn, climate, pyramid, circle, vector };
 
 export function chartSvg(chart) {
   if (!chart || typeof chart !== 'object' || !DRAW[chart.type]) return '';
