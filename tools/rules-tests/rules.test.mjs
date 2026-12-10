@@ -347,9 +347,11 @@ test('a stopped pack code shows nothing to others', async () => {
   await assertFails(getDoc(doc(as('Q'), 'packShares/PK-AAAAA')));
   await assertSucceeds(getDoc(doc(as('P'), 'packShares/PK-AAAAA')));
 });
-test('adding a shared pack needs Plus', async () => {
+test('adding a shared pack needs Plus, or it being your one free shared pack', async () => {
   await seedShare();
   await assertFails(getDoc(doc(as('Q'), 'packShares/PK-AAAAA/chunks/v1_0')));
+  await assertSucceeds(updateDoc(doc(as('Q'), 'users/Q'), { freeSharedPack: 'PK-AAAAA' }));
+  await assertSucceeds(getDoc(doc(as('Q'), 'packShares/PK-AAAAA/chunks/v1_0')));
   await assertSucceeds(getDoc(doc(as('PLUS'), 'packShares/PK-AAAAA/chunks/v1_0')));
   await assertSucceeds(getDoc(doc(as('P'), 'packShares/PK-AAAAA/chunks/v1_0')));
 });
@@ -384,3 +386,22 @@ test('only admins list every pack code', async () => {
 test('a parent can mark their own pack as shared', () => assertSucceeds(updateDoc(doc(as('P'), 'content/packP'), { shareCode: 'PK-AAAAA', shareOn: true })));
 test('a Plus parent can make a private pack from a code', () => assertSucceeds(setDoc(doc(as('PLUS'), 'content/newpack'),
   { name: 'P family pack', ownerUid: 'PLUS', visibility: 'private', sharedFrom: 'PK-AAAAA' })));
+
+test('the free shared pack is chosen once and cannot be changed or cleared', async () => {
+  await assertSucceeds(updateDoc(doc(as('Q'), 'users/Q'), { freeSharedPack: 'PK-AAAAA' }));
+  await assertFails(updateDoc(doc(as('Q'), 'users/Q'), { freeSharedPack: 'PK-CCCCC' }));
+  await assertFails(updateDoc(doc(as('Q'), 'users/Q'), { freeSharedPack: '' }));
+  await assertSucceeds(updateDoc(doc(as('A'), 'users/Q'), { freeSharedPack: '' }));
+});
+test('the free shared pack must be a pack code, and nobody else sets it', async () => {
+  await assertFails(updateDoc(doc(as('Q'), 'users/Q'), { freeSharedPack: 'anything' }));
+  await assertFails(updateDoc(doc(as('P'), 'users/S'), { freeSharedPack: 'PK-AAAAA' }));
+  await assertSucceeds(updateDoc(doc(as('S'), 'users/S'), { freeSharedPack: 'PK-AAAAA' }));
+});
+test('signing up with a free shared pack already used is refused', () => assertFails(setDoc(doc(as('NEW'), 'users/NEW'),
+  { role: 'parent', roles: ['parent'], name: 'New', freeSharedPack: 'PK-AAAAA' })));
+test('a free shared pack only opens that one code', async () => {
+  await seedShare();
+  await env.withSecurityRulesDisabled(async ctx => { await updateDoc(doc(ctx.firestore(), 'users/Q'), { freeSharedPack: 'PK-ZZZZZ' }); });
+  await assertFails(getDoc(doc(as('Q'), 'packShares/PK-AAAAA/chunks/v1_0')));
+});

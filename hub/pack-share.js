@@ -12,8 +12,10 @@
 //   Uploaded sheets, photos and documents are never kept by Lobe Limpet in
 //   the first place, so they can't be shared.
 // Anyone signed in with the code sees a preview (name, who, subjects and
-// topics, counts). Adding a copy needs Plus (the rules check it on the
-// chunks too). The copy is a normal private pack in their My packs.
+// topics, counts). Without Plus, one shared pack per account is free: the
+// first one added is recorded on the account (users.freeSharedPack, set once,
+// the rules won't let it change); more need Plus. The rules check it on the
+// chunks too. The copy is a normal private pack in their My packs.
 // "Update shared copy" saves a new snapshot (new ver) for people who add it
 // from then on; copies already made don't change.
 // Admin → Content → Shared packs lists every code and can turn one off
@@ -23,10 +25,11 @@
 // redirectByRole (auth.js) opens My packs with it after signing in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210a';
-import { showToast } from './auth.js?v=20261210a';
-import { logEvent } from './log.js?v=20261210a';
-import { showPlusUpsell } from './plus.js?v=20261210a';
+import { db } from './firebase-config.js?v=20261210b';
+import { hasRole } from './auth.js?v=20261210b';
+import { showToast } from './auth.js?v=20261210b';
+import { logEvent } from './log.js?v=20261210b';
+import { showPlusUpsell } from './plus.js?v=20261210b';
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, writeBatch,
   serverTimestamp, getCountFromServer, Timestamp,
@@ -198,10 +201,24 @@ export async function findPackCode(code) {
   return d;
 }
 
-// Add a copy to my packs (needs Plus; the rules check it too)
-export async function addFromCode(code, { uid, profile, fields }) {
+// Without Plus: may this account add this pack? 'free' (first one), 'same'
+// (the one it already chose, e.g. adding it again), or 'used' (needs Plus)
+export function freeShareState(profile, code) {
+  const used = profile?.freeSharedPack || '';
+  return !used ? 'free' : used === code ? 'same' : 'used';
+}
+// Add a copy to my packs (Plus, or the one free shared pack; the rules check it too)
+export async function addFromCode(code, { uid, profile, fields, plus }) {
   const d = await findPackCode(code);
   if (!d) throw new Error('That code isn\'t working any more.');
+  if (!plus && !hasRole(profile, 'admin')) {
+    const st = freeShareState(profile, code);
+    if (st === 'used') throw new Error('You\'ve already added your free shared pack. Adding more is part of Plus.');
+    if (st === 'free') {
+      await updateDoc(doc(db, 'users', uid), { freeSharedPack: code });
+      if (profile) profile.freeSharedPack = code;
+    }
+  }
   let json = '';
   for (let i = 0; i < d.chunks; i++) {
     const c = await getDoc(doc(db, 'packShares', code, 'chunks', `v${d.ver}_${i}`));
@@ -313,7 +330,7 @@ export async function openPackShare(packId, packName, ctx) {
     <div class="pks-code">${esc(code)}</div>
     ${d.name && d.name !== packName ? `<p class="pks-muted">Other parents see it as "${esc(d.name)}".</p>` : ''}
     ${off ? '<p class="pks-off">This code has been turned off by Lobe Limpet.</p>'
-      : on ? `<p>Give this code or link to other parents. They tap <strong>Got a code?</strong> in My packs, see what's in it, and with Plus add their own copy.</p>
+      : on ? `<p>Give this code or link to other parents. They tap <strong>Got a code?</strong> in My packs, see what's in it, and add their own copy. Everyone's first shared pack is free.</p>
         <input class="pks-link" id="pks-link" readonly value="${esc(link)}">
         <p class="pks-muted" style="margin-top:8px">Shared copy saved ${esc(when)}: ${esc(countsText(d.info))}. ${copies ? `${plural(copies, 'family has', 'families have')} added a copy.` : 'Nobody has added a copy yet.'}</p>
         <p class="pks-muted">Added more since? <strong>Update shared copy</strong> so people who add it from now on get the latest. Copies already added don't change.</p>`
@@ -344,7 +361,7 @@ export async function openPackShare(packId, packName, ctx) {
 
 function firstShare(packId, packName, ctx) {
   const box = dialog(`<h2><i data-icon="key-round"></i> Share "${esc(packName)}" with a code</h2>
-    <p>You'll get a short code and link to give to other parents. Anyone with it can see what's in the pack, and families with Plus can add their own copy to use with their children. Your pack and your students' progress aren't affected.</p>
+    <p>You'll get a short code and link to give to other parents. Anyone with it can see what's in the pack and add their own copy to use with their children (everyone's first shared pack is free; more need Plus). Your pack and your students' progress aren't affected.</p>
     <label class="pks-muted" for="pks-name" style="display:block;font-weight:600;margin:0 0 4px">Name other parents will see</label>
     <input class="pks-link" id="pks-name" maxlength="120" value="${esc(packName)}" style="font-size:.92rem;padding:8px 10px;margin-bottom:4px">
     <p class="pks-muted">Check it doesn't include your child's name, for example "Year 9 Science (Collingwood)".</p>
@@ -385,20 +402,21 @@ export function openGotPackCode(ctx, prefill = '') {
     if (!d) { setStatus(st, 'No pack found with that code. Check it with whoever gave it to you.', true); return; }
     setStatus(st, '');
     const mine = d.ownerUid === ctx.uid;
+    const free = ctx.plus ? 'plus' : freeShareState(ctx.profile, code);
     found.innerHTML = `<strong>${esc(d.name)}</strong>
       <p class="pks-muted" style="margin:4px 0 0">${esc(countsText(d.info))} · shared by ${esc(d.ownerName || 'a parent')}</p>
       ${outlineHtml(d)}
       ${mine ? '<p class="pks-muted" style="margin-top:8px">This is your own pack.</p>'
-        : ctx.plus ? '<p class="pks-muted" style="margin-top:8px">You\'ll get your own copy in My packs to give to your students and change however you like.</p>'
-        : '<p class="pks-muted" style="margin-top:8px">Adding a shared pack is part of Plus. Your copy would be yours to give to your students and change however you like.</p>'}`;
+        : ctx.plus || free !== 'used' ? `<p class="pks-muted" style="margin-top:8px">You'll get your own copy in My packs${ctx.student ? ', in your hub,' : ' to give to your students'} to change however you like.${ctx.plus ? '' : free === 'free' ? ' <strong>Your first shared pack is free.</strong> Adding more after this one is part of Plus.' : ''}</p>`
+        : '<p class="pks-muted" style="margin-top:8px">You\'ve already added your free shared pack. Adding more is part of Plus, and your copy would be yours to change however you like.</p>'}`;
     found.className = 'pks-found';
     const acts = box.querySelector('.pks-actions');
     acts.querySelector('#pks-find')?.remove();
     acts.querySelector('#pks-add')?.remove();
     if (mine) return;
-    acts.insertAdjacentHTML('beforeend', `<button class="btn btn-primary btn-sm" id="pks-add"><i data-icon="plus"></i> Add to my packs${ctx.plus ? '' : ' (Plus)'}</button>`);
+    acts.insertAdjacentHTML('beforeend', `<button class="btn btn-primary btn-sm" id="pks-add"><i data-icon="plus"></i> ${free === 'free' ? 'Add my free pack' : 'Add to my packs'}${free === 'used' ? ' (Plus)' : ''}</button>`);
     acts.querySelector('#pks-add').onclick = async e => {
-      if (!ctx.plus) { closeDialog(); showPlusUpsell('Adding a pack someone shared'); return; }
+      if (free === 'used') { closeDialog(); showPlusUpsell('Adding more than one shared pack'); return; }
       if (ctx.beforeAdd && !(await ctx.beforeAdd())) return;
       e.target.disabled = true; setStatus(st, 'Adding your copy…');
       try {
