@@ -16,14 +16,14 @@
 // role: 'parent' (adding for their students) or 'student' (for themselves).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210i';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210i';
-import { openSubjectBuilder } from './subject-builder.js?v=20261210i';
-import { emojiFor, SUBJECTS } from './make-revision.js?v=20261210i';
-import { isLanguageSubject } from './spelling.js?v=20261210i';
-import { schoolYearOptions, findYearPack, ensureYearPack, setSchoolYear } from './school-year.js?v=20261210i';
-import { genericTopicName } from './names.js?v=20261210i';
-import { logEvent } from './log.js?v=20261210i';
+import { db } from './firebase-config.js?v=20261210j';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210j';
+import { openSubjectBuilder } from './subject-builder.js?v=20261210j';
+import { emojiFor, SUBJECTS } from './make-revision.js?v=20261210j';
+import { isLanguageSubject } from './spelling.js?v=20261210j';
+import { schoolYearOptions, findYearPack, ensureYearPack, setSchoolYear } from './school-year.js?v=20261210j';
+import { genericTopicName } from './names.js?v=20261210j';
+import { logEvent } from './log.js?v=20261210j';
 import { doc, getDoc, getDocs, addDoc, updateDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -31,8 +31,8 @@ const norm = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^
 const inOrder = list => list.sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
 const fmtDay = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
 // A sensible level for new subjects from the school year
-const levelFor = y => { const m = /^Year (\d+)$/.exec(y || ''); if (m) return +m[1] <= 9 ? 'KS3' : +m[1] <= 11 ? 'GCSE' : 'A level';
-  const s = /^S(\d)$/.exec(y || ''); if (s) return +s[1] <= 3 ? 'KS3' : +s[1] === 4 ? 'National 5' : 'Higher'; return ''; };
+const levelFor = y => { const m = /^Year (\d+)$/.exec(y || ''); if (m) return +m[1] <= 6 ? 'Year 6' : +m[1] <= 9 ? 'KS3' : +m[1] <= 11 ? 'GCSE' : 'A level';
+  if (/^P\d$/.test(y || '')) return 'Year 6'; const s = /^S(\d)$/.exec(y || ''); if (s) return +s[1] <= 3 ? 'KS3' : +s[1] === 4 ? 'National 5' : 'Higher'; return ''; };
 
 // opts: { role, uid (who's adding), students: [{ id, name, schoolYear, groupIds, packIds, myPackId, plan }],
 //         studentId, canAI, aiTrialTopics, onLocked(feature), toast, onDone(student) }

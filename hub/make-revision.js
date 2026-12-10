@@ -21,16 +21,16 @@
 // (a student's flashcard pack).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210i';
-import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261210i';
-import { packMeta } from './pack-picker.js?v=20261210i';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261210i';
-import { isLanguageSubject } from './spelling.js?v=20261210i';
-import { yearPackName } from './school-year.js?v=20261210i';
-import { packNameHint, topicNameHint } from './names.js?v=20261210i';
-import { logEvent } from './log.js?v=20261210i';
-import { requestSubject, withRequestedSubject } from './subject-setup.js?v=20261210i';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210i';
+import { db } from './firebase-config.js?v=20261210j';
+import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261210j';
+import { packMeta } from './pack-picker.js?v=20261210j';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261210j';
+import { isLanguageSubject } from './spelling.js?v=20261210j';
+import { yearPackName } from './school-year.js?v=20261210j';
+import { packNameHint, topicNameHint } from './names.js?v=20261210j';
+import { logEvent } from './log.js?v=20261210j';
+import { requestSubject, withRequestedSubject, normSubject } from './subject-setup.js?v=20261210j';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210j';
 import {
   doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -38,23 +38,28 @@ import {
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const norm = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
 const NEW = '__new';
-export const LEVELS = ['KS3', 'GCSE', 'AS level', 'A level', 'National 5', 'Higher', 'University', 'Professional', 'Driving', 'Other'];
-const LEVEL_LABEL = { Professional: 'Professional qualification', Driving: 'Driving test' };
+export const LEVELS = ['Year 6', 'KS3', 'GCSE', 'AS level', 'A level', 'National 5', 'Higher', 'University', 'Professional', 'Driving', 'Other'];
+const LEVEL_LABEL = { 'Year 6': 'Year 6 (SATs)', KS3: 'KS3 (Years 7 to 9)', Professional: 'Professional qualification', Driving: 'Driving test' };
 export const BOARDS = ['AQA', 'Pearson Edexcel', 'OCR', 'WJEC Eduqas', 'WJEC', 'CCEA', 'SQA', 'DVSA', 'Other'];
 export const SUBJECTS = ['Biology', 'Chemistry', 'Physics', 'Combined Science', 'Science', 'Maths', 'English Language', 'English Literature', 'History', 'Geography',
   'Religious Studies', 'French', 'Spanish', 'German', 'Computer Science', 'Economics', 'Business', 'Psychology', 'Sociology', 'Media Studies',
   'Design and Technology', 'Food Preparation and Nutrition', 'Physical Education', 'Music', 'Drama', 'Art and Design', 'Citizenship', 'Latin', 'Classical Civilisation'];
+// Year 6: the SATs subjects first (England's KS2 tests), then the rest of the curriculum
+export const Y6_SUBJECTS = ['Maths', 'Reading', 'Grammar, punctuation and spelling', 'English', 'Science', 'History', 'Geography', 'French', 'Spanish', 'Computing', 'Religious Education'];
+const subjectsFor = level => level === 'Year 6' ? Y6_SUBJECTS : SUBJECTS;
+// Levels with no exam board to choose: Year 6 SATs are the same national tests (STA) for every school in England
+const noBoard = level => level === 'Year 6';
 const EMOJI = [[/bio/, '🧬'], [/chem/, '⚗️'], [/phys(?!ical ed)/, '🧲'], [/science/, '🔬'], [/math|stat/, '📐'], [/english|literature|language$/, '📖'],
   [/hist/, '🏛️'], [/geog/, '🌍'], [/relig|rs\b|re\b|philos|ethic/, '🕊️'], [/french|spanish|german|italian|latin|mandarin|welsh/, '🗣️'],
   [/computer|computing|ict/, '💻'], [/econ|business|account/, '📈'], [/psych|socio/, '🧠'], [/media|film/, '🎬'], [/music/, '🎵'], [/drama/, '🎭'],
   [/art|design/, '🎨'], [/food|nutrition/, '🍎'], [/pe\b|physical ed|sport/, '⚽']];
 // Make revision's levels and boards in the shape subject requests use
-const REQ_LEVEL = { KS3: 'KS3', GCSE: 'GCSE', 'AS level': 'A level', 'A level': 'A level', 'National 5': 'National 5', Higher: 'Higher' };
+const REQ_LEVEL = { 'Year 6': 'Year 6', KS3: 'KS3', GCSE: 'GCSE', 'AS level': 'A level', 'A level': 'A level', 'National 5': 'National 5', Higher: 'Higher' };
 const REQ_BOARD = { 'Pearson Edexcel': 'Edexcel', 'WJEC Eduqas': 'Eduqas', Other: '' };
 export const requestPick = ({ subject, level, board }) => ({
   level: REQ_LEVEL[level] || 'Other',
   subject: REQ_LEVEL[level] || !level || level === 'Other' ? subject : `${subject} (${LEVEL_LABEL[level] || level})`,
-  board: (REQ_LEVEL[level] === 'KS3' ? '' : REQ_BOARD[board] ?? board) || '',
+  board: (['Year 6', 'KS3'].includes(REQ_LEVEL[level]) ? '' : REQ_BOARD[board] ?? board) || '',
 });
 export const emojiFor = name => (EMOJI.find(([re]) => re.test(norm(name))) || [0, '📚'])[1];
 
@@ -64,10 +69,22 @@ export function matchingPacks(packs, { name, level, board }) {
   if (!n) return [];
   const sameBoard = (a, b) => { const x = norm(a).replace(/^pearson /, '').replace(/^wjec eduqas$/, 'eduqas'), y = norm(b).replace(/^pearson /, '').replace(/^wjec eduqas$/, 'eduqas'); return x === y; };
   return packs.filter(p => p.official && !/demo/i.test(p.name || '')).map(p => ({ p, m: packMeta(p) }))
-    .filter(({ m }) => m.subject && (norm(m.subject) === n || (n.length > 3 && norm(m.subject).startsWith(n))))
+    .filter(({ m }) => m.subject && (norm(m.subject) === n || (n.length > 3 && norm(m.subject).startsWith(n)) || y6Fits(m, name, level)))
     .filter(({ m }) => !level || level === 'Other' || !m.level || norm(m.level) === norm(level))
     .filter(({ m }) => !board || board === 'Other' || !m.board || sameBoard(m.board, board))
-    .slice(0, 2).map(({ p }) => p);
+    .slice(0, level === 'Year 6' ? 3 : 2).map(({ p }) => p);
+}
+
+// Year 6: "English" finds both the Reading and the Grammar, punctuation and spelling packs;
+// "SPaG", "GPS", "spelling" or "grammar" find the GPS pack (names as subject-setup.js reads them)
+function y6Fits(m, name, level) {
+  if (level !== 'Year 6' || m.level !== 'Year 6') return false;
+  const a = normSubject(m.subject), b = normSubject(name);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (b === 'english') return a === 'reading' || a === 'grammar punctuation and spelling';
+  if (/^(spelling|grammar|punctuation|grammar and punctuation|spag|gps)$/.test(b)) return a === 'grammar punctuation and spelling';
+  return false;
 }
 
 // presetWho: a student (parent) or class (teacher) id to choose for them, e.g. from
@@ -163,12 +180,13 @@ export async function openMakeRevision({ role, uid, presetWho = '', skipPackIds 
         ${!people.length ? `<p class="tw-hint" style="margin:6px 0 0">You can give it to a ${whoWord} once you've added one in ${isParent ? 'My students' : 'My classes'}.</p>` : ''}</div>`}
       <div class="mr-field"><label class="mr-label" for="mr-subj">Subject</label>
         <input id="mr-subj" class="tw-input" list="mr-subjects" value="${esc(st.subject)}" placeholder="e.g. Biology, History, French" autocomplete="off" maxlength="60">
-        <datalist id="mr-subjects">${SUBJECTS.map(s => `<option value="${esc(s)}">`).join('')}</datalist></div>
+        <datalist id="mr-subjects">${subjectsFor(st.level).map(s => `<option value="${esc(s)}">`).join('')}</datalist></div>
       <div class="mr-two">
         <div class="mr-field"><label class="mr-label" for="mr-level">Level <span class="mr-opt">optional</span></label>
           <select id="mr-level" class="tw-input">${opt('', 'Not sure')}${LEVELS.map(l => opt(l, LEVEL_LABEL[l] || l, st.level === l)).join('')}</select></div>
-        <div class="mr-field"><label class="mr-label" for="mr-board">Exam board <span class="mr-opt">optional</span></label>
+        <div class="mr-field" id="mr-boardf" ${noBoard(st.level) ? 'hidden' : ''}><label class="mr-label" for="mr-board">Exam board <span class="mr-opt">optional</span></label>
           <select id="mr-board" class="tw-input">${opt('', 'Not sure')}${BOARDS.map(b => opt(b, b, st.board === b)).join('')}</select></div>
+        <p class="tw-hint" id="mr-y6" style="align-self:end;margin:0 0 14px" ${noBoard(st.level) ? '' : 'hidden'}>No exam board needed: SATs are the same tests for every school in England.</p>
       </div>
       <p class="tw-hint" style="margin:-4px 0 12px">Level and board help us match ${isStudent ? 'your' : 'their'} course, and find a ready-made pack if we have one.</p>
       ${presetPack ? '' : `<div class="mr-field mr-pack"><label class="mr-label" for="mr-pack">Goes in</label>
@@ -181,6 +199,13 @@ export async function openMakeRevision({ role, uid, presetWho = '', skipPackIds 
     $('#mr-pack')?.addEventListener('change', e => { st.packTouched = true; st.pack = e.target.value; $('#mr-pack-new').hidden = st.pack !== NEW; if (st.pack === NEW) $('#mr-pack-new').focus(); $('#mr-packhint').textContent = packNameHint(st.pack === NEW ? $('#mr-pack-new').value : ''); });
     $('#mr-pack-new')?.addEventListener('input', e => { $('#mr-packhint').textContent = packNameHint(e.target.value); });
     $('#mr-subj').onkeydown = e => { if (e.key === 'Enter') next(); };
+    // Year 6: no board to pick, and the SATs subjects suggested first
+    $('#mr-level').addEventListener('change', e => {
+      const lv = e.target.value, nb = noBoard(lv);
+      $('#mr-boardf').hidden = nb; $('#mr-y6').hidden = !nb;
+      if (nb) $('#mr-board').value = '';
+      $('#mr-subjects').innerHTML = subjectsFor(lv).map(s => `<option value="${esc(s)}">`).join('');
+    });
     $('#mr-foot').innerHTML = `<button class="btn btn-secondary" data-go="close">Cancel</button><button class="btn btn-primary" data-go="next">Next →</button>`;
     $('[data-go="close"]').onclick = close;
     $('[data-go="next"]').onclick = next;
@@ -189,13 +214,13 @@ export async function openMakeRevision({ role, uid, presetWho = '', skipPackIds 
   function readStep1() {
     st.subject = ($('#mr-subj')?.value || '').trim();
     st.level = $('#mr-level')?.value || '';
-    st.board = $('#mr-board')?.value || '';
+    st.board = noBoard(st.level) ? '' : $('#mr-board')?.value || '';
     if ($('#mr-pack')) { st.pack = $('#mr-pack').value; st.packName = ($('#mr-pack-new').value || '').trim(); }
   }
   function next() {
     readStep1();
     // "biology" → "Biology" (the usual name, or capitals if typed all in lower case)
-    const known = SUBJECTS.find(x => norm(x) === norm(st.subject));
+    const known = [...subjectsFor(st.level), ...SUBJECTS].find(x => norm(x) === norm(st.subject));
     if (known) st.subject = known;
     else if (st.subject === st.subject.toLowerCase()) st.subject = st.subject.replace(/\b([a-z])/g, c => c.toUpperCase()).replace(/\b(And|Of|The)\b/g, w => w.toLowerCase()).replace(/^./, c => c.toUpperCase());
     if (!st.subject) { msg('Add the subject.', true); $('#mr-subj').focus(); return; }
@@ -414,6 +439,7 @@ function injectStyle() {
   .mr-opt { font-weight: 500; color: var(--color-text-muted); font-size: 0.78rem; }
   .mr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .mr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .mr-field[hidden], .mr-two .tw-hint[hidden] { display: none; }
   .mr-pack select, .mr-field select { padding: 10px 12px; }
   .mr-ways { display: flex; flex-direction: column; gap: 10px; }
   .mr-way { flex-direction: row !important; align-items: flex-start; gap: 12px !important; display: grid !important; grid-template-columns: auto 1fr; }

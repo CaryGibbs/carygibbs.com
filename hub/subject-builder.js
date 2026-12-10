@@ -13,12 +13,13 @@
 // without sending the whole document again and again (cost).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210i';
-import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261210i';
-import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261210i';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261210i';
-import { notesPromptFromText, notesPromptResearch, questionsPrompt, notesToText, QUESTION_TYPES, injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210i';
-import { logEvent } from './log.js?v=20261210i';
+import { db } from './firebase-config.js?v=20261210j';
+import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261210j';
+import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261210j';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261210j';
+import { notesPromptFromText, notesPromptResearch, questionsPrompt, notesToText, QUESTION_TYPES, injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210j';
+import { logEvent } from './log.js?v=20261210j';
+import { levelOf } from './level-of.js?v=20261210j';
 import {
   doc, getDocs, updateDoc, addDoc, collection, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -95,7 +96,7 @@ ${list ? `The parent typed what the student is revising (between the lines of da
 ${list.slice(0, 4000)}
 -----
 Turn this into a list of revision topics. Keep to what they typed: tidy the names (spelling, capitals), split a line that clearly holds two separate topics, and merge exact repeats. Don't add topics they didn't mention. Use any detail they gave (e.g. sub-points) in "about".`
-  : `List the topics of this course the way the exam board's specification divides it (usually 4 to 12 topics; never more than ${MAX_TOPICS}). Use the board's own topic names where you know them. If no exam board or level is given, use the usual topics for that subject at that stage in UK schools.`}
+  : `List the topics of this course the way the exam board's specification divides it (usually 4 to 12 topics; never more than ${MAX_TOPICS}). Use the board's own topic names where you know them. If no exam board or level is given, use the usual topics for that subject at that stage in UK schools.${levelOf(context) === 'Year 6 (KS2 SATs)' ? ' This is Year 6 (end of primary school, ages 10 to 11): follow the KS2 national curriculum for Years 5 and 6 and, for maths, reading and grammar, punctuation and spelling, the Standards and Testing Agency\'s KS2 test frameworks. Keep every topic within KS2.' : ''}`}
 Name each topic about the SUBJECT. In "about", list its main sub-topics in a few words, so notes can be written for it.
 
 Return ONLY a JSON array, no markdown, no preamble:
