@@ -318,3 +318,69 @@ test('family Plus still opens Plus topics for a co-parent', async () => {
   await assertSucceeds(getDoc(doc(as('Q'), 'users/PLUS')));
   await assertSucceeds(getDoc(doc(as('Q'), 'content/official/subjects/bio/topics/genes/questions/q1')));
 });
+
+// ── Pack share codes (packShares, pack-share.js) ──────────
+const share = (over = {}) => ({ code: 'PK-AAAAA', ownerUid: 'P', packId: 'packP', name: 'P family pack', ownerName: 'Parent P.',
+  outline: [{ s: 'Biology', t: ['Cells'] }], info: { topics: 1, questions: 1 }, ver: 1, chunks: 1, active: true, ...over });
+async function seedShare(over = {}) {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'packShares/PK-AAAAA'), share(over));
+    await setDoc(doc(db, 'packShares/PK-AAAAA/chunks/v1_0'), { json: '{"pack":{},"items":[]}' });
+  });
+}
+test('a parent can share their own pack with a code', () => assertSucceeds(setDoc(doc(as('P'), 'packShares/PK-BBBBB'), share({ code: 'PK-BBBBB', active: false, ver: 0, chunks: 0 }))));
+test('a student cannot share a pack with a code', () => assertFails(setDoc(doc(as('S'), 'packShares/PK-BBBBB'), share({ code: 'PK-BBBBB', ownerUid: 'S' }))));
+test('nobody can make a code in someone else\'s name', () => assertFails(setDoc(doc(as('Q'), 'packShares/PK-BBBBB'), share({ code: 'PK-BBBBB' }))));
+test('a pack code must look like PK-XXXXX', () => assertFails(setDoc(doc(as('P'), 'packShares/HELLO'), share({ code: 'HELLO' }))));
+test('a taken pack code cannot be overwritten by someone else', async () => {
+  await seedShare();
+  await assertFails(setDoc(doc(as('Q'), 'packShares/PK-AAAAA'), share({ ownerUid: 'Q' })));
+});
+test('anyone signed in can see a shared pack\'s preview', async () => {
+  await seedShare();
+  await assertSucceeds(getDoc(doc(as('S2'), 'packShares/PK-AAAAA')));
+  await assertFails(getDoc(doc(anon(), 'packShares/PK-AAAAA')));
+});
+test('a stopped pack code shows nothing to others', async () => {
+  await seedShare({ active: false });
+  await assertFails(getDoc(doc(as('Q'), 'packShares/PK-AAAAA')));
+  await assertSucceeds(getDoc(doc(as('P'), 'packShares/PK-AAAAA')));
+});
+test('adding a shared pack needs Plus', async () => {
+  await seedShare();
+  await assertFails(getDoc(doc(as('Q'), 'packShares/PK-AAAAA/chunks/v1_0')));
+  await assertSucceeds(getDoc(doc(as('PLUS'), 'packShares/PK-AAAAA/chunks/v1_0')));
+  await assertSucceeds(getDoc(doc(as('P'), 'packShares/PK-AAAAA/chunks/v1_0')));
+});
+test('a pack code turned off by an admin stops copies', async () => {
+  await seedShare({ adminOff: true });
+  await assertFails(getDoc(doc(as('PLUS'), 'packShares/PK-AAAAA')));
+  await assertFails(getDoc(doc(as('PLUS'), 'packShares/PK-AAAAA/chunks/v1_0')));
+});
+test('the owner cannot undo an admin turning a pack code off', async () => {
+  await seedShare({ adminOff: true });
+  await assertFails(updateDoc(doc(as('P'), 'packShares/PK-AAAAA'), { adminOff: false }));
+  await assertSucceeds(updateDoc(doc(as('A'), 'packShares/PK-AAAAA'), { adminOff: false }));
+});
+test('only the owner writes a shared pack\'s contents', async () => {
+  await seedShare();
+  await assertFails(setDoc(doc(as('Q'), 'packShares/PK-AAAAA/chunks/v2_0'), { json: 'x' }));
+  await assertSucceeds(setDoc(doc(as('P'), 'packShares/PK-AAAAA/chunks/v2_0'), { json: 'x' }));
+});
+test('families record their own copy; only the owner and admins see who', async () => {
+  await seedShare();
+  await assertSucceeds(setDoc(doc(as('PLUS'), 'packShares/PK-AAAAA/copies/PLUS'), { name: 'Plus p.' }));
+  await assertFails(setDoc(doc(as('PLUS'), 'packShares/PK-AAAAA/copies/Q'), { name: 'x' }));
+  await assertFails(getDocs(collection(as('Q'), 'packShares/PK-AAAAA/copies')));
+  await assertSucceeds(getDocs(collection(as('P'), 'packShares/PK-AAAAA/copies')));
+});
+test('only admins list every pack code', async () => {
+  await seedShare();
+  await assertFails(getDocs(collection(as('Q'), 'packShares')));
+  await assertSucceeds(getDocs(collection(as('A'), 'packShares')));
+  await assertSucceeds(getDocs(query(collection(as('P'), 'packShares'), where('ownerUid', '==', 'P'))));
+});
+test('a parent can mark their own pack as shared', () => assertSucceeds(updateDoc(doc(as('P'), 'content/packP'), { shareCode: 'PK-AAAAA', shareOn: true })));
+test('a Plus parent can make a private pack from a code', () => assertSucceeds(setDoc(doc(as('PLUS'), 'content/newpack'),
+  { name: 'P family pack', ownerUid: 'PLUS', visibility: 'private', sharedFrom: 'PK-AAAAA' })));

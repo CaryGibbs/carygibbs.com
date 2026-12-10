@@ -9,12 +9,12 @@
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261208y';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261208y';
-import { themeColour } from './themes.js?v=20261208y';
+import { db, auth } from './firebase-config.js?v=20261210a';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261210a';
+import { themeColour } from './themes.js?v=20261210a';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings } from './account-settings.js?v=20261208y';
-import { plusPillHtml } from './plus.js?v=20261208y';
+import { openAccountSettings } from './account-settings.js?v=20261210a';
+import { plusPillHtml } from './plus.js?v=20261210a';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -100,6 +100,7 @@ export function mountShell(user, profile, { view, active } = {}) {
       ${adminLink('groups', 'folder', 'Revision packs')}
       ${adminLink('library', 'library', 'Community library')}
       ${adminLink('sharedcards', 'key-round', 'Shared flashcards')}
+      ${adminLink('sharedpacks', 'share-2', 'Shared packs')}
       ${adminLink('requests', 'target', 'Subject requests<span class="nav-count" id="nav-requests-count" hidden title="Subjects to build"></span>')}
       ${onAdminPage() ? `<a class="nav-item nav-sub" href="#questions" data-nav="questions" id="nav-questions-btn" style="display:none;"><span class="nav-icon"><i data-icon="circle-help"></i></span><span>Current topic</span></a>` : ''}
       <div class="nav-section-label">People</div>
@@ -192,7 +193,7 @@ export function setNavCount(id, n) {
 // (the same as "To build" in Admin → Subject requests)
 async function loadRequestsCount() {
   try {
-    const { normSubject } = await import('./subject-setup.js?v=20261208y');
+    const { normSubject } = await import('./subject-setup.js?v=20261210a');
     const snap = await getDocs(query(collection(db, 'subjectRequests'), where('status', '==', 'open')));
     setNavCount('nav-requests-count', new Set(snap.docs.map(d => { const r = d.data(); return `${r.level}|${normSubject(r.subject)}|${r.board || ''}`; })).size);
   } catch (e) { /* rules not published yet, or offline */ }

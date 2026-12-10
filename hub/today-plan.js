@@ -12,10 +12,10 @@
 // Nothing is saved. See claude/today-plan.md.
 // ============================================================
 
-import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261208y';
-import { activeFocus, focusTopics } from './focus.js?v=20261208y';
-import { practiseHref } from './paper-insights.js?v=20261208y';
-import { upcomingTests } from './tests.js?v=20261208y';
+import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261210a';
+import { activeFocus, focusTopics } from './focus.js?v=20261210a';
+import { practiseHref } from './paper-insights.js?v=20261210a';
+import { upcomingTests } from './tests.js?v=20261210a';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);

@@ -2,11 +2,11 @@
 // CLASP — Shared Auth Utilities (Firestore version)
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261208y';
-import { ensureAccountNo } from './account-no.js?v=20261208y';
+import { auth, db } from './firebase-config.js?v=20261210a';
+import { ensureAccountNo } from './account-no.js?v=20261210a';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent, setLogActor, pageRole } from './log.js?v=20261208y';
+import { logEvent, setLogActor, pageRole } from './log.js?v=20261210a';
 
 // Never wait forever on the network: give up after `ms` so the UI can recover
 function withTimeout(promise, ms, label = 'Request') {
@@ -290,6 +290,15 @@ export async function handleSignOut() {
   window.location.href = 'login.html';
 }
 
+// A pack code from a share link, kept for 30 days by site.js (pack-share.js reads it too)
+function pendingPackFromLink() {
+  try {
+    const r = JSON.parse(localStorage.getItem('ll_pack') || 'null');
+    if (r?.code && /^PK-[A-Z0-9]{5}$/.test(r.code) && Date.now() - (r.at || 0) < 30 * 86400000) return r.code;
+  } catch (e) { /* storage blocked */ }
+  return '';
+}
+
 // Throws on failure so the login page can reset its button and show a message.
 // Concurrent calls (login handler + auth listener) share one lookup.
 let _redirecting = null;
@@ -304,9 +313,15 @@ export function redirectByRole(uid) {
     // Students go to their hub. Adults go to the view they used last,
     // or their highest role.
     const views = viewsOf(profile);
-    if (!views.length) { window.location.href = 'hub.html'; return; }
     const last = lastView(uid);
     const view = views.includes(last) ? last : (views.includes('admin') ? 'admin' : views.includes('teacher') ? 'teacher' : 'parent');
+    // A pack code from a share link (site.js kept it): open My packs to see it
+    const pack = pendingPackFromLink();
+    if (pack) {
+      const mine = !views.length ? 'student' : view !== 'admin' ? view : views.includes('parent') ? 'parent' : views.includes('teacher') ? 'teacher' : '';
+      if (mine) { try { localStorage.removeItem('ll_pack'); } catch (e) {} window.location.href = `admin.html?mine=${mine}&code=${encodeURIComponent(pack)}`; return; }
+    }
+    if (!views.length) { window.location.href = 'hub.html'; return; }
     window.location.href = VIEW_HOME[view];
   })().finally(() => { _redirecting = null; });
   return _redirecting;

@@ -47,6 +47,10 @@ rules_version = '2';
 //     every 20 seconds, 20 a day, via supportLimits); only admins read them.
 //   Flashcard share codes (shareCodes): a student's own set, readable by
 //   anyone signed in with the code while on; admins list and turn off.
+//   Pack share codes (packShares, Dec 2026): a snapshot of a parent's or
+//   teacher's own pack. Anyone signed in with the code sees the preview while
+//   it's on; only people with Plus (and admins) read the snapshot to add a
+//   copy. Admins list them and can turn one off.
 //   Settings: any signed-in user can read; admins write.
 //   Deleted accounts (users.deleted, 14 days in Recently deleted): set and
 //   cleared only by the AI Worker (the owner too); nobody else can change it.
@@ -579,6 +583,46 @@ service cloud.firestore {
         && request.resource.data.uid == me()
         && request.resource.data.status == 'pending'
         && request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 500);
+    }
+
+    // ── Pack share codes (pack-share.js) ──────────────────
+    // A parent or teacher shares a snapshot of one of their own packs
+    // (packShares/{code}: name, outline and counts for the preview; the
+    // revision itself in chunks/{v<ver>_<n>}, JSON text). Anyone signed in
+    // with the code can read the preview while it's on. The chunks need
+    // Plus (or the owner, or an admin): adding a copy is part of Plus.
+    // Each family that adds a copy is recorded under copies/{uid}. Admins
+    // list them all and can turn a code off (adminOff); the owner can't undo it.
+    function packShareDoc(code) { return get(/databases/$(database)/documents/packShares/$(code)).data; }
+    function packShareOn(d) { return d.get('active', false) == true && d.get('adminOff', false) != true; }
+    match /packShares/{code} {
+      function validPackShare() {
+        return request.resource.data.ownerUid == me()
+          && isAdult(userDoc(me()))
+          && request.resource.data.code == code && code.matches('PK-[A-Z0-9]{5}')
+          && request.resource.data.name is string && request.resource.data.name.size() <= 120
+          && request.resource.data.chunks is int && request.resource.data.chunks >= 0 && request.resource.data.chunks <= 20
+          && request.resource.data.ver is int
+          && request.resource.data.get('outline', []) is list && request.resource.data.get('outline', []).size() <= 40;
+      }
+      allow get: if signedIn() && (resource.data.ownerUid == me() || isAdmin() || packShareOn(resource.data));
+      allow list: if isAdmin() || (signedIn() && resource.data.ownerUid == me());
+      allow create: if signedIn() && validPackShare() && request.resource.data.get('adminOff', false) != true;
+      allow update: if isAdmin() || (signedIn() && resource.data.ownerUid == me() && validPackShare()
+        && request.resource.data.get('adminOff', false) == resource.data.get('adminOff', false));
+      allow delete: if isAdmin() || (signedIn() && resource.data.ownerUid == me());
+      match /chunks/{n} {
+        allow read: if signedIn() && (isAdmin() || packShareDoc(code).ownerUid == me()
+          || (packShareOn(packShareDoc(code)) && iHavePlus()));
+        allow create, update: if signedIn() && packShareDoc(code).ownerUid == me() && n.matches('v[0-9]{1,15}_[0-9]{1,2}')
+          && request.resource.data.keys().hasOnly(['json']) && request.resource.data.json is string
+          && request.resource.data.json.size() <= 900000;
+        allow delete: if signedIn() && (isAdmin() || packShareDoc(code).ownerUid == me());
+      }
+      match /copies/{uid} {
+        allow create: if signedIn() && uid == me() && packShareOn(packShareDoc(code));
+        allow read: if isAdmin() || (signedIn() && packShareDoc(code).ownerUid == me());
+      }
     }
 
     // ── Library reports ───────────────────────────────────
