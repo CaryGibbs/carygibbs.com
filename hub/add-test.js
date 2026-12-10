@@ -16,14 +16,14 @@
 // role: 'parent' (adding for their students) or 'student' (for themselves).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210c';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210c';
-import { openSubjectBuilder } from './subject-builder.js?v=20261210c';
-import { emojiFor, SUBJECTS } from './make-revision.js?v=20261210c';
-import { isLanguageSubject } from './spelling.js?v=20261210c';
-import { schoolYearOptions, findYearPack, ensureYearPack, setSchoolYear } from './school-year.js?v=20261210c';
-import { genericTopicName } from './names.js?v=20261210c';
-import { logEvent } from './log.js?v=20261210c';
+import { db } from './firebase-config.js?v=20261210d';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210d';
+import { openSubjectBuilder } from './subject-builder.js?v=20261210d';
+import { emojiFor, SUBJECTS } from './make-revision.js?v=20261210d';
+import { isLanguageSubject } from './spelling.js?v=20261210d';
+import { schoolYearOptions, findYearPack, ensureYearPack, setSchoolYear } from './school-year.js?v=20261210d';
+import { genericTopicName } from './names.js?v=20261210d';
+import { logEvent } from './log.js?v=20261210d';
 import { doc, getDoc, getDocs, addDoc, updateDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
