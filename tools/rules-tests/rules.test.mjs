@@ -424,3 +424,24 @@ test('a pack added from a code cannot be shared on', async () => {
   await assertFails(updateDoc(doc(as('Q'), 'content/fromCode'), { sharedFrom: null }));
   await assertSucceeds(updateDoc(doc(as('Q'), 'content/fromCode'), { name: 'Renamed' }));
 });
+
+// ── Show me how (FB-75) ───────────────────────────────────
+test('students can\'t read Show me how hints directly (only through the AI Worker)', async () => {
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'hints/packP~s~t~q'), { status: 'ok', steps: ['a', 'b', 'c'], ps: 'packP~s' }); });
+  await assertFails(getDoc(doc(as('S'), 'hints/packP~s~t~q')));
+  await assertFails(setDoc(doc(as('P'), 'hints/packP~s~t~q'), { status: 'ok' }));
+  await assertSucceeds(getDoc(doc(as('A'), 'hints/packP~s~t~q')));
+  await assertSucceeds(updateDoc(doc(as('A'), 'hints/packP~s~t~q'), { status: 'ok', steps: ['x', 'y', 'z'] }));
+});
+test('a student reads only their own Show me how tries, and nobody writes them', async () => {
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'aiHints/S_2026-12-07'), { count: 1 }); });
+  await assertSucceeds(getDoc(doc(as('S'), 'aiHints/S_2026-12-07')));
+  await assertFails(getDoc(doc(as('S2'), 'aiHints/S_2026-12-07')));
+  await assertFails(setDoc(doc(as('S'), 'aiHints/S_2026-12-07'), { count: 0 }));
+});
+test('a student with a parent can\'t switch Show me how back on; the parent can; a student with no parent can', async () => {
+  await env.withSecurityRulesDisabled(async ctx => { await updateDoc(doc(ctx.firestore(), 'users/S'), { hintsOff: true }); });
+  await assertFails(updateDoc(doc(as('S'), 'users/S'), { hintsOff: false }));
+  await assertSucceeds(updateDoc(doc(as('P'), 'users/S'), { hintsOff: false }));
+  await assertSucceeds(updateDoc(doc(as('X'), 'users/X'), { hintsOff: true }));
+});

@@ -5,17 +5,17 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261210u';
+import { auth, db } from './firebase-config.js?v=20261210v';
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261210u';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261210u';
-import { openDeleteAccount } from './account.js?v=20261210u';
-import { formatAccountNo } from './account-no.js?v=20261210u';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261210u';
-import { sendPasswordEmail } from './mail.js?v=20261210u';
-import { openEmailChange } from './email-change.js?v=20261210u';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261210u';
-import { logEvent } from './log.js?v=20261210u';
+import { workerAction } from './ai.js?v=20261210v';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261210v';
+import { openDeleteAccount } from './account.js?v=20261210v';
+import { formatAccountNo } from './account-no.js?v=20261210v';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261210v';
+import { sendPasswordEmail } from './mail.js?v=20261210v';
+import { openEmailChange } from './email-change.js?v=20261210v';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261210v';
+import { logEvent } from './log.js?v=20261210v';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -58,6 +58,8 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
   const hereSummaries = summaryRoles.filter(k => !known || k === view);
   const otherSummaries = summaryRoles.filter(k => known && k !== view);
   const plus = hasPlus(profile);
+  // Show me how: a parent's setting for their student; students with no parent choose
+  const hasParent = !!(profile.parentUid || (profile.guardianIds || []).length);
   const trial = aiTrialLeft(profile);
   const plan = plus
     ? `<strong>Plus</strong>${hasFamilyPlus(profile) ? ' (through your family)' : viewsOf(profile).includes('admin') && profile.tier !== 'plus' ? ' (included as an admin)' : ''}`
@@ -100,6 +102,14 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
           <div id="as-ai"></div>
         </section>
         ${isParent || isAdmin ? '<section class="as-sec" id="as-share" hidden></section>' : ''}
+
+        ${isStudent(profile) ? `<section class="as-sec">
+          <h3>Show me how</h3>
+          ${hasParent ? `<p class="as-hint">${profile.hintsOff === true ? 'Off: your parent has switched it off, so wrong answers show the answer straight away.' : 'On: after a wrong answer in practice, you can take a step-by-step hint and try again. Your parent can switch it off.'}</p>`
+          : `<label class="as-check"><input type="checkbox" id="as-hints" ${profile.hintsOff === true ? '' : 'checked'}>
+            <span>Step-by-step hints on wrong answers<small>After a wrong answer in practice, take a hint a step at a time and try again before you see the answer. Untick to see the answer straight away.</small></span></label>
+          <span class="as-msg" id="as-hints-msg" role="status"></span>`}
+        </section>` : ''}
 
         <div class="as-group">Emails${profile.betaTester || isAdmin ? ' and beta testing' : ''}</div>
         <details class="as-sec as-fold" id="as-emails">
@@ -180,6 +190,16 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
     try { await sendPasswordEmail(email); rmsg.textContent = `Sent to ${email}. Check your inbox (and spam).`; }
     catch (e) { rmsg.textContent = `Couldn't send it: ${e.message}`; reset.disabled = false; }
   };
+  const hints = document.getElementById('as-hints'), hmsg = document.getElementById('as-hints-msg');
+  if (hints) hints.onchange = async () => {
+    const on = hints.checked;
+    hmsg.textContent = 'Saving…';
+    try {
+      await updateDoc(doc(db, 'users', user.uid), { hintsOff: !on });
+      profile.hintsOff = !on;
+      hmsg.textContent = on ? 'On.' : 'Off.';
+    } catch (e) { hints.checked = !on; hmsg.textContent = `Couldn't save: ${e.message}`; }
+  };
   const news = document.getElementById('as-news'), nmsg = document.getElementById('as-news-msg');
   if (news) news.onchange = async () => {
     const on = news.checked;
@@ -235,7 +255,7 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
 async function fillShare(user) {
   const el = document.getElementById('as-share');
   if (!el || user.isPreview) return;
-  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage, SHARE_KINDS, DEFAULT_SHARE_TEXTS } = await import('./referral.js?v=20261210u');
+  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage, SHARE_KINDS, DEFAULT_SHARE_TEXTS } = await import('./referral.js?v=20261210v');
   const settings = await getReferralSettings();
   if (!referralsLive(settings)) return;
   const r = await myCode();

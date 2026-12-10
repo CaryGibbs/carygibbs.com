@@ -13,8 +13,8 @@
 // Logging never blocks or breaks the action it records.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261210u';
-import { PROXY_URL } from './ai.js?v=20261210u';
+import { db, auth } from './firebase-config.js?v=20261210v';
+import { PROXY_URL } from './ai.js?v=20261210v';
 import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const KEEP_DAYS = 365;
@@ -52,6 +52,7 @@ export const ACTIONS = {
   'content.topic':       { label: 'Topic',                   cat: 'content' },
   'content.questions':   { label: 'Questions',               cat: 'content' },
   'content.keypoints':   { label: 'Key points',              cat: 'content' },
+  'content.hints':       { label: 'Show me how hints',       cat: 'content' },
   'content.read_page':   { label: 'Read a web page',         cat: 'content' },
   'content.topics_from_sheet': { label: 'Topics from a sheet', cat: 'content' },
   'content.make_revision': { label: 'Make revision', cat: 'content' },

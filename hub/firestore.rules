@@ -202,6 +202,9 @@ service cloud.firestore {
                                       'linkedAdults'])                                  // who may read my record: the Worker only
           && accountNoOK()
           && !gainsPlus()
+          // Show me how (hintsOff): a parent's setting once a student has a parent
+          && (!changedKeys().hasAny(['hintsOff'])
+              || (resource.data.get('parentUid', '') == '' && resource.data.get('guardianIds', []).size() == 0))
           && teacherIdsUpdateOK()
           && (!gainsAdmin() || adminInvite(newData().get('inviteCode', '')));
       }
@@ -555,6 +558,18 @@ service cloud.firestore {
       allow write: if false;
     }
     match /rateLimits/{id} { allow read, write: if false; }
+    // Show me how (FB-75): free tries used this week without Plus (Worker only): aiHints/{uid}_{monday}
+    match /aiHints/{id} {
+      allow get: if signedIn() && (isAdmin() || id.split('_')[0] == me());
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+    // Show me how hints, written and checked once per question: hints/{p~s~t~q}.
+    // Students get them through the AI Worker (which checks Plus and the free
+    // tries), so only admins read them here, and check, edit or approve them.
+    match /hints/{id} {
+      allow read, write: if isAdmin();
+    }
 
     // ── Parent link requests (parent-link.js) ─────────────
     // Id {parentUid}_{studentUid}. A parent asks to link with a student

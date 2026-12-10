@@ -23,6 +23,12 @@
 //                      Counted in pages and kept apart from the token allowances, so
 //                      a burst of results can't stop revision. Admins unlimited.
 //   action 'paperPages'  pages left this month for test papers   any signed-in user
+//   action 'hint'      "Show me how" hints on a wrong answer   Plus, or free tries a week
+//                      (aiHints/{uid}_{monday}, settings/aiLimits.freeHintsWeek, default 2,
+//                      0 = none). The question and topic are read with the person's own
+//                      sign-in, so they only get hints for questions they can see. Hints
+//                      are written once, checked, and kept in hints/{p~s~t~q} (Worker only).
+//   action 'hintAdmin'  write and check hints for a topic's questions   admins only
 //   action 'checkLinks'  checking resource links load        any signed-in user
 //   action 'readPage'    the words of up to 3 web pages, for  parents, teachers, admins
 //                        Create with AI (one page a link, as  and Plus; 40 pages a day;
@@ -531,6 +537,13 @@ export default {
       if (!user) return fail(401, 'Please sign in to use this');
       try { return reply(200, await paperPagesFor(env, user)); }
       catch (e) { return fail(e.status || 500, e.message || 'Could not check'); }
+    }
+
+    // ── "Show me how": step-by-step hints on a wrong answer (FB-75) ──
+    if (body.action === 'hint' || body.action === 'hintAdmin') {
+      if (!user) return fail(401, 'Please sign in to use this');
+      try { return reply(200, body.action === 'hint' ? await hintAction(env, user, body) : await hintAdminAction(env, user, body)); }
+      catch (e) { return reply(e.status || 500, { error: { code: e.code || '', message: e.message || 'Something went wrong', cap: e.cap } }); }
     }
 
     // ── AI request ──
@@ -3165,7 +3178,9 @@ function studentWeek(st, today) {
         focus: names(workOn.length ? i.focus : focusList).slice(0, 3), focusLabel: workOn.length ? 'To work on' : 'Getting there',
         inFocus: Number(i.focusUntil) > nowMs && focusList.length > 0, practised, tip: String(i.tip || '') };
     });
-  return { mins, prevMins, days: days.size, quizzes: quizzes.length, reviews, avg, good, weak, topics, streak, waiting, goal, papers,
+  // Show me how (FB-75): wrong answers worked through a step at a time, and how many were then right
+  const hints = week.reduce((a, s) => ({ used: a.used + (Number(s.hints?.used) || 0), helped: a.helped + (Number(s.hints?.helped) || 0) }), { used: 0, helped: 0 });
+  return { mins, prevMins, days: days.size, quizzes: quizzes.length, reviews, avg, good, weak, topics, streak, waiting, goal, papers, hints,
     lastDay, lastSubject: lastSession?.subject || '', exam, goals, recent: !!lastDay && dayGap(lastDay, today) <= 28 };
 }
 
@@ -3230,6 +3245,11 @@ function paperLine(p, first, html) {
   return html ? `<strong style="color:#123a4a;">${head}</strong> ${parts.join(' ')}` : `${head} ${parts.join(' ')}`;
 }
 
+// "Worked through 4 wrong answers a step at a time, and got 3 of them right after."
+function hintsLine(first, h) {
+  const n = h.used, r = Math.min(h.helped, n);
+  return `${first} worked through ${n} wrong answer${n === 1 ? '' : 's'} a step at a time${r ? `, and got ${r === n ? (n === 1 ? 'it' : 'all of them') : `${r} of them`} right after` : ''}. Using hints to work things out is a good habit.`;
+}
 function studentCard(st, w, today) {
   const first = escH(firstName(st.name) || 'Your student');
   const verdict = w.days >= 4 || w.mins >= 90 ? ['A strong week', '#1d7a4f'] : w.days >= 2 ? ['A steady week', '#123a4a'] : w.days === 1 ? ['A quiet week', '#8a6d1f'] : ['No revision this week', '#8a6d1f'];
@@ -3247,6 +3267,7 @@ function studentCard(st, w, today) {
   if (w.weak.length) lines.push(`<strong style="color:#b4502f;">Worth another look:</strong> ${w.weak.map(t => `${escH(t.name)} (${t.pct}%)`).join(', ')}`);
   (w.gaps || []).forEach(g => lines.push(`<strong style="color:#8a6d1f;">Not quizzed in 3 weeks or more (${escH(g.subject)}):</strong> ${escH(g.names.join(', '))}${g.more ? ` and ${g.more} more` : ''}.`));
   (w.papers || []).forEach(p => lines.push(paperLine(p, firstName(st.name) || 'Your student', true)));
+  if (w.hints?.used) lines.push(`<strong style="color:#0d8a7c;">Show me how:</strong> ${escH(hintsLine(firstName(st.name) || 'Your student', w.hints))}`);
   const plan = [];
   if (w.exam) { const n = dayGap(today, w.exam.start); plan.push(n <= 0 ? `${escH(w.exam.name || 'Exams')} now` : n === 1 ? `${escH(w.exam.name || 'Exams')} tomorrow` : `${escH(w.exam.name || 'Exams')} in ${n} days`); }
   if (w.goals !== null && w.days) plan.push(`Daily goal hit on ${w.goals} of 7 days`);
@@ -3279,6 +3300,7 @@ function studentText(st, w, today) {
   if (w.weak.length) out.push(`Worth another look: ${w.weak.map(t => `${t.name} (${t.pct}%)`).join(', ')}`);
   (w.gaps || []).forEach(g => out.push(`Not quizzed in 3 weeks or more (${g.subject}): ${g.names.join(', ')}${g.more ? ` and ${g.more} more` : ''}.`));
   (w.papers || []).forEach(p => out.push(paperLine(p, firstName(st.name) || 'Your student', false)));
+  if (w.hints?.used) out.push(`Show me how: ${hintsLine(firstName(st.name) || 'Your student', w.hints)}`);
   return out.join('\n');
 }
 
@@ -4877,4 +4899,273 @@ async function calFeedAction(env, user, body) {
   await fsCommit(tok, writes);
   if (mode !== 'settings') await workerLog(tok, user.uid, who, 'student.calendar', mode === 'reset' ? 'Calendar link reset (old link stopped)' : 'Calendar link made', { name: st.name || '', id: sid });
   return out(f);
+}
+
+/* ============================================================
+   "SHOW ME HOW" HINTS (FB-75, Medly gap 4)
+   On a wrong answer in practice, a student can ask for up to three steps:
+   a nudge to the right idea, the next step, then the full route. They try
+   again after each one. Not a chat: nothing the student types goes to the
+   AI. Hints are written from the topic's own notes, the question and its
+   stored answer, then checked by a second pass before anyone sees them,
+   and kept in hints/{p~s~t~q} (only this Worker and admins can read them):
+     { p, s, t, q, ps, sig, status: 'ok' | 'flagged', steps: [3], wrong:
+       [{ opt, why }] (multiple choice: why each wrong option is wrong),
+       covered (the notes cover it), problems, model, checkModel, by, at }
+   sig is a fingerprint of the question: if the question is edited, its
+   hints are written again. Official packs are written in Admin (hintAdmin);
+   anything else is written the first time someone asks, then kept.
+   Plus, or settings/aiLimits.freeHintsWeek free tries a week (default 2,
+   0 = none), counted per question in aiHints/{uid}_{monday}: all three
+   steps of one question are one try. A parent can switch Show me how off
+   for a student (users.hintsOff); students with no parent can too.
+   ============================================================ */
+const HINT_TYPES = ['mcq', 'fill', 'method'];
+const FREE_HINTS_DEFAULT = 2;
+const HINT_MODELS = { live: ['claude-haiku-5-5', 'claude-haiku-5-5'], admin: ['claude-haiku-5-5', 'claude-sonnet-5-5'] };   // [write, check]
+const hintIdOK = x => typeof x === 'string' && /^[^/~]{1,200}$/.test(x);
+const hintKey = (p, s, t, q) => [p, s, t, q].join('~');
+const encSeg = x => encodeURIComponent(String(x));
+const hintBase = (p, s, t) => `content/${encSeg(p)}/subjects/${encSeg(s)}/topics/${encSeg(t)}`;
+
+// Read a document as the person asking (their own sign-in), so the database
+// rules decide whether they can see it
+async function fsGetAs(idToken, path) {
+  const r = await fetch(`${FS}/${path}`, { headers: { Authorization: `Bearer ${idToken}` } });
+  if (r.status === 404) return null;
+  if (r.status === 403) throw oops(403, "You can't open that question");
+  if (!r.ok) throw oops(500, `Firestore read failed (${r.status})`);
+  return fields((await r.json()).fields);
+}
+
+const qTextOf = q => String(q.question || q.sentence || q.instruction || '');
+async function hintSig(q) {
+  const parts = JSON.stringify([q.type, qTextOf(q), (q.options || []).map(o => [o?.text || '', !!o?.correct]), q.answer ?? '', q.alternatives || [], q.explanation || '', q.method || '', (q.scheme || []).map(x => [x?.code, x?.desc])]);
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(parts)));
+  return [...h.slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// The topic's notes as lines (key points, grouped or flat; cards for flashcard sets)
+function hintNotes(topic) {
+  const out = [];
+  (topic?.keyPoints || []).forEach(k => {
+    if (k && Array.isArray(k.points)) k.points.forEach(p => p?.term && out.push(`- ${k.group ? `[${k.group}] ` : ''}${p.term}: ${p.explanation || ''}`));
+    else if (k && k.term) out.push(`- ${k.term}: ${k.explanation || ''}`);
+  });
+  if (!out.length) (topic?.cards || []).forEach(c => c?.term && out.push(`- ${c.term}: ${c.definition || ''}`));
+  let text = '', n = 0;
+  for (const l of out) { if (text.length + l.length > 9000) break; text += l.slice(0, 600) + '\n'; n++; }
+  return { text: text.trim(), n };
+}
+
+const studentFor = level => /a.?level|as level|year 1[23]|higher/i.test(level || '') ? 'sixth-form student'
+  : /ks2|sats|year [3-6]\b|primary/i.test(level || '') ? '10 or 11 year old' : /ks3|year [789]\b/i.test(level || '') ? '12 to 14 year old' : 'GCSE student';
+
+function hintFacts(q) {
+  const lines = [`The question (${{ mcq: 'multiple choice', fill: 'type the missing word or answer', method: 'maths, show your working' }[q.type] || q.type}): ${qTextOf(q)}`];
+  if (q.type === 'mcq') {
+    lines.push('Options:', ...(q.options || []).map(o => `- ${o?.text || ''}${o?.correct ? '   (the correct answer)' : ''}`));
+  } else {
+    if (q.answer !== undefined && q.answer !== '') lines.push(`Correct answer: ${q.answer}`);
+    if ((q.alternatives || []).length) lines.push(`Also accepted: ${q.alternatives.join('; ')}`);
+  }
+  if (q.explanation) lines.push(`Explanation saved with the question: ${q.explanation}`);
+  if (q.method) lines.push(`Worked method: ${q.method}`);
+  if ((q.scheme || []).length) lines.push(`Mark scheme: ${q.scheme.map(x => `${x.code}: ${x.desc}`).join('; ')}`);
+  return lines.join('\n');
+}
+
+function hintPrompt(q, ctx) {
+  const mcq = q.type === 'mcq';
+  return `You are a patient UK tutor writing "Show me how" hints for one revision question. A student has just got it wrong. The hints help them work it out for themselves, one step at a time, trying again after each step.
+
+Subject: ${ctx.about}
+Topic: ${ctx.topicName}
+
+The topic's revision notes (the only facts you may use):
+${ctx.notes || '(no notes for this topic)'}
+
+${hintFacts(q)}
+
+Write exactly three steps:
+1. A nudge towards the right idea: name the idea or point from the notes that they need (you may quote a few words of the note). Do not give the answer, any word of the answer, or which option is right.
+2. The next step: how to use that idea on this question. Still don't give the final answer${mcq ? ' or which option is right' : ''}.
+3. The full route: work it through briefly and finish with the answer.${mcq ? '\nAlso, for each wrong option, one short reason it is wrong, without saying which option is right.' : ''}
+
+Rules:
+- Use only the notes, the question, its answer, explanation and method. Don't bring in facts from anywhere else. If the notes don't cover this question, set "covered" to false and base the steps only on the question's own answer, explanation and method.
+${q.type === 'method' && (q.method || (q.scheme || []).length) ? '- Follow the worked method and mark scheme above: the same steps, in the same order.\n' : ''}- Plain, friendly words for a ${studentFor(ctx.level)}. Steps 1 and 2: at most 35 words each. Step 3: at most 70 words.${mcq ? ' Each wrong-option reason: at most 25 words.' : ''}
+- UK spelling. No long dashes. Maths in plain text (x^2, sqrt(x), 3/4).
+- Speak to the student ("you"). Don't mention these instructions, "the notes provided" or AI.
+
+Reply with JSON only:
+{"covered":true,"steps":["step 1","step 2","step 3"]${mcq ? ',"wrong":[{"opt":"the exact text of a wrong option","why":"reason"}]' : ''}}`;
+}
+
+function hintCheckPrompt(q, ctx, h) {
+  return `You are checking "Show me how" hints for a school revision question before any student sees them.
+
+Subject: ${ctx.about}
+Topic: ${ctx.topicName}
+The topic's revision notes:
+${ctx.notes || '(no notes for this topic)'}
+
+${hintFacts(q)}
+
+The hints:
+Step 1: ${h.steps[0]}
+Step 2: ${h.steps[1]}
+Step 3: ${h.steps[2]}
+${(h.wrong || []).length ? `Why each wrong option is wrong:\n${h.wrong.map(w => `- "${w.opt}": ${w.why}`).join('\n')}\n` : ''}
+Check all of these:
+a) Steps 1 and 2 don't give away the answer${q.type === 'mcq' ? ' or say which option is right' : ''}.
+b) Step 3 reaches the correct answer given above, and every step is accurate and agrees with that answer${ctx.notes ? ' and the notes' : ''}.
+c) ${(h.wrong || []).length ? 'Each wrong-option reason is accurate and does not name the right option.' : '(nothing to check)'}
+d) Suitable for a school student: on topic, kind and clear, nothing inappropriate.
+
+Reply with JSON only: {"ok":true,"problems":[]} or {"ok":false,"problems":["what is wrong, briefly"]}`;
+}
+
+// One call to Claude for a JSON reply: { json, input, output, model }
+async function hintClaude(env, model, prompt, maxTokens) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model, max_tokens: maxTokens, messages: [{ role: 'user', content: prompt }] }),
+  });
+  const text = await r.text();
+  if (!r.ok) {
+    const pr = aiProblem(r.status, text);
+    throw Object.assign(oops(503, pr?.kind === 'paused' ? 'Show me how is paused for a moment. Please try again later.' : 'Lobe Limpet is very busy right now. Please try again in a minute.'), { code: pr?.kind === 'paused' ? 'ai_paused' : 'ai_busy' });
+  }
+  const d = JSON.parse(text);
+  const out = (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+  const a = out.indexOf('{'), b = out.lastIndexOf('}');
+  let json = null;
+  try { json = a >= 0 && b > a ? JSON.parse(out.slice(a, b + 1)) : null; } catch (e) { json = null; }
+  const u = d.usage || {};
+  return { json, model, input: (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0), output: u.output_tokens || 0 };
+}
+
+// Checks that need no AI: three steps, and steps 1 and 2 don't contain the answer
+function hintShapeProblems(q, h) {
+  const p = [];
+  if (!h || !Array.isArray(h.steps) || h.steps.length !== 3 || h.steps.some(x => typeof x !== 'string' || !x.trim())) return ['The reply did not have three steps'];
+  const norm = x => ` ${String(x || '').toLowerCase().replace(/[^a-z0-9.\/^]+/g, ' ').trim()} `;
+  const answers = q.type === 'mcq' ? (q.options || []).filter(o => o?.correct).map(o => o.text) : [q.answer, ...(q.alternatives || [])];
+  for (const ans of answers) {
+    const a = norm(ans).trim();
+    if (!a || a.length < 3 || /^[\d.\/ ]+$/.test(a) && a.length < 4) continue;   // too short to spot reliably
+    if (norm(h.steps[0]).includes(` ${a} `) || norm(h.steps[1]).includes(` ${a} `)) { p.push('Step 1 or 2 gives away the answer'); break; }
+  }
+  if (q.type === 'mcq' && h.wrong !== undefined && !Array.isArray(h.wrong)) p.push('Wrong-option reasons were not a list');
+  return p;
+}
+
+// Write and check the hints for one question, and keep them. Returns the hints record.
+async function writeHints(env, svc, { p, s, t, q, qd, sig, topic, subj, mode, user, who }) {
+  const [writeModel, checkModel] = HINT_MODELS[mode] || HINT_MODELS.live;
+  const notes = hintNotes(topic);
+  const ctx = { about: [subj?.level, subj?.examBoard, subj?.name].filter(Boolean).join(' ') || 'revision', level: subj?.level || '', topicName: topic?.name || 'Topic', notes: notes.text };
+  let h = null, problems = [], input = 0, output = 0, status = 'flagged';
+  for (let attempt = 0; attempt < 2 && status !== 'ok'; attempt++) {
+    const w = await hintClaude(env, writeModel, hintPrompt(qd, ctx), 2500);
+    input += w.input; output += w.output;
+    const j = w.json || {};
+    h = { steps: Array.isArray(j.steps) ? j.steps.map(x => String(x || '').trim().slice(0, 700)) : [], covered: j.covered !== false && notes.n > 0,
+      wrong: qd.type === 'mcq' && Array.isArray(j.wrong) ? j.wrong.filter(x => x && x.opt && x.why).map(x => ({ opt: String(x.opt).slice(0, 300), why: String(x.why).slice(0, 400) })).slice(0, 8) : [] };
+    problems = hintShapeProblems(qd, h);
+    if (problems.length) continue;
+    const c = await hintClaude(env, checkModel, hintCheckPrompt(qd, ctx, h), 1200);
+    input += c.input; output += c.output;
+    if (c.json && c.json.ok === true) { status = 'ok'; problems = []; }
+    else problems = (Array.isArray(c.json?.problems) ? c.json.problems : ['The check could not be read']).map(x => String(x).slice(0, 300)).slice(0, 5);
+  }
+  const rec = {
+    p, s, t, q, ps: `${p}~${s}`, sig, status, steps: h?.steps || [], wrong: h?.wrong || [], covered: !!h?.covered,
+    problems, model: writeModel, checkModel, by: mode, byUid: user.uid,
+    qtext: qTextOf(qd).slice(0, 300), topicName: String(topic?.name || '').slice(0, 120), subjectName: String(subj?.name || '').slice(0, 120),
+    at: Date.now(),
+  };
+  await fsCommit(svc, [fsSetDoc(`hints/${encSeg(hintKey(p, s, t, q))}`, rec)]);
+  // Counted like any AI use (admins' own use is unlimited)
+  await recordUsage(svc, user, who, londonDay(), 'hints', writeModel, input, output).catch(e => console.warn('Hint usage not saved:', e.message));
+  return rec;
+}
+
+function hintIds(body) {
+  const ids = ['p', 's', 't', 'q'].map(k => String(body[k] || ''));
+  if (!ids.every(hintIdOK)) throw oops(400, 'Which question is this?');
+  return ids;
+}
+
+async function hintAction(env, user, body) {
+  const [p, s, t, q] = hintIds(body);
+  const svc = await serviceToken(env);
+  const [who, limits] = await Promise.all([fsGet(svc, `users/${user.uid}`), fsGet(svc, 'settings/aiLimits').catch(() => null)]);
+  if (!who) throw oops(403, 'Please sign in again');
+  const isAdmin = user.uid === OWNER_UID || rolesOf(who).has('admin');
+  if (who.hintsOff === true && !isAdmin) throw Object.assign(oops(403, 'Show me how is switched off for this account.'), { code: 'hints_off' });
+  // The question, as the person asking can see it (their own sign-in)
+  const base = hintBase(p, s, t);
+  const qd = await fsGetAs(user.idToken, `${base}/questions/${encSeg(q)}`);
+  if (!qd || !HINT_TYPES.includes(qd.type)) throw Object.assign(oops(404, "Show me how isn't available for this question."), { code: 'hints_unavailable' });
+  // Plus, or this week's free tries (asking again on the same question is free)
+  const key = hintKey(p, s, t, q);
+  const isPlus = isAdmin || ownPlus(who) || await familyPlusOf(svc, who, user.uid);
+  let week = '', cap = 0, used = 0, seen = true;
+  if (!isPlus) {
+    cap = Number(limits?.freeHintsWeek ?? FREE_HINTS_DEFAULT);
+    week = londonWeek();
+    const rec = await fsGet(svc, `aiHints/${user.uid}_${week}`).catch(() => null);
+    used = Number(rec?.count) || 0;
+    seen = (rec?.keys || []).includes(key);
+    if (!seen && !(cap > 0 && used < cap)) {
+      throw Object.assign(oops(402, cap > 0 ? `You've used this week's ${cap} free tries of Show me how. They start again on Monday.` : 'Show me how comes with Plus.'), { code: 'hints_used_up', cap });
+    }
+  }
+  // Kept hints if they still match the question; otherwise write and check them now
+  const sig = await hintSig(qd);
+  let h = await fsGet(svc, `hints/${encSeg(key)}`).catch(() => null);
+  const recentFlag = h && h.sig === sig && h.status !== 'ok' && Number(h.at) > Date.now() - 7 * 86400000;
+  if (!(h && h.sig === sig && h.status === 'ok') && !recentFlag) {
+    const [topic, subj] = await Promise.all([fsGetAs(user.idToken, base), fsGetAs(user.idToken, `content/${encSeg(p)}/subjects/${encSeg(s)}`).catch(() => null)]);
+    h = await writeHints(env, svc, { p, s, t, q, qd, sig, topic, subj, mode: 'live', user, who });
+  }
+  if (!h || h.status !== 'ok') throw Object.assign(oops(409, "Show me how isn't ready for this question yet."), { code: 'hints_unavailable' });
+  // Count the try (once per question a week)
+  if (!isPlus && !seen) {
+    const inc = (fieldPath, n) => ({ fieldPath, increment: { integerValue: String(n) } });
+    await fsCommit(svc, [{
+      update: { name: `${DOCS}/aiHints/${user.uid}_${week}`, fields: { uid: { stringValue: user.uid }, week: { stringValue: week }, lastAt: tsv(new Date()), expireAt: tsv(new Date(Date.now() + 60 * 86400000)) } },
+      updateMask: { fieldPaths: ['uid', 'week', 'lastAt', 'expireAt'] },
+      updateTransforms: [inc('count', 1), { fieldPath: 'keys', appendMissingElements: { values: [{ stringValue: key }] } }],
+    }]);
+    used++;
+  }
+  // Only the reason for the option they picked (the full list would point at the right one)
+  const chosen = String(body.chosen || '').trim().toLowerCase();
+  const why = chosen ? (h.wrong || []).find(w => String(w.opt || '').trim().toLowerCase() === chosen)?.why || '' : '';
+  return { steps: h.steps, why, covered: h.covered !== false, plus: !!isPlus, cap: isPlus ? null : cap, left: isPlus ? null : Math.max(0, cap - used) };
+}
+
+// Admins: write and check the hints for one question (official packs, in Admin → Show me how)
+async function hintAdminAction(env, user, body) {
+  const svc = await serviceToken(env);
+  const who = await fsGet(svc, `users/${user.uid}`);
+  if (!(user.uid === OWNER_UID || rolesOf(who).has('admin'))) throw oops(403, 'Admins only');
+  const [p, s, t, q] = hintIds(body);
+  const base = hintBase(p, s, t);
+  const qd = await fsGet(svc, `${base}/questions/${encSeg(q)}`);
+  if (!qd) throw oops(404, 'That question has gone');
+  if (!HINT_TYPES.includes(qd.type)) return { skipped: 'type' };
+  const sig = await hintSig(qd);
+  const key = hintKey(p, s, t, q);
+  if (!body.force) {
+    const h = await fsGet(svc, `hints/${encSeg(key)}`).catch(() => null);
+    if (h && h.sig === sig && (h.status === 'ok' || h.status === 'flagged')) return { skipped: 'done', status: h.status };
+  }
+  const [topic, subj] = await Promise.all([fsGet(svc, base), fsGet(svc, `content/${encSeg(p)}/subjects/${encSeg(s)}`).catch(() => null)]);
+  const rec = await writeHints(env, svc, { p, s, t, q, qd, sig, topic, subj, mode: 'admin', user, who });
+  return { status: rec.status, problems: rec.problems, steps: rec.steps, sig };
 }

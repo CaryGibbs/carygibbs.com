@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261210u"></script>
+  <script src="dev-flag.js?v=20261210v"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261210u">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261210u">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261210u">
-  <link rel="manifest" href="manifest.webmanifest?v=20261210u">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261210v">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261210v">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261210v">
+  <link rel="manifest" href="manifest.webmanifest?v=20261210v">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261210u">
-  <script src="icons.js?v=20261210u"></script>
-  <script src="help-sheet.js?v=20261210u" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261210v">
+  <script src="icons.js?v=20261210v"></script>
+  <script src="help-sheet.js?v=20261210v" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -510,7 +510,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261210u">
+  <link rel="stylesheet" href="ui.css?v=20261210v">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -700,6 +700,17 @@
       <div class="feedback-correct-answer" id="feedback-correct-answer"></div>
     </div>
 
+    <!-- Show me how (FB-75): step-by-step hints on a wrong answer, then try again -->
+    <div class="hint-box" id="hint-box" hidden>
+      <p class="hint-lead" id="hint-lead"></p>
+      <div class="hint-steps" id="hint-steps"></div>
+      <div class="hint-acts" id="hint-acts">
+        <button type="button" class="btn btn-secondary" id="hint-more">💡 Show me how</button>
+        <button type="button" class="btn btn-ghost" id="hint-answer">See the answer</button>
+      </div>
+      <div class="hint-note" id="hint-note"></div>
+    </div>
+
     <div class="q-footer">
       <button class="btn btn-ghost" id="btn-skip" style="display:none;" type="button">Skip</button>
       <button class="btn btn-primary btn-next" id="btn-submit" onclick="submitAnswer()">Check answer</button>
@@ -793,26 +804,28 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261210u';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261210u';
-import { marksLeft, marksLeftText } from './marks.js?v=20261210u';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261210u';
-import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261210u';
-import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261210u';
-import { showPlusUpsell } from './plus.js?v=20261210u';
-import { askClaude, jsonOf } from './ai.js?v=20261210u';
-import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261210u';
-import { logEvent } from './log.js?v=20261210u';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261210u';
-import { showBadgePops } from './badge-pop.js?v=20261210u';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261210u';
-import { inOrder } from './order.js?v=20261210u';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261210u';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261210u';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261210u';
-import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261210u';
-import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261210u';
+import { auth, db } from './firebase-config.js?v=20261210v';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261210v';
+import { marksLeft, marksLeftText } from './marks.js?v=20261210v';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261210v';
+import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261210v';
+import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261210v';
+import { showPlusUpsell } from './plus.js?v=20261210v';
+import { askClaude, jsonOf } from './ai.js?v=20261210v';
+import { awardXp, getLevelInfo, LEVELS, BADGES } from './gamification.js?v=20261210v';
+import { logEvent } from './log.js?v=20261210v';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261210v';
+import { showBadgePops } from './badge-pop.js?v=20261210v';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261210v';
+import { inOrder } from './order.js?v=20261210v';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261210v';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261210v';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261210v';
+import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261210v';
+import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261210v';
+import { hintable, fetchHints, stepsHtml, hintTriesText, HINT_CSS, FREE_HINTS_DEFAULT } from './hints.js?v=20261210v';
 addChartStyles();
+document.head.insertAdjacentHTML('beforeend', `<style>${HINT_CSS}</style>`);
 import {
   collection, getDocs, getDoc, query, orderBy,
   doc, updateDoc, arrayUnion
@@ -1356,6 +1369,7 @@ function pickQuestions() {
 
 function beginQuestions() {
   currentIdx = 0; score = 0; selectedMCQIdx = null; results = []; answerLog = []; unmarked = new Set(); resetTally();
+  helpedIdx.clear(); hintedIdx.clear(); Object.keys(reviewHints).forEach(k => delete reviewHints[k]);
   paperMarks = []; answeredAt = [];
   if (paper?.exam) { const ex = buildExam(paper.baseMinutes); questions = ex.qs; paper.total = ex.total; }
   else questions = paper ? questionPool.slice() : pickQuestions();
@@ -1697,6 +1711,7 @@ function renderQuestion() {
   // Hide all inputs
   document.querySelectorAll('.q-input').forEach(el => el.style.display = 'none');
   document.getElementById('feedback-banner').classList.remove('visible','correct','wrong');
+  resetHelp();
   document.getElementById('btn-submit').style.display = 'inline-flex';
   document.getElementById('btn-submit').textContent = paper ? (currentIdx < questions.length - 1 ? 'Next →' : `Finish the ${paper.exam ? 'exam' : 'paper'}`) : 'Check answer';
   document.getElementById('btn-skip').style.display = paper ? 'inline-flex' : 'none';
@@ -2063,16 +2078,25 @@ window._submitAnswer = async function() {
     logAnswer({ yours: optName(selectedMCQIdx), right: optName(rightIdx) });
     if (paper) { paperAnswered(correct ? 1 : 0, 1); return; }
 
-    document.querySelectorAll('.option-btn').forEach((btn, i) => {
+    const picked = selectedMCQIdx;
+    const markAll = () => document.querySelectorAll('.option-btn').forEach((btn, i) => {
       btn.disabled = true;
       btn.querySelector('.opt-cap')?.removeAttribute('hidden');
       if (opts[i]?.correct) btn.classList.add('correct');
-      else if (i === selectedMCQIdx) btn.classList.add('wrong');
+      else if (i === picked) btn.classList.add('wrong');
     });
-
-    if (correct) { score++; showFeedback(true, q.explanation || ''); }
-    else showFeedback(false, q.explanation || '', optName(rightIdx));
-    showNextBtn();
+    if (correct) {
+      markAll();
+      if (helpingNow()) rightWithHelp(q);
+      else { score++; showFeedback(true, q.explanation || ''); }
+      showNextBtn();
+    } else {
+      const reveal = () => { markAll(); showFeedback(false, q.explanation || '', optName(rightIdx)); showNextBtn(); };
+      // Show me how: mark just their pick for now, and hold the answer back
+      if (offerHelp(q, reveal, opts[picked]?.text || '')) {
+        document.querySelectorAll('.option-btn').forEach((btn, i) => { btn.disabled = true; btn.classList.remove('selected'); if (i === picked) btn.classList.add('wrong'); });
+      } else reveal();
+    }
   }
 
   else if (q.type === 'fill') {
@@ -2091,13 +2115,14 @@ window._submitAnswer = async function() {
     logAnswer({ yours: userAns, right: q.answer || '' });
     if (paper) { paperAnswered(check.correct ? 1 : 0, 1); return; }
     inp.classList.add(check.correct ? 'correct' : 'wrong');
-
     if (check.correct) {
-      score++;
-      showFeedback(true, q.explanation || '', '', check.nearMiss ? check.answer : '');
+      if (helpingNow()) rightWithHelp(q);
+      else { score++; showFeedback(true, q.explanation || '', '', check.nearMiss ? check.answer : ''); }
+      showNextBtn();
+    } else {
+      const reveal = () => { inp.disabled = true; showFeedback(false, q.explanation || '', q.answer); showNextBtn(); };
+      if (!offerHelp(q, reveal)) reveal();
     }
-    else showFeedback(false, q.explanation || '', q.answer);
-    showNextBtn();
   }
 
   else if (q.type === 'short') {
@@ -2155,6 +2180,8 @@ window._submitAnswer = async function() {
     }
     a.classList.add(right ? 'correct' : 'wrong');
     document.getElementById('btn-submit').style.display = 'none';
+    // Show me how first; "See the answer" then checks the working as usual
+    if (!right && offerHelp(q, () => { w.disabled = true; a.disabled = true; markMethodNow(q, ans, work, false); })) return;
     markMethodNow(q, ans, work, right);
   }
 
@@ -2193,7 +2220,8 @@ async function markMethodNow(q, ans, work, right) {
   document.getElementById('method-score').textContent = r.how === 'used_up' ? '–' : `${r.got}/${r.of}`;
   document.getElementById('method-score-label').textContent = r.how === 'used_up' ? 'working not checked' : 'marks';
   extra.innerHTML = '';
-  if (right) { score++; fb.innerHTML = `<strong>Correct!</strong> ${esc(q.explanation || '')}`; }
+  if (right && helpingNow()) { markHelped(); fb.innerHTML = `<strong>Right, with help.</strong> ${esc(q.explanation || '')}`; }
+  else if (right) { score++; fb.innerHTML = `<strong>Correct!</strong> ${esc(q.explanation || '')}`; }
   else if (!work) fb.innerHTML = `<strong>Not quite.</strong> The answer is <strong>${esc(q.answer)}</strong>. You didn't show any working, so there was nothing to give a method mark for. In the real test, a correct method can earn a mark even when the answer is wrong.`;
   else if (r.how === 'ai') fb.innerHTML = `<strong>${r.got ? 'Method mark!' : 'Not quite.'}</strong> The answer is <strong>${esc(q.answer)}</strong>. ${esc(r.feedback)}`;
   else if (r.how === 'used_up') {
@@ -2480,6 +2508,130 @@ function showNextBtn() {
     currentIdx < questions.length - 1 ? 'Next →' : 'See results';
 }
 
+/* ── Show me how (FB-75) ────────────────────────────────────
+   A wrong answer in practice (multiple choice, fill the blank, maths
+   answers): step-by-step hints instead of the answer straight away, then
+   another go after each step (see hints.js). Right after a hint is
+   "right with help": not counted right, so it comes back in reviews sooner. */
+let helping = null;           // { idx, q, steps, shown, why, chosen, reveal, done }
+const helpedIdx = new Set();  // questions right after a hint
+const hintedIdx = new Set();  // questions where Show me how was opened
+let hintsLeft = null;         // without Plus: free tries left this week (known after the first)
+const helpingNow = () => !!helping && helping.idx === currentIdx && !helping.done;
+
+function resetHelp() {
+  helping = null;
+  document.getElementById('hint-box').hidden = true;
+  document.getElementById('hint-steps').innerHTML = '';
+  document.getElementById('hint-note').textContent = '';
+}
+// Returns false when Show me how isn't on offer: the caller shows the answer as usual
+function offerHelp(q, reveal, chosen = '') {
+  if (paper || isPreview() || !hintable(q, currentProfile)) return false;
+  if (helpingNow()) {
+    helping.reveal = reveal;
+    if (helping.shown >= 3) return false;   // every step seen: show the answer now
+    helping.waiting = true;                 // another go comes with the next step
+    showFeedback(false, '', '');
+    document.getElementById('feedback-result').innerHTML = '<i data-icon="circle-x"></i> Still not quite';
+    drawHelp(); return true;
+  }
+  helping = { idx: currentIdx, q, steps: null, shown: 0, why: '', chosen, reveal, done: false };
+  showFeedback(false, '', '');
+  drawHelp(); return true;
+}
+function drawHelp() {
+  const h = helping;
+  document.getElementById('hint-box').hidden = false;
+  document.getElementById('hint-acts').hidden = false;
+  document.getElementById('hint-steps').innerHTML = h.steps ? stepsHtml(h.steps, h.shown, h.why, h.chosen) : '';
+  const more = document.getElementById('hint-more');
+  more.disabled = false;
+  more.hidden = h.shown >= 3;
+  more.innerHTML = h.shown ? '💡 Next step' : `💡 Show me how${plusMarking() || hintsLeft ? '' : ' <span class="hint-plus">PLUS</span>'}`;
+  document.getElementById('hint-lead').textContent = !h.shown ? 'Want to work it out? Show me how gives you a step at a time, and you try again after each one.'
+    : h.waiting ? 'Take the next step, then have another go.'
+    : h.shown < 3 ? 'Have another go, or take the next step.' : 'Now have another go.';
+  document.getElementById('hint-note').textContent = plusMarking() ? ''
+    : hintsLeft !== null ? `${hintTriesText(hintsLeft)} (one try covers every step of a question). Unlimited with Plus.`
+    : 'Comes with Plus, with free tries every week.';
+  // Try again once there's a step to work from
+  const sub = document.getElementById('btn-submit');
+  if (h.shown && !h.waiting) { sub.style.display = 'inline-flex'; sub.textContent = 'Try again'; } else sub.style.display = 'none';
+  document.getElementById('btn-next').style.display = 'none';
+}
+async function nextStep() {
+  const h = helping;
+  if (!h || h.done || h.idx !== currentIdx) return;
+  const more = document.getElementById('hint-more');
+  if (!h.steps) {
+    more.disabled = true;
+    more.innerHTML = '<span class="hint-busy"><span class="spinner" style="width:14px;height:14px;border-width:2px;"></span> Working it out…</span>';
+    try {
+      const r = await fetchHints(h.q, h.chosen);
+      if (helping !== h) return;
+      h.steps = r.steps; h.why = r.why || '';
+      hintsLeft = r.plus ? null : r.left;
+      hintedIdx.add(h.idx);
+    } catch (e) {
+      if (helping !== h) return;
+      console.warn('Show me how:', e.code || e.status || '', e.message);
+      if (e.code === 'hints_used_up') { hintsLeft = 0; showPlusUpsell('Show me how'); }
+      else if (e.code === 'hints_off') currentProfile.hintsOff = true;
+      else showToast(e.code === 'hints_unavailable' ? "Show me how isn't ready for this question yet, so here's the answer." : e.message, 'info');
+      return showAnswerNow();
+    }
+  }
+  h.shown = Math.min(3, h.shown + 1);
+  h.waiting = false;
+  if (answerLog[h.idx]) answerLog[h.idx].hints = h.shown;
+  retryInputs(h.q);
+  drawHelp();
+  document.getElementById('hint-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+// Open the answer up again for another go
+function retryInputs(q) {
+  answered = false;
+  document.getElementById('feedback-banner').classList.remove('visible', 'correct', 'wrong');
+  if (q.type === 'mcq') {
+    selectedMCQIdx = null;
+    document.querySelectorAll('.option-btn').forEach(b => { b.disabled = b.classList.contains('wrong'); b.classList.remove('selected'); });
+  } else if (q.type === 'fill') {
+    const inp = document.getElementById('fill-input');
+    inp.disabled = false; inp.classList.remove('wrong'); inp.value = '';
+  } else if (q.type === 'method') {
+    const a = document.getElementById('method-answer'), w = document.getElementById('method-working');
+    a.disabled = false; w.disabled = false; a.classList.remove('wrong');
+  }
+}
+function showAnswerNow() {
+  const h = helping;
+  if (!h || h.done || h.idx !== currentIdx) return;
+  h.done = true; answered = true;
+  document.getElementById('hint-acts').hidden = true;
+  document.getElementById('hint-note').textContent = '';
+  if (h.shown) document.getElementById('hint-lead').textContent = 'Here are the steps again, with the answer below.';
+  else document.getElementById('hint-box').hidden = true;
+  if (h.q.type === 'mcq') document.querySelectorAll('.option-btn').forEach(b => { b.disabled = true; b.classList.remove('selected'); });
+  if (h.q.type === 'fill') document.getElementById('fill-input').disabled = true;
+  h.reveal();
+}
+function markHelped() {
+  helpedIdx.add(currentIdx);
+  if (answerLog[currentIdx]) Object.assign(answerLog[currentIdx], { helped: true, hints: helping.shown });
+  helping.done = true;
+  document.getElementById('hint-acts').hidden = true;
+  document.getElementById('hint-note').textContent = '';
+  document.getElementById('hint-lead').textContent = 'You got there. It\'ll come back in your review soon, to help it stick.';
+}
+function rightWithHelp(q) {
+  markHelped();
+  showFeedback(true, q.explanation || '');
+  document.getElementById('feedback-result').innerHTML = '<i data-icon="circle-check"></i> Right, with help';
+}
+document.getElementById('hint-more').onclick = nextStep;
+document.getElementById('hint-answer').onclick = showAnswerNow;
+
 /* ── Next question ───────────────────────────────────────── */
 window._nextQuestion = function() {
   results[currentIdx] = score > scoreAtStart;
@@ -2575,6 +2727,8 @@ async function showResults() {
       tids: [...new Set(questions.map(q => q.loc?.t || q.topicId).filter(Boolean))],
     };
     if (chosenTopics && !allChosen()) session.scope = { n: chosenTopics.size, of: usableTopics().length };
+    // Show me how: questions it was used on, and how many were then right (parents see this)
+    if (hintedIdx.size) session.hints = { used: hintedIdx.size, helped: helpedIdx.size };
     if (reviewMode) session.review = true;   // (Firestore won't store 'undefined')
     if (reviewScoped) session.reviewScope = { p: reviewP, s: reviewS, t: reviewT || null, name: reviewLabel || '' };   // a subject or topic review
     // A timed paper: scored in marks; what they had when the time ran out
@@ -2712,7 +2866,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261210u');
+    const { openSupport } = await import('./support.js?v=20261210v');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,
@@ -2731,18 +2885,21 @@ function logAnswer(extra) {
     why: q.explanation || '',
     ...extra,
   };
+  if (helpingNow() && helping.shown) answerLog[currentIdx].hints = helping.shown;
 }
 let ansFilter = 'all';
+const reviewHints = {};   // Show me how opened in the answers at the end, by question
 function renderAnswerReview() {
   const box = document.getElementById('ans-review');
   const items = questions.map((q, i) => {
     const a = answerLog[i] || { type: q.type, text: q.question || q.sentence || q.instruction || '', why: q.explanation || '' };
-    const status = unmarked.has(i) ? 'unmarked' : results[i] ? 'right' : 'wrong';
+    const status = unmarked.has(i) ? 'unmarked' : results[i] ? 'right' : helpedIdx.has(i) ? 'helped' : 'wrong';
     return { i, a, status };
   });
   if (!items.length) { box.style.display = 'none'; return; }
   box.style.display = 'block';
-  const nWrong = items.filter(x => x.status === 'wrong').length;
+  const inWrong = st => st === 'wrong' || st === 'helped';   // right with help sits with the ones to look at again
+  const nWrong = items.filter(x => inWrong(x.status)).length;
   const nRight = items.filter(x => x.status === 'right').length;
   // Start on the wrong ones if there are any: that's where the learning is
   ansFilter = nWrong ? 'wrong' : 'all';
@@ -2756,6 +2913,7 @@ function renderAnswerReview() {
   function body({ a, status, i }) {
     const bad = status === 'wrong';
     let html = chartHtml(questions[i]?.chart);
+    if (status === 'helped') html += `<div class="ans-row ans-label">💡 Right with help: you got there after ${a.hints || 1} step${(a.hints || 1) === 1 ? '' : 's'} of Show me how. It'll come back in your review soon.</div>`;
     const qq = questions[i];
     if (hasChartOptions(qq)) {
       // The diagram choices again, small, with the right one marked
@@ -2789,21 +2947,27 @@ function renderAnswerReview() {
     } else if (a.why) {
       html += `<div class="ans-why"><span class="ans-label">${bad ? 'Why' : 'Explanation'}</span>${esc(a.why)}</div>`;
     }
+    // Show me how for a wrong one (Exam mode and papers have it here, not during the exam)
+    if (bad && hintable(qq, currentProfile) && !a.hints && !isPreview()) {
+      const got = reviewHints[i];
+      html += `<div class="ans-hints" data-hint-i="${i}">${got?.steps ? `<span class="ans-label">Show me how</span><div class="hint-steps">${stepsHtml(got.steps, 3, got.why, got.picked)}</div>`
+        : `<button type="button" class="btn btn-secondary ans-hint-btn">💡 Show me how${plusMarking() || hintsLeft ? '' : ' <span class="hint-plus">PLUS</span>'}</button>`}</div>`;
+    }
     return html;
   }
 
   function draw() {
     document.querySelectorAll('#ans-filters .ans-filter').forEach(b => b.classList.toggle('on', b.dataset.f === ansFilter));
-    const shown = items.filter(x => ansFilter === 'all' || x.status === ansFilter);
+    const shown = items.filter(x => ansFilter === 'all' || x.status === ansFilter || (ansFilter === 'wrong' && inWrong(x.status)));
     const list = document.getElementById('ans-list');
     if (!shown.length) {
       list.innerHTML = `<div class="ans-empty">${ansFilter === 'wrong' ? 'None wrong. Brilliant!' : 'None here yet.'}</div>`;
       return;
     }
     list.innerHTML = shown.map(x => {
-      const mark = x.status === 'right' ? '✓' : x.status === 'wrong' ? '✗' : '?';
+      const mark = x.status === 'right' ? '✓' : x.status === 'wrong' ? '✗' : x.status === 'helped' ? '💡' : '?';
       // Wrong answers open straight away so the "why" is right there
-      return `<div class="ans-item ${x.status}${x.status === 'wrong' ? ' open' : ''}">
+      return `<div class="ans-item ${x.status}${x.status === 'wrong' || x.status === 'helped' ? ' open' : ''}">
         <button type="button" class="ans-sum" aria-expanded="${x.status === 'wrong'}">
           <span class="ans-mark">${mark}</span>
           <span class="ans-q"><span class="ans-qnum">Question ${x.i + 1} · ${typeLabels[x.a.type] || ''}${questions[x.i]?.passage?.title ? ` · ${esc(questions[x.i].passage.title)}` : ''}</span>${esc(x.a.text)}</span>
@@ -2812,6 +2976,21 @@ function renderAnswerReview() {
         <div class="ans-body">${body(x)}</div>
       </div>`;
     }).join('');
+    list.querySelectorAll('.ans-hint-btn').forEach(btn => btn.onclick = async () => {
+      const box = btn.closest('.ans-hints'), i = Number(box.dataset.hintI), q = questions[i];
+      btn.disabled = true;
+      btn.innerHTML = '<span class="hint-busy"><span class="spinner" style="width:14px;height:14px;border-width:2px;"></span> Working it out…</span>';
+      try {
+        const r = await fetchHints(q, q.type === 'mcq' ? (answerLog[i]?.yours || '') : '');
+        hintsLeft = r.plus ? null : r.left;
+        r.picked = q.type === 'mcq' ? (answerLog[i]?.yours || '') : '';
+        reviewHints[i] = r; hintedIdx.add(i);
+        box.innerHTML = `<span class="ans-label">Show me how</span><div class="hint-steps">${stepsHtml(r.steps, 3, r.why, r.picked)}</div>${r.plus ? '' : `<div class="hint-note">${hintTriesText(r.left)}. Unlimited with Plus.</div>`}`;
+      } catch (e) {
+        if (e.code === 'hints_used_up') { hintsLeft = 0; showPlusUpsell('Show me how'); }
+        box.innerHTML = e.code === 'hints_used_up' ? '' : `<span class="ans-label">${esc(e.code === 'hints_unavailable' ? "Show me how isn't ready for this question yet." : e.message)}</span>`;
+      }
+    });
     list.querySelectorAll('.ans-sum').forEach(btn => btn.onclick = () => {
       const it = btn.parentElement;
       it.classList.toggle('open');
