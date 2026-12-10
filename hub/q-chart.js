@@ -21,11 +21,14 @@
 //   curves and circles on axes: { type: 'graph' }, economics: { type: 'econ' },
 //   statistics: { type: 'scatter' } (also cumulative frequency), { type: 'histogram' }, { type: 'boxplot' },
 //   { type: 'numberline' }, { type: 'tree' }, { type: 'venn' }; geography: { type: 'climate' }, { type: 'pyramid' };
-//   circle theorems: { type: 'circle' }, vectors: { type: 'vector' }
+//   circle theorems: { type: 'circle' }, vectors: { type: 'vector' };
+//   science (in q-chart-sci.js): { type: 'forces' }, { type: 'energy' }, { type: 'optics' }, { type: 'circuit' }
 //   (see each function below for its fields).
 //
 // chartSvg(chart) returns an SVG (or HTML table) string; the data is only ever
 // written as escaped text, never as markup, so it's safe in any pack.
+
+import { SCIENCE } from './q-chart-sci.js?v=20261210u';   // forces, energy, optics, circuit (FB-88)
 
 const INK = '#111', GRID = '#b8b8b8', FAINT = '#e3e3e3', FILL = '#9a9a9a', FONT = 'Arial, Helvetica, sans-serif';
 const DUAL = ['#555', '#fff'];
@@ -1192,7 +1195,7 @@ function vector(c) {
   return svg(w, h, b, describe(c));
 }
 
-const DRAW = { pictogram, bar, line, pie, table, shape, rays, grid, cuboid, graph, econ, scatter, histogram, boxplot, numberline, tree, venn, climate, pyramid, circle, vector };
+const DRAW = { pictogram, bar, line, pie, table, shape, rays, grid, cuboid, graph, econ, scatter, histogram, boxplot, numberline, tree, venn, climate, pyramid, circle, vector, ...SCIENCE };
 
 export function chartSvg(chart) {
   if (!chart || typeof chart !== 'object' || !DRAW[chart.type]) return '';
@@ -1234,3 +1237,6 @@ export function addChartStyles(doc = document) {
   if (styled || !doc?.head) return;
   const s = doc.createElement('style'); s.textContent = CHART_CSS; doc.head.appendChild(s); styled = true;
 }
+
+// Shared with q-chart-sci.js
+export { INK, GRID, FONT, esc, num, fmt, text, svg, unit, halo, deg, minus, notScale, angleMark };
