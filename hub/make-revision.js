@@ -21,16 +21,16 @@
 // (a student's flashcard pack).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210k';
-import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261210k';
-import { packMeta } from './pack-picker.js?v=20261210k';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261210k';
-import { isLanguageSubject } from './spelling.js?v=20261210k';
-import { yearPackName } from './school-year.js?v=20261210k';
-import { packNameHint, topicNameHint } from './names.js?v=20261210k';
-import { logEvent } from './log.js?v=20261210k';
-import { requestSubject, withRequestedSubject, y6Fits } from './subject-setup.js?v=20261210k';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210k';
+import { db } from './firebase-config.js?v=20261210l';
+import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261210l';
+import { packMeta } from './pack-picker.js?v=20261210l';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261210l';
+import { isLanguageSubject } from './spelling.js?v=20261210l';
+import { yearPackName } from './school-year.js?v=20261210l';
+import { packNameHint, topicNameHint } from './names.js?v=20261210l';
+import { logEvent } from './log.js?v=20261210l';
+import { requestSubject, withRequestedSubject, y6Fits } from './subject-setup.js?v=20261210l';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261210l';
 import {
   doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -39,7 +39,7 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 const norm = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
 const NEW = '__new';
 export const LEVELS = ['Year 6', 'KS3', 'GCSE', 'AS level', 'A level', 'National 5', 'Higher', 'University', 'Professional', 'Driving', 'Other'];
-const LEVEL_LABEL = { 'Year 6': 'Year 6 (SATs)', KS3: 'KS3 (Years 7 to 9)', Professional: 'Professional qualification', Driving: 'Driving test' };
+const LEVEL_LABEL = { 'Year 6': 'Year 6 / P7 (end of primary)', KS3: 'KS3 (Years 7 to 9)', Professional: 'Professional qualification', Driving: 'Driving test' };
 export const BOARDS = ['AQA', 'Pearson Edexcel', 'OCR', 'WJEC Eduqas', 'WJEC', 'CCEA', 'SQA', 'DVSA', 'Other'];
 export const SUBJECTS = ['Biology', 'Chemistry', 'Physics', 'Combined Science', 'Science', 'Maths', 'English Language', 'English Literature', 'History', 'Geography',
   'Religious Studies', 'French', 'Spanish', 'German', 'Computer Science', 'Economics', 'Business', 'Psychology', 'Sociology', 'Media Studies',
@@ -47,7 +47,8 @@ export const SUBJECTS = ['Biology', 'Chemistry', 'Physics', 'Combined Science', 
 // Year 6: the SATs subjects first (England's KS2 tests), then the rest of the curriculum
 export const Y6_SUBJECTS = ['Maths', 'Reading', 'Grammar, punctuation and spelling', 'English', 'Science', 'History', 'Geography', 'French', 'Spanish', 'Computing', 'Religious Education'];
 const subjectsFor = level => level === 'Year 6' ? Y6_SUBJECTS : SUBJECTS;
-// Levels with no exam board to choose: Year 6 SATs are the same national tests (STA) for every school in England
+// Levels with no exam board to choose: Year 6 SATs are the same national tests (STA) for every school in England;
+// Wales, Scotland and Northern Ireland have no SATs, and the packs still suit Year 6 / P7
 const noBoard = level => level === 'Year 6';
 const EMOJI = [[/bio/, '🧬'], [/chem/, '⚗️'], [/phys(?!ical ed)/, '🧲'], [/science/, '🔬'], [/math|stat/, '📐'], [/english|literature|language$/, '📖'],
   [/hist/, '🏛️'], [/geog/, '🌍'], [/relig|rs\b|re\b|philos|ethic/, '🕊️'], [/french|spanish|german|italian|latin|mandarin|welsh/, '🗣️'],
@@ -176,7 +177,7 @@ export async function openMakeRevision({ role, uid, presetWho = '', skipPackIds 
           <select id="mr-level" class="tw-input">${opt('', 'Not sure')}${LEVELS.map(l => opt(l, LEVEL_LABEL[l] || l, st.level === l)).join('')}</select></div>
         <div class="mr-field" id="mr-boardf" ${noBoard(st.level) ? 'hidden' : ''}><label class="mr-label" for="mr-board">Exam board <span class="mr-opt">optional</span></label>
           <select id="mr-board" class="tw-input">${opt('', 'Not sure')}${BOARDS.map(b => opt(b, b, st.board === b)).join('')}</select></div>
-        <p class="tw-hint" id="mr-y6" style="align-self:end;margin:0 0 14px" ${noBoard(st.level) ? '' : 'hidden'}>No exam board needed: SATs are the same tests for every school in England.</p>
+        <p class="tw-hint" id="mr-y6" style="margin:0 0 14px;align-self:center" ${noBoard(st.level) ? '' : 'hidden'}>No exam board needed. SATs in England are the same for every school. Wales, Scotland and Northern Ireland don't have SATs, but the maths, grammar and reading packs still suit this age.</p>
       </div>
       <p class="tw-hint" style="margin:-4px 0 12px">Level and board help us match ${isStudent ? 'your' : 'their'} course, and find a ready-made pack if we have one.</p>
       ${presetPack ? '' : `<div class="mr-field mr-pack"><label class="mr-label" for="mr-pack">Goes in</label>
