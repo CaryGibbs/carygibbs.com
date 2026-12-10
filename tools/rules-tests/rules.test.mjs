@@ -415,3 +415,12 @@ test('only admins list every pack code', async () => {
 test('a parent can mark their own pack as shared', () => assertSucceeds(updateDoc(doc(as('P'), 'content/packP'), { shareCode: 'PK-AAAAA', shareOn: true })));
 test('a Plus parent can make a private pack from a code', () => assertSucceeds(setDoc(doc(as('PLUS'), 'content/newpack'),
   { name: 'P family pack', ownerUid: 'PLUS', visibility: 'private', sharedFrom: 'PK-AAAAA' })));
+test('nobody shares someone else\'s pack with a code', () => assertFails(setDoc(doc(as('Q'), 'packShares/PK-BBBBB'),
+  share({ code: 'PK-BBBBB', ownerUid: 'Q', packId: 'packP', active: false, ver: 0, chunks: 0 }))));
+test('a pack added from a code cannot be shared on', async () => {
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'content/fromCode'), { name: 'Got it', ownerUid: 'Q', visibility: 'private', sharedFrom: 'PK-AAAAA', sharedBy: 'Parent P.' }); });
+  await assertFails(setDoc(doc(as('Q'), 'packShares/PK-BBBBB'), share({ code: 'PK-BBBBB', ownerUid: 'Q', packId: 'fromCode', active: false, ver: 0, chunks: 0 })));
+  await assertFails(updateDoc(doc(as('Q'), 'content/fromCode'), { libraryStatus: 'pending' }));
+  await assertFails(updateDoc(doc(as('Q'), 'content/fromCode'), { sharedFrom: null }));
+  await assertSucceeds(updateDoc(doc(as('Q'), 'content/fromCode'), { name: 'Renamed' }));
+});

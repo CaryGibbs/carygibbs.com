@@ -26,11 +26,11 @@
 // redirectByRole (auth.js) opens My packs with it after signing in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261210d';
-import { hasRole } from './auth.js?v=20261210d';
-import { showToast } from './auth.js?v=20261210d';
-import { logEvent } from './log.js?v=20261210d';
-import { showPlusUpsell } from './plus.js?v=20261210d';
+import { db } from './firebase-config.js?v=20261210e';
+import { hasRole } from './auth.js?v=20261210e';
+import { showToast } from './auth.js?v=20261210e';
+import { logEvent } from './log.js?v=20261210e';
+import { showPlusUpsell } from './plus.js?v=20261210e';
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, writeBatch,
   serverTimestamp, getCountFromServer, Timestamp,
@@ -164,6 +164,7 @@ export async function sharePack(packId, { uid, profile }, name = '') {
   const snap = await snapshotPack(packId);
   if (!snap.info.questions && !snap.info.notes) throw new Error('There\'s nothing to share in this pack yet. Add some notes or questions first.');
   const p = (await getDoc(doc(db, 'content', packId))).data() || {};
+  if (p.sharedFrom) throw new Error('This pack was shared with you, so it can\'t be shared on. Its owner can share it.');
   let code = p.shareCode && isPackCode(p.shareCode) ? p.shareCode : null;
   let existing = null;
   if (code) existing = await getDoc(doc(db, 'packShares', code)).then(d => d.exists() ? d.data() : null).catch(() => null);
@@ -362,12 +363,24 @@ export async function openPackShare(packId, packName, ctx) {
   });
 }
 
-function firstShare(packId, packName, ctx) {
+// A name with one of my students' first names in it (whole word)
+const kidIn = (name, kids = []) => kids.find(k => k.length > 1 && new RegExp(`(^|[^\\p{L}])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'iu').test(name)) || '';
+// A school-year pack is named "Sam · Year 10": suggest "Year 10 Biology, Chemistry" instead
+async function suggestName(packId, packName) {
+  const year = packName.includes('·') ? packName.split('·').pop().trim() : packName;
+  const subs = (await getDocs(collection(db, `content/${packId}/subjects`)).catch(() => null))?.docs
+    .filter(d => !d.data().binned).map(d => d.data().name).filter(Boolean) || [];
+  const s = subs.length > 3 ? `${subs.slice(0, 3).join(', ')} and more` : subs.join(', ');
+  return (year && s && !year.toLowerCase().includes(s.toLowerCase()) ? `${year} ${s}` : year || s || packName).slice(0, 120);
+}
+async function firstShare(packId, packName, ctx) {
+  const kids = ctx.childNames || [];
+  const suggested = (packName.includes('·') || kidIn(packName, kids)) ? await suggestName(packId, packName) : packName;
   const box = dialog(`<h2><i data-icon="key-round"></i> Share "${esc(packName)}" with a code</h2>
     <p>You'll get a short code and link to give to other parents. Anyone with it can see what's in the pack and add their own copy to use with their children (each family's first shared pack is free; more need Plus). Your pack and your students' progress aren't affected.</p>
     <label class="pks-muted" for="pks-name" style="display:block;font-weight:600;margin:0 0 4px">Name other parents will see</label>
-    <input class="pks-link" id="pks-name" maxlength="120" value="${esc(packName)}" style="font-size:.92rem;padding:8px 10px;margin-bottom:4px">
-    <p class="pks-muted">Check it doesn't include your child's name, for example "Year 9 Science (Collingwood)".</p>
+    <input class="pks-link" id="pks-name" maxlength="120" value="${esc(suggested)}" style="font-size:.92rem;padding:8px 10px;margin-bottom:4px">
+    <p class="pks-muted" id="pks-name-note">${suggested !== packName ? `We've left out the name from "${esc(packName)}". ` : ''}Check it doesn't include your child's name, for example "Year 9 Science (Collingwood)".</p>
     <p class="pks-muted">Only the revision Lobe Limpet made is shared: notes, cheat sheets and questions. Sheets, photos and documents you uploaded are never shared, and questions with a picture you added are left out. They'll see your first name and initial.</p>
     <div class="pks-checks">
       <label><input type="checkbox" id="pks-ok1"> There are no names or personal details of my children or anyone else in it.</label>
@@ -375,10 +388,17 @@ function firstShare(packId, packName, ctx) {
     </div>
     <div class="pks-actions"><span class="pks-grow pks-status" id="pks-st"></span><button class="btn btn-ghost btn-sm" data-pks-close>Cancel</button><button class="btn btn-primary btn-sm" id="pks-go"><i data-icon="key-round"></i> Make a code</button></div>`);
   const st = box.querySelector('#pks-st');
+  box.querySelector('#pks-name').addEventListener('input', e => {
+    const kid = kidIn(e.target.value, kids);
+    const note = box.querySelector('#pks-name-note');
+    note.innerHTML = kid ? `<span class="pks-off">"${esc(kid)}" is one of your children's names. Other parents will see this name.</span>` : 'Check it doesn\'t include your child\'s name, for example "Year 9 Science (Collingwood)".';
+  });
   box.querySelector('#pks-go').onclick = async e => {
     if (!(box.querySelector('#pks-ok1').checked && box.querySelector('#pks-ok2').checked)) { setStatus(st, 'Tick both boxes to share.', true); return; }
     const shown = box.querySelector('#pks-name').value.trim();
     if (!shown) { setStatus(st, 'Give it a name other parents will see.', true); return; }
+    const kid = kidIn(shown, kids);
+    if (kid) { setStatus(st, `Take "${kid}" out of the name first: other parents will see it.`, true); box.querySelector('#pks-name').focus(); return; }
     e.target.disabled = true; setStatus(st, 'Making your code…');
     try { await sharePack(packId, ctx, shown); ctx.onChange?.(); openPackShare(packId, packName, ctx); }
     catch (err) { setStatus(st, err.message, true); e.target.disabled = false; }
@@ -427,7 +447,7 @@ export function openGotPackCode(ctx, prefill = '') {
         const r = await addFromCode(code, ctx);
         await ctx.afterAdd?.(r.id);
         closeDialog();
-        showToast(`Added "${r.name}" to My packs: ${countsText(r.info)}.`, 'success');
+        showToast(`Added "${r.name}" to My packs: ${countsText(r.info)}.${ctx.student ? ' It\'s in your hub.' : ` Next, give it to a ${ctx.giveLink?.includes('teacher') ? 'class' : 'student'} in ${ctx.giveLink?.includes('teacher') ? 'My classes' : 'My students'}.`}`, 'success');
         ctx.onChange?.();
       } catch (err) { setStatus(st, 'Could not add it: ' + err.message, true); e.target.disabled = false; }
     };

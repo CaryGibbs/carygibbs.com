@@ -402,6 +402,10 @@ service cloud.firestore {
         && (!changedKeys().hasAny(['libraryStatus']) || request.resource.data.get('libraryStatus', '') in ['pending', ''])
         // only parents and teachers offer packs for the library (not students)
         && (request.resource.data.get('libraryStatus', '') != 'pending' || isAdult(userDoc(me())))
+        // packs added from someone's pack code can't be offered for the library
+        && (request.resource.data.get('libraryStatus', '') != 'pending' || !('sharedFrom' in resource.data))
+        // and where a pack came from stays with it
+        && !changedKeys().hasAny(['sharedFrom', 'sharedBy'])
         && (!changedKeys().hasAny(['libraryPackId']) || !('libraryPackId' in request.resource.data));
     }
 
@@ -633,6 +637,11 @@ service cloud.firestore {
           && request.resource.data.name is string && request.resource.data.name.size() <= 120
           && request.resource.data.chunks is int && request.resource.data.chunks >= 0 && request.resource.data.chunks <= 20
           && request.resource.data.ver is int
+          // only your own pack, and not one someone else shared with you
+          && request.resource.data.packId is string
+          && exists(/databases/$(database)/documents/content/$(request.resource.data.packId))
+          && get(/databases/$(database)/documents/content/$(request.resource.data.packId)).data.get('ownerUid', '') == me()
+          && !('sharedFrom' in get(/databases/$(database)/documents/content/$(request.resource.data.packId)).data)
           && request.resource.data.get('outline', []) is list && request.resource.data.get('outline', []).size() <= 40;
       }
       allow get: if signedIn() && (resource.data.ownerUid == me() || isAdmin() || packShareOn(resource.data));
