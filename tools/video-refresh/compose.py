@@ -49,9 +49,13 @@ def content(kind, p, k):
         i=round(ease(p)*120); return img(f'pscroll/s{i:03d}.png').resize((CARD[2],round(CARD[2]*2338/1080)),Image.LANCZOS).crop((0,0,CARD[2],CARD[3]))
     if kind=='parent45':
         return zoom_crop(img('shots/parent-home-full.png'), p, 1.25, (760,640), src=(1920,1498))
+    if kind=='thome':
+        return zoom_crop(img('shots/teacher-home.png'), p, 1.22, (1180,560))
+    if kind=='thome45':
+        return zoom_crop(img('shots/teacher-home-tall.png'), p, 1.12, (1100,640), src=(1920,1498))
     if kind=='grid45':
         return zoom_crop(img('shots/teacher-grid.png'), p, 1.15, (900,700), src=(1920,1498))
-LOBEY={'family':((1497,662),'lobey_family'),'wave':((1533,662),'lobey_wave'),'map':((1533,662),'lobey_map'),'family45':((819,916),'lobey45_family'),'map45':((870,916),'lobey45_map')}
+LOBEY={'family':((1497,662),'lobey_family'),'wave':((1533,662),'lobey_wave'),'map':((1533,662),'lobey_map'),'family45':((819,916),'lobey45_family'),'map45':((870,916),'lobey45_map'),'grad':((1533,662),'lobey_grad'),'grad45':((870,916),'lobey45_grad')}
 def scene_frame(sc, f, base, bgpatch):
     ws,we=sc['ws'],sc['we']; p=(f-ws)/(we-ws); k=f-ws
     out=Image.fromarray(base.copy())
@@ -98,4 +102,5 @@ if __name__=='__main__':
     cfg=json.load(open(sys.argv[1]))
     if 'geom' in cfg:
         g=cfg['geom']; W,H=g['W'],g['H']; CARD=tuple(g['card']); RADIUS=g['r']; BGBOX=tuple(g.get('bgbox',BGBOX)); mask=mkmask()
+    SRC=cfg.get('src',SRC)
     run(cfg['video'],cfg['scenes'],cfg.get('bg'),cfg['out'])

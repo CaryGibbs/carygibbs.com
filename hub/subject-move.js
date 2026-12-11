@@ -8,9 +8,9 @@
 // Students' quiz history stays with the old pack; the copy starts fresh.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261211i';
-import { logEvent } from './log.js?v=20261211i';
-import { inOrder } from './order.js?v=20261211i';
+import { db } from './firebase-config.js?v=20261211j';
+import { logEvent } from './log.js?v=20261211j';
+import { inOrder } from './order.js?v=20261211j';
 import { doc, getDoc, getDocs, addDoc, collection, query, where, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

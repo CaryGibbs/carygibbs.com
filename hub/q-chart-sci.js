@@ -4,7 +4,7 @@
 // come back from q-chart.js (a circular import is fine: they're only used when drawing).
 // Every field is data, never code, and all text is escaped.
 
-import { INK, GRID, FONT, esc, num, fmt, text, svg, unit, halo, deg, minus, notScale, angleMark } from './q-chart.js?v=20261211i';
+import { INK, GRID, FONT, esc, num, fmt, text, svg, unit, halo, deg, minus, notScale, angleMark } from './q-chart.js?v=20261211j';
 
 // Track the extent of what's drawn, so the picture can be cropped to fit
 function box() {

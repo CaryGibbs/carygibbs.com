@@ -22,4 +22,4 @@ async def main():
         await render(b,'wave',215,227,150,'lobey_wave')
         await render(b,'map',215,227,190,'lobey_map')
         await b.close()
-asyncio.run(main())
+if __name__=="__main__": asyncio.run(main())

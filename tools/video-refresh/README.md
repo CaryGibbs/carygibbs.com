@@ -22,3 +22,10 @@ Scenes replaced on 11 Dec 2026 (new looks and pages)
 - parents-web: Today's plan (542–692), parent home (818–980), Send a nudge (968–1094); parents-social-4x5: parent home (320–428).
 - teachers-web: a student's Today plan (758–896), class topic grid (1017–1190); teachers-social-4x5: class grid (320–440).
 - Teacher home scenes were left as they were (hardly changed).
+
+Fixes on 11 Dec 2026 (later)
+- Tagline now reads "From SATs to GCSEs to A levels, and beyond." in parents-web, teachers-web and both 4:5 cuts.
+  `tagline.py <tg_*.json>` mattes out the old line (Plus Jakarta Sans 600, fonts converted from @fontsource),
+  tracks its fade and slide frame by frame, and draws the new line in the same colour, size and motion.
+- Teacher home scene (teachers-web 884–1029, teachers-social-4x5 429–530) re-captured from the demo (`capth.py`)
+  and given the graduation-cap Lobey (`lobeygrad.py`; `th.json`, `th45.json`). The hearts Lobey is for parent scenes only.

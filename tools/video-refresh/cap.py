@@ -50,4 +50,4 @@ async def main():
         await pg.screenshot(path='shots/teacher-grid.png')
         await ctx.close()
         await b.close()
-asyncio.run(main())
+if __name__=="__main__": asyncio.run(main())
