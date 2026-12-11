@@ -320,7 +320,7 @@
     firstSteps: { hidden: true, doneAt: NOW - 38 * DAY }, appInstalled: true, weeklyEmail: true };
   D['users/' + SAM] = {
     name: 'Sam Morgan', email: 'sam.morgan@example.com', role: 'student', roles: ['student'], theme: 'spark', emailConfirmed: true,
-    createdAt: NOW - 38 * DAY, accountNo: 'LL-DEMO2', tier: 'free', lobey: 'all', schoolYear: 'Year 10', schoolYearAcad: ACAD, ageBand: '13-15',
+    createdAt: NOW - 38 * DAY, accountNo: 'LL-DEMO2', tier: 'free', lobey: 'all', schoolYear: 'Year 10', schoolYearAcad: ACAD, ageBand: '13-15', studyProfile: { v: 1, level: 'GCSE', subjects: [] },
     groupIds: [PACK], groupId: PACK, currentPackId: PACK, packIds: [PACK], myPackId: OWN, parentUid: PARENT, guardianIds: [PARENT],
     sessions: sessions, xp: 1180, level: 5, streak: STREAK, bestStreak: 12, lastRevisionDate: NOW - 40 * 60000,
     shields: 1, shieldsUsed: 0, repairsDone: 1, study: study, studySubjects: (function () { var o = {}; SUBJECTS.forEach(function (s) { o[SUBJ[s.id]] = s.name; }); return o; })(), srs: srs,

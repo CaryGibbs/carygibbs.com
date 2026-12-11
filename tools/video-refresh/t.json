@@ -1,0 +1,3 @@
+{"video":"teachers-web","out":"out/teachers-web.mp4","bg":820,"scenes":[
+ {"kind":"scroll","s0":758,"s1":770,"e0":884,"e1":896},
+ {"kind":"grid","s0":1017,"s1":1029,"e0":1178,"e1":1190,"lobey":"map"}]}

@@ -1,0 +1,24 @@
+# Refreshing app screens in the demo videos (Dec 2026)
+
+The original video build (7 Dec) wasn't kept, so this swaps changed app screens into the existing
+videos, keeping the intro, Lobey animations, captions, music and end cards exactly as they were.
+
+How it works
+- `cap.py`, `cap2.py`, `cap3.py`: film the new screens from the in-app demo (`/demo/?view=…`), served from `hub/` on port 8766,
+  fonts from `tools/press-shots/fonts` (desktop 1280×720 ×1.5, class grid 1280×1000 ×1.5, phone 390×844 ×2.77;
+  demo bar, Things to try and DEV badge hidden). `cap2`/`cap3` record the hub scrolling to Today's plan, frame by frame.
+- `lobey.py`, `lobey45.py`: draw Lobey's corner poses (family, wave, map) frame by frame from the mascot SVGs, with transparent backgrounds,
+  at the size and place the videos use.
+- `compose.py <scene.json>`: decodes the old video, and for each listed scene replaces the screen inside the card
+  (1080p card 1440×810 at 240,46, radius 20; vertical 670×1444 at 205,268; 4:5 1000×780 at 40,270),
+  erases the old Lobey outside the card with clean background from a frame without him, draws Lobey back,
+  and crossfades in and out over the original transition windows. Audio is copied unchanged.
+  Scene windows (frame numbers) are in the JSON files; `trans.py` finds them from the caption changes.
+- `poster.py`: puts the new parent home and class grid into the tilted frame on the parent and teacher posters, inpaints the old Lobey, redraws him.
+- 720p copies: `ffmpeg -i X.mp4 -vf scale=1280:720 -c:v libx264 -preset veryfast -crf 23 -c:a copy X-720.mp4`.
+
+Scenes replaced on 11 Dec 2026 (new looks and pages)
+- students-web: Today's plan (frames 719–870); students-social-vertical: Today's plan (458–560).
+- parents-web: Today's plan (542–692), parent home (818–980), Send a nudge (968–1094); parents-social-4x5: parent home (320–428).
+- teachers-web: a student's Today plan (758–896), class topic grid (1017–1190); teachers-social-4x5: class grid (320–440).
+- Teacher home scenes were left as they were (hardly changed).

@@ -1,0 +1,4 @@
+{"video":"parents-web","out":"out/parents-web.mp4","bg":600,"scenes":[
+ {"kind":"scroll","s0":542,"s1":554,"e0":680,"e1":692},
+ {"kind":"parent","s0":818,"s1":830,"e0":968,"e1":980,"lobey":"family"},
+ {"kind":"nudge","s0":968,"s1":980,"e0":1082,"e1":1094,"lobey":"wave"}]}
