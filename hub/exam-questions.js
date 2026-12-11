@@ -16,16 +16,16 @@
 // See extended.js for the data model and prompts.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261211k';
+import { db, auth } from './firebase-config.js?v=20261211l';
 import { collection, doc, getDoc, getDocs, addDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { askClaude, jsonOf } from './ai.js?v=20261211k';
-import { isOfficialPack } from './packs.js?v=20261211k';
-import { logEvent } from './log.js?v=20261211k';
-import { inOrder } from './order.js?v=20261211k';
+import { askClaude, jsonOf } from './ai.js?v=20261211l';
+import { isOfficialPack } from './packs.js?v=20261211l';
+import { logEvent } from './log.js?v=20261211l';
+import { inOrder } from './order.js?v=20261211l';
 import { extWritePrompt, extCheckPrompt, tidyDraft, levelsToText, levelsFromText, levelProblems, levelsOf, plainScheme,
-  isExtended, MARKING_CHECKS, extMarkingPrompt, clampToLevel, checkPassed, EXT_MODEL } from './extended.js?v=20261211k';
+  isExtended, MARKING_CHECKS, extMarkingPrompt, clampToLevel, checkPassed, EXT_MODEL } from './extended.js?v=20261211l';
 import { isSchemed, methodWritePrompt, methodCheckPrompt, tidyMethodDraft, schemeToText, schemeFromText, schemeProblems,
-  METHOD_CHECKS, schemedPrompt, scoreSchemed, methodCheckPassed } from './methodmark.js?v=20261211k';
+  METHOD_CHECKS, schemedPrompt, scoreSchemed, methodCheckPassed } from './methodmark.js?v=20261211l';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
