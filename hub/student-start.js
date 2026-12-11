@@ -20,13 +20,13 @@
 // Lobe Limpet (official) packs can be read by anyone signed in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261211f';
-import { listPacks, flatPackIds } from './packs.js?v=20261211f';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261211f';
-import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261211f';
-import { studyEntries } from './gamification.js?v=20261211f';
-import { logEvent } from './log.js?v=20261211f';
-import { openSubjectSetup } from './subject-setup.js?v=20261211f';
+import { db } from './firebase-config.js?v=20261211g';
+import { listPacks, flatPackIds } from './packs.js?v=20261211g';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261211g';
+import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261211g';
+import { studyEntries } from './gamification.js?v=20261211g';
+import { logEvent } from './log.js?v=20261211g';
+import { openSubjectSetup } from './subject-setup.js?v=20261211g';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -69,6 +69,17 @@ export const STUDENT_START_CSS = `${FIRST_STEPS_CSS}
   .sh-jump { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding: 12px 14px; border-radius: var(--radius-button, 10px); background: var(--color-primary-glow); font-size: 0.9rem; }
   .sh-jump small { display: block; color: var(--color-text-muted); font-size: 0.8rem; }
   @media (max-width: 560px) { .sh-btns { grid-template-columns: 1fr; } .sh-btn { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12px; } .sh-btn .sh-e { margin: 0; } .sh-btn small { flex-basis: 100%; } }
+  .sh-mine { display: grid; gap: 8px; }
+  .sh-sub { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-button, 10px); background: var(--color-surface-2); }
+  .sh-sub-t { flex: 1; min-width: 160px; }
+  .sh-sub .btn { padding: 8px 14px; font-size: 0.85rem; }
+  .sh-sub-t b { display: block; font-family: var(--font-ui); font-size: 1rem; }
+  .sh-sub-t small { color: var(--color-text-muted); font-size: 0.8rem; }
+  .sh-more { margin: 8px 0 0; font-size: 0.85rem; color: var(--color-text-muted); }
+  .sh-add { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--color-border); font-size: 0.88rem; }
+  .sh-add span { color: var(--color-text-muted); }
+  .sh-add a, .sh-add button { background: none; border: none; padding: 0; font: inherit; font-weight: 600; color: var(--color-primary); text-decoration: none; cursor: pointer; }
+  .sh-add a:hover, .sh-add button:hover { text-decoration: underline; }
   .more-explore { margin-top: 8px; }
   .more-explore > summary { cursor: pointer; list-style: none; font-family: var(--font-ui); font-weight: 700; font-size: 0.95rem; color: var(--color-text-muted); padding: 12px 16px; border: 1px dashed var(--color-border); border-radius: var(--radius-button, 10px); text-align: center; margin-bottom: var(--space-lg, 24px); }
   .more-explore > summary::-webkit-details-marker { display: none; }
@@ -138,7 +149,11 @@ export function hasStarted(profile = {}) {
 }
 // jump: { label, sub } when a pack is already set up for them (a quick quiz)
 // setup: lead with "Choose your subjects" (subject-setup.js) for a student with no packs yet
-export function startHereHtml({ jump = null, setup = false } = {}) {
+// mine: [{ name, src }] subjects already set up for them (by a parent, class
+//   or themselves); they lead the card with Learn and Quiz, and the ways to
+//   add more drop to a smaller row underneath
+export function startHereHtml({ jump = null, setup = false, mine = [] } = {}) {
+  if (mine.length) return startHereMineHtml(mine);
   addStudentStartCss();
   return `<div class="start-here">
     <h2>Start here 👋</h2>
@@ -152,7 +167,28 @@ export function startHereHtml({ jump = null, setup = false } = {}) {
     ${jump ? `<div class="sh-jump"><div><b>${esc(jump.label)}</b>${jump.sub ? `<small>${esc(jump.sub)}</small>` : ''}</div><button type="button" class="btn btn-primary" data-sh="jump"><i data-icon="zap"></i> Try a quiz</button></div>` : ''}
   </div>`;
 }
-export function wireStartHere(el, { onBorrow, onJump, onSetup } = {}) {
+const MINE_MAX = 6;
+function startHereMineHtml(mine) {
+  const shown = mine.slice(0, MINE_MAX), more = mine.length - shown.length;
+  return `<div class="start-here">
+    <h2>Start here 👋</h2>
+    <p>Your revision is ready. Pick a subject to begin. A five-minute quiz is a good first step.</p>
+    <div class="sh-mine">${shown.map((m, i) => `<div class="sh-sub">
+      <div class="sh-sub-t"><b>${esc(m.name)}</b>${m.src ? `<small>${esc(m.src)}</small>` : ''}</div>
+      <button type="button" class="btn btn-secondary" data-sh-learn="${i}"><i data-icon="book-open"></i> Learn</button>
+      <button type="button" class="btn btn-primary" data-sh-quiz="${i}"><i data-icon="zap"></i> Quiz</button>
+    </div>`).join('')}</div>
+    ${more > 0 ? `<p class="sh-more">And ${more} more under More to explore.</p>` : ''}
+    <div class="sh-add"><span>Want to add your own?</span>
+      <a href="cards.html?new=1">🃏 Make flashcards</a>
+      <button type="button" data-sh="borrow">📚 Borrow a set</button>
+      <a href="admin.html?mine=student&start=newpack">✏️ Make a pack</a>
+    </div>
+  </div>`;
+}
+export function wireStartHere(el, { onBorrow, onJump, onSetup, onLearn, onQuiz } = {}) {
+  el.querySelectorAll('[data-sh-learn]').forEach(b => b.addEventListener('click', () => onLearn && onLearn(+b.dataset.shLearn)));
+  el.querySelectorAll('[data-sh-quiz]').forEach(b => b.addEventListener('click', () => onQuiz && onQuiz(+b.dataset.shQuiz)));
   el.querySelector('[data-sh="setup"]')?.addEventListener('click', () => onSetup && onSetup());
   el.querySelector('[data-sh="borrow"]')?.addEventListener('click', () => onBorrow && onBorrow());
   el.querySelector('[data-sh="jump"]')?.addEventListener('click', () => onJump && onJump());

@@ -11,12 +11,12 @@
 // strengths, areas to work on and a "Practise these" quiz.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261211f';
-import { logEvent } from './log.js?v=20261211f';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261211f';
-import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261211f';
-import { examKeyOf } from './paper-insights-core.js?v=20261211f';
-import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261211f';
+import { db } from './firebase-config.js?v=20261211g';
+import { logEvent } from './log.js?v=20261211g';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261211g';
+import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261211g';
+import { examKeyOf } from './paper-insights-core.js?v=20261211g';
+import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261211g';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
