@@ -216,6 +216,42 @@
     .child-test .ct-main { font-size: 0.9rem; min-width: 0; } .child-test .ct-sub { font-size: 0.78rem; color: var(--color-text-muted); align-self: center; white-space: nowrap; }
     .child-test .ct-delta { font-family: var(--font-ui); font-size: 0.74rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--color-surface-2); }
     .child-test .ct-delta.up { color: #0d8a7c; background: rgba(13,138,124,.14); } .child-test .ct-delta.down { color: #b4502f; background: rgba(217,87,63,.12); }
+    /* ── Student cards (Dec 2026): is my student on track? ── */
+    .pc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-bottom: var(--space-lg); }
+    .pc-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 18px; padding: 16px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; }
+    .pc-head { display: flex; align-items: center; gap: 12px; }
+    .pc-av { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font: 800 1.05rem var(--font-heading); background: var(--st); color: var(--sc); }
+    .pc-who { flex: 1; min-width: 0; }
+    .pc-who b { display: block; font: 700 1.05rem var(--font-ui); }
+    .pc-who small { font-size: 0.8rem; color: var(--color-text-muted); }
+    .pc-pill { padding: 5px 10px; border-radius: 999px; font: 700 0.78rem var(--font-ui); white-space: nowrap; }
+    .pc-pill.ok { background: rgba(46,158,138,0.16); color: #1d6b5e; }
+    .pc-pill.quiet { background: rgba(224,164,58,0.2); color: #8a5a00; }
+    .pc-pill.new { background: var(--color-surface-2); color: var(--color-text-muted); }
+    .pc-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+    .pc-fig { background: var(--color-surface-2); border-radius: 12px; padding: 10px; min-width: 0; }
+    .pc-fig b { display: block; font: 800 1.15rem var(--font-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pc-fig span { font-size: 0.75rem; color: var(--color-text-muted); }
+    .pc-line { font-size: 0.88rem; color: var(--color-text-muted); margin: 12px 0 0; line-height: 1.45; flex: 1; }
+    .pc-line b { color: var(--color-text); font-weight: 600; }
+    .pc-acts { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
+    .pc-acts > .btn { flex: 1; justify-content: center; padding: 11px 12px; }
+    .pc-acts > .btn { min-width: 0; white-space: nowrap; }
+    .pc-acts .more-wrap > .btn { width: 44px; height: 42px; padding: 0; justify-content: center; font-size: 0; flex-shrink: 0; }
+    .pc-acts .more-wrap > .btn::after { content: '⋯'; font-size: 1.3rem; line-height: 1; }
+    .pc-acts .more-menu { right: 0; left: auto; }
+    .pc-milestone { display: flex; align-items: center; gap: 12px; background: rgba(255,122,89,0.1); border: 1px solid rgba(255,122,89,0.35); border-radius: 18px; padding: 12px 16px; margin-bottom: var(--space-lg); font-size: 0.92rem; line-height: 1.45; }
+    .pc-milestone img { flex-shrink: 0; }
+    .pc-milestone button { background: none; border: none; padding: 0; color: var(--color-primary); font: 700 0.92rem var(--font-ui); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+    .pc-coming { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 18px; margin-bottom: var(--space-lg); }
+    .pc-coming h3 { margin: 0; padding: 14px 16px 6px; font: 800 1rem var(--font-heading); }
+    .pc-ev { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--color-border); }
+    .pc-ev:first-of-type { border-top: none; }
+    .pc-date { width: 44px; text-align: center; flex-shrink: 0; }
+    .pc-date small { display: block; font: 700 0.68rem var(--font-ui); text-transform: uppercase; color: #c94a28; }
+    .pc-date b { font: 800 1.25rem var(--font-heading); }
+    .pc-ev-t { flex: 1; min-width: 0; font-size: 0.92rem; }
+    .pc-ev-t small { display: block; color: var(--color-text-muted); font-size: 0.8rem; }
     .home-tests { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
     .home-tests:not(:empty) { margin: 0 0 var(--space-lg); }
     .home-tests .child-test { margin: 0; padding: 12px 14px; }
@@ -303,7 +339,9 @@
         <button class="btn btn-primary" onclick="openAddTestFor()">📝 Add a test</button>
       </div>
     </div>
-    <div class="home-tiles" id="home-tiles"></div>
+    <div class="pc-cards" id="home-tiles"></div>
+    <div id="home-milestone"></div>
+    <div id="home-coming"></div>
     <div class="home-tests" id="home-tests"></div>
     <div id="home-requests"></div>
     <div class="home-grid">
@@ -315,10 +353,6 @@
         <h3><i data-icon="clock"></i> Recent activity</h3>
         <div id="home-activity"></div>
       </div>
-    </div>
-    <div class="home-card">
-      <h3><i data-icon="users"></i> This week</h3>
-      <div id="home-students"></div>
     </div>
   </section>
 
@@ -629,6 +663,8 @@ import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes
 import { mountShell, refreshShellChildren } from './shell.js?v=20261211h';
 import { logEvent } from './log.js?v=20261211h';
 import { lobeyImg, lobeySays } from './lobey.js?v=20261211h';
+import { subjectColour } from './looks.js?v=20261211h';
+import { nextExam } from './plan.js?v=20261211h';
 import { openInviteDialog } from './invite.js?v=20261211h';
 import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261211h';
 import { freshenNames } from './fresh-names.js?v=20261211h';
@@ -986,16 +1022,10 @@ function renderHome() {
   document.getElementById('home-sub').textContent = activeToday
     ? `${activeToday} of ${kids.length} revised today. Here's how the week is going.`
     : `No revision yet today. Here's how the week is going.`;
-  const goalsMet = figs.filter(f => f.wg.met).length;
-  tiles.innerHTML = `
-    <div class="home-tile"><b>${fmtTime(totalSecs)}</b><span>revision this week</span></div>
-    <div class="home-tile"><b>${totalQuiz}</b><span>quiz${totalQuiz === 1 ? '' : 'zes'} this week</span></div>
-    <div class="home-tile"><b>${totalDue}</b><span>reviews due today</span></div>
-    ${kids.length === 1
-      ? (figs[0].wg.paused
-        ? `<div class="home-tile"><b>⏸ Paused</b><span>weekly goal this week${figs[0].wg.weekStreak ? ` · ${figs[0].wg.weekStreak}-week streak safe` : ''}</span></div>`
-        : `<div class="home-tile"><b>${figs[0].wg.done} of ${figs[0].wg.target}</b><span>days, weekly goal${figs[0].wg.weekStreak ? ` · ${figs[0].wg.weekStreak}-week streak` : ''}</span></div>`)
-      : `<div class="home-tile"><b>${goalsMet} of ${kids.length}</b><span>weekly goals hit so far</span></div>`}`;
+  // ── A card per student: the week at a glance, a calm status, one main action ──
+  tiles.innerHTML = figs.map(f => studentCardHtml(f)).join('');
+  renderMilestone(figs);
+  renderComingUp(kids);
 
   // ── Needs your attention ──
   const items = [];
@@ -1069,8 +1099,8 @@ function renderHome() {
     ? events.slice(0, 8).map(e => `<div class="act-item">${e.html}</div>`).join('')
     : '<div class="home-empty">No revision in the last 7 days.</div>';
 
-  // ── This week, per student ──
-  wk.innerHTML = figs.map(({ k, w, st, wg, due }) => {
+  // ── This week, per student (now in the cards at the top) ──
+  if (wk) wk.innerHTML = figs.map(({ k, w, st, wg, due }) => {
     const c = themeColour(k.theme);
     const streakSub = wg.paused ? `paused this week${wg.weekStreak ? ` · ${wg.weekStreak}-wk streak safe` : ''}` : wg.met ? (wg.weekStreak >= 2 ? `goal hit · ${wg.weekStreak} wks in a row` : 'weekly goal hit ✓') : (wg.weekStreak ? `weekly goal · ${wg.weekStreak}-wk streak` : 'weekly goal');
     return `<div class="wk-row">
@@ -1084,6 +1114,90 @@ function renderHome() {
         ...(packsOf(k).length ? [['🖨️ Print notes, cards or a quiz', `openPaperFor('${k.uid}')`]] : []), ['👁️ View as ' + esc(k.first), `viewAs('${k.uid}')`]], 'btn btn-secondary')}</div>
     </div>`;
   }).join('');
+}
+
+// ── Student cards (Dec 2026) ─────────────────────────────
+// Status: Not started yet · Paused · Goal hit · On track · Quiet this week
+function studentStatus({ k, w, wg }) {
+  const daysOff = w.last ? Math.round((startOfDay() - startOfDay(w.last)) / DAY) : null;
+  if (daysOff === null) return { cls: 'new', text: 'Not started yet', quiet: true };
+  if (wg.paused) return { cls: 'new', text: 'Paused this week', quiet: false };
+  if (wg.met) return { cls: 'ok', text: 'Goal hit', quiet: false };
+  if (wg.onTrack && daysOff <= 2) return { cls: 'ok', text: 'On track', quiet: false };
+  return { cls: 'quiet', text: 'Quiet this week', quiet: true };
+}
+function studentCardHtml(f) {
+  const { k, w, wg, due } = f;
+  const st = studentStatus(f);
+  const [c, t] = subjectColour(k.name || k.uid);
+  const initials = (k.name || '?').split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase();
+  const level = [k.schoolYear, k.studyProfile?.level && !String(k.schoolYear || '').includes(k.studyProfile.level) ? k.studyProfile.level : ''].filter(Boolean).join(' · ');
+  const ex = nextExam(k);
+  const exDays = ex ? Math.max(0, Math.round((new Date(ex.start + 'T12:00:00') - new Date(isoDay() + 'T12:00:00')) / DAY)) : null;
+  // One line: what's worth knowing (strongest and weakest subject this month, or when they last revised)
+  const bySub = {};
+  (k.sessions || []).filter(x => !x.review && (x.date || 0) >= Date.now() - 30 * DAY).forEach(x => (bySub[x.subject || 'Other'] = bySub[x.subject || 'Other'] || []).push(x.pct || 0));
+  const avgs = Object.entries(bySub).map(([n, l]) => [n, Math.round(l.reduce((a, b) => a + b, 0) / l.length), l.length]).sort((a, b) => b[1] - a[1]);
+  let line;
+  if (st.cls === 'new' && !w.last) line = `${esc(k.first)} hasn't revised yet. A friendly nudge often helps them make a start.`;
+  else if (avgs.length >= 2 && avgs[avgs.length - 1][1] < 65) line = `Strongest: <b>${esc(avgs[0][0])}</b> (${avgs[0][1]}%). Worth a look: <b>${esc(avgs[avgs.length - 1][0])}</b> (${avgs[avgs.length - 1][1]}%).`;
+  else if (avgs.length) line = `Going well in <b>${esc(avgs[0][0])}</b>: ${avgs[0][1]}% average this month.`;
+  else line = `Last revised ${esc(lastActiveText(w.lastInfo, 'a while ago'))}.`;
+  if (st.quiet && w.last) line = `Last revised ${esc(agoText(w.last))}. ${line.startsWith('Last revised') ? '' : line}`;
+  const primary = st.quiet
+    ? `<button class="btn btn-primary" onclick="openNotifyModal('${k.uid}')">Send a nudge</button><button class="btn btn-secondary" onclick="openProgressModal('${k.uid}')">See progress</button>`
+    : `<button class="btn btn-primary" onclick="openProgressModal('${k.uid}')">See progress</button><button class="btn btn-secondary" onclick="openNotifyModal('${k.uid}')">Send a nudge</button>`;
+  return `<div class="pc-card" style="--sc:${c};--st:${t}">
+    <div class="pc-head"><span class="pc-av" aria-hidden="true">${esc(initials)}</span>
+      <div class="pc-who"><b>${esc(k.first)}</b>${level ? `<small>${esc(level)}</small>` : ''}</div>
+      <span class="pc-pill ${st.cls}">${st.text}</span></div>
+    <div class="pc-figs">
+      <div class="pc-fig" title="${wg.paused ? 'Weekly goal paused' : goalDots(wg)}"><b>${wg.paused ? '⏸' : `${wg.done} of ${wg.target}`}</b><span>days revised</span></div>
+      <div class="pc-fig"><b>${w.quizzes}</b><span>quiz${w.quizzes === 1 ? '' : 'zes'} this week</span></div>
+      ${ex ? `<div class="pc-fig" title="${esc(ex.name || 'Exam')}"><b>${exDays === 0 ? 'Today' : `${exDays} day${exDays === 1 ? '' : 's'}`}</b><span>to ${esc(ex.name || 'exams')}</span></div>`
+        : `<div class="pc-fig"><b>${due}</b><span>reviews due</span></div>`}
+    </div>
+    <p class="pc-line">${line}</p>
+    <div class="pc-acts">${primary}${moreMenu([
+      [packsOf(k).length ? '⚙️ Manage' : '📦 Choose packs', packsOf(k).length ? `openManageModal('${k.uid}')` : `openManageAt('${k.uid}','packs')`],
+      ['📝 Add a test', `openAddTestFor('${k.uid}')`], ['🗓️ Study plan, day by day', `openPlanFor('${k.uid}')`],
+      ...(packsOf(k).length ? [['🖨️ Print notes, cards or a quiz', `openPaperFor('${k.uid}')`]] : []), ['👁️ View as ' + esc(k.first), `viewAs('${k.uid}')`]], 'btn btn-ghost')}</div>
+  </div>`;
+}
+// One milestone worth a well done (Lobey's one appearance on the parent home)
+function renderMilestone(figs) {
+  const el = document.getElementById('home-milestone');
+  if (!el) return;
+  let m = null;
+  for (const { k, st, wg } of figs) {
+    if (wg.met && wg.weekStreak >= 2) { m = { k, text: `<b>${esc(k.first)} has hit the weekly goal ${wg.weekStreak} weeks in a row.</b>` }; break; }
+    if (st.current >= 3 && st.current >= st.best) { m = { k, text: `<b>${esc(k.first)} is on a ${st.current}-day personal best.</b>` }; break; }
+    if (wg.met) { m = m || { k, text: `<b>${esc(k.first)} has hit this week's goal.</b>` }; }
+  }
+  if (!m) { el.innerHTML = ''; return; }
+  const pic = lobeyImg('party', 52, true);
+  el.innerHTML = `<div class="pc-milestone">${pic}<div>${m.text} A quick well done goes a long way. <button type="button" onclick="openNotifyModal('${m.k.uid}')">Send one</button></div></div>`;
+}
+// Tests and exams in the next 6 weeks, across students
+function renderComingUp(kids) {
+  const el = document.getElementById('home-coming');
+  if (!el) return;
+  const today = isoDay(), until = isoDay(new Date(Date.now() + 42 * DAY));
+  const evs = [];
+  kids.forEach(k => (k.plan?.exams || []).forEach(e => {
+    if (!e?.start || (e.end || e.start) < today || e.start > until) return;
+    evs.push({ k, e });
+  }));
+  evs.sort((a, b) => (a.e.start < b.e.start ? -1 : 1));
+  if (!evs.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="pc-coming"><h3>Coming up</h3>${evs.slice(0, 5).map(({ k, e }) => {
+    const d = new Date(e.start + 'T12:00:00');
+    const n = Math.max(0, Math.round((d - new Date(today + 'T12:00:00')) / DAY));
+    const topics = (e.topicIds || []).length;
+    return `<div class="pc-ev"><div class="pc-date"><small>${d.toLocaleDateString('en-GB', { month: 'short' })}</small><b>${d.getDate()}</b></div>
+      <div class="pc-ev-t"><b>${esc(e.name || 'Exam')}</b><small>${esc(k.first)} · ${n === 0 ? 'today' : `in ${n} day${n === 1 ? '' : 's'}`}${topics ? ` · ${topics} topic${topics === 1 ? '' : 's'}` : ''}</small></div>
+      <button class="btn btn-ghost" onclick="openPlanFor('${k.uid}')">Plan</button></div>`;
+  }).join('')}</div>`;
 }
 
 // A "More ▾" button with a small menu. items: [[label, onclick JS], …]
