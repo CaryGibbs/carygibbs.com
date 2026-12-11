@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261211g"></script>
+  <script src="dev-flag.js?v=20261211h"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — My Profile</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261211g">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261211g">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261211g">
-  <link rel="manifest" href="manifest.webmanifest?v=20261211g">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261211h">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261211h">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261211h">
+  <link rel="manifest" href="manifest.webmanifest?v=20261211h">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261211g">
-  <script src="icons.js?v=20261211g"></script>
-  <link rel="stylesheet" href="stats.css?v=20261211g">
+  <link rel="stylesheet" href="theme.css?v=20261211h">
+  <script src="icons.js?v=20261211h"></script>
+  <link rel="stylesheet" href="stats.css?v=20261211h">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -156,7 +156,8 @@
     .card-length-opt span { font-size: 0.78rem; color: var(--color-text-muted); }
     .card-length-opt.on { border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-glow); }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261211g">
+  <link rel="stylesheet" href="ui.css?v=20261211h">
+  <link rel="stylesheet" href="looks.css?v=20261211h">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -213,6 +214,13 @@
 
   <!-- Goals, time, subjects, badges (shared with the hub) -->
   <div id="stats-root"></div>
+
+  <!-- Look (looks.js): playful, lively or focused -->
+  <div class="section" id="look-section">
+    <div class="section-title"><i data-icon="sparkles"></i> Your look</div>
+    <p class="card-length-help">How Lobe Limpet looks and talks to you. Automatic picks the one made for your level.</p>
+    <div class="card-length-options" id="look-options"></div>
+  </div>
 
   <!-- Appearance -->
   <div class="section" id="appearance">
@@ -317,27 +325,28 @@
 </div>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261211g';
-import { requireAuth, handleSignOut, isPreview, isStudent } from './auth.js?v=20261211g';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261211g';
-import { formatAccountNo } from './account-no.js?v=20261211g';
-import { getLevelInfo, LEVELS, BADGES, currentStreak, streakStatus, bestStreak } from './gamification.js?v=20261211g';
-import { weekInfo, weeklyCardHtml, mountWeeklyGoal, mountPauses, weeksText, WEEKLY_CSS, loadWeeklySettings } from './weekly.js?v=20261211g';
-import { statsSectionsHtml, renderStats } from './stats.js?v=20261211g';
-import { freshenNames } from './fresh-names.js?v=20261211g';
-import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS, themeColour } from './themes.js?v=20261211g';
-import { LENGTHS, lengthOf } from './card-length.js?v=20261211g';
-import { openDeleteAccount } from './account.js?v=20261211g';
-import { plusPillHtml } from './plus.js?v=20261211g';
-import { linksForStudent, removeLinkedParent } from './parent-link.js?v=20261211g';
-import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { packNames, flatPackIds } from './packs.js?v=20261211g';
-import { openChoosePacks, removeChosenPack, packSource, SOURCE_TEXT } from './student-start.js?v=20261211g';
-import { firstStepsState, saveFirstSteps } from './first-steps.js?v=20261211g';
-import { LOBEY_LEVELS, lobeyLevel, setLobeyLevel, syncLobey, lobeyImg } from './lobey.js?v=20261211g';
-import { mountReminders } from './reminders.js?v=20261211g';
-import { mountCalendar } from './calendar.js?v=20261211g';
-import { openEmailChange } from './email-change.js?v=20261211g';
+import { auth, db } from './firebase-config.js?v=20261211h';
+import { requireAuth, handleSignOut, isPreview, isStudent } from './auth.js?v=20261211h';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261211h';
+import { formatAccountNo } from './account-no.js?v=20261211h';
+import { getLevelInfo, LEVELS, BADGES, currentStreak, streakStatus, bestStreak } from './gamification.js?v=20261211h';
+import { weekInfo, weeklyCardHtml, mountWeeklyGoal, mountPauses, weeksText, WEEKLY_CSS, loadWeeklySettings } from './weekly.js?v=20261211h';
+import { statsSectionsHtml, renderStats } from './stats.js?v=20261211h';
+import { freshenNames } from './fresh-names.js?v=20261211h';
+import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS, themeColour } from './themes.js?v=20261211h';
+import { LENGTHS, lengthOf } from './card-length.js?v=20261211h';
+import { openDeleteAccount } from './account.js?v=20261211h';
+import { plusPillHtml } from './plus.js?v=20261211h';
+import { linksForStudent, removeLinkedParent } from './parent-link.js?v=20261211h';
+import { doc, getDoc, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { packNames, flatPackIds } from './packs.js?v=20261211h';
+import { openChoosePacks, removeChosenPack, packSource, SOURCE_TEXT } from './student-start.js?v=20261211h';
+import { firstStepsState, saveFirstSteps } from './first-steps.js?v=20261211h';
+import { LOBEY_LEVELS, lobeyLevel, setLobeyLevel, syncLobey, lobeyImg } from './lobey.js?v=20261211h';
+import { LOOKS, autoLook, applyLook } from './looks.js?v=20261211h';
+import { mountReminders } from './reminders.js?v=20261211h';
+import { mountCalendar } from './calendar.js?v=20261211h';
+import { openEmailChange } from './email-change.js?v=20261211h';
 
 async function showPacks(user, profile) {
   if (!isStudent(profile)) return;
@@ -415,10 +424,35 @@ function renderCardLength(user, profile) {
   draw();
 }
 
+// Your look: Automatic (by level), Playful, Lively or Focused (users.look; none = automatic)
+function renderLookChoice(user, profile) {
+  const box = document.getElementById('look-options');
+  if (!box) return;
+  if (!isStudent(profile)) { document.getElementById('look-section').hidden = true; return; }
+  let current = LOOKS.some(l => l.id === profile.look) ? profile.look : 'auto';
+  const auto = LOOKS.find(l => l.id === autoLook(profile));
+  const opts = [{ id: 'auto', name: 'Automatic', desc: `${auto.name} for now. Changes with your level.` }, ...LOOKS.map(l => ({ id: l.id, name: l.name, desc: `${l.desc}. ${l.who}.` }))];
+  const draw = () => {
+    box.innerHTML = opts.map(o => `<button type="button" class="card-length-opt${o.id === current ? ' on' : ''}" data-look-id="${o.id}" aria-pressed="${o.id === current}">
+      <strong>${o.name}</strong><span>${o.desc}</span></button>`).join('');
+    box.querySelectorAll('[data-look-id]').forEach(b => b.onclick = async () => {
+      current = b.dataset.lookId;
+      if (current === 'auto') delete profile.look; else profile.look = current;
+      applyLook(profile); draw();
+      if (isPreview()) return;
+      try {
+        await updateDoc(doc(db, 'users', user.uid), { look: current === 'auto' ? deleteField() : current });
+        window.showToast && window.showToast('Look saved. Your hub will match.', 'success');
+      } catch (e) { window.showToast && window.showToast('Could not save. Try again.', 'error'); }
+    });
+  };
+  draw();
+}
+
 // Let the student pick their own theme; it applies straight away and is saved
 function renderThemePicker(user, profile) {
   const grid = document.getElementById('theme-grid');
-  let current = profile.theme || 'edge';
+  let current = profile.theme || document.body.getAttribute('data-theme') || 'edge';
   grid.innerHTML = THEMES.map(t => themeSwatchHtml(t, t.id === current)).join('');
   grid.querySelectorAll('[data-theme-id]').forEach(btn => btn.onclick = async () => {
     const id = btn.dataset.themeId;
@@ -492,7 +526,8 @@ requireAuth(async (user, profile) => {
     document.getElementById('ai-section').hidden = false;
   }).catch(e => console.warn('AI allowance', e.message));
 
-  // Apply theme
+  // Apply theme (and, for students, their look: looks.js)
+  if (isStudent(profile)) applyLook(profile);
   if (profile.theme) document.body.setAttribute('data-theme', profile.theme);
 
   const xp      = profile.xp || 0;
@@ -568,6 +603,7 @@ requireAuth(async (user, profile) => {
   }).join('');
 
   // Goals, time, subjects and badges (shared with the hub)
+  renderLookChoice(user, profile);
   renderThemePicker(user, profile);
   renderCardLength(user, profile);
   renderLobeyChoice(user, profile);
@@ -615,6 +651,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261211g"></script>
+<script src="site.js?v=20261211h"></script>
 </body>
 </html>

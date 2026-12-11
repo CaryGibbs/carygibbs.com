@@ -14,7 +14,7 @@
     if (/^(parent|hub|quiz|mindmap|cards|profile|paper-results|teacher-dashboard)$/.test(page) ||
         (page === 'admin' && /[?&]mine=(parent|student|teacher)\b/.test(location.search))) {   // the pack builder
 
-      document.write('<script src="' + base + 'demo/demo-mode.js?v=20261211g"><\/script>');
+      document.write('<script src="' + base + 'demo/demo-mode.js?v=20261211h"><\/script>');
       return;
     }
     var ref = ss.getItem('ll_demo_ref') || '';

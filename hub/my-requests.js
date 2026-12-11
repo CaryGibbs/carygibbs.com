@@ -14,10 +14,10 @@
 // hub instead (subject-setup.js). Needs the rules' own-requests list (8 Dec).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261211g';
-import { listPacks, flatPackIds } from './packs.js?v=20261211g';
-import { matchPick, normSubject } from './subject-setup.js?v=20261211g';
-import { givePackToChild } from './first-steps.js?v=20261211g';
+import { db } from './firebase-config.js?v=20261211h';
+import { listPacks, flatPackIds } from './packs.js?v=20261211h';
+import { matchPick, normSubject } from './subject-setup.js?v=20261211h';
+import { givePackToChild } from './first-steps.js?v=20261211h';
 import { collection, query, where, getDocs, getDoc, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

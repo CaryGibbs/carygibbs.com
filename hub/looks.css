@@ -1,0 +1,130 @@
+/* ============================================================
+   LOBE LIMPET: the student's look, by age (looks.js)
+   body[data-look="play"]  SATs / KS2: chunky, round, Baloo, bright tiles
+   body[data-look="core"]  KS3 and GCSE: lively, wave hero, subject colours
+   body[data-look="focus"] A level and beyond: clean, tight, data first
+   Colours come from the student's theme (theme.css); the look changes
+   shape, type, tone and what's shown.
+   ============================================================ */
+
+/* ── Type and shape ─────────────────────────────────────────── */
+body[data-look="play"] { --font-heading: 'Baloo 2', 'Nunito', sans-serif; --font-ui: 'Nunito', 'Inter', sans-serif; --radius-card: 22px; --radius-button: 16px; }
+body[data-look="core"] { --radius-card: 18px; --radius-button: 12px; }
+body[data-look="focus"] { --font-heading: 'Inter', system-ui, sans-serif; --radius-card: 14px; --radius-button: 10px; }
+body[data-look="focus"] h1, body[data-look="focus"] h2, body[data-look="focus"] .welcome-greeting { letter-spacing: -0.02em; }
+body[data-look="play"] .btn { font-weight: 800; }
+body[data-look="play"] .btn-primary { box-shadow: 0 4px 0 color-mix(in srgb, var(--color-primary) 70%, #000); }
+body[data-look="play"] .btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--color-primary) 70%, #000); }
+
+/* ── Welcome hero: a wave-edged band (play, core) ─────────────── */
+body[data-look="play"] .welcome-banner, body[data-look="core"] .welcome-banner {
+  background: var(--color-primary); color: var(--color-on-primary);
+  margin: calc(-1 * var(--space-xl)) calc(-1 * var(--space-lg)) var(--space-lg);
+  padding: var(--space-xl) var(--space-lg) 46px;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V12Q350 2 300 12T200 12T100 12T0 12Z'/%3E%3C/svg%3E") bottom / 100% 24px no-repeat, linear-gradient(#000, #000) top / 100% calc(100% - 23px) no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V12Q350 2 300 12T200 12T100 12T0 12Z'/%3E%3C/svg%3E") bottom / 100% 24px no-repeat, linear-gradient(#000, #000) top / 100% calc(100% - 23px) no-repeat;
+}
+@media (min-width: 900px) { body[data-look="play"] .welcome-banner, body[data-look="core"] .welcome-banner { border-radius: 0 0 var(--radius-card) var(--radius-card); } }
+body[data-look="play"] .welcome-banner .welcome-greeting span, body[data-look="core"] .welcome-banner .welcome-greeting span { color: inherit; }
+body[data-look="play"] .welcome-banner .welcome-sub, body[data-look="core"] .welcome-banner .welcome-sub { color: inherit; opacity: 0.85; }
+body[data-look="play"] .welcome-banner .join-toggle, body[data-look="core"] .welcome-banner .join-toggle { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+body[data-look="play"] .welcome-banner a, body[data-look="core"] .welcome-banner a { color: inherit; }
+body[data-look="play"] .welcome-banner { padding-bottom: 50px; }
+/* The play look greets in Lobey's speech bubble on a first visit */
+body[data-look="play"].lk-fresh .welcome-greeting { font-size: 1.4rem; }
+
+/* ── Countdown chip ──────────────────────────────────────────── */
+.lk-chip { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 7px 12px; border-radius: 999px; font: 600 0.85rem var(--font-ui); cursor: pointer;
+  background: color-mix(in srgb, currentColor 12%, transparent); color: inherit; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+.lk-chip b { font-weight: 800; }
+body[data-look="focus"] .lk-chip { color: var(--color-text); background: var(--color-surface); border-color: var(--color-border); }
+body[data-look="focus"] .lk-chip .icon, body[data-look="focus"] .lk-chip i { color: var(--color-accent); }
+
+/* ── First-visit card ────────────────────────────────────────── */
+.lk-start { margin-bottom: var(--space-lg); }
+.lk-h { font-family: var(--font-heading); font-weight: 800; font-size: 1.15rem; margin: var(--space-lg) 0 10px; }
+.lk-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 18px; box-shadow: var(--shadow-card); }
+.lk-kicker { font: 700 0.74rem var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-primary); }
+body[data-look="core"] .lk-kicker { color: var(--color-accent-strong, #c94a28); }
+body[data-look="focus"] .lk-kicker { color: var(--color-text-muted); }
+.lk-title { font-family: var(--font-heading); font-weight: 800; font-size: 1.35rem; margin-top: 4px; }
+.lk-sub { margin: 4px 0 0; color: var(--color-text-muted); font-size: 0.92rem; line-height: 1.45; }
+.lk-go { width: 100%; margin-top: 14px; padding: 14px; font-size: 1rem; justify-content: center; }
+.lk-link { display: block; margin: 10px auto 0; background: none; border: none; padding: 4px; cursor: pointer; color: var(--color-primary); font: 600 0.9rem var(--font-ui); }
+body[data-look="core"] .lk-go { background: #e0623f; border-color: #e0623f; color: #fff; }
+body[data-look="core"] .lk-go:hover { background: #c94a28; border-color: #c94a28; }
+.lk-rows { display: flex; flex-direction: column; gap: 10px; }
+.lk-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 12px; }
+.lk-row .btn { padding: 9px 14px; font-size: 0.85rem; }
+.lk-row-t { flex: 1; min-width: 150px; }
+.lk-row-t b { display: block; font-family: var(--font-ui); font-size: 1rem; }
+.lk-row-t small { color: var(--color-text-muted); font-size: 0.8rem; }
+.lk-ico { width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; background: var(--st); display: grid; place-items: center; font-size: 1.4rem; }
+.lk-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sc); flex-shrink: 0; }
+.lk-more { margin: 8px 0 0; font-size: 0.85rem; color: var(--color-text-muted); }
+.lk-add { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; justify-content: center; margin-top: var(--space-lg); font-size: 0.88rem; }
+.lk-add span { color: var(--color-text-muted); }
+.lk-add a, .lk-add button { background: none; border: none; padding: 4px 0; font: 600 0.88rem var(--font-ui); color: var(--color-primary); text-decoration: none; cursor: pointer; }
+.lk-add a:hover, .lk-add button:hover { text-decoration: underline; }
+
+/* play: Lobey, speech bubble, big button, chunky tiles */
+.lk-hello { display: flex; align-items: flex-end; gap: 6px; margin-top: -8px; }
+.lk-lobey { flex-shrink: 0; }
+.lk-bubble { position: relative; background: var(--color-surface); border: 3px solid var(--color-text); border-radius: 22px; padding: 12px 14px; margin-bottom: 28px; box-shadow: 0 4px 0 var(--color-text); max-width: 340px; }
+.lk-bubble b { display: block; font-family: var(--font-heading); font-size: 1.4rem; line-height: 1.1; }
+.lk-bubble span { display: block; font-weight: 700; font-size: 1rem; margin-top: 2px; }
+.lk-big { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 68px; margin-top: 8px; border: none; border-radius: 22px; cursor: pointer;
+  background: #ff7a59; color: #fff; font: 800 1.5rem var(--font-heading); box-shadow: 0 6px 0 #c94a28; transition: transform .1s, box-shadow .1s; }
+.lk-big:hover { filter: brightness(1.04); }
+.lk-big:active { transform: translateY(4px); box-shadow: 0 2px 0 #c94a28; }
+.lk-bigsub { text-align: center; font-weight: 700; font-size: 0.9rem; color: var(--color-text-muted); margin-top: 12px; }
+.lk-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.lk-tile { background: var(--st); border: 2px solid color-mix(in srgb, var(--sc) 35%, transparent); border-radius: 22px; padding: 14px 10px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.lk-tile .lk-emoji { font-size: 2.2rem; line-height: 1; }
+.lk-tile b { font-family: var(--font-heading); font-size: 1.1rem; line-height: 1.15; }
+.lk-tile-quiz { width: 100%; padding: 11px 0; border: none; border-radius: 14px; background: var(--color-surface); color: var(--color-text); font: 800 1rem var(--font-ui); cursor: pointer; box-shadow: 0 3px 0 color-mix(in srgb, var(--sc) 45%, transparent); }
+.lk-tile-learn { background: none; border: none; padding: 2px; cursor: pointer; font: 700 0.82rem var(--font-ui); color: var(--color-text-muted); text-decoration: underline; text-underline-offset: 2px; }
+
+/* focus: plain card, quieter buttons */
+body[data-look="focus"] .lk-card { box-shadow: none; }
+body[data-look="focus"] .lk-title { font-size: 1.3rem; }
+
+/* ── Rewards ─────────────────────────────────────────────────── */
+.lk-rewards { margin-bottom: var(--space-lg); display: grid; gap: 12px; }
+.lk-start .lk-rewards { margin: 14px 0 0; }
+.lk-panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 16px; }
+.lk-panel-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lk-panel-h h2 { margin: 0; font-family: var(--font-heading); font-weight: 800; font-size: 1.1rem; }
+.lk-panel-h span { font: 700 0.85rem var(--font-ui); color: var(--color-text-muted); }
+.lk-next { margin: 10px 0 0; font-size: 0.9rem; }
+.lk-rewards.lk-play { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.lk-stickers { border: 3px dashed color-mix(in srgb, var(--color-accent) 60%, transparent); }
+.lk-sticker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 10px; margin-top: 12px; }
+.lk-sticker { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.lk-sticker span { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-size: 1.6rem; font-weight: 800; color: var(--color-text-faint);
+  background: var(--color-surface-2); border: 3px dashed var(--color-border); }
+.lk-sticker.got span { background: #fff3d1; border: 3px solid #ffc857; color: inherit; transform: rotate(-6deg); box-shadow: 0 3px 0 #e0b04a; }
+.lk-sticker small { font: 700 0.68rem var(--font-ui); color: var(--color-text-muted); line-height: 1.2; }
+.lk-sticker.got small { color: var(--color-text); }
+.lk-star-row { display: flex; gap: 12px; justify-content: center; margin-top: 10px; }
+.lk-star { font-size: 2.8rem; line-height: 1; color: var(--color-surface-2); -webkit-text-stroke: 2px var(--color-border); }
+.lk-star.on { color: #ffc857; -webkit-text-stroke: 2px #e0a43a; }
+.lk-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 12px; text-align: center; font: 600 0.75rem var(--font-ui); color: var(--color-text-muted); }
+.lk-day span { display: block; height: 30px; border-radius: 10px; background: var(--color-surface-2); margin-bottom: 4px; }
+.lk-day.on span { background: var(--color-accent); }
+.lk-day.today span { box-shadow: inset 0 0 0 2px #e0623f; }
+.lk-day.today { color: #e0623f; }
+.lk-xp { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.lk-xp b { font: 700 0.85rem var(--font-ui); color: var(--color-primary); white-space: nowrap; }
+.lk-xp small { font-size: 0.8rem; color: var(--color-text-muted); white-space: nowrap; }
+.lk-xp-bar { flex: 1; height: 8px; border-radius: 999px; background: var(--color-surface-2); overflow: hidden; }
+.lk-xp-bar span { display: block; height: 100%; background: var(--color-accent); border-radius: 999px; }
+.lk-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.lk-fig { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; padding: 12px; }
+.lk-fig b { display: block; font: 700 1.4rem var(--font-heading); letter-spacing: -0.02em; }
+.lk-fig span { font-size: 0.78rem; color: var(--color-text-muted); }
+@media (max-width: 420px) { .lk-bubble b { font-size: 1.2rem; } .lk-big { font-size: 1.3rem; } }
+@media (prefers-reduced-motion: reduce) { .lk-big, .lk-sticker.got span { transition: none; transform: none; } }
+/* play, first visit: Lobey says hello, so the band just carries the colour */
+body[data-look="play"].lk-fresh .welcome-greeting, body[data-look="play"].lk-fresh .welcome-sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+body[data-look="play"].lk-fresh .welcome-banner { padding-top: 14px; padding-bottom: 40px; }

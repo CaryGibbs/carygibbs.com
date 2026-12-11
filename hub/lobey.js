@@ -23,9 +23,13 @@ export const LOBEY_LEVELS = [
   { id: 'off', name: 'No Lobey', desc: 'Keep it plain' },
 ];
 
+// With no choice of their own, the student's look decides (looks.js): the
+// focused look (A level and beyond) starts with no Lobey
+let FALLBACK = 'all';
+export function setLobeyFallback(v) { if (LOBEY_LEVELS.some(l => l.id === v)) FALLBACK = v; }
 export function lobeyLevel() {
-  try { const v = localStorage.getItem(KEY); return LOBEY_LEVELS.some(l => l.id === v) ? v : 'all'; }
-  catch (e) { return 'all'; }
+  try { const v = localStorage.getItem(KEY); return LOBEY_LEVELS.some(l => l.id === v) ? v : FALLBACK; }
+  catch (e) { return FALLBACK; }
 }
 export function setLobeyLevel(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
 

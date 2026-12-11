@@ -12,10 +12,10 @@
 //       Year 10 now?" on the parent Home and the student hub.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261211g';
-import { ownPackFields, addOwnPackToStudent } from './packs.js?v=20261211g';
-import { givePackToChild } from './first-steps.js?v=20261211g';
-import { logEvent } from './log.js?v=20261211g';
+import { db } from './firebase-config.js?v=20261211h';
+import { ownPackFields, addOwnPackToStudent } from './packs.js?v=20261211h';
+import { givePackToChild } from './first-steps.js?v=20261211h';
+import { logEvent } from './log.js?v=20261211h';
 import { doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

@@ -19,12 +19,12 @@
 // samples) and marks them built.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261211g';
-import { listPacks } from './packs.js?v=20261211g';
-import { matchPick, normSubject } from './subject-setup.js?v=20261211g';
-import { logEvent } from './log.js?v=20261211g';
-import { workerAction } from './ai.js?v=20261211g';
-import { setNavCount } from './shell.js?v=20261211g';
+import { db } from './firebase-config.js?v=20261211h';
+import { listPacks } from './packs.js?v=20261211h';
+import { matchPick, normSubject } from './subject-setup.js?v=20261211h';
+import { logEvent } from './log.js?v=20261211h';
+import { workerAction } from './ai.js?v=20261211h';
+import { setNavCount } from './shell.js?v=20261211h';
 import { collection, getDocs, getDoc, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

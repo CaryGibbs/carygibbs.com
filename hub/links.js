@@ -8,7 +8,7 @@
 // Never throws and never holds anyone up for long: the Worker also checks
 // everyone every morning, so a missed call only means a short delay.
 // ============================================================
-import { workerAction } from './ai.js?v=20261211g';
+import { workerAction } from './ai.js?v=20261211h';
 
 export async function linksChanged(studentUid = '') {
   try {
