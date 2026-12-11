@@ -212,7 +212,9 @@ service cloud.firestore {
       function guardianUpdateOK() {
         return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults']) && !gainsPlus();
       }
-      // Accepting an invite that shares this student: add only yourself as a guardian
+      // Accepting an invite that shares this student: add only yourself as a guardian.
+      // 🔒 The invite must come from this student's own parent or guardian.
+      // Being an admin is NOT enough (11 Dec 2026): families decide who's linked.
       function inviteGuardianOK() {
         let code = newData().get('lastInvite', '');
         let inv = get(/databases/$(database)/documents/invites/$(code)).data;
@@ -222,8 +224,7 @@ service cloud.firestore {
           && inviteFor(code)
           && uid in inv.get('studentIds', [])
           && (inv.get('by', '') == resource.data.get('parentUid', '')
-              || inv.get('by', '') in resource.data.get('guardianIds', [])
-              || hasRole(userDoc(inv.get('by', '')), 'admin'));
+              || inv.get('by', '') in resource.data.get('guardianIds', []));
       }
 
       // Adults' records: other adults (co-parents, family Plus checks) and the

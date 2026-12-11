@@ -445,3 +445,31 @@ test('a student with a parent can\'t switch Show me how back on; the parent can;
   await assertSucceeds(updateDoc(doc(as('P'), 'users/S'), { hintsOff: false }));
   await assertSucceeds(updateDoc(doc(as('X'), 'users/X'), { hintsOff: true }));
 });
+
+// ── Invites share only your own students (safeguarding, 11 Dec 2026) ──
+const inviteFrom = by => ({ email: 'newp@example.com', name: 'New parent', role: 'parent', studentIds: ['S'], studentNames: ['Student S'], by, byName: by, createdAt: Date.now(), expiresAt: Date.now() + 14 * DAY, usedBy: null });
+async function seedInvite(code, by) {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'users/NEWP'), { role: 'parent', roles: ['parent'], name: 'New parent' });
+    await setDoc(doc(ctx.firestore(), 'invites', code), inviteFrom(by));
+  });
+}
+test('an invite from the student\'s own parent links the invited parent', async () => {
+  await seedInvite('INVP', 'P');
+  await assertSucceeds(updateDoc(doc(as('NEWP'), 'users/S'), { guardianIds: ['NEWP'], lastInvite: 'INVP' }));
+});
+test('an admin\'s invite can\'t link another family\'s student', async () => {
+  await seedInvite('INVA', 'A');
+  await assertFails(updateDoc(doc(as('NEWP'), 'users/S'), { guardianIds: ['NEWP'], lastInvite: 'INVA' }));
+  await seedInvite('INVO', OWNER);
+  await assertFails(updateDoc(doc(as('NEWP'), 'users/S'), { guardianIds: ['NEWP'], lastInvite: 'INVO' }));
+});
+test('an invite from another family\'s parent can\'t link the student', async () => {
+  await seedInvite('INVQ', 'Q');
+  await assertFails(updateDoc(doc(as('NEWP'), 'users/S'), { guardianIds: ['NEWP'], lastInvite: 'INVQ' }));
+});
+test('an admin who is also the student\'s guardian can share them', async () => {
+  await env.withSecurityRulesDisabled(async ctx => { await updateDoc(doc(ctx.firestore(), 'users/S'), { guardianIds: ['A'] }); });
+  await seedInvite('INVG', 'A');
+  await assertSucceeds(updateDoc(doc(as('NEWP'), 'users/S'), { guardianIds: ['A', 'NEWP'], lastInvite: 'INVG' }));
+});

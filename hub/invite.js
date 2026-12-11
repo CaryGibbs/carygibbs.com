@@ -10,11 +10,11 @@
 // Admins can invite as Parent, Teacher or Admin; parents as Parent.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261211b';
-import { saveEmailIndex } from './email-index.js?v=20261211b';
+import { db } from './firebase-config.js?v=20261211c';
+import { saveEmailIndex } from './email-index.js?v=20261211c';
 import { doc, getDoc, setDoc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent } from './log.js?v=20261211b';
-import { linksChanged } from './links.js?v=20261211b';
+import { logEvent } from './log.js?v=20261211c';
+import { linksChanged } from './links.js?v=20261211c';
 
 export const INVITE_DAYS = 14;
 export const ROLE_LABEL = { parent: 'Parent', teacher: 'Teacher', admin: 'Admin' };
@@ -84,7 +84,10 @@ export async function acceptInvite(invite, uid, profile = {}, email = '') {
   for (const sid of invite.studentIds || []) {
     const s = await getDoc(doc(db, 'users', sid)).catch(() => null);
     const st = s?.exists() ? s.data() : {};
-    await updateDoc(doc(db, 'users', sid), { guardianIds: arrayUnion(uid), lastInvite: invite.code }).catch(() => {});
+    // 🔒 Only list the student if the database accepted the link (the rules
+    // refuse it unless the inviter is the student's own parent or guardian).
+    const linked = await updateDoc(doc(db, 'users', sid), { guardianIds: arrayUnion(uid), lastInvite: invite.code }).then(() => true, () => false);
+    if (!linked) { logEvent('account.invite_link_refused', { target: invite.byName || '', detail: `Student ${sid} not shared` }); continue; }
     await setDoc(doc(db, 'users', uid, 'children', sid), {
       name: st.name || '', email: st.email || '', theme: st.theme || 'edge',
       groupIds: st.groupIds || [], createdAt: Date.now(), sharedBy: invite.by || '',

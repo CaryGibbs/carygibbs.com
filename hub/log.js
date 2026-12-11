@@ -13,8 +13,8 @@
 // Logging never blocks or breaks the action it records.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261211b';
-import { PROXY_URL } from './ai.js?v=20261211b';
+import { db, auth } from './firebase-config.js?v=20261211c';
+import { PROXY_URL } from './ai.js?v=20261211c';
 import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const KEEP_DAYS = 365;
@@ -28,6 +28,7 @@ export const ACTIONS = {
   'account.reset':       { label: 'Asked for a password reset', cat: 'account' },
   'account.invite':      { label: 'Sent an invite',          cat: 'account' },
   'account.invite_accept': { label: 'Accepted an invite',    cat: 'account' },
+  'account.invite_link_refused': { label: 'Invite link refused (not their student)', cat: 'account' },
   'account.roles':       { label: 'Changed roles',           cat: 'account' },
   'account.delete':      { label: 'Deleted an account',      cat: 'account' },
   'account.restore':     { label: 'Restored a deleted account', cat: 'account' },
