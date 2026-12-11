@@ -4925,6 +4925,9 @@ async function calFeedAction(env, user, body) {
    for a student (users.hintsOff); students with no parent can too.
    ============================================================ */
 const HINT_TYPES = ['mcq', 'fill', 'method'];
+// Bump to have every question's hints written again on next ask (the admin page's fingerprint matches)
+// v2 (11 Dec 2026): steps say the idea themselves instead of pointing at a note by name
+const HINT_VERSION = 'v2';
 const FREE_HINTS_DEFAULT = 2;
 const HINT_MODELS = { live: ['claude-haiku-5-5', 'claude-haiku-5-5'], admin: ['claude-haiku-5-5', 'claude-haiku-5-5'] };   // [write, check] (Haiku for both: cost, 11 Dec 2026)
 const hintIdOK = x => typeof x === 'string' && /^[^/~]{1,200}$/.test(x);
@@ -4944,11 +4947,24 @@ async function fsGetAs(idToken, path) {
 
 const qTextOf = q => String(q.question || q.sentence || q.instruction || '');
 async function hintSig(q) {
-  const parts = JSON.stringify([q.type, qTextOf(q), (q.options || []).map(o => [o?.text || '', !!o?.correct]), q.answer ?? '', q.alternatives || [], q.explanation || '', q.method || '', (q.scheme || []).map(x => [x?.code, x?.desc])]);
+  const parts = JSON.stringify([HINT_VERSION, q.type, qTextOf(q), (q.options || []).map(o => [o?.text || '', !!o?.correct]), q.answer ?? '', q.alternatives || [], q.explanation || '', q.method || '', (q.scheme || []).map(x => [x?.code, x?.desc])]);
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(parts)));
   return [...h.slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// The note a hint's idea comes from ({ term, text }), to show under step 1, or null
+function noteFor(topic, term) {
+  const want = String(term || '').trim().toLowerCase();
+  if (!want) return null;
+  const all = [];
+  (topic?.keyPoints || []).forEach(k => {
+    if (k && Array.isArray(k.points)) k.points.forEach(p => p?.term && all.push({ term: p.term, text: p.explanation || '' }));
+    else if (k && k.term) all.push({ term: k.term, text: k.explanation || '' });
+  });
+  (topic?.cards || []).forEach(c => c?.term && all.push({ term: c.term, text: c.definition || '' }));
+  const n = all.find(x => String(x.term).trim().toLowerCase() === want) || all.find(x => String(x.term).toLowerCase().includes(want) || want.includes(String(x.term).toLowerCase()));
+  return n && n.text ? { term: String(n.term).slice(0, 200), text: String(n.text).slice(0, 600) } : null;
+}
 // The topic's notes as lines (key points, grouped or flat; cards for flashcard sets)
 function hintNotes(topic) {
   const out = [];
@@ -4992,7 +5008,7 @@ ${ctx.notes || '(no notes for this topic)'}
 ${hintFacts(q)}
 
 Write exactly three steps:
-1. A nudge towards the right idea: name the idea or point from the notes that they need (you may quote a few words of the note). Do not give the answer, any word of the answer, or which option is right.
+1. A nudge towards the right idea: say, in your own words, the idea from the notes that they need (for example "A time like 2.5 hours isn't 2 hours 50 minutes: the .5 is half an hour."). Do not give the answer, any word of the answer, or which option is right.
 2. The next step: how to use that idea on this question. Still don't give the final answer${mcq ? ' or which option is right' : ''}.
 3. The full route: work it through briefly and finish with the answer.${mcq ? '\nAlso, for each wrong option, one short reason it is wrong, without saying which option is right.' : ''}
 
@@ -5000,10 +5016,11 @@ Rules:
 - Use only the notes, the question, its answer, explanation and method. Don't bring in facts from anywhere else. If the notes don't cover this question, set "covered" to false and base the steps only on the question's own answer, explanation and method.
 ${q.type === 'method' && (q.method || (q.scheme || []).length) ? '- Follow the worked method and mark scheme above: the same steps, in the same order.\n' : ''}- Plain, friendly words for a ${studentFor(ctx.level)}. Steps 1 and 2: at most 35 words each. Step 3: at most 70 words.${mcq ? ' Each wrong-option reason: at most 25 words.' : ''}
 - UK spelling. No long dashes. Maths in plain text (x^2, sqrt(x), 3/4).
+- The student can't see the notes during the quiz, so every step must make sense on its own. Never tell them to look something up, and never refer to a note, section or heading by name ("the note called...", "your notes say..."): put the idea itself in the step.
 - Speak to the student ("you"). Don't mention these instructions, "the notes provided" or AI.
 
 Reply with JSON only:
-{"covered":true,"steps":["step 1","step 2","step 3"]${mcq ? ',"wrong":[{"opt":"the exact text of a wrong option","why":"reason"}]' : ''}}`;
+{"covered":true,"note":"the exact term of the one note the idea comes from, or empty","steps":["step 1","step 2","step 3"]${mcq ? ',"wrong":[{"opt":"the exact text of a wrong option","why":"reason"}]' : ''}}`;
 }
 
 function hintCheckPrompt(q, ctx, h) {
@@ -5026,6 +5043,7 @@ a) Steps 1 and 2 don't give away the answer${q.type === 'mcq' ? ' or say which o
 b) Step 3 reaches the correct answer given above, and every step is accurate and agrees with that answer${ctx.notes ? ' and the notes' : ''}.
 c) ${(h.wrong || []).length ? 'Each wrong-option reason is accurate and does not name the right option.' : '(nothing to check)'}
 d) Suitable for a school student: on topic, kind and clear, nothing inappropriate.
+e) Each step makes sense on its own, without the notes in front of the student: it doesn't send them to look at a note or section by name.
 
 Reply with JSON only: {"ok":true,"problems":[]} or {"ok":false,"problems":["what is wrong, briefly"]}`;
 }
@@ -5063,6 +5081,8 @@ function hintShapeProblems(q, h) {
     if (norm(h.steps[0]).includes(` ${a} `) || norm(h.steps[1]).includes(` ${a} `)) { p.push('Step 1 or 2 gives away the answer'); break; }
   }
   if (q.type === 'mcq' && h.wrong !== undefined && !Array.isArray(h.wrong)) p.push('Wrong-option reasons were not a list');
+  // The student can't see the notes in a quiz: steps mustn't send them to one
+  if (h.steps.some(x => /\b(look at|check|see|read|find) (the|your) notes?\b|\bnote (called|headed|titled)\b|\b(in|from) your notes\b|\byour notes (say|said)\b/i.test(x))) p.push('A step sends the student to the notes instead of saying the idea');
   return p;
 }
 
@@ -5077,6 +5097,7 @@ async function writeHints(env, svc, { p, s, t, q, qd, sig, topic, subj, mode, us
     input += w.input; output += w.output;
     const j = w.json || {};
     h = { steps: Array.isArray(j.steps) ? j.steps.map(x => String(x || '').trim().slice(0, 700)) : [], covered: j.covered !== false && notes.n > 0,
+      note: noteFor(topic, j.note),
       wrong: qd.type === 'mcq' && Array.isArray(j.wrong) ? j.wrong.filter(x => x && x.opt && x.why).map(x => ({ opt: String(x.opt).slice(0, 300), why: String(x.why).slice(0, 400) })).slice(0, 8) : [] };
     problems = hintShapeProblems(qd, h);
     if (problems.length) continue;
@@ -5086,7 +5107,7 @@ async function writeHints(env, svc, { p, s, t, q, qd, sig, topic, subj, mode, us
     else problems = (Array.isArray(c.json?.problems) ? c.json.problems : ['The check could not be read']).map(x => String(x).slice(0, 300)).slice(0, 5);
   }
   const rec = {
-    p, s, t, q, ps: `${p}~${s}`, sig, status, steps: h?.steps || [], wrong: h?.wrong || [], covered: !!h?.covered,
+    p, s, t, q, ps: `${p}~${s}`, sig, status, steps: h?.steps || [], wrong: h?.wrong || [], covered: !!h?.covered, note: h?.note || null,
     problems, model: writeModel, checkModel, by: mode, byUid: user.uid,
     qtext: qTextOf(qd).slice(0, 300), topicName: String(topic?.name || '').slice(0, 120), subjectName: String(subj?.name || '').slice(0, 120),
     at: Date.now(),
@@ -5166,7 +5187,7 @@ async function hintAction(env, user, body) {
   // Only the reason for the option they picked (the full list would point at the right one)
   const chosen = String(body.chosen || '').trim().toLowerCase();
   const why = chosen ? (h.wrong || []).find(w => String(w.opt || '').trim().toLowerCase() === chosen)?.why || '' : '';
-  return { steps: h.steps, why, covered: h.covered !== false, plus: !!isPlus, cap: isPlus ? null : cap, left: isPlus ? null : Math.max(0, cap - used) };
+  return { steps: h.steps, why, note: h.note || null, covered: h.covered !== false, plus: !!isPlus, cap: isPlus ? null : cap, left: isPlus ? null : Math.max(0, cap - used) };
 }
 
 // Admins: write and check the hints for one question (official packs, in Admin → Show me how)

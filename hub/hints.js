@@ -15,9 +15,9 @@
 // student's own if they have no parent).
 // ============================================================
 
-import { auth } from './firebase-config.js?v=20261211a';
-import { PROXY_URL } from './ai.js?v=20261211a';
-import { isSchemed } from './methodmark.js?v=20261211a';
+import { auth } from './firebase-config.js?v=20261211b';
+import { PROXY_URL } from './ai.js?v=20261211b';
+import { isSchemed } from './methodmark.js?v=20261211b';
 
 export const HINT_TYPES = ['mcq', 'fill', 'method'];
 export const FREE_HINTS_DEFAULT = 2;
@@ -63,6 +63,7 @@ export const HINT_CSS = `
   .hint-step { display: flex; gap: 10px; align-items: flex-start; font-size: 0.93rem; line-height: 1.5; animation: hintIn .25s ease; }
   .hint-step .hn { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: #0d8a7c; color: #fff; font-weight: 800; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
   .hint-step .ht { display: block; font-family: var(--font-ui, inherit); font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: #0d8a7c; margin-bottom: 1px; }
+  .hint-note-box { font-size: 0.86rem; padding: 8px 10px; border-radius: 10px; background: rgba(13,138,124,0.1); line-height: 1.45; margin-left: 34px; }
   .hint-why { font-size: 0.88rem; padding: 8px 10px; border-radius: 10px; background: rgba(255,107,107,0.08); line-height: 1.45; }
   .hint-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
   .hint-acts .btn { padding: 8px 14px; font-size: 0.88rem; }
@@ -80,7 +81,9 @@ export const HINT_CSS = `
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 // The steps shown so far, numbered
 // why: (multiple choice) why the option they first picked is wrong
-export function stepsHtml(steps, shown, why = '', picked = '') {
+// note: the note step 1's idea comes from ({ term, text }), shown under it
+export function stepsHtml(steps, shown, why = '', picked = '', note = null) {
   return steps.slice(0, shown).map((s, i) => `<div class="hint-step"><span class="hn">${i + 1}</span><span><span class="ht">${STEP_TITLES[i] || 'Step'}</span>${esc(s)}</span></div>`
+    + (i === 0 && note?.text ? `<div class="hint-note-box">📖 <strong>From the notes: ${esc(note.term)}.</strong> ${esc(note.text)}</div>` : '')
     + (i === 1 && why ? `<div class="hint-why"><strong>${picked ? `Why not "${esc(picked)}"?` : 'Why not your answer?'}</strong> ${esc(why)}</div>` : '')).join('');
 }

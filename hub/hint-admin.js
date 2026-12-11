@@ -12,18 +12,19 @@
 // Hints are kept in hints/{p~s~t~q} (see the Worker's notes).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261211a';
-import { listPacks } from './packs.js?v=20261211a';
-import { workerAction } from './ai.js?v=20261211a';
-import { inOrder } from './order.js?v=20261211a';
-import { logEvent } from './log.js?v=20261211a';
-import { isSchemed } from './methodmark.js?v=20261211a';
+import { db } from './firebase-config.js?v=20261211b';
+import { listPacks } from './packs.js?v=20261211b';
+import { workerAction } from './ai.js?v=20261211b';
+import { inOrder } from './order.js?v=20261211b';
+import { logEvent } from './log.js?v=20261211b';
+import { isSchemed } from './methodmark.js?v=20261211b';
 import { collection, getDocs, doc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const TYPES = ['mcq', 'fill', 'method'];
 const AT_ONCE = 3;   // questions written at the same time
 const keyOf = (p, s, t, q) => [p, s, t, q].join('~');
+const HINT_VERSION = 'v2';   // the same as the Worker's: hints written with an older version show as not written yet
 // Questions that can have hints (the same as the quiz: hints.js hintable)
 const wanted = q => TYPES.includes(q.type) && !(q.type === 'method' && isSchemed(q)) && !(q.type === 'mcq' && (q.options || []).length < 3);
 
@@ -31,7 +32,7 @@ const wanted = q => TYPES.includes(q.type) && !(q.type === 'method' && isSchemed
 // so a question edited since its hints were written shows as "to write"
 async function sigOf(q) {
   const qText = String(q.question || q.sentence || q.instruction || '');
-  const parts = JSON.stringify([q.type, qText, (q.options || []).map(o => [o?.text || '', !!o?.correct]), q.answer ?? '', q.alternatives || [], q.explanation || '', q.method || '', (q.scheme || []).map(x => [x?.code, x?.desc])]);
+  const parts = JSON.stringify([HINT_VERSION, q.type, qText, (q.options || []).map(o => [o?.text || '', !!o?.correct]), q.answer ?? '', q.alternatives || [], q.explanation || '', q.method || '', (q.scheme || []).map(x => [x?.code, x?.desc])]);
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(parts)));
   return [...h.slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('');
 }

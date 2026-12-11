@@ -28,7 +28,7 @@
 // chartSvg(chart) returns an SVG (or HTML table) string; the data is only ever
 // written as escaped text, never as markup, so it's safe in any pack.
 
-import { SCIENCE } from './q-chart-sci.js?v=20261211a';   // forces, energy, optics, circuit (FB-88)
+import { SCIENCE } from './q-chart-sci.js?v=20261211b';   // forces, energy, optics, circuit (FB-88)
 
 const INK = '#111', GRID = '#b8b8b8', FAINT = '#e3e3e3', FILL = '#9a9a9a', FONT = 'Arial, Helvetica, sans-serif';
 const DUAL = ['#555', '#fff'];
