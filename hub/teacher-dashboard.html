@@ -193,6 +193,9 @@
     .prog-tile b { display:block; font-family: var(--font-heading); font-size:1.4rem; color: var(--color-text); }
     .prog-tile span { font-size:0.75rem; color: var(--color-text-muted); }
     .prog-tile.warn b { color: #e8590c; }
+    .prog-sorted { font: 600 0.78rem var(--font-ui); color: var(--color-text-muted); margin: -4px 0 8px; }
+    .prog-weak { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: var(--space-md); padding: 12px 14px; border-radius: var(--radius-card); background: rgba(255,122,89,0.1); border: 1px solid rgba(255,122,89,0.35); font-size: 0.9rem; }
+    .prog-weak .btn { padding: 8px 14px; font-size: 0.82rem; }
     .prog-wrap { overflow-x:auto; border:1px solid var(--color-border); border-radius: var(--radius-button); }
     .prog-table { border-collapse: collapse; width:100%; font-family: var(--font-ui); font-size:0.8rem; }
     .prog-table th, .prog-table td { padding: 8px 10px; border-bottom:1px solid var(--color-border); text-align:center; white-space:nowrap; }
@@ -780,7 +783,7 @@
         <div class="wk-stat"><b>${act}</b><span>active this week</span></div>
         <div class="wk-stat"><b>${avg}</b><span>average score</span></div>
         <div class="wk-stat"><b>${mins >= 60 ? Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm' : mins + 'm'}</b><span>revision this week</span></div>
-        <div class="wk-actions">${smallBtn('Progress', `openProgress('${cid}')`)}${smallBtn('Students', `openStudentsModal('${cid}')`)}</div>
+        <div class="wk-actions">${smallBtn('Topic grid', `openProgress('${cid}')`, true)}${smallBtn('Students', `openStudentsModal('${cid}')`)}</div>
       </div>`;
     }).join('');
 
@@ -1253,6 +1256,16 @@
       return { stu, sum, res, avg, touched, behind: reasons.length > 0, reasons };
     });
 
+    // Who needs help first: flagged students, then the lowest averages, then names
+    rows.sort((a, b) => (b.behind - a.behind) || ((a.avg ?? 101) - (b.avg ?? 101)) || (a.stu.name || '').localeCompare(b.stu.name || ''));
+    // The class's shakiest topic: lowest average latest score, quizzed by 2 or more
+    const topicStats = topics.map((t, i) => {
+      const done = rows.map(r => r.res[i]).filter(x => x.quizzes);
+      return { t, n: done.length, avg: done.length ? Math.round(done.reduce((a, x) => a + x.last, 0) / done.length) : null, shaky: done.filter(x => x.last < 60).length };
+    }).filter(x => x.n >= 2);
+    const weakest = topicStats.slice().sort((a, b) => a.avg - b.avg)[0] || null;
+    st.weakest = weakest && weakest.avg < 70 ? { id: weakest.t.id, name: weakest.t.name, shaky: weakest.shaky, avg: weakest.avg, subject: subject?.name || '' } : null;
+
     const activeWeek = rows.filter(r => Date.now() - r.sum.lastActive <= 7 * DAY).length;
     const avgs = rows.map(r => r.avg).filter(a => a !== null);
     const classAvg = avgs.length ? Math.round(avgs.reduce((a, b) => a + b, 0) / avgs.length) : null;
@@ -1277,8 +1290,10 @@
         <div class="prog-tile"><b>${activeWeek}/${rows.length}</b><span>active in the last 7 days</span></div>
         <div class="prog-tile"><b>${classAvg === null ? '–' : classAvg + '%'}</b><span>average latest score</span></div>
         <div class="prog-tile"><b>${coverage}%</b><span>of topics started</span></div>
+        <div class="prog-tile"><b style="font-size:1.05rem;line-height:1.35">${st.weakest ? esc(st.weakest.name) : '–'}</b><span>${st.weakest ? `shakiest topic · ${st.weakest.avg}% average` : 'shakiest topic (needs 2+ quizzes)'}</span></div>
         <div class="prog-tile ${behind ? 'warn' : ''}"><b>${behind}</b><span>need a nudge</span></div>
       </div>
+      <div class="prog-sorted">Sorted by who needs help first.</div>
       ${topics.length ? `<div class="prog-wrap"><table class="prog-table">
         <thead><tr><th class="name">Student</th><th>Last active</th><th>This week</th>${topics.map(t => `<th class="topic" title="${esc(t.name)}">${esc(t.name)}</th>`).join('')}<th></th></tr></thead>
         <tbody>${rows.map(r => `
@@ -1291,12 +1306,24 @@
             <td>${r.stu.missing ? '' : `<button class="btn btn-ghost" style="padding:5px 9px;font-size:0.75rem" data-view-as="${esc(r.stu.id)}"><i data-icon="eye"></i> View</button>`}</td>
           </tr>`).join('')}</tbody>
       </table></div>
+      ${st.weakest ? `<div class="prog-weak"><span><b>${esc(st.weakest.name)}</b> is shaky for ${st.weakest.shaky} student${st.weakest.shaky === 1 ? '' : 's'}${st.weakest.shaky ? '' : ' (under 70% on average)'}.</span>
+        <button type="button" class="btn btn-primary" id="prog-set-weak"><i data-icon="copy"></i> Copy a revision message with a quiz link</button></div>` : ''}
       <div class="prog-key"><span><span class="cell good">70%+</span> on track</span><span><span class="cell mid">50–69%</span> getting there</span><span><span class="cell low">under 50%</span> needs help</span><span><span class="cell learn">n</span> points learnt, no quiz yet</span><span>Scores are each student's latest quiz on the topic.</span></div>`
       : '<div class="empty-students">This subject has no topics yet.</div>'}`;
 
     body.querySelector('#prog-pack')?.addEventListener('change', e => { st.packId = e.target.value; st.subjectId = null; renderProgress(); });
     body.querySelector('#prog-subject')?.addEventListener('change', e => { st.subjectId = e.target.value; renderProgress(); });
     body.querySelectorAll('[data-view-as]').forEach(b => b.onclick = () => openViewAs(b.dataset.viewAs));
+    // The shakiest topic as this week's revision: a message with a quiz link to post
+    // wherever the class gets messages (the link opens a quiz on just that topic)
+    body.querySelector('#prog-set-weak')?.addEventListener('click', async () => {
+      const w = st.weakest;
+      const url = new URL('quiz.html', location.href);
+      Object.entries({ groupId: st.packId, subjectId: st.subjectId, subjectName: w.subject, topics: w.id, test: `This week: ${w.name}` }).forEach(([k, v]) => url.searchParams.set(k, v));
+      const msg = `This week's revision: ${w.name}. Open Lobe Limpet and do a quick quiz on it (about 5 minutes): ${url.href}`;
+      try { await navigator.clipboard.writeText(msg); showToast('Copied. Paste it into your class messages.', 'success'); }
+      catch (e) { prompt('Copy this message:', msg); }
+    });
   }
 
   window._copyJoinCode = function() {
