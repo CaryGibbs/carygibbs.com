@@ -521,3 +521,10 @@ section[id] { scroll-margin-top: 80px; }
 .asset-grid.vids { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 900px) { .asset-grid.vids { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .asset-grid.vids { grid-template-columns: 1fr; } }
+
+/* Student looks by age (students page) and the line on the parents page */
+.looks3 .look-card { display: flex; flex-direction: column; }
+.looks3 .look-card img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: top; border-radius: 16px; border: 1px solid rgba(18,58,74,0.12); margin-bottom: 14px; background: #faf7f4; }
+.age-line { text-align: center; max-width: 720px; margin: 0 auto; font-size: 1.02rem; color: var(--muted); line-height: 1.55; }
+.age-line b { color: var(--ink, inherit); }
+.age-line a { font-weight: 700; white-space: nowrap; }

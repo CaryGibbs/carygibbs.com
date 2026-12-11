@@ -46,7 +46,7 @@ async def route(r):
 
 async def page_for(b, uid, w, h, mobile=False):
     ctx = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, is_mobile=mobile, has_touch=mobile)
-    await ctx.add_init_script(f"window.__DEMO = {DEMO}; window.__DEMO_UID = {json.dumps(uid)};"
+    await ctx.add_init_script(f"window.__DEMO = {DEMO}; window.__DEMO_UID = {json.dumps(uid)};" + EXTRA +
                               "try{localStorage.setItem('ll_lobey','all');localStorage.setItem('ll_install_dismissed', String(Date.now()));}catch(e){}")
     await ctx.route('**/*', route)
     pg = await ctx.new_page()
@@ -59,6 +59,66 @@ async def settle(pg, ms=1800):
 
 SCEN = {}
 def scenario(f): SCEN[f.__name__] = f; return f
+
+# Looks by age (Dec 2026): two more invented students for the press shots.
+# Mia (Year 6, SATs) is Alex's second child; Jess (Year 12, A level) is on her own.
+EXTRA = r"""(function(){
+  var D = window.__DEMO, now = Date.now(), ts = function(d){ return { __ts: now - d * 864e5 }; };
+  function pack(id, name, level, subs) {
+    D['content/' + id] = { name: name, visibility: 'private', ownerUid: 'demo-parent', level: level, createdAt: ts(30) };
+    subs.forEach(function(s, i) {
+      var sid = id + '-s' + i;
+      D['content/' + id + '/subjects/' + sid] = { name: s[0], emoji: s[1], order: i, examBoard: s[2] || '', level: level, createdAt: ts(30) };
+      s[3].forEach(function(t, j) {
+        D['content/' + id + '/subjects/' + sid + '/topics/' + sid + '-t' + j] = { name: t, order: j, plusOnly: false, createdAt: ts(30),
+          keyPoints: [{ group: 'Key ideas', points: [{ term: t, explanation: 'Key points for this topic.' }] }] };
+      });
+    });
+  }
+  pack('demo-y6', 'Year 6 SATs revision', 'Year 6', [
+    ['Maths', '➗', '', ['Place value', 'Fractions', 'Multiplication and division', 'Measurement']],
+    ['Reading', '📖', '', ['Retrieval', 'Inference', 'Vocabulary']],
+    ['Grammar', '✏️', '', ['Word classes', 'Punctuation', 'Tenses']],
+    ['Science', '🔬', '', ['Living things', 'Light', 'Electricity']]]);
+  pack('demo-y12', 'Year 12 A level revision', 'A level', [
+    ['Economics', '📈', 'AQA', ['Markets and market failure', 'Individuals, firms and markets', 'The national economy', 'The international economy']],
+    ['Maths', '📐', 'Edexcel', ['Algebra and functions', 'Differentiation', 'Integration', 'Statistics']],
+    ['History', '🏛️', 'OCR', ['Britain 1930 to 1997', 'The Cold War', 'Civil rights in the USA']]]);
+  var base = function(o) { return Object.assign({ role: 'student', roles: ['student'], tier: 'free', createdAt: now - 2 * 864e5, sessions: [], xp: 0, emailConfirmed: true }, o); };
+  D['users/demo-mia'] = base({ name: 'Mia Morgan', email: 'mia.morgan@example.com', accountNo: 'LL-DEMO3', schoolYear: 'Year 6', studyProfile: { level: 'Year 6', subjects: [] },
+    groupIds: ['demo-y6'], groupId: 'demo-y6', packIds: ['demo-y6'], parentUid: 'demo-parent', guardianIds: ['demo-parent'] });
+  D['users/demo-parent/children/demo-mia'] = { name: 'Mia Morgan', email: 'mia.morgan@example.com', groupIds: ['demo-y6'], createdAt: now - 2 * 864e5, sharedBy: 'demo-parent', sessions: [] };
+  // A teacher (Ms Patel) with a Year 10 Biology class of invented students
+  D['users/demo-teacher'] = { name: 'Ms Patel', email: 'r.patel@example.com', role: 'teacher', roles: ['teacher'], tier: 'plus', createdAt: now - 60 * 864e5,
+    firstSteps: { hidden: true, doneAt: now - 30 * 864e5 } };
+  D['content/demo-tbio'] = { name: 'Year 10 Biology (AQA)', visibility: 'private', ownerUid: 'demo-teacher', level: 'GCSE', createdAt: ts(50) };
+  Object.keys(D).filter(function(k){ return k.indexOf('content/demo-y10/subjects/demo-bio-s') === 0; }).forEach(function(k){
+    D[k.replace('content/demo-y10/', 'content/demo-tbio/')] = JSON.parse(JSON.stringify(D[k]));
+  });
+  var bioTopics = ['Cell biology', 'Organisation', 'Infection and response', 'Bioenergetics', 'Homeostasis and response', 'Inheritance, variation and evolution'];
+  // [name, last active days ago, [latest % per topic, or null]]
+  var kids = [
+    ['Jordan Price', 16, [45, null, null, null, null, null]],
+    ['Priya Kaur', 1, [48, 52, 72, 41, null, null]],
+    ['Leo Marsh', 11, [64, 61, null, null, null, null]],
+    ['Ava Thompson', 0, [88, 70, 66, 52, null, null]],
+    ['Noah Bell', 2, [91, 84, 72, 55, 68, null]],
+    ['Ella Reid', 0, [95, 90, 86, 74, 71, 66]],
+    ['Zak Hussain', 3, [80, 76, 70, 48, 62, null]],
+    ['Maya Shah', 1, [92, 88, 80, 58, 75, 70]]];
+  D['users/demo-teacher/classes/c10'] = { name: '10B2 Biology', subject: 'Biology', joinCode: 'K7P2QX', joinMethod: 'code', packIds: ['demo-tbio'], createdAt: now - 50 * 864e5 };
+  kids.forEach(function(k, i) {
+    var id = 'demo-st' + i, ses = [];
+    k[2].forEach(function(pct, t) { if (pct === null) return;
+      ses.push({ date: now - (k[1] + (5 - t)) * 864e5, subject: 'Biology', topic: bioTopics[t], score: Math.round(pct / 10), total: 10, pct: pct, minutesSpent: 7, secondsSpent: 420, groupId: 'demo-tbio', subjectId: 'demo-bio-s', topicId: 'demo-bio-t' + t }); });
+    if (ses.length) ses[ses.length - 1].date = now - k[1] * 864e5;
+    D['users/' + id] = { name: k[0], email: 'student' + i + '@example.com', role: 'student', roles: ['student'], tier: 'free', createdAt: now - 45 * 864e5, schoolYear: 'Year 10',
+      sessions: ses, classPacks: { c10: ['demo-tbio'] }, classes: { c10: true }, teacherIds: ['demo-teacher'], lastRevisionDate: now - k[1] * 864e5 };
+    D['users/demo-teacher/classes/c10/students/' + id] = { name: k[0], email: 'student' + i + '@example.com', joinedAt: now - 45 * 864e5 };
+  });
+  D['users/demo-jess'] = base({ name: 'Jess Carter', email: 'jess.carter@example.com', accountNo: 'LL-DEMO4', schoolYear: 'Year 12', ageBand: '16+', studyProfile: { level: 'A level', subjects: [] },
+    groupIds: ['demo-y12'], groupId: 'demo-y12', packIds: ['demo-y12'], selfPackIds: ['demo-y12'], guardianIds: ['demo-guardian'] });
+})();"""
 
 @scenario
 async def parent_progress(b):
@@ -193,6 +253,38 @@ async def badge(b):
     await pg.wait_for_timeout(2600)
     await pg.screenshot(path=f'{OUT}/badge-pop.png')
     await ctx.close()
+
+# The three student looks on a first visit (phone)
+async def look_shot(b, uid, name, init=''):
+    ctx, pg = await page_for(b, uid, 430, 932, mobile=True)
+    if init: await ctx.add_init_script(init)
+    await pg.goto(f'{HUB}/hub.html'); await settle(pg, 3000)
+    await pg.evaluate("window.scrollTo(0, 0)"); await pg.wait_for_timeout(400)
+    await pg.screenshot(path=f'{OUT}/{name}.png')
+    await pg.screenshot(path=f'{OUT}/_{name}-full.png', full_page=True)
+    await ctx.close()
+
+@scenario
+async def look_play(b):
+    await look_shot(b, 'demo-mia', 'student-look-playful', "try{localStorage.removeItem('ll_lobey')}catch(e){}")
+
+@scenario
+async def look_core(b):
+    # Sam on his first visit: no history yet, default colours
+    await look_shot(b, 'demo-sam', 'student-look-lively',
+        "(function(){var u=window.__DEMO['users/demo-sam']; u.sessions=[]; u.study={}; u.srs={}; u.xp=0; delete u.theme; u.studyProfile={level:'GCSE',subjects:[]}; u.plan={exams:[{name:'Chemistry test', start:new Date(Date.now()+9*864e5).toISOString().slice(0,10)}]};})();")
+
+@scenario
+async def look_focus(b):
+    await look_shot(b, 'demo-jess', 'student-look-focused', "try{localStorage.removeItem('ll_lobey')}catch(e){}")
+
+@scenario
+async def teacher_grid(b):
+    ctx, pg = await page_for(b, 'demo-teacher', 1280, 860)
+    await pg.goto(f'{HUB}/teacher-dashboard.html'); await settle(pg, 3000)
+    await pg.screenshot(path=f'{OUT}/_teacher-home.png')
+    await pg.evaluate("window._openProgress('c10')"); await settle(pg, 2500)
+    await pg.screenshot(path=f'{OUT}/teacher-topic-grid.png'); await ctx.close()
 
 async def main(names):
     async with async_playwright() as p:

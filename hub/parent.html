@@ -231,7 +231,7 @@
     .pc-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
     .pc-fig { background: var(--color-surface-2); border-radius: 12px; padding: 10px; min-width: 0; }
     .pc-fig b { display: block; font: 800 1.15rem var(--font-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pc-fig span { font-size: 0.75rem; color: var(--color-text-muted); }
+    .pc-fig span { display: block; font-size: 0.75rem; line-height: 1.3; color: var(--color-text-muted); margin-top: 2px; }
     .pc-line { font-size: 0.88rem; color: var(--color-text-muted); margin: 12px 0 0; line-height: 1.45; flex: 1; }
     .pc-line b { color: var(--color-text); font-weight: 600; }
     .pc-acts { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
@@ -1154,7 +1154,7 @@ function studentCardHtml(f) {
     <div class="pc-figs">
       <div class="pc-fig" title="${wg.paused ? 'Weekly goal paused' : goalDots(wg)}"><b>${wg.paused ? '⏸' : `${wg.done} of ${wg.target}`}</b><span>days revised</span></div>
       <div class="pc-fig"><b>${w.quizzes}</b><span>quiz${w.quizzes === 1 ? '' : 'zes'} this week</span></div>
-      ${ex ? `<div class="pc-fig" title="${esc(ex.name || 'Exam')}"><b>${exDays === 0 ? 'Today' : `${exDays} day${exDays === 1 ? '' : 's'}`}</b><span>to ${esc(ex.name || 'exams')}</span></div>`
+      ${ex ? `<div class="pc-fig" title="${esc(ex.name || 'Exam')}"><b>${exDays === 0 ? 'Today' : exDays}</b><span>${exDays === 0 ? '' : `day${exDays === 1 ? '' : 's'} `}to ${esc(ex.name || 'exams')}</span></div>`
         : `<div class="pc-fig"><b>${due}</b><span>reviews due</span></div>`}
     </div>
     <p class="pc-line">${line}</p>

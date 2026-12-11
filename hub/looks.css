@@ -127,4 +127,5 @@ body[data-look="focus"] .lk-title { font-size: 1.3rem; }
 @media (prefers-reduced-motion: reduce) { .lk-big, .lk-sticker.got span { transition: none; transform: none; } }
 /* play, first visit: Lobey says hello, so the band just carries the colour */
 body[data-look="play"].lk-fresh .welcome-greeting, body[data-look="play"].lk-fresh .welcome-sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-body[data-look="play"].lk-fresh .welcome-banner { padding-top: 14px; padding-bottom: 40px; }
+body[data-look="play"].lk-fresh .welcome-banner { background: none; -webkit-mask: none; mask: none; padding: 0; margin-bottom: 0; }
+body[data-look="play"].lk-fresh .lk-hello { margin-top: 14px; }
