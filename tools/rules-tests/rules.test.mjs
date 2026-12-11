@@ -450,8 +450,9 @@ test('a student with a parent can\'t switch Show me how back on; the parent can;
 const inviteFrom = by => ({ email: 'newp@example.com', name: 'New parent', role: 'parent', studentIds: ['S'], studentNames: ['Student S'], by, byName: by, createdAt: Date.now(), expiresAt: Date.now() + 14 * DAY, usedBy: null });
 async function seedInvite(code, by) {
   await env.withSecurityRulesDisabled(async ctx => {
-    await setDoc(doc(ctx.firestore(), 'users/NEWP'), { role: 'parent', roles: ['parent'], name: 'New parent' });
-    await setDoc(doc(ctx.firestore(), 'invites', code), inviteFrom(by));
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'users/NEWP'), { role: 'parent', roles: ['parent'], name: 'New parent' });
+    await setDoc(doc(db, 'invites', code), inviteFrom(by));
   });
 }
 test('an invite from the student\'s own parent links the invited parent', async () => {
