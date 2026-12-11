@@ -2,11 +2,11 @@
 // CLASP — Shared Auth Utilities (Firestore version)
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261211j';
-import { ensureAccountNo } from './account-no.js?v=20261211j';
+import { auth, db } from './firebase-config.js?v=20261211k';
+import { ensureAccountNo } from './account-no.js?v=20261211k';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent, setLogActor, pageRole } from './log.js?v=20261211j';
+import { logEvent, setLogActor, pageRole } from './log.js?v=20261211k';
 
 // Never wait forever on the network: give up after `ms` so the UI can recover
 function withTimeout(promise, ms, label = 'Request') {
@@ -167,6 +167,11 @@ export function requireAuth(callback) {
       document.getElementById('clasp-conn-problem')?.remove();
       // (an account in Recently deleted is signed out too: its sign-in is off)
       if (!profile || profile.deleted) { await signOut(auth); window.location.href = 'login.html'; return; }
+      // Weak password caught at sign-in: hold them on the "choose a new password"
+      // screen until it's changed, so it can't be skipped by opening a page directly.
+      if (profile.mustChangePassword && (location.pathname.split('/').pop() || '') !== 'set-password.html') {
+        window.location.href = 'set-password.html?force=1'; return;
+      }
       setLogActor(user.uid, profile, pageRole());
       rememberHome(profile);
 
