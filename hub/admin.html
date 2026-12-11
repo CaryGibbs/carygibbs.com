@@ -875,6 +875,17 @@
   .nw-pick input[type="checkbox"] { width: auto !important; min-width: 0; flex: 0 0 auto; margin: 3px 0 0; padding: 0; }
   .nw-pick span { flex: 1 1 auto; }
   @media (max-width: 980px) { .news-grid { grid-template-columns: 1fr; } }
+  /* ── Today (admin home, Dec 2026) ── */
+  .ah-search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; width: 280px; max-width: 100%; box-sizing: border-box; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-button); color: var(--color-text-muted); }
+  .ah-search input { border: none; outline: none; background: transparent; font: inherit; font-size: 0.88rem; color: var(--color-text); flex: 1; min-width: 0; }
+  .ah-diff { font-size: 0.78rem; font-weight: 700; margin-left: 4px; }
+  .ah-diff.up { color: var(--color-success); } .ah-diff.down { color: var(--color-text-muted); }
+  .ah-tw { overflow-x: auto; }
+  .ah-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.86rem; }
+  .ah-table th { text-align: left; font: 700 0.74rem var(--font-ui); color: var(--color-text-muted); padding: 0 8px 8px; border-bottom: 1px solid var(--color-border); }
+  .ah-table td { padding: 9px 8px; border-bottom: 1px solid var(--color-border); }
+  .ah-table tbody tr:last-child td { border-bottom: none; }
+  .ah-plus { padding: 2px 8px; border-radius: 999px; background: rgba(255,122,89,0.14); color: #b4421f; font-size: 0.75rem; font-weight: 700; }
 </style>
   <link rel="stylesheet" href="ui.css?v=20261211h">
   <link rel="stylesheet" href="stats.css?v=20261211h">
@@ -2434,7 +2445,8 @@ let adminHomeBusy = false;
 async function renderAdminHome() {
   if (adminHomeBusy) return; adminHomeBusy = true;
   const box = document.getElementById('admin-home');
-  const actions = `<button class="btn btn-secondary" onclick="location.hash='users'"><i data-icon="user"></i> Users &amp; roles</button>
+  const actions = `<label class="ah-search"><i data-icon="search"></i><input type="search" id="ah-search" placeholder="Search users, or a ref like FB-12" aria-label="Search users or feedback"></label>
+    <button class="btn btn-secondary" onclick="location.hash='users'"><i data-icon="user"></i> Users &amp; roles</button>
     <button class="btn btn-primary" onclick="location.hash='groups'"><i data-icon="folder"></i> Revision packs</button>
     <button class="btn btn-secondary" onclick="location.hash='logs'"><i data-icon="clipboard-list"></i> Activity log</button>`;
   try {
@@ -2491,7 +2503,16 @@ async function renderAdminHome() {
     if (noRole.length) items.push({ p: 4, emoji: '🏷️', text: `${noRole.length} account${noRole.length === 1 ? ' has' : 's have'} no role`, sub: noRole.slice(0, 3).map(u => esc(u.email || u.name || '')).join(', '), action: smallBtn('Users', `location.hash='users'`) });
     // Support messages waiting
     const spNew = await getCountFromServer(query(collection(db, 'supportRequests'), where('status', '==', 'new'))).then(r => r.data().count).catch(() => 0);
-    if (spNew) items.push({ p: 0, emoji: '💬', text: `${spNew} new support message${spNew === 1 ? '' : 's'}`, sub: 'From "Get help", enquiries and quiz question reports', action: smallBtn('Support', `location.hash='support'`) });
+    if (spNew) items.push({ p: -3, emoji: '💬', text: `${spNew} new support message${spNew === 1 ? '' : 's'}`, sub: 'From "Get help", enquiries and quiz question reports', action: smallBtn('Reply', `location.hash='support'`, true) });
+    // New feedback from testers, and subjects people have asked for
+    const [fbSnap, srSnap] = await Promise.all([
+      getDocs(query(collection(db, 'supportRequests'), where('kind', '==', 'beta'), limit(500))).catch(() => null),
+      getDocs(collection(db, 'subjectRequests')).catch(() => null)]);
+    const fbNew = []; fbSnap?.forEach(d => { const x = { id: d.id, ...d.data() }; if (fbIsNew(x, currentAdminUid)) fbNew.push(x); });
+    if (fbNew.length) items.push({ p: -2.5, emoji: '💡', text: `${fbNew.length} new on the Feedback board`, sub: fbNew.slice(0, 3).map(x => esc((fbRefText(x) ? fbRefText(x) + ' ' : '') + String(x.message || x.text || '').slice(0, 50))).join(' · '), action: smallBtn('Open', `location.hash='feedback'`) });
+    const srOpen = new Map(); srSnap?.forEach(d => { const r = d.data(); if (r.status !== 'done' && r.status !== 'declined') { const k = `${r.level}|${String(r.subject || '').toLowerCase()}|${r.board || ''}`; srOpen.set(k, [...(srOpen.get(k) || []), r]); } });
+    if (srOpen.size) items.push({ p: -2.4, emoji: '🎯', text: `${srOpen.size} subject${srOpen.size === 1 ? '' : 's'} asked for`, sub: [...srOpen.values()].slice(0, 3).map(l => `${esc([l[0].level, l[0].board, l[0].subject].filter(Boolean).join(' '))} (${l.length})`).join(', '), action: smallBtn('Copy for Claude', `location.hash='requests'`) });
+    const needYou = spNew + fbNew.length + srOpen.size + plusAsked.length + libraryWaiting.length;
     items.sort((a, b) => a.p - b.p);
 
     // Recent activity: sign-ups (14 days) and revision (7 days)
@@ -2521,20 +2542,49 @@ async function renderAdminHome() {
       </div>`;
     }).join('') || '<div class="home-empty">No revision packs yet.</div>';
 
-    box.innerHTML = helloHtml({ name: adminFirstName, sub: `${students.length} student${students.length === 1 ? '' : 's'}, ${activeWeek} active this week.`, actions })
+    // Sign-ups this week (and the week before, for the change)
+    const wk = Date.now() - 7 * DAY, wk2 = Date.now() - 14 * DAY;
+    const joined = users.filter(u => u.createdAt >= wk).length, joinedBefore = users.filter(u => u.createdAt >= wk2 && u.createdAt < wk).length;
+    const diff = joined - joinedBefore;
+    const plusN = users.filter(u => u.tier === 'plus' || u.plan === 'plus').length;
+    const latest = users.filter(u => u.createdAt).sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
+    const planOf = u => (u.tier === 'plus' || u.plan === 'plus') ? '<span class="ah-plus">Plus</span>' : (u.familyPlus || u.plusVia) ? 'Family Plus' : 'Free';
+    const signups = `<div class="home-card"><h3><i data-icon="user-plus"></i> Latest sign-ups</h3>${latest.length ? `<div class="ah-tw"><table class="ah-table">
+      <thead><tr><th scope="col" style="width:42%">Name</th><th scope="col" style="width:22%">Role</th><th scope="col" style="width:18%">Plan</th><th scope="col" style="width:18%;text-align:right">Joined</th></tr></thead>
+      <tbody>${latest.map(u => `<tr><td><b>${esc(u.name || u.email || '')}</b></td><td>${esc(roleWord(u)[0].toUpperCase() + roleWord(u).slice(1))}${has(u, 'student') && u.ageBand ? ` ${esc(u.ageBand)}` : ''}</td><td>${planOf(u)}</td><td style="text-align:right;color:var(--color-text-muted)">${agoText(u.createdAt)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="home-empty">No sign-ups yet.</div>'}</div>`;
+    box.innerHTML = helloHtml({ name: adminFirstName, sub: needYou ? `${needYou} thing${needYou === 1 ? '' : 's'} need${needYou === 1 ? 's' : ''} you today. ${students.length} students, ${activeWeek} active this week.` : `Nothing waiting on you. ${students.length} students, ${activeWeek} active this week.`, actions })
       + tilesHtml([
+        { value: `${joined}${diff ? ` <small class="ah-diff ${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '+' : ''}${diff}</small>` : ''}`, label: 'new sign-ups (7 days)' },
+        { value: activeWeek, label: 'active students (7 days)' },
+        { value: plusN, label: 'Plus accounts' },
         { value: students.length, label: 'students' },
         { value: users.filter(u => has(u, 'parent') && !has(u, 'admin')).length, label: 'parents' },
-        { value: users.filter(u => has(u, 'teacher')).length, label: 'teachers' },
-        { value: packList.length, label: `revision pack${packList.length === 1 ? '' : 's'}` },
-        { value: topics.length, label: 'topics' },
         { value: totalQ, label: 'questions' },
       ])
-      + `<div class="home-grid">${attentionHtml(items, '✅ All good: every topic has key points and questions.', 8)}${activityHtml(events, 'No sign-ups or revision in the last week.')}</div>`
+      + `<div class="home-grid">${attentionHtml(items, '✅ All good: nothing needs you right now.', 8)}${signups}</div>`
+      + activityHtml(events, 'No sign-ups or revision in the last week.')
       + `<div class="home-card"><h3><i data-icon="folder"></i> Revision packs</h3>${rows}</div>`;
   } catch (e) {
     box.innerHTML = helloHtml({ name: adminFirstName, sub: 'Could not load the overview just now.', actions });
-  } finally { adminHomeBusy = false; }
+  } finally { adminHomeBusy = false; wireHomeSearch(); }
+}
+// Search from Today: "FB-12" opens the Feedback board, anything else searches Users
+function wireHomeSearch() {
+  const inp = document.getElementById('ah-search');
+  if (!inp || inp.dataset.wired) return;
+  inp.dataset.wired = '1';
+  inp.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const q = inp.value.trim(); if (!q) return;
+    const fb = /^fb-?\d+$/i.test(q);
+    location.hash = fb ? 'feedback' : 'users';
+    const fill = (id, tries = 0) => {
+      const el = document.getElementById(id);
+      if (el && el.offsetParent !== null) { el.value = fb ? q.toUpperCase().replace(/^FB-?/, 'FB-') : q; el.dispatchEvent(new Event('input', { bubbles: true })); el.focus(); }
+      else if (tries < 30) setTimeout(() => fill(id, tries + 1), 150);
+    };
+    fill(fb ? 'fb-search' : 'uf-q');
+  });
 }
 
 /* ── Navigation ──────────────────────────────────────────── */
