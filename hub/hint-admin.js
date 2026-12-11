@@ -12,19 +12,19 @@
 // Hints are kept in hints/{p~s~t~q} (see the Worker's notes).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261211e';
-import { listPacks } from './packs.js?v=20261211e';
-import { workerAction } from './ai.js?v=20261211e';
-import { inOrder } from './order.js?v=20261211e';
-import { logEvent } from './log.js?v=20261211e';
-import { isSchemed } from './methodmark.js?v=20261211e';
+import { db } from './firebase-config.js?v=20261211f';
+import { listPacks } from './packs.js?v=20261211f';
+import { workerAction } from './ai.js?v=20261211f';
+import { inOrder } from './order.js?v=20261211f';
+import { logEvent } from './log.js?v=20261211f';
+import { isSchemed } from './methodmark.js?v=20261211f';
 import { collection, getDocs, doc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const TYPES = ['mcq', 'fill', 'method'];
 const AT_ONCE = 3;   // questions written at the same time
 const keyOf = (p, s, t, q) => [p, s, t, q].join('~');
-const HINT_VERSION = 'v2';   // the same as the Worker's: hints written with an older version show as not written yet
+const HINT_VERSION = 'v3';   // the same as the Worker's: hints written with an older version show as not written yet
 // Questions that can have hints (the same as the quiz: hints.js hintable)
 const wanted = q => TYPES.includes(q.type) && !(q.type === 'method' && isSchemed(q)) && !(q.type === 'mcq' && (q.options || []).length < 3);
 

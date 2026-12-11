@@ -15,9 +15,9 @@
 // student's own if they have no parent).
 // ============================================================
 
-import { auth } from './firebase-config.js?v=20261211e';
-import { PROXY_URL } from './ai.js?v=20261211e';
-import { isSchemed } from './methodmark.js?v=20261211e';
+import { auth } from './firebase-config.js?v=20261211f';
+import { PROXY_URL } from './ai.js?v=20261211f';
+import { isSchemed } from './methodmark.js?v=20261211f';
 
 export const HINT_TYPES = ['mcq', 'fill', 'method'];
 export const FREE_HINTS_DEFAULT = 2;
@@ -81,9 +81,10 @@ export const HINT_CSS = `
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 // The steps shown so far, numbered
 // why: (multiple choice) why the option they first picked is wrong
-// note: the note step 1's idea comes from ({ term, text }), shown under it
+// note: the note step 1's idea comes from ({ term, text, at }), shown under step
+// note.at (1, or 3 when the note would give the answer away)
 export function stepsHtml(steps, shown, why = '', picked = '', note = null) {
   return steps.slice(0, shown).map((s, i) => `<div class="hint-step"><span class="hn">${i + 1}</span><span><span class="ht">${STEP_TITLES[i] || 'Step'}</span>${esc(s)}</span></div>`
-    + (i === 0 && note?.text ? `<div class="hint-note-box">📖 <strong>From the notes: ${esc(note.term)}.</strong> ${esc(note.text)}</div>` : '')
+    + (i === Math.min(3, Math.max(1, Number(note?.at) || 1)) - 1 && note?.text ? `<div class="hint-note-box">📖 <strong>From the notes: ${esc(note.term)}.</strong> ${esc(note.text)}</div>` : '')
     + (i === 1 && why ? `<div class="hint-why"><strong>${picked ? `Why not "${esc(picked)}"?` : 'Why not your answer?'}</strong> ${esc(why)}</div>` : '')).join('');
 }

@@ -4927,7 +4927,8 @@ async function calFeedAction(env, user, body) {
 const HINT_TYPES = ['mcq', 'fill', 'method'];
 // Bump to have every question's hints written again on next ask (the admin page's fingerprint matches)
 // v2 (11 Dec 2026): steps say the idea themselves instead of pointing at a note by name
-const HINT_VERSION = 'v2';
+// v3 (11 Dec 2026): step 1 names what the question is about, not just a general principle
+const HINT_VERSION = 'v3';
 const FREE_HINTS_DEFAULT = 2;
 const HINT_MODELS = { live: ['claude-haiku-5-5', 'claude-haiku-5-5'], admin: ['claude-haiku-5-5', 'claude-haiku-5-5'] };   // [write, check] (Haiku for both: cost, 11 Dec 2026)
 const hintIdOK = x => typeof x === 'string' && /^[^/~]{1,200}$/.test(x);
@@ -4965,6 +4966,30 @@ function noteFor(topic, term) {
   const n = all.find(x => String(x.term).trim().toLowerCase() === want) || all.find(x => String(x.term).toLowerCase().includes(want) || want.includes(String(x.term).toLowerCase()));
   return n && n.text ? { term: String(n.term).slice(0, 200), text: String(n.text).slice(0, 600) } : null;
 }
+// Does the note shown under step 1 give the answer away? (11 Dec 2026: an
+// Economics note on RPI said, nearly word for word, what the right option said.)
+// Multiple choice: most of the right option's words are in the note. Others:
+// the answer itself is in the note. Then it's shown with step 3 instead.
+const NOTE_STOP = new Set('the a an and or of to in on at by for with from as is are was were be been it its this that these those which what why how when who than then so such into onto can could would should will may might not no yes their there they them you your our we he she his her has have had do does did each any all some more most less very also only just about over under because both either'.split(' '));
+const noteWords = x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ')
+  .filter(w => w.length >= 3 && !NOTE_STOP.has(w)).map(w => w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+function noteGivesAway(q, note) {
+  if (!note?.text) return false;
+  const inNote = new Set(noteWords(`${note.term} ${note.text}`));
+  if (q.type === 'mcq') {
+    return (q.options || []).filter(o => o?.correct).some(o => {
+      const w = [...new Set(noteWords(o.text))];
+      return w.length > 0 && w.filter(x => inNote.has(x)).length / w.length >= 0.75;
+    });
+  }
+  const norm = x => ` ${String(x || '').toLowerCase().replace(/\.(?!\d)/g, ' ').replace(/[^a-z0-9.\/^]+/g, ' ').trim()} `;
+  const text = norm(`${note.term} ${note.text}`);
+  return [q.answer, ...(q.alternatives || [])].some(ans => {
+    const a = norm(ans).trim();
+    return a.length >= 3 && !/^[\d.\/ ]+$/.test(a) && text.includes(` ${a} `);
+  });
+}
+
 // The topic's notes as lines (key points, grouped or flat; cards for flashcard sets)
 function hintNotes(topic) {
   const out = [];
@@ -5008,7 +5033,7 @@ ${ctx.notes || '(no notes for this topic)'}
 ${hintFacts(q)}
 
 Write exactly three steps:
-1. A nudge towards the right idea: say, in your own words, the idea from the notes that they need (for example "A time like 2.5 hours isn't 2 hours 50 minutes: the .5 is half an hour."). Do not give the answer, any word of the answer, or which option is right.
+1. A nudge towards the right idea: say, in your own words, the idea from the notes that they need (for example "A time like 2.5 hours isn't 2 hours 50 minutes: the .5 is half an hour."). It must be clearly about this question: name the things the question is about (for example "RPI and CPI", "the mitochondria"), using words a student would recognise from the question, and say what to compare or look for. A general principle on its own ("think about how the figure is built") is not enough. Do not give the answer, any word of the answer, or which option is right.
 2. The next step: how to use that idea on this question. Still don't give the final answer${mcq ? ' or which option is right' : ''}.
 3. The full route: work it through briefly and finish with the answer.${mcq ? '\nAlso, for each wrong option, one short reason it is wrong, without saying which option is right.' : ''}
 
@@ -5044,6 +5069,7 @@ b) Step 3 reaches the correct answer given above, and every step is accurate and
 c) ${(h.wrong || []).length ? 'Each wrong-option reason is accurate and does not name the right option.' : '(nothing to check)'}
 d) Suitable for a school student: on topic, kind and clear, nothing inappropriate.
 e) Each step makes sense on its own, without the notes in front of the student: it doesn't send them to look at a note or section by name.
+f) Step 1 is clearly about this question: it names what the question is about and says what to compare or look for, rather than giving only a general principle.
 
 Reply with JSON only: {"ok":true,"problems":[]} or {"ok":false,"problems":["what is wrong, briefly"]}`;
 }
@@ -5187,7 +5213,9 @@ async function hintAction(env, user, body) {
   // Only the reason for the option they picked (the full list would point at the right one)
   const chosen = String(body.chosen || '').trim().toLowerCase();
   const why = chosen ? (h.wrong || []).find(w => String(w.opt || '').trim().toLowerCase() === chosen)?.why || '' : '';
-  return { steps: h.steps, why, note: h.note || null, covered: h.covered !== false, plus: !!isPlus, cap: isPlus ? null : cap, left: isPlus ? null : Math.max(0, cap - used) };
+  // A note that gives the answer away waits for step 3 (at: the step it's shown with)
+  const note = h.note?.text ? { ...h.note, at: noteGivesAway(qd, h.note) ? 3 : 1 } : null;
+  return { steps: h.steps, why, note, covered: h.covered !== false, plus: !!isPlus, cap: isPlus ? null : cap, left: isPlus ? null : Math.max(0, cap - used) };
 }
 
 // Admins: write and check the hints for one question (official packs, in Admin → Show me how)
