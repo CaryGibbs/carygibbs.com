@@ -7,17 +7,19 @@
 // The person opening the link either creates an account or signs in
 // with the invited email; either way they get the role and the shared
 // students. Invites last 14 days and work once.
-// Admins can invite as Parent, Teacher or Admin; parents as Parent.
+// Admins can invite as Parent, Student, Teacher or Admin; parents as Parent.
+// A Student invite is just a personal sign-up link: the student signs up as
+// normal (age question, 13-15s must invite a parent) and nobody is linked.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261211c';
-import { saveEmailIndex } from './email-index.js?v=20261211c';
+import { db } from './firebase-config.js?v=20261211d';
+import { saveEmailIndex } from './email-index.js?v=20261211d';
 import { doc, getDoc, setDoc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent } from './log.js?v=20261211c';
-import { linksChanged } from './links.js?v=20261211c';
+import { logEvent } from './log.js?v=20261211d';
+import { linksChanged } from './links.js?v=20261211d';
 
 export const INVITE_DAYS = 14;
-export const ROLE_LABEL = { parent: 'Parent', teacher: 'Teacher', admin: 'Admin' };
+export const ROLE_LABEL = { parent: 'Parent', student: 'Student', teacher: 'Teacher', admin: 'Admin' };
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -31,6 +33,7 @@ export function inviteLink(code) { return hubUrl(`login.html?invite=${code}`); }
 export function signupLink(type = 'parent') { return hubUrl(`login.html?signup=${type}`); }
 
 export async function createInvite({ email, name, role = 'parent', students = [], byUid, byName }) {
+  if (role === 'student' || role === 'teacher') students = [];   // never shares anyone
   const code = newCode();
   const data = {
     email: email.trim().toLowerCase(), name: name.trim(), role,
@@ -64,6 +67,11 @@ export function emailMatches(invite, email) {
 // profile is null when the login exists but has no profile record yet
 // (e.g. a sign-up that never finished): one is created from the invite.
 export async function acceptInvite(invite, uid, profile = {}, email = '') {
+  if (invite.role === 'student') {   // sign-up link only: no roles or links change
+    await updateDoc(doc(db, 'invites', invite.code), { usedBy: uid, usedAt: Date.now() }).catch(() => {});
+    logEvent('account.invite_accept', { as: { uid, name: profile?.name || invite.name || invite.email, role: 'student' }, target: invite.byName || '', detail: 'As Student' });
+    return;
+  }
   const missing = !profile;
   profile = profile || {};
   const roles = new Set(Array.isArray(profile.roles) && profile.roles.length ? profile.roles : [profile.role].filter(Boolean));
@@ -157,8 +165,8 @@ export function openInviteDialog(opts) {
     ov.querySelector('[data-cancel]').onclick = close;
     const hint = () => {
       const h = ov.querySelector('#iv-role-hint'); if (!h) return;
-      h.textContent = role === 'admin' ? 'Admins can see and change everything, including other people\'s accounts. Only invite people you trust.' : role === 'teacher' ? 'Teachers can create classes and see their own students.' : 'Parents can see progress and manage the students shared with them.';
-      const sg = ov.querySelector('#iv-students-group'); if (sg) sg.style.display = role === 'teacher' ? 'none' : '';
+      h.textContent = role === 'admin' ? 'Admins can see and change everything, including other people\'s accounts. Only invite people you trust.' : role === 'teacher' ? 'Teachers can create classes and see their own students.' : role === 'student' ? 'They sign up as a student with this email. They still say their age, and 13 to 15s need a parent or carer to join within 7 days.' : 'Parents can see progress and manage the students shared with them.';
+      const sg = ov.querySelector('#iv-students-group'); if (sg) sg.style.display = role === 'teacher' || role === 'student' ? 'none' : '';
     };
     ov.querySelectorAll('[data-ivrole]').forEach(b => b.onclick = () => { role = b.dataset.ivrole; ov.querySelectorAll('[data-ivrole]').forEach(x => x.classList.toggle('on', x === b)); hint(); });
     hint();
@@ -173,7 +181,7 @@ export function openInviteDialog(opts) {
     const fail = m => { err.textContent = m; err.style.display = 'block'; };
     if (!name) return fail('Please enter their name.');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Please enter a valid email address.');
-    const ids = role === 'teacher' ? [] : [...ov.querySelectorAll('.iv-students input:checked')].map(i => i.value);
+    const ids = role === 'teacher' || role === 'student' ? [] : [...ov.querySelectorAll('.iv-students input:checked')].map(i => i.value);
     const students = (opts.students || []).filter(s => ids.includes(s.id));
     const btn = ov.querySelector('#iv-go'); btn.disabled = true; btn.textContent = 'Creating…';
     try {
@@ -186,7 +194,7 @@ export function openInviteDialog(opts) {
     const first = name.split(' ')[0];
     const from = (opts.byName || '').split(' ')[0];
     const subject = `${from ? from + ' has' : 'You\'ve been'} invited you to Lobe Limpet`;
-    const body = `Hi ${first},\n\n${from || 'I'} ${from ? 'has' : 'have'} invited you to join Lobe Limpet${role !== 'parent' ? ' as ' + (role === 'admin' ? 'an admin' : 'a teacher') : ''}${students.length ? `, so you can follow ${students.map(s => (s.name || '').split(' ')[0]).join(' and ')}'s revision` : ''}.\n\nOpen this link to create your account (or sign in if you already have one):\n${link}\n\nUse this email address: ${email}\nThe link works once and lasts ${INVITE_DAYS} days.`;
+    const body = `Hi ${first},\n\n${from || 'I'} ${from ? 'has' : 'have'} invited you to join Lobe Limpet${role !== 'parent' ? ' as ' + (role === 'admin' ? 'an admin' : role === 'student' ? 'a student' : 'a teacher') : ''}${students.length ? `, so you can follow ${students.map(s => (s.name || '').split(' ')[0]).join(' and ')}'s revision` : ''}.\n\nOpen this link to create your account (or sign in if you already have one):\n${link}\n\nUse this email address: ${email}\nThe link works once and lasts ${INVITE_DAYS} days.`;
     ov.innerHTML = `<div class="iv-modal iv-done" role="dialog" aria-modal="true" aria-label="Invite ready">
       <div class="iv-head" style="justify-content:flex-end;margin:0;"><button class="iv-close" aria-label="Close">✕</button></div>
       <div class="iv-big">✉️</div>
