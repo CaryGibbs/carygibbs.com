@@ -67,6 +67,13 @@ export const PICKER_CSS = `
   details.pp-fold .pp-n { margin-left: auto; font-size: 0.75rem; font-weight: 600; color: var(--color-text-muted); }
   details.pp-fold .pp-picked { font-size: 0.72rem; font-weight: 700; color: var(--color-primary); }
   details.pp-fold .pp-items { padding: 0 10px 10px; }
+  /* Ticked packs that the filters would hide: listed here, so headings only show the chosen level */
+  .pp-chosen { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; padding: 8px 10px; border: 1px dashed var(--color-border); border-radius: 10px; }
+  .pp-chosen[hidden] { display: none; }
+  .pp-chosen-l { font-family: var(--font-ui); font-size: 0.75rem; font-weight: 700; color: var(--color-text-muted); margin-right: 2px; }
+  .pp-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--color-primary) 12%, transparent); font-family: var(--font-ui); font-size: 0.78rem; font-weight: 600; color: var(--color-text); }
+  .pp-chip button { border: 0; background: none; cursor: pointer; color: var(--color-text-muted); font-size: 0.8rem; padding: 2px 6px; border-radius: 999px; }
+  .pp-chip button:hover { background: var(--color-border); }
 `;
 export function addPickerCss() {
   if (!document.getElementById('pack-picker-css')) document.head.insertAdjacentHTML('beforeend', `<style id="pack-picker-css">${PICKER_CSS}</style>`);
@@ -82,7 +89,7 @@ export function pickerHtml({ mine = [], official = [], item, mineTitle = 'My pac
   const row = p => {
     const meta = packMeta(p);
     const hay = [p.name, p.description, meta.subject, meta.board, meta.code, meta.level].join(' ').toLowerCase();
-    return `<div class="pp-item" data-level="${esc(meta.level)}" data-board="${esc(meta.board)}" data-hay="${esc(hay)}">${item(p)}</div>`;
+    return `<div class="pp-item" data-name="${esc(p.name || '')}" data-level="${esc(meta.level)}" data-board="${esc(meta.board)}" data-hay="${esc(hay)}">${item(p)}</div>`;
   };
   const showBar = official.length >= filterFrom;
   const boards = [...new Set(official.map(p => packMeta(p).board).filter(Boolean))].sort();
@@ -107,7 +114,8 @@ export function pickerHtml({ mine = [], official = [], item, mineTitle = 'My pac
         <div class="pp-subject">${esc(s === 'Other' ? (l === 'Other' ? '' : 'Other') : s)}</div>
         <div class="pp-items">${items(s).map(row).join('')}</div></div>`).join('')}</div>`;
   }).join('');
-  return `<div class="pack-picker">${bar}
+  return `<div class="pack-picker"${fold ? ' data-pp-folded' : ''}>${bar}
+    ${showBar && !fold ? '<div class="pp-chosen" data-pp-chosen hidden></div>' : ''}
     ${mine.length ? `<div class="pp-group" data-pp-group data-pp-mine><div class="pp-level">${esc(mineTitle)}</div><div class="pp-items">${mine.map(row).join('')}</div></div>` : ''}
     ${official.length ? `<div class="pp-group" data-pp-group>${officialTitle ? `<div class="pp-level" style="margin-top:14px;">${esc(officialTitle)}</div>` : ''}${officialHtml}</div>` : ''}
     <div class="pp-none" hidden>No packs match. Try another level, board or word.</div></div>`;
@@ -119,14 +127,29 @@ export function wirePicker(container) {
   const st = { level: '', board: '', q: '' };
   const apply = () => {
     const words = st.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const strip = root.querySelector('[data-pp-chosen]');
+    const away = [];
     root.querySelectorAll('.pp-item').forEach(el => {
       const mine = !!el.closest('[data-pp-mine]');
-      const chosen = !!el.querySelector('input:checked');   // a ticked pack never disappears
-      const ok = chosen || ((mine || !st.level || el.dataset.level === st.level)
+      const chosen = !!el.querySelector('input:checked');
+      const match = (mine || !st.level || el.dataset.level === st.level)
         && (mine || !st.board || el.dataset.board === st.board)
-        && words.every(w => el.dataset.hay.includes(w)));
-      el.hidden = !ok;
+        && words.every(w => el.dataset.hay.includes(w));
+      // A ticked pack never disappears: it stays in place, or (with the
+      // "Already chosen" row) moves up there so the headings only show the chosen level
+      el.hidden = !match && !(chosen && !strip);
+      if (strip && chosen && !match) away.push(el);
     });
+    if (strip) {
+      strip.hidden = !away.length;
+      strip.innerHTML = away.length ? `<span class="pp-chosen-l">Already chosen:</span>` + away.map((el, i) =>
+        `<span class="pp-chip">${esc(el.dataset.name || 'Pack')}<button type="button" data-pp-unpick="${i}" aria-label="Untick ${esc(el.dataset.name || 'pack')}">✕</button></span>`).join('') : '';
+      strip.querySelectorAll('[data-pp-unpick]').forEach(b => b.onclick = () => {
+        const inp = away[+b.dataset.ppUnpick]?.querySelector('input:checked');
+        if (inp) { inp.checked = false; inp.dispatchEvent(new Event('change', { bubbles: true })); }
+        apply();
+      });
+    }
     // Hide headings with nothing left under them (innermost first)
     [...root.querySelectorAll('[data-pp-group]')].reverse().forEach(g => {
       g.hidden = !g.querySelector('.pp-item:not([hidden])');
