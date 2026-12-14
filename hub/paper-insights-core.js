@@ -27,36 +27,50 @@ export const REASONS = {
 const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const num = v => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.round(n * 2) / 2 : null; };
 
-// The question label as printed, tidied so the same question from two batches matches: "Q3 (b)" -> "3b"
-export const qKey = q => String(q ?? '').toLowerCase().replace(/^q(uestion)?\s*/, '').replace(/[^a-z0-9.]/g, '');
+// The question label as printed, tidied so the same question matches however it's written:
+// "Q3 (b)(ii)", "3bii", "3.b.ii" -> "3.b.ii"; AQA's "01.2" -> "1.2" (kept apart from "12")
+export function qKey(q) {
+  const s = String(q ?? '').toLowerCase().replace(/^\s*q(uestion)?\.?\s*/, '');
+  const out = [];
+  (s.match(/\d+|[a-z]+/g) || []).forEach(t => {
+    if (/^\d+$/.test(t)) { out.push(String(Number(t))); return; }
+    // "bii" is part b, (ii); a run that's all roman numerals ("ii", "iv") stays as it is
+    if (t.length > 1 && !/^[ivx]+$/.test(t) && /^[a-z][ivx]+$/.test(t)) { out.push(t[0], t.slice(1)); return; }
+    out.push(t);
+  });
+  return out.join('.');
+}
+// Is question key a covered by b? The same, or one is a part of the other ("3" and "3.b")
+const covers = (a, b) => a === b || a.startsWith(b + '.') || b.startsWith(a + '.');
 
-const ROLE_TEXT = { answers: 'marked answers', questions: 'question paper', scheme: 'mark scheme' };
 
 // pages: [{ n, role }] for this batch (n counts from 1 across the whole paper)
-export function readingPrompt({ subject = '', level = '', test = '', topics = [], testTopicIds = [], pages = [], total = 0 }) {
+// again (optional, a second look at the same pages): { read: ["1a", …] already read, missing: ["4c", …], cutOff }
+export function readingPrompt({ subject = '', level = '', test = '', topics = [], testTopicIds = [], pages = [], total = 0, again = null }) {
   const inTest = new Set(testTopicIds || []);
   const list = topics.map(t => `${t.id}: ${clip(t.name, 80)}${inTest.has(t.id) ? ' (in this test)' : ''}`).join('\n');
   const first = pages[0]?.n || 1, last = pages[pages.length - 1]?.n || first;
   return `You're helping a UK family understand how a student did on a marked school test.
 Subject: ${clip(subject, 80) || 'not given'}${level ? ` (${clip(level, 40)})` : ''}. Test: ${clip(test, 80) || 'a school test'}.
-These are page${first === last ? ` ${first}` : `s ${first} to ${last}`} of ${total || last}. Each page is labelled: "marked answers" (the student's work with the teacher's marking), "working / extra pages" (working out or extra answer space, often at the end: match it to its questions by the question numbers), "question paper" (questions only) or "mark scheme".
+These are page${first === last ? ` ${first}` : `s ${first} to ${last}`} of ${total || last}. Each page is labelled: "marked answers" (the student's work with the teacher's marking), "working / extra pages" (working out or extra answer space, often at the end: match it to its questions by the question numbers), "typed answers (no marks)" (answers the student typed separately; the teacher's marks for them are on the marked pages), "question paper" (questions only) or "mark scheme".
 
 The student's topics for this subject (id: name):
 ${list || '(none listed)'}
 
-Read the teacher's marking. For each question or part whose marks are shown on these pages, give:
+Read the teacher's marking. Go through the paper in order and list EVERY question or part whose marks are shown on these pages; don't stop early or skip any, including ones with 0 marks. List each part (e.g. 2a, 2b) separately when each part has its own mark; if the teacher only gave one mark for the whole question, list the question once. Keep "note" short so the whole list fits. For each one, give:
 - "q": the question number as printed, e.g. "3b"
 - "got": the marks the teacher gave
 - "of": the marks it was worth (often printed like [4] or (4 marks)); 0 if you can't tell
 - "topic": the id of the topic above it belongs to, or "" if none fits
 - "newTopic": if no topic fits, a short name for what it's about (3 to 6 words), otherwise ""
-- "note": what went well or was missing, from the marking or the teacher's comments, in under 15 words, or ""
+- "note": what went well or was missing, from the marking or the teacher's comments, in under 12 words, or ""
 - "skill": the kind of question, one of: "recall" (facts, multiple choice, one-word answers), "calculation", "explanation" (explain, describe, give reasons), "graphs" (drawing or reading graphs, charts, diagrams), "practical" (methods, experiments, measurements), "writing" (longer answers, 6 marks or more), "other"
 - "lost": if any marks were lost, the main reason, one of: "knowledge" (didn't know or had it wrong), "incomplete" (right idea, but the explanation wasn't finished), "misread" (didn't do what the question asked, e.g. gave a number when it asked for a word), "presentation" (how it was set out: chart, working, units), "slip" (a small mistake), "blank" (not attempted); "" if full marks
-Answers may be handwritten, typed on a separate page (for example on a word processor) or both: match typed answers to their questions, and use the teacher's latest marking where marks were changed.
+Answers may be handwritten, typed on a separate page (for example on a word processor) or both. Take marks only from the teacher's marking on "marked answers" and "working / extra pages" pages, never from "typed answers (no marks)" pages, and use the teacher's latest marking where marks were changed. When a question's answer space is blank or says "see typed answers" but the teacher has given it a mark, still list it with that mark: never leave a question out because its answer is on another page. Use the typed answers to understand what the student wrote (for "note", "lost" and "fixes").
 Only include questions where you can see the marks given. Don't guess marks. Question paper and mark scheme pages help you work out what a question is about and what it's worth, but only list a question when the student's marks for it are visible.
 
 Also give:
+- "paper": every question or part printed or marked on these pages with the marks it's worth, whether or not you could read the student's marks, as {"q": "3b", "of": 4} ("of": 0 if you can't tell). This is how we check nothing was missed.
 - "total": {"got": n, "of": n} if an overall total is written on these pages (often on the front), otherwise null
 - "grade": a grade or level the teacher wrote (e.g. "6", "B", "Working towards"), otherwise ""
 - "comments": up to 3 of the teacher's written comments to the student, each under 25 words. Leave out the names of the student, the teacher and the school.
@@ -64,16 +78,31 @@ Also give:
 - "tip": if there's a pattern in how marks were lost (for example explanations left half-finished, or not doing what the question asked), one practical exam technique tip in under 30 words; otherwise "".
 Write for a student and their parent: clear, kind and specific. Don't comment on the student's handwriting, spelling, health or any special needs, or compare them with others.
 
-Reply with JSON only: {"questions":[{"q":"1a","got":2,"of":3,"topic":"","newTopic":"","note":"","skill":"calculation","lost":"slip"}],"total":null,"grade":"","comments":[],"fixes":[{"q":"1a","point":"","model":""}],"tip":""}`;
+${again ? `\nTHIS IS A SECOND LOOK at the same pages. ${again.cutOff ? 'The first reply was cut off before it finished. ' : ''}These were already read, so DON'T list them again: ${again.read.join(', ') || '(none)'}.${again.missing?.length ? ` Look especially for these, which seem to be on the paper but weren't read: ${again.missing.join(', ')}.` : ''} List only questions not read yet in "questions". Give "paper" in full again; "comments", "fixes" and "tip" can be empty.\n` : ''}
+Reply with JSON only, "questions" first: {"questions":[{"q":"1a","got":2,"of":3,"topic":"","newTopic":"","note":"","skill":"calculation","lost":"slip"}],"paper":[{"q":"1a","of":3}],"total":null,"grade":"","comments":[],"fixes":[{"q":"1a","point":"","model":""}],"tip":""}`;
+}
+
+// The questions the paper seems to have (from every reply's "paper" list) that weren't read:
+// [{ q, of }] in paper order. questions: merged questions; listed: [{ q, of }]
+export function missingQuestions(questions = [], listed = []) {
+  const read = questions.map(x => qKey(x.q)).filter(Boolean);
+  const seen = new Set(), out = [];
+  listed.forEach(x => {
+    const k = qKey(x?.q); if (!k || seen.has(k)) return; seen.add(k);
+    if (!read.some(r => covers(k, r))) out.push({ q: clip(x.q, 12), of: num(x.of) || 0 });
+  });
+  // Leave out a question whose parts are listed too ("3" when "3a" and "3b" are there)
+  return out.filter(x => !out.some(y => y !== x && qKey(y.q).startsWith(qKey(x.q) + '.')));
 }
 
 // replies: the parsed JSON of each batch, in page order. topicIds: valid ids.
-// Returns { questions: [{ q, got, of, topic, newTopic, note }], total, grade, comments }
+// Returns { questions: [{ q, got, of, topic, newTopic, note, skill, lost }], total, grade, comments, fixes, tip,
+//   listed (the paper's questions, from "paper"), missing (listed but not read: [{ q, of }]) }
 export function mergeBatches(replies = [], topicIds = []) {
   const valid = new Set(topicIds);
   const byKey = new Map(), order = [];
   let total = null, grade = '', tip = '';
-  const comments = [], fixes = [];
+  const comments = [], fixes = [], listed = [];
   replies.forEach(r => {
     if (!r || typeof r !== 'object') return;
     const qs = Array.isArray(r.questions) ? r.questions : Array.isArray(r) ? r : [];
@@ -99,8 +128,10 @@ export function mergeBatches(replies = [], topicIds = []) {
       if (point && fixes.length < 5 && !fixes.some(x => x.point === point || (q && x.q === q))) fixes.push({ q, point, model });
     });
     if (!tip && r.tip) tip = clip(r.tip, 220);
+    (Array.isArray(r.paper) ? r.paper : []).forEach(x => { if (x && qKey(x.q)) listed.push({ q: clip(x.q, 12), of: num(x.of) || 0 }); });
   });
-  return { questions: order.map(k => byKey.get(k)), total, grade, comments, fixes, tip };
+  const questions = order.map(k => byKey.get(k));
+  return { questions, total, grade, comments, fixes, tip, listed, missing: missingQuestions(questions, listed) };
 }
 
 // Marks added up from the questions (only those with a known "of")

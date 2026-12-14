@@ -202,12 +202,16 @@ const TASKS = {
   marking:    { maxTokens: 2000,  maxPrompt: 20000,  needsPlus: false },
   // Reading a marked school test paper (pages as pictures, or a Word file's text):
   // Plus, or one paper on a family's free try. Counted in pages, not tokens.
-  papers:     { maxTokens: 8000,  maxPrompt: 60000,  needsPlus: true },
+  // (16000: a long paper's full list of questions; a cut-off reply used to drop the last ones, FB-120)
+  papers:     { maxTokens: 16000, maxPrompt: 60000,  needsPlus: true },
 };
 // Test papers: pages a month per Plus family (settings/aiLimits.paperPagesMonth,
 // 0 = no limit), and the most pages one paper can have (also the free try's size)
 const PAPER_PAGES_DEFAULT = 100;
 const PAPER_MAX_PAGES = 30;
+// A second look at pages already counted for a paper (its reply was cut off, or questions
+// were missed) is free, up to this many times a paper
+const PAPER_AGAIN_FREE = 6;
 const MAX_LINKS = 20;
 // Page pictures (reading scanned PDFs and diagrams): generation only, so Plus only
 const MAX_IMAGES = 8;                    // per request
@@ -662,9 +666,18 @@ export default {
       if (!user) return fail(401, 'Please sign in to use this');
       const id = String(body.paper?.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
       if (!id && !isAdmin) return fail(400, 'Which paper is this?');
-      const pages = images > 0 ? images : Math.max(1, Math.min(MAX_PAPER_IMAGES, Math.round(Number(body.paper?.pages) || 1)));
+      let pages = images > 0 ? images : Math.max(1, Math.min(MAX_PAPER_IMAGES, Math.round(Number(body.paper?.pages) || 1)));
+      const sentPages = pages;
       if (!svc && !isAdmin) return fail(503, "Reading test papers isn't available right now. Please try again later.");
       const st = await paperState(svc, user, who, { isAdmin, isPlus, familyPlus, limits, month });
+      // A second look at the same pages: free when this paper has already been counted for at least
+      // as many pages this month (or it's the free try's paper), a few times a paper
+      let again = false;
+      if (body.paper?.again === true && id) {
+        const counted = st.kind === 'plus' ? Number(st.papers?.[id]) || 0 : st.kind === 'trial' && st.trialPaperId === id ? st.trialPages : 0;
+        const looks = Number((st.kind === 'trial' ? st.trialAgain : st.again?.[id]) || 0);
+        if (counted >= pages && looks < PAPER_AGAIN_FREE) { again = true; pages = 0; }
+      }
       if (st.kind === 'plus' && st.cap > 0 && st.used + pages > st.cap) {
         return reply(429, { error: { code: 'pages_used_up', cap: st.cap, left: Math.max(0, st.cap - st.used),
           message: st.used >= st.cap
@@ -673,7 +686,7 @@ export default {
       }
       if (st.kind === 'trial') {
         if (st.trialPaperId && st.trialPaperId !== id) return fail(403, "You've used your free try. Reading marked test papers is part of Lobe Limpet Plus.");
-        if (st.trialPages + pages > PAPER_MAX_PAGES) return fail(403, `Your free try covers one paper of up to ${PAPER_MAX_PAGES} pages.`);
+        if (!again && st.trialPages + pages > PAPER_MAX_PAGES) return fail(403, `Your free try covers one paper of up to ${PAPER_MAX_PAGES} pages.`);
         const acct = await authAccount(svc, st.key).catch(() => null);
         if (acct && !acct.emailVerified) {
           const sentTo = await sendConfirmEmail(env, svc, st.key, acct.email, origin, st.key === user.uid ? token : '').catch(() => '');
@@ -683,7 +696,7 @@ export default {
         }
       }
       if (st.kind === 'none') return fail(403, 'Reading marked test papers is part of Lobe Limpet Plus.');
-      paperUse = { ...st, id: id || 'admin', pages };
+      paperUse = { ...st, id: id || 'admin', pages, again, sentPages };
     }
     const size = JSON.stringify(textOnly).length;
     if (size > task.maxPrompt) return fail(413, 'That is too much text in one go. Try a smaller piece.');
@@ -1530,13 +1543,13 @@ async function paperState(svc, user, who, { isAdmin, isPlus, familyPlus, limits,
     const key = familyPlus ? who.plusFrom : user.uid;
     const rec = await fsGet(svc, `aiPapers/${key}_${month}`).catch(() => null);
     const cap = Number(limits?.paperPagesMonth ?? PAPER_PAGES_DEFAULT);
-    return { kind: 'plus', key, used: Number(rec?.pages) || 0, cap: cap > 0 ? cap : 0 };
+    return { kind: 'plus', key, used: Number(rec?.pages) || 0, cap: cap > 0 ? cap : 0, papers: rec?.papers || {}, again: rec?.again || {} };
   }
   const r = rolesOf(who);
   if (!(who && (r.has('parent') || r.has('teacher') || r.has('student')))) return { kind: 'none' };
   const key = trialOwner(who, user.uid);
   const t = await fsGet(svc, `aiPaperTrial/${key}`).catch(() => null);
-  return { kind: 'trial', key, trialPaperId: t?.paperId || '', trialPages: Number(t?.pages) || 0 };
+  return { kind: 'trial', key, trialPaperId: t?.paperId || '', trialPages: Number(t?.pages) || 0, trialAgain: Number(t?.again) || 0 };
 }
 async function paperPagesFor(env, user) {
   if (!env.FIREBASE_SERVICE_ACCOUNT) return { kind: 'unknown' };
@@ -1562,14 +1575,15 @@ async function recordPaper(tok, user, who, use, month, model, input, output) {
     } },
     updateMask: { fieldPaths: ['family', 'month', 'kind', 'lastAt', 'expireAt'] },
     updateTransforms: [inc('pages', use.pages), inc('tokens', input + output), inc('inputTokens', input), inc('outputTokens', output),
-      inc('requests', 1), inc(`models.${bt(model)}`, input + output), inc(`members.${bt(user.uid)}`, use.pages), inc(`papers.${bt(use.id)}`, use.pages)],
+      inc('requests', 1), inc(`models.${bt(model)}`, input + output), inc(`members.${bt(user.uid)}`, use.pages), inc(`papers.${bt(use.id)}`, use.pages),
+      ...(use.again ? [inc(`again.${bt(use.id)}`, 1), inc('againPages', use.sentPages || 0)] : [])],
   }];
   if (use.kind === 'trial') writes.push({
     update: { name: `${DOCS}/aiPaperTrial/${use.key}`, fields: {
       uid: { stringValue: use.key }, paperId: { stringValue: use.trialPaperId || use.id }, lastAt: tsv(new Date()),
     } },
     updateMask: { fieldPaths: ['uid', 'paperId', 'lastAt'] },
-    updateTransforms: [inc('pages', use.pages), inc('tokens', input + output)],
+    updateTransforms: [inc('pages', use.pages), inc('tokens', input + output), ...(use.again ? [inc('again', 1)] : [])],
   });
   await fsCommit(tok, writes);
 }

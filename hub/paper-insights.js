@@ -14,14 +14,14 @@
 // See claude/test-paper-insights.md.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261214c';
-import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261214c';
-import { logEvent } from './log.js?v=20261214c';
-import { showPlusUpsell } from './plus.js?v=20261214c';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261214c';
-import { pdfPagePictures, docxParts } from './doc-text.js?v=20261214c';
-import { readingPrompt, mergeBatches, sumQuestions, topicStats, skillStats, lostStats, resultText, examKeyOf, textPages, batchesOf, FOCUS_DAYS }
-  from './paper-insights-core.js?v=20261214c';
+import { db } from './firebase-config.js?v=20261214d';
+import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261214d';
+import { logEvent } from './log.js?v=20261214d';
+import { showPlusUpsell } from './plus.js?v=20261214d';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261214d';
+import { pdfPagePictures, docxParts } from './doc-text.js?v=20261214d';
+import { readingPrompt, mergeBatches, missingQuestions, sumQuestions, topicStats, skillStats, lostStats, resultText, examKeyOf, textPages, batchesOf, FOCUS_DAYS }
+  from './paper-insights-core.js?v=20261214d';
 import { doc, getDoc, getDocs, collection, updateDoc, FieldPath }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -30,7 +30,9 @@ const first = n => String(n || '').trim().split(/\s+/)[0] || '';
 const MAX_PAGES = 30;      // the Worker's limit for one paper
 const BATCH = 16;          // pages per AI request (the Worker's most for papers): most papers, working pages included, are read in one go
 const LONG_SIDE = 1568;    // pixels: the most the AI uses from a picture
-const ROLES = [['answers', 'Marked answers'], ['working', 'Working / extra pages'], ['questions', 'Question paper'], ['scheme', 'Mark scheme']];
+const ROLES = [['answers', 'Marked answers'], ['working', 'Working / extra pages'], ['typed', 'Typed answers (no marks)'], ['questions', 'Question paper'], ['scheme', 'Mark scheme']];
+const MAX_TOKENS = 16000;  // per request: a long paper's list of questions needs room (the Worker's most for papers)
+const SECOND_LOOKS = 2;    // per batch: when a reply was cut off, or questions on the paper weren't read
 const GROUPS = [['strength', 'Strength'], ['getting', 'Getting there'], ['focus', 'Work on'], ['out', 'Leave out']];
 
 // The exam row a key refers to (rows have ids; older ones are matched on name and date)
@@ -170,7 +172,7 @@ export async function openPaperInsights(opts) {
             <select data-role aria-label="What page ${i + 1} is">${ROLES.map(([v, l]) => `<option value="${v}"${p.role === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
           <div class="pi-pbtns"><button data-up aria-label="Move page ${i + 1} up"${i ? '' : ' disabled'}>↑</button><button data-down aria-label="Move page ${i + 1} down"${i < n - 1 ? '' : ' disabled'}>↓</button><button data-del aria-label="Remove page ${i + 1}">✕</button></div>
         </div>`).join('')}</div>
-        <p class="pi-muted pi-small">${n} page${n === 1 ? '' : 's'}${n >= MAX_PAGES ? ` (the most for one paper)` : ''}. If you add the question paper or mark scheme separately, say which pages they are: the marks are read from the marked answers.</p>` : ''}
+        <p class="pi-muted pi-small">${n} page${n === 1 ? '' : 's'}${n >= MAX_PAGES ? ` (the most for one paper)` : ''}. If you add the question paper, mark scheme or typed answers separately, say which pages they are: the marks are read from the marked answers.</p>` : ''}
       ${allowanceHtml()}
       <div class="pi-acts">
         <button class="btn btn-primary" id="pi-read"${n ? '' : ' disabled'}><i data-icon="sparkles"></i> Read the paper${aiLocked() ? '<span class="pi-plus">Plus</span>' : ''}</button>
@@ -207,7 +209,7 @@ export async function openPaperInsights(opts) {
         } else if (lower.endsWith('.docx')) {
           say(`Reading ${name}…`);
           const { text, images } = await docxParts(f);
-          const parts = textPages(text).map((t, i) => ({ kind: 'text', data: t, role: 'answers', from: `${name}, text ${i + 1}` }));
+          const parts = textPages(text).map((t, i) => ({ kind: 'text', data: t, role: 'typed', from: `${name}, text ${i + 1}` }));
           const pics = [];
           for (const im of images) { const d = await shrinkData(`data:${im.type};base64,${im.data}`).catch(() => null); if (d) pics.push(d); }
           [...parts, ...pics.map((d, i) => ({ kind: 'img', data: d, role: 'answers', from: `${name}, picture ${i + 1}` }))].slice(0, room).forEach(p => st.pages.push(p));
@@ -228,27 +230,55 @@ export async function openPaperInsights(opts) {
     st.source = 'ai';
     if (!st.paperId) st.paperId = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const numbered = st.pages.map((p, i) => ({ ...p, n: i + 1 }));
-    const batches = batchesOf(numbered, BATCH);
+    // Typed answers from a Word file go with every batch, so they're always read next to their marks
+    // (text doesn't count as pages when pictures are sent with it)
+    const typedText = numbered.filter(p => p.kind === 'text' && p.role === 'typed');
+    const rest = numbered.filter(p => !typedText.includes(p));
+    const batches = (rest.length ? batchesOf(rest, BATCH) : [[]]).map(b => [...b, ...typedText].sort((x, y) => x.n - y.n)).filter(b => b.length);
     const ai = await loadAiSettings().catch(() => ({}));
     const model = ai.papers || TASK_DEFAULTS.papers;
+    const topicIds = st.topics.map(t => t.id);
     busy = true;
     try {
       for (let b = st.replies.length; b < batches.length; b++) {
         const pages = batches[b];
-        show(`<div class="pi-reading"><span class="spinner"></span><p>Reading page${pages.length > 1 ? `s ${pages[0].n} to ${pages[pages.length - 1].n}` : ` ${pages[0].n}`} of ${numbered.length}…</p><p class="pi-muted pi-small">About 20 seconds for every ${BATCH} pages.</p></div>`);
-        const content = [];
-        pages.forEach(p => {
-          const role = ROLES.find(r => r[0] === p.role)?.[1].toLowerCase() || 'marked answers';
-          if (p.kind === 'img') {
-            content.push({ type: 'text', text: `Page ${p.n} (${role}):` });
-            content.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: p.data } });
-          } else content.push({ type: 'text', text: `Page ${p.n} (${role}), typed text from a Word file:\n"""\n${p.data}\n"""` });
-        });
-        content.push({ type: 'text', text: readingPrompt({ subject: st.subject.name, level: st.subject.level, test: exam.name, topics: st.topics, testTopicIds: exam.topicIds || [], pages, total: numbered.length }) });
+        const range = `page${pages.length > 1 ? `s ${pages[0].n} to ${pages[pages.length - 1].n}` : ` ${pages[0].n}`} of ${numbered.length}`;
+        const content = again => {
+          const out = [];
+          pages.forEach(p => {
+            const role = ROLES.find(r => r[0] === p.role)?.[1].toLowerCase() || 'marked answers';
+            if (p.kind === 'img') {
+              out.push({ type: 'text', text: `Page ${p.n} (${role}):` });
+              out.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: p.data } });
+            } else out.push({ type: 'text', text: `Page ${p.n} (${role}), typed text from a Word file:\n"""\n${p.data}\n"""` });
+          });
+          out.push({ type: 'text', text: readingPrompt({ subject: st.subject.name, level: st.subject.level, test: exam.name, topics: st.topics, testTopicIds: exam.topicIds || [], pages, total: numbered.length, again }) });
+          return out;
+        };
         const textOnly = pages.filter(p => p.kind === 'text').length;
-        const reply = await askClaude('papers', content, 6000, { model, noFallback: true, extra: { paper: { id: st.paperId, pages: textOnly || pages.length } } });
-        let parsed; try { parsed = jsonOf(reply); } catch { parsed = { questions: [] }; }
-        st.replies.push(parsed);
+        const ask = async again => {
+          const reply = await askClaude('papers', content(again), MAX_TOKENS, { model, noFallback: true, extra: { paper: { id: st.paperId, pages: textOnly || pages.length, ...(again ? { again: true } : {}) } } });
+          let parsed; try { parsed = jsonOf(reply); } catch { parsed = { questions: [] }; }
+          return { parsed, cutOff: reply.stop_reason === 'max_tokens' };
+        };
+        show(`<div class="pi-reading"><span class="spinner"></span><p>Reading ${range}…</p><p class="pi-muted pi-small">About 20 seconds for every ${BATCH} pages.</p></div>`);
+        const got = [];
+        let r = await ask(null);
+        got.push(r.parsed);
+        // A second look (at no extra pages) if the reply was cut off, or questions on the paper weren't read.
+        // If a second look fails, what was read already is kept: anything still missing is shown on the check screen.
+        try {
+          for (let look = 0; look < SECOND_LOOKS; look++) {
+            const m = mergeBatches(got, topicIds);
+            if (!r.cutOff && !m.missing.length) break;
+            show(`<div class="pi-reading"><span class="spinner"></span><p>Checking ${range} for questions we missed…</p><p class="pi-muted pi-small">${m.questions.length} read so far.</p></div>`);
+            const before = m.questions.length;
+            r = await ask({ read: m.questions.map(x => x.q), missing: m.missing.map(x => x.q), cutOff: r.cutOff });
+            got.push(r.parsed);
+            if (!r.cutOff && mergeBatches(got, topicIds).questions.length === before) break;   // nothing more to find
+          }
+        } catch (e) { if (e.code === 'pages_used_up' || e.status === 403) throw e; console.warn('Second look failed:', e.message); }
+        st.replies.push(got);
       }
     } catch (e) {
       busy = false;
@@ -265,12 +295,12 @@ export async function openPaperInsights(opts) {
       body.querySelector('#pi-again')?.addEventListener('click', readPaper);
       body.querySelector('#pi-plus')?.addEventListener('click', () => showPlusUpsell('Reading marked test papers'));
       body.querySelector('#pi-back').onclick = () => { st.replies = []; addPages(); };
-      body.querySelector('#pi-man').onclick = () => { st.source = 'manual'; st.merged = mergeBatches(st.replies, st.topics.map(t => t.id)); fromMerged(); checkScreen(); };
+      body.querySelector('#pi-man').onclick = () => { st.source = 'manual'; st.merged = mergeBatches(st.replies.flat(), st.topics.map(t => t.id)); fromMerged(); checkScreen(); };
       return;
     }
     busy = false;
-    st.merged = mergeBatches(st.replies, st.topics.map(t => t.id));
-    logEvent('paper.insights_read', { target: exam.name || 'Test', targetId: studentUid, detail: `${st.pages.length} pages · ${st.merged.questions.length} questions read · ${model}` });
+    st.merged = mergeBatches(st.replies.flat(), topicIds);
+    logEvent('paper.insights_read', { target: exam.name || 'Test', targetId: studentUid, detail: `${st.pages.length} pages · ${st.merged.questions.length} questions read${st.merged.missing.length ? `, ${st.merged.missing.length} not found (${st.merged.missing.map(x => x.q).join(', ').slice(0, 80)})` : ''} · ${model}` });
     fromMerged();
     checkScreen();
   }
@@ -282,6 +312,35 @@ export async function openPaperInsights(opts) {
     st.fixes = [...(m.fixes || [])]; st.tip = m.tip || '';
     st.skills = skillStats(m.questions); st.lost = lostStats(m.questions);
     st.rows = topicStats(m.questions, st.topics).map(r => ({ ...r, choice: r.group === 'few' ? 'out' : r.group }));
+  }
+
+  // ── Questions on the paper whose marks weren't read: shown so they can be added by hand ──
+  function missingHtml() {
+    const miss = st.merged?.missing || [];
+    if (!miss.length || st.source === 'manual') return '';
+    const opts = `<option value="">Topic…</option>${st.topics.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}`;
+    return `<div class="pi-miss">
+      <div class="pi-h">⚠️ ${miss.length === 1 ? '1 question' : `${miss.length} questions`} we couldn't read</div>
+      <p class="pi-muted pi-small">These look like they're on the paper, but we couldn't find their marks. Check the paper and add them, or leave them out.</p>
+      ${miss.map((x, i) => `<div class="pi-mrow" data-mi="${i}"><b>Q${esc(String(x.q).replace(/^q/i, ''))}</b>
+        <input type="number" step="0.5" min="0" data-mgot aria-label="Marks for Q${esc(x.q)}" placeholder="marks"> <span>out of</span>
+        <input type="number" step="0.5" min="0" data-mof aria-label="Out of, for Q${esc(x.q)}" value="${x.of || ''}">
+        <select class="pi-sel" data-mtopic aria-label="Topic for Q${esc(x.q)}">${opts}</select>
+        <button type="button" class="btn btn-secondary btn-sm" data-madd>Add</button></div>`).join('')}
+    </div>`;
+  }
+  function addMissing(i, got, of, topic) {
+    const m = st.merged, x = m.missing[i]; if (!x) return;
+    m.questions.push({ q: x.q, got, of, topic, newTopic: '', note: 'Added by hand', skill: 'other', lost: of && got < of ? 'knowledge' : '' });
+    m.missing.splice(i, 1);
+    // Recount, keeping the choices already made on the topic rows
+    const sum = sumQuestions(m.questions);
+    if (!m.total && sum.of) { st.got = sum.got; st.of = sum.of; }
+    st.skills = skillStats(m.questions); st.lost = lostStats(m.questions);
+    const was = Object.fromEntries(st.rows.map(r => [r.key, r]));
+    const fresh = topicStats(m.questions, st.topics).map(r => ({ ...r, choice: was[r.key] && was[r.key].group === r.group ? was[r.key].choice : (r.group === 'few' ? 'out' : r.group) }));
+    st.rows = [...fresh, ...st.rows.filter(r => !fresh.some(f => f.key === r.key))];
+    checkScreen();
   }
 
   // ── Checking (and filling in by hand) ──
@@ -305,6 +364,7 @@ export async function openPaperInsights(opts) {
           <label>Grade or level <input id="pi-grade" maxlength="20" value="${esc(st.grade)}" placeholder="optional"></label></div>
         <p class="pi-muted pi-small" id="pi-result-line"></p>
       </div>
+      ${missingHtml()}
       <div class="pi-h">How each topic went</div>
       <p class="pi-muted pi-small">${manual ? 'Add the topics that went well or need some work.' : `We've sorted the topics by their marks. Change any you disagree with.`} Areas to work on get a "Practise these" quiz.</p>
       <div class="pi-rows">${st.rows.map(rowHtml).join('') || `<p class="pi-muted pi-small">${manual ? 'No topics added yet.' : "We couldn't match any questions to topics."}</p>`}</div>
@@ -337,6 +397,12 @@ export async function openPaperInsights(opts) {
     body.querySelectorAll('[data-rmc]').forEach(b => b.onclick = () => { st.comments.splice(+b.dataset.rmc, 1); checkScreen(); });
     body.querySelectorAll('[data-rmf]').forEach(b => b.onclick = () => { st.fixes.splice(+b.dataset.rmf, 1); checkScreen(); });
     body.querySelector('[data-rmtip]')?.addEventListener('click', () => { st.tip = ''; checkScreen(); });
+    body.querySelectorAll('.pi-mrow').forEach(row => row.querySelector('[data-madd]').onclick = () => {
+      const g = row.querySelector('[data-mgot]').value, o = row.querySelector('[data-mof]').value;
+      const got = Number(g), of = Number(o);
+      if (g === '' || o === '' || !(of > 0) || got < 0 || got > of) { toast('Add the marks and what it was out of.', 'error'); return; }
+      addMissing(+row.dataset.mi, got, of, row.querySelector('[data-mtopic]').value);
+    });
     body.querySelector('#pi-back')?.addEventListener('click', () => { st.replies = []; addPages(); });
     body.querySelector('#pi-save').onclick = save;
   }
@@ -481,6 +547,10 @@ export function addCss() {
   #pi .pi-reading { text-align: center; padding: 30px 10px; } #pi .pi-reading .spinner { display: inline-block; width: 28px; height: 28px; }
   #pi .pi-h { font-family: var(--font-ui); font-weight: 800; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-primary); margin: 16px 0 6px; }
   #pi .pi-score .pi-h { margin-top: 0; }
+  #pi .pi-miss { border: 1px solid var(--warn, #e0a100); background: color-mix(in srgb, var(--warn, #e0a100) 8%, transparent); border-radius: 12px; padding: 10px 12px; margin: 12px 0; }
+  #pi .pi-miss .pi-h { margin-top: 0; }
+  #pi .pi-mrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 0; border-top: 1px solid var(--border, #e5e5e5); }
+  #pi .pi-mrow b { min-width: 3.2em; } #pi .pi-mrow input { width: 4.6em; } #pi .pi-mrow .pi-sel { flex: 1 1 140px; min-width: 0; margin: 0; }
   #pi .pi-scorebox { display: flex; flex-wrap: wrap; gap: 10px 18px; } #pi .pi-scorebox label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; font-weight: 600; }
   #pi .pi-scorebox span { display: flex; align-items: center; gap: 6px; font-weight: 400; } #pi .pi-scorebox input[type=number] { width: 80px; padding: 7px 8px; } #pi #pi-grade { width: 150px; padding: 7px 8px; }
   #pi .pi-rows { display: flex; flex-direction: column; gap: 8px; }
