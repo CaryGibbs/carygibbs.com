@@ -4,17 +4,17 @@
 // and drawing; firestore.rules checks every purchase).
 //   mountLimpetShop(box, { uid, profile, level, look, preview, onChange })
 // ═══════════════════════════════════════════════════════════
-import { db } from './firebase-config.js?v=20261214j';
+import { db } from './firebase-config.js?v=20261214k';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { KINDS, CATALOGUE, item, owns, wornLimpet, pearlBalance, limpetSvg, avatarHtml, pearlIcon, limpetIsPicture,
-         PEARLS_PER_LEVEL, PEARLS_PER_BADGE } from './shop.js?v=20261214j';
+         PEARLS_PER_LEVEL, PEARLS_PER_BADGE } from './shop.js?v=20261214k';
 
 const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const toast = (m, t) => window.showToast && window.showToast(m, t);
 
 const CSS = `
 .ls-top { display: flex; align-items: center; gap: 18px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 14px 18px; margin-bottom: 12px; }
-.ls-pool { width: 132px; height: 116px; border-radius: 18px; background: linear-gradient(180deg, #dff4f6 0%, #bfe6ea 100%); display: grid; place-items: center; flex-shrink: 0; overflow: hidden; }
+.ls-pool { width: 136px; height: 128px; border-radius: 18px; display: grid; place-items: center; flex-shrink: 0; overflow: hidden; }
 .ls-info { flex: 1; min-width: 0; }
 .ls-pearls { font-family: var(--font-heading); font-size: 1.35rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
 .ls-how { font-size: 0.84rem; color: var(--color-text-muted); margin: 4px 0 8px; }
@@ -47,7 +47,7 @@ export function mountLimpetShop(box, { uid, profile, level, look, preview = fals
     const items = CATALOGUE.filter(c => c.kind === kind && (!c.rank || owns(profile, level, c.id) || c.level <= level + 5));
     box.innerHTML = `
       <div class="ls-top">
-        <div class="ls-pool">${limpetSvg(worn, { size: 120 })}</div>
+        <div class="ls-pool" style="background:${item(worn.bg)?.colour || '#d6eff2'}">${limpetSvg(worn, { size: 124 })}</div>
         <div class="ls-info">
           <div class="ls-pearls">${pearlIcon(24)} ${bal.toLocaleString('en-GB')} pearl${bal === 1 ? '' : 's'}</div>
           <p class="ls-how">You get ${PEARLS_PER_LEVEL} pearls for every level and ${PEARLS_PER_BADGE} for every badge. They're just for fun: spend them on your limpet. Some things unlock as you level up.</p>
@@ -66,7 +66,7 @@ export function mountLimpetShop(box, { uid, profile, level, look, preview = fals
     const have = owns(profile, level, it.id);
     const isWorn = worn[it.kind] === it.id;
     let prev;
-    if (it.kind === 'frame') prev = avatarHtml({ size: 48, rankColour, picture: true, limpet: { ...worn, frame: it.id } });
+    if (it.kind === 'frame' || it.kind === 'bg') prev = avatarHtml({ size: 52, rankColour, picture: true, limpet: { ...worn, [it.kind]: it.id } });
     else if (it.kind === 'title') prev = `<span class="ls-title-chip">${it.id === 't_none' ? '—' : esc(it.name)}</span>`;
     else prev = limpetSvg({ ...worn, [it.kind]: it.id }, { size: 64, still: true, label: it.name });
     const state = isWorn ? 'Wearing ✓'
@@ -83,7 +83,8 @@ export function mountLimpetShop(box, { uid, profile, level, look, preview = fals
   // What's worn, as saved (only ids from the catalogue)
   function cleanLimpet() {
     const w = wornLimpet(profile, level);
-    const out = { shell: w.shell, pattern: w.pattern, extra: w.extra, frame: w.frame, title: w.title };
+    const out = {};
+    KINDS.forEach(k => { out[k.id] = w[k.id]; });
     if (typeof profile.limpet?.on === 'boolean') out.on = profile.limpet.on;
     return out;
   }

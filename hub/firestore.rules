@@ -197,6 +197,8 @@ service cloud.firestore {
       function shopPrices() {
         return {'s_kelp': 40, 's_sunset': 50, 's_rose': 50, 's_violet': 70, 's_midnight': 100, 's_pearl': 150,
                 'p_spots': 40, 'p_rings': 60, 'p_zigzag': 80, 'p_waves': 100, 'p_stars': 120,
+                'h_cap': 40, 'h_bow': 40, 'h_shades': 50, 'h_party': 60, 'h_sunhat': 60, 'h_phones': 80, 'h_snorkel': 90,
+                'b_kelp': 40, 'b_coral': 40, 'b_sunset': 50, 'b_lilac': 50, 'b_night': 80, 'b_gold': 120,
                 'x_barnacles': 50, 'x_seaweed': 60, 'x_bucket': 80, 'x_starfish': 90, 'x_crab': 120,
                 'f_bubbles': 50, 'f_waves': 80, 'f_shells': 100, 'f_gold': 200,
                 't_regular': 40, 't_crab': 50, 't_fish': 50, 't_seaweed': 70, 't_barnacle': 70, 't_unstick': 150};
