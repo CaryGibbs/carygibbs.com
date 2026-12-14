@@ -16,13 +16,13 @@
 //                         icon, colour, week, pts, prev, friends, at }
 //   users: leaguePearls, leagueSettled (week), leagueWins
 // ═══════════════════════════════════════════════════════════
-import { db } from './firebase-config.js?v=20261214p';
+import { db } from './firebase-config.js?v=20261214q';
 import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261214p';
-import { getLevelInfo, checkBadges } from './gamification.js?v=20261214p';
-import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261214p';
-import { mondayOf, isoDay } from './tide.js?v=20261214p';
-import { lookFor } from './looks.js?v=20261214p';
+import { workerAction } from './ai.js?v=20261214q';
+import { getLevelInfo, checkBadges } from './gamification.js?v=20261214q';
+import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261214q';
+import { mondayOf, isoDay } from './tide.js?v=20261214q';
+import { lookFor } from './looks.js?v=20261214q';
 
 export const PRIZES = [30, 20, 10];
 export const MIN_LEAGUE = 3;
@@ -184,6 +184,14 @@ const CSS = `
 .fl-mhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .fl-mhead h2 { font-family: var(--font-heading); font-size: 1.15rem; margin: 0; }
 .fl-mclose { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--color-text-muted); padding: 4px 8px; }
+.fl-label { display: block; font-family: var(--font-ui); font-weight: 700; font-size: 0.85rem; margin: 4px 0 6px; }
+.fl-inrow { display: flex; align-items: stretch; border: 2px solid var(--color-border); border-radius: 12px; overflow: hidden; background: var(--color-surface); }
+.fl-inrow:focus-within { border-color: var(--color-primary); }
+.fl-pre { display: grid; place-items: center; padding: 0 12px; background: var(--color-surface-2); font-family: ui-monospace, Menlo, monospace; font-weight: 800; font-size: 1.3rem; color: var(--color-text-muted); }
+.fl-in { flex: 1; min-width: 0; border: none; outline: none; padding: 10px 12px; font-family: ui-monospace, Menlo, monospace; font-size: 1.4rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; background: transparent; color: var(--color-text); }
+.fl-found { min-height: 1.4em; margin-top: 8px; font-size: 0.88rem; color: var(--color-text-muted); }
+.fl-found.ok { color: var(--color-success, #2e9e6a); }
+.fl-found.bad { color: var(--color-danger, #c0392b); }
 .fl-won { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #ffcf3f 22%, var(--color-surface)); margin-bottom: 10px; font-family: var(--font-ui); font-weight: 700; font-size: 0.9rem; }
 @media (max-width: 560px) { .fl-row { grid-template-columns: 24px 36px 1fr auto; } .fl-lvl { display: none; } }
 `;
@@ -216,9 +224,7 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
     try {
       const c = await lookUpCode(s.code);
       if (c.uid === uid || pairs.some(p => p.members.includes(c.uid) && ['accepted', 'pending'].includes(p.status))) return;
-      if (!confirm(`Add ${c.first} as a friend on Lobe Limpet?\n\nFriends see each other's first name, limpet, level and weekly league points. Your parents will be told.`)) return;
-      const r = await sendRequest(uid, profile, c.code);
-      toast(r.accepted ? `You and ${c.first} are now friends!` : `Friend request sent to ${c.first}`, 'success');
+      openAdd(c.code);
     } catch (e) { toast(e.message, 'error'); }
   }
 
@@ -233,7 +239,7 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
     if (using && !preview) myCard = await saveCard(uid, profile, { pairs }).catch(e => { console.warn('League card', e.message); return null; });
     const cards = await friendCards(friendIds);
     if (!preview && friendIds.length) won = won || await settle(uid, profile, cards, friendIds).catch(e => { console.warn('League prize', e.message); return null; });
-    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261214p').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
+    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261214q').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
     const me = myCard || { name: shortName(profile.name), pts: profile.league?.week === week ? profile.league.pts : 0 };
     const rows = ranked([{ uid, name: me.name, pts: me.pts || 0, card: myCard || me },
       ...friendIds.map(id => ({ uid: id, name: cards[id]?.name || '', fallback: pairs.find(p => p.members.includes(id))?.names?.[id], pts: ptsFor(cards[id], week), card: cards[id] }))]);
@@ -250,12 +256,7 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
         <div class="fl-foot">${rows.length >= MIN_LEAGUE ? `On Monday the top 3 win ${PRIZES.join(', ')} pearls.` : `Add ${MIN_LEAGUE - rows.length} more friend${MIN_LEAGUE - rows.length === 1 ? '' : 's'} to play for pearls (top 3 win ${PRIZES.join(', ')}).`} Friends see your first name, limpet, level and league points, nothing else.</div>`
       : `<p class="fl-sub">Race your friends each week. Share your friend code, or add theirs. Friends only see your first name, limpet, level and weekly points, and your parents are told when you add someone.</p>`}
     </div>`;
-    box.querySelector('[data-fl="add"]')?.addEventListener('click', async () => {
-      const code = prompt('Your friend\'s code (it looks like FR-AB3CD):');
-      if (!code) return;
-      try { const r = await sendRequest(uid, profile, code); toast(r.accepted ? `You and ${r.first} are now friends!` : `Friend request sent to ${r.first}`, 'success'); draw(); }
-      catch (e) { toast(e.message, 'error'); }
-    });
+    box.querySelector('[data-fl="add"]')?.addEventListener('click', () => openAdd());
     box.querySelector('[data-fl="share"]')?.addEventListener('click', () => openShare());
     box.querySelector('[data-fl="manage"]')?.addEventListener('click', () => { manage = !manage; draw(); });
     box.querySelectorAll('[data-yes],[data-no]').forEach(b => b.onclick = async () => {
@@ -271,26 +272,75 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
     return pairs;
   }
 
+  // A Lobe Limpet pop-up (Home has no modal styles of its own)
+  function overlay(title, inner) {
+    const wrap = document.createElement('div');
+    wrap.className = 'fl-overlay';
+    wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', title);
+    wrap.innerHTML = `<div class="fl-modal"><div class="fl-mhead"><h2>${esc(title)}</h2><button class="fl-mclose" aria-label="Close">✕</button></div>${inner}</div>`;
+    document.body.appendChild(wrap);
+    const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    wrap.querySelector('.fl-mclose').onclick = close;
+    wrap.onclick = e => { if (e.target === wrap) close(); };
+    return { wrap, close };
+  }
+
+  // Add a friend: type their code, see whose it is, then send
+  function openAdd(prefill = '') {
+    const { wrap, close } = overlay('Add a friend', `
+      <p class="fl-sub">Ask your friend for their friend code. They'll find it in their Friends league under <b>Share my code</b>.</p>
+      <label class="fl-label" for="fl-code-in">Their friend code</label>
+      <div class="fl-inrow"><span class="fl-pre">FR-</span><input id="fl-code-in" class="fl-in" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AB3CD" inputmode="text"></div>
+      <div class="fl-found" id="fl-found" aria-live="polite"></div>
+      <p class="fl-sub" style="margin-top:10px">Once they say yes, you'll be in each other's league. Friends see your first name, limpet, level and weekly points, nothing else, and your parents are told.</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn btn-ghost" data-a="cancel">Cancel</button><button class="btn btn-primary" data-a="send" disabled>Send friend request</button></div>`);
+    const input = wrap.querySelector('#fl-code-in'), found = wrap.querySelector('#fl-found'), send = wrap.querySelector('[data-a="send"]');
+    let match = null, seq = 0;
+    const check = async () => {
+      const raw = input.value.toUpperCase().replace(/^FR-?/, '').replace(/[^A-Z0-9]/g, '').slice(0, 5);
+      if (input.value !== raw) input.value = raw;
+      match = null; send.disabled = true; found.className = 'fl-found';
+      if (raw.length < 5) { found.textContent = ''; return; }
+      const mine = ++seq;
+      found.textContent = 'Looking…';
+      try {
+        const c = await lookUpCode('FR-' + raw);
+        if (mine !== seq) return;
+        if (c.uid === uid) { found.textContent = "That's your own code. Share it with a friend instead."; found.className = 'fl-found bad'; return; }
+        match = c; send.disabled = false;
+        found.innerHTML = `✓ This is <b>${esc(c.first)}</b>'s code`; found.className = 'fl-found ok';
+      } catch (e) { if (mine === seq) { found.textContent = e.message; found.className = 'fl-found bad'; } }
+    };
+    input.addEventListener('input', check);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && match) send.click(); });
+    wrap.querySelector('[data-a="cancel"]').onclick = close;
+    send.onclick = async () => {
+      if (!match) return;
+      send.disabled = true; send.textContent = 'Sending…';
+      try {
+        const r = await sendRequest(uid, profile, match.code);
+        close();
+        toast(r.accepted ? `You and ${r.first} are now friends!` : `Friend request sent to ${r.first}. They'll see it in their Friends league.`, 'success');
+        draw();
+      } catch (e) { found.textContent = e.message; found.className = 'fl-found bad'; send.textContent = 'Send friend request'; send.disabled = false; }
+    };
+    if (prefill) { input.value = String(prefill).replace(/^FR-/i, ''); check(); }
+    setTimeout(() => input.focus(), 50);
+  }
+
   async function openShare() {
     let code;
     try { code = await myFriendCode(uid, profile); } catch (e) { toast(e.message, 'error'); return; }
     const link = friendLink(code);
     const text = `Race me on Lobe Limpet! Add me as a friend with my code ${code}: ${link}`;
-    const wrap = document.createElement('div');
-    wrap.className = 'fl-overlay';
-    wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'Share my friend code');
-    wrap.innerHTML = `<div class="fl-modal">
-      <div class="fl-mhead"><h2>Share my friend code</h2><button class="fl-mclose" aria-label="Close">✕</button></div>
-      <p class="fl-sub">Give this to friends you know. They add it in their Friends league, or open your link to sign up.</p>
+    const { wrap } = overlay('Share my friend code', `
+      <p class="fl-sub">Give this to friends you know. They tap <b>Add a friend</b> in their Friends league and type it in. Friends without an account can open your link to sign up.</p>
       <div class="fl-code">${esc(code)}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
         <button class="btn btn-primary" data-s="share">Share link</button><button class="btn btn-secondary" data-s="copy">Copy link</button>
-      </div></div>`;
-    document.body.appendChild(wrap);
-    const close = () => wrap.remove();
-    wrap.querySelector('.fl-mclose').onclick = close;
-    document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); } });
-    wrap.onclick = e => { if (e.target === wrap) close(); };
+      </div>`);
     wrap.querySelector('[data-s="copy"]').onclick = async () => { try { await navigator.clipboard.writeText(text); toast('Copied', 'success'); } catch (e) { prompt('Copy this:', text); } };
     wrap.querySelector('[data-s="share"]').onclick = async () => {
       if (navigator.share) { try { await navigator.share({ title: 'Lobe Limpet', text }); } catch (e) {} }
