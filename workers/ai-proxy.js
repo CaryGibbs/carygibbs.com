@@ -5368,7 +5368,7 @@ const CH_PER_DAY = 5, CH_PER_MONTH = 40;            // made per student (setting
 const CH_PLAYS_PER_IP_DAY = 3000;                   // plays from one connection a day (a whole school can share one)
 const CH_PLAYS_PER_DEVICE_DAY = 60;                 // plays from one browser a day
 const CH_WRITE_MODEL = 'claude-sonnet-5-5', CH_CHECK_MODEL = 'claude-haiku-5-5';
-const CH_NOTES_MAX = 8000, CH_NOTES_FREE = 2;        // challenges from your own notes: Plus, or 2 free a month
+const CH_NOTES_MAX = 20000, CH_NOTES_FREE = 2;        // challenges from your own notes: Plus, or 2 free a month
 const CH_REV_PER_DAY = 20;                          // challenges from revision questions (no AI) a day
 // Official challenges: the questions live on the page; the answer key lives here
 const CH_OFFICIAL = {

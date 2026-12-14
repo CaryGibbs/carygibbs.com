@@ -10,6 +10,7 @@ import { auth, db } from './firebase-config.js?v=20261214x';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import { workerAction } from './ai.js?v=20261214x';
+import { readDocument } from './doc-text.js?v=20261214x';
 
 const app = document.getElementById('make');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,6 +23,7 @@ function toast(msg) {
   document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
 }
 
+const NOTES_MAX = 20000;   // the Worker takes up to this much of the notes (CH_NOTES_MAX)
 // The Christmas quiz card shows from 1 December to 6 January
 const xmasOn = () => { const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); };
 let audience = 'friends', me = null, profile = null, level = 'mixed', mode = 'topic', draft = null, removed = new Set();
@@ -73,8 +75,12 @@ function form(err = '', keep = {}) {
       ${mode === 'notes' ? `
       <label class="p-small" for="c-topic" style="display:block;font-weight:700;color:var(--p-text);margin-bottom:6px">What's it on?</label>
       <input class="p-input" id="c-topic" maxlength="80" placeholder="e.g. Cell biology, The Cold War, Macbeth Act 1" autocomplete="off">
-      <label class="p-small" for="c-notes" style="display:block;font-weight:700;color:var(--p-text);margin:12px 0 6px">Paste your notes</label>
-      <textarea class="p-input" id="c-notes" rows="7" maxlength="8000" placeholder="Paste class notes or a revision sheet. Questions will only use what's in your notes."></textarea>
+      <label class="p-small" for="c-notes" style="display:block;font-weight:700;color:var(--p-text);margin:12px 0 6px">Your notes</label>
+      <div class="p-row" style="align-items:center;margin:0 0 8px">
+        <label class="p-btn p-btn-alt" style="flex:0 0 auto;padding:9px 14px;font-size:0.9rem;cursor:pointer">📄 Upload a PDF or Word file<input type="file" id="c-file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" hidden></label>
+        <span class="p-small" id="c-file-msg">or paste below</span>
+      </div>
+      <textarea class="p-input" id="c-notes" rows="7" maxlength="${NOTES_MAX}" placeholder="Paste class notes or a revision sheet. Questions will only use what's in your notes."></textarea>
       <p class="p-small" style="margin:8px 0 0">${audience === 'friends' ? "Quiz your friends on what you're revising, so you both learn it." : audience === 'family' ? 'Quiz your family, or your child on what they\'re learning.' : 'Quiz your class on what you\'ve just taught.'} Comes with Family Plus, with 2 free to try each month.</p>` : `
       <label class="p-small" for="c-topic" style="display:block;font-weight:700;color:var(--p-text);margin-bottom:6px">Topic</label>
       <input class="p-input" id="c-topic" maxlength="80" placeholder="e.g. Premier League legends, Taylor Swift albums, capital cities" autocomplete="off">
@@ -89,6 +95,22 @@ function form(err = '', keep = {}) {
       <span style="font-size:2rem">🎄</span><span><b>The Christmas Quiz</b><span class="p-small" style="display:block">${audience === 'class' ? 'A ready-made end-of-term quiz for your class.' : audience === 'friends' ? 'Play it, then challenge your friends.' : 'Ready-made for the family: play it, then send it round.'}</span></span></a>` : ''}
     <div id="c-mine"></div>`;
   app.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.m; form(); }));
+  // A PDF, Word or text file: its words are read on this device and put in the box (doc-text.js)
+  document.getElementById('c-file')?.addEventListener('change', async e => {
+    const file = e.target.files[0], msg = document.getElementById('c-file-msg'), box = document.getElementById('c-notes');
+    if (!file) return;
+    msg.textContent = 'Reading…'; msg.style.color = '';
+    try {
+      let { text } = await readDocument(file, t => { msg.textContent = t; });
+      let cut = false;
+      if (text.length > NOTES_MAX) { text = text.slice(0, NOTES_MAX).replace(/\s+\S*$/, ''); cut = true; }
+      box.value = text;
+      const topicBox = document.getElementById('c-topic');
+      if (topicBox && !topicBox.value.trim()) topicBox.value = file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').slice(0, 80);
+      msg.textContent = `Read ${file.name}${cut ? ' (the first part only: a long file, so pick a section for more)' : ''}. Check it below.`;
+    } catch (x) { msg.textContent = x.message; msg.style.color = 'var(--p-no)'; }
+    e.target.value = '';
+  });
   if (keep.topic) document.getElementById('c-topic').value = keep.topic;
   if (keep.notes && document.getElementById('c-notes')) document.getElementById('c-notes').value = keep.notes;
   const input = document.getElementById('c-topic');
