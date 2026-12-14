@@ -5340,7 +5340,7 @@ async function hintAdminAction(env, user, body) {
 /* ============================================================
    CHALLENGES: shareable quizzes with a scoreboard (Dec 2026,
    project doc claude/trivia-section.md)
-   - Signed-in students make a challenge on any topic: Claude writes
+   - Signed-in students, parents and teachers make a challenge on any topic: Claude writes
      10 questions (Sonnet), Haiku checks them, the student removes any
      they don't want and publishes it.
    - Anyone with the link plays, no account needed, with a nickname.
@@ -5467,7 +5467,7 @@ async function challengeMake(env, user, body) {
   const who = await fsGet(tok, `users/${user.uid}`);
   if (!who || who.deleted) throw oops(403, 'Please sign in again');
   const roles = rolesOf(who), isAdmin = user.uid === OWNER_UID || roles.has('admin');
-  if (!roles.has('student') && !isAdmin) throw oops(403, 'Challenges are made from a student account');
+  if (!['student', 'parent', 'teacher'].some(r => roles.has(r)) && !isAdmin) throw oops(403, 'Challenges are made from a Lobe Limpet account');
   const topic = chClean(body.topic, 80);
   if (topic.length < 3) throw oops(400, 'Type a topic, such as "Premier League legends" or "capital cities"');
   const level = ['easy', 'hard'].includes(body.level) ? body.level : 'mixed';
@@ -5537,7 +5537,7 @@ async function challengeFromRevision(env, user, body) {
   const who = await fsGet(tok, `users/${user.uid}`);
   if (!who || who.deleted) throw oops(403, 'Please sign in again');
   const roles = rolesOf(who);
-  if (!roles.has('student') && !(user.uid === OWNER_UID || roles.has('admin'))) throw oops(403, 'Challenges are made from a student account');
+  if (!['student', 'parent', 'teacher'].some(r => roles.has(r)) && !(user.uid === OWNER_UID || roles.has('admin'))) throw oops(403, 'Challenges are made from a Lobe Limpet account');
   const day = londonDay();
   const made = await fsGet(tok, `challengeMade/${user.uid}_rev_${day}`).catch(() => null);
   if ((made?.count || 0) >= CH_REV_PER_DAY) throw oops(429, "You've made lots of challenges today. You can make more tomorrow.");

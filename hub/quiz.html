@@ -2728,17 +2728,20 @@ function challengeRefs() {
 }
 function offerChallenge() {
   const b = document.getElementById('btn-challenge'); if (!b) return;
-  const refs = (!isPreview() && isStudent(currentProfile) && !reviewMode && !diagMode && !paper) ? challengeRefs() : [];
+  const who = isStudent(currentProfile) ? 'friend' : hasRole(currentProfile, 'teacher') ? 'class' : hasRole(currentProfile, 'parent') ? 'family' : '';
+  const refs = (!isPreview() && who && !reviewMode && !diagMode && !paper) ? challengeRefs() : [];
   b.hidden = refs.length < 5;
   if (b.hidden) return;
+  const label = who === 'class' ? 'Challenge your class on this' : who === 'family' ? 'Challenge your family on this' : 'Challenge a friend on this';
+  b.innerHTML = `<i data-icon="zap"></i> ${label}`;
   b.onclick = async () => {
     b.disabled = true; b.innerHTML = '<i data-icon="zap"></i> Making your challenge…';
     try {
-      const label = topicName || subjectName || 'Revision';
-      const d = await workerAction('challengeFromRevision', { refs, subject: subjectName || '', topic: label, title: `${label} challenge`.slice(0, 50) });
+      const name = topicName || subjectName || 'Revision';
+      const d = await workerAction('challengeFromRevision', { refs, subject: subjectName || '', topic: name, title: `${name} challenge`.slice(0, 50) });
       location.href = 'challenge.html?made=' + encodeURIComponent(d.challenge.code);
     } catch (e) {
-      b.disabled = false; b.innerHTML = '<i data-icon="zap"></i> Challenge a friend on this';
+      b.disabled = false; b.innerHTML = `<i data-icon="zap"></i> ${label}`;
       showToast(e.message, 'error');
     }
   };

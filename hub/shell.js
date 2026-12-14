@@ -76,6 +76,7 @@ export function mountShell(user, profile, { view, active } = {}) {
       </a>
       ${myPacksLink('parent', active)}
       <a class="nav-item${active === 'paper' ? ' active' : ''}" href="paper-results.html"><span class="nav-icon"><i data-icon="printer"></i></span><span>Paper quiz results</span></a>
+      <a class="nav-item" href="challenge.html"><span class="nav-icon"><i data-icon="zap"></i></span><span>Challenges</span></a>
       <a class="nav-item" href="parent.html?firststeps=1#home"><span class="nav-icon"><i data-icon="list-checks"></i></span><span>Getting started</span></a>
       <div id="shell-children"></div>`,
     teacher: `
@@ -87,6 +88,7 @@ export function mountShell(user, profile, { view, active } = {}) {
         <span class="nav-icon"><i data-icon="school"></i></span><span>My classes</span>
       </a>
       ${myPacksLink('teacher', active)}
+      <a class="nav-item" href="challenge.html"><span class="nav-icon"><i data-icon="zap"></i></span><span>Challenges</span></a>
       <a class="nav-item" href="teacher-dashboard.html?firststeps=1#home"><span class="nav-icon"><i data-icon="list-checks"></i></span><span>Getting started</span></a>`,
     student: `
       <div class="nav-section-label">My revision</div>

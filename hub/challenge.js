@@ -22,18 +22,20 @@ function toast(msg) {
   document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
 }
 
-let me = null, profile = null, level = 'mixed', mode = 'topic', draft = null, removed = new Set();
+let audience = 'friends', me = null, profile = null, level = 'mixed', mode = 'topic', draft = null, removed = new Set();
 
 onAuthStateChanged(auth, async user => {
   if (!user) return signedOut();
   me = user;
   try { profile = (await getDoc(doc(db, 'users', user.uid))).data() || {}; } catch (e) { profile = {}; }
   const roles = new Set([...(profile.roles || []), profile.role].filter(Boolean));
-  if (!roles.has('student') && !roles.has('admin')) {
-    app.innerHTML = `<div class="p-hero"><h1>Challenges are for students</h1><p class="p-muted">Sign in with a student account to make one. Anyone can play a challenge from its link.</p></div>
+  if (!['student', 'parent', 'teacher', 'admin'].some(r => roles.has(r))) {
+    app.innerHTML = `<div class="p-hero"><h1>Challenges need a Lobe Limpet account</h1><p class="p-muted">Anyone can play a challenge from its link.</p></div>
       <a class="p-btn p-btn-alt p-btn-wide" href="christmas-quiz.html">Play the Christmas quiz</a>`;
     return;
   }
+  // Who they'll send it to (wording only)
+  audience = roles.has('student') ? 'friends' : roles.has('teacher') && !roles.has('parent') ? 'class' : roles.has('teacher') ? 'class or family' : 'family';
   const made = new URLSearchParams(location.search).get('made');
   if (made && /^[A-HJ-NP-Z2-9]{6}$/.test(made)) {
     history.replaceState(null, '', location.pathname);
@@ -57,7 +59,7 @@ function signedOut() {
 
 // ── Make ────────────────────────────────────────────────────
 function form(err = '', keep = {}) {
-  app.innerHTML = `<div class="p-hero" style="text-align:left;padding-left:0"><p class="p-kicker">Make a challenge</p><h1>What should we quiz your friends on?</h1></div>
+  app.innerHTML = `<div class="p-hero" style="text-align:left;padding-left:0"><p class="p-kicker">Make a challenge</p><h1>What should we quiz your ${audience === 'friends' ? 'friends' : audience === 'family' ? 'family' : audience === 'class' ? 'class' : 'class or family'} on?</h1></div>
     <div class="p-seg" role="tablist" style="margin:0 0 12px">
       <button type="button" data-m="topic" class="${mode === 'topic' ? 'on' : ''}">Any topic</button>
       <button type="button" data-m="notes" class="${mode === 'notes' ? 'on' : ''}">From my notes</button>
@@ -68,16 +70,16 @@ function form(err = '', keep = {}) {
       <input class="p-input" id="c-topic" maxlength="80" placeholder="e.g. Cell biology, The Cold War, Macbeth Act 1" autocomplete="off">
       <label class="p-small" for="c-notes" style="display:block;font-weight:700;color:var(--p-text);margin:12px 0 6px">Paste your notes</label>
       <textarea class="p-input" id="c-notes" rows="7" maxlength="8000" placeholder="Paste class notes or a revision sheet. Questions will only use what's in your notes."></textarea>
-      <p class="p-small" style="margin:8px 0 0">Quiz your friends on what you're revising, so you both learn it. Comes with Family Plus, with 2 free to try each month.</p>` : `
+      <p class="p-small" style="margin:8px 0 0">${audience === 'friends' ? "Quiz your friends on what you're revising, so you both learn it." : audience === 'family' ? 'Quiz your family, or your child on what they\'re learning.' : 'Quiz your class on what you\'ve just taught.'} Comes with Family Plus, with 2 free to try each month.</p>` : `
       <label class="p-small" for="c-topic" style="display:block;font-weight:700;color:var(--p-text);margin-bottom:6px">Topic</label>
       <input class="p-input" id="c-topic" maxlength="80" placeholder="e.g. Premier League legends, Taylor Swift albums, capital cities" autocomplete="off">
       <div class="p-ideas">${IDEAS.map(t => `<button type="button" class="p-idea">${esc(t)}</button>`).join('')}</div>`}
       <div class="p-seg" role="group" aria-label="How hard">${['easy', 'mixed', 'hard'].map(l => `<button type="button" data-l="${l}" class="${l === level ? 'on' : ''}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>
       <p class="p-err" id="c-err">${esc(err)}</p>
       <button type="button" class="p-btn p-btn-main p-btn-wide" id="c-go" style="margin-top:6px">Make my challenge</button>
-      <p class="p-small" style="margin:10px 0 0">Keep it to things anyone can look up: sport, music, films, games, places, history, science. Not people you know, your school or your class.</p>
+      <p class="p-small" style="margin:10px 0 0">Keep it to things anyone can look up: sport, music, films, games, places, history, science${audience === 'friends' ? '. Not people you know, your school or your class.' : ', or a school topic. Not about real people you know.'}</p>
     </div>
-    <p class="p-small" style="text-align:center">Revising? Finish any quiz in Lobe Limpet and tap <b>⚡ Challenge a friend on this</b> to send them the same questions.</p>
+    <p class="p-small" style="text-align:center">${audience === 'friends' ? 'Revising? Finish any quiz in Lobe Limpet and tap <b>⚡ Challenge a friend on this</b> to send them the same questions.' : 'From your packs: open any quiz in My packs, finish it, and tap <b>⚡ Challenge</b> to send those questions as a challenge.'}</p>
     <div id="c-mine"></div>`;
   app.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.m; form(); }));
   if (keep.topic) document.getElementById('c-topic').value = keep.topic;
