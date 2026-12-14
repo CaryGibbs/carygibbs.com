@@ -81,6 +81,19 @@ if (P.get('from') || P.get('s')) { const u = new URL(location.href); u.searchPar
 
 let i = 0, answers = [], marks = [], t0 = 0, ms = 0, posted = null, myRoom = room;
 
+// Signed in on this browser: the logo and a "My home" button go back into the app
+function homeLinks() {
+  if (!likelyIn) return;
+  const mark = document.querySelector('.p-mark'); if (mark) mark.href = homeUrl;
+  const top = document.querySelector('.p-top');
+  if (top && !document.getElementById('p-home')) {
+    const a = document.createElement('a'); a.id = 'p-home'; a.className = 'p-top-link'; a.href = homeUrl; a.textContent = '← My home';
+    const right = top.querySelector('.p-top-link');
+    if (right) { const wrap = document.createElement('span'); wrap.style.cssText = 'display:flex;gap:6px'; right.replaceWith(wrap); wrap.append(a, right); } else top.appendChild(a);
+  }
+}
+homeLinks();
+
 async function boot() {
   if (official) {
     C = { code: official.code, title: official.title, by: '', kind: 'official', questions: official.questions, emoji: official.emoji || '' };
