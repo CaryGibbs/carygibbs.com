@@ -3,11 +3,11 @@
 // Next goals, revision time, time by subject, badge collection.
 // ============================================================
 
-import { BADGE_FAMILIES, TIERS, REPEATS, badgeProgress, studyEntries } from './gamification.js?v=20261214h';
-import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261214h';
-import { inOrder } from './order.js?v=20261214h';
-import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261214h';
-import { pastTests, latestTest } from './paper-insights-core.js?v=20261214h';
+import { BADGE_FAMILIES, TIERS, REPEATS, badgeProgress, studyEntries } from './gamification.js?v=20261214i';
+import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261214i';
+import { inOrder } from './order.js?v=20261214i';
+import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261214i';
+import { pastTests, latestTest } from './paper-insights-core.js?v=20261214i';
 
 /* ── Markup ──────────────────────────────────────────────── */
 // Section ids (goals, time, subjects, badges) are the jump-link targets.
@@ -99,7 +99,7 @@ function renderTests(profile, paper = null) {
       ${(i?.focus || []).length ? `<div class="tr-fl"><b class="f">To work on${focusOn ? ' · in focus' : ''}</b><span>${chips(i.focus, 'f')}</span></div>` : ''}
       ${lost.length ? `<div class="tr-l"><b>Marks lost</b> ${lost.map(x => `${x.marks} ${esc(String(x.name).toLowerCase())}`).join(' · ')}</div>` : ''}
       ${i?.tip ? `<div class="tr-l"><b>Tip</b> ${esc(i.tip)}</div>` : ''}
-      ${paper && !paper.adult && focusOn && followHref(i) ? `<a class="tr-follow" href="${esc(followHref(i))}"><span aria-hidden="true">🎯</span> Test follow-up: practise ${(i.focus || []).length ? 'the areas to work on' : 'the ones getting there'}</a>` : ''}
+      ${paper && !paper.adult && focusOn && followHref(i) ? `<a class="tr-follow" href="${esc(followHref(i))}"><i data-icon="target" aria-hidden="true"></i> Test follow-up: practise ${(i.focus || []).length ? 'the areas to work on' : 'the ones getting there'}</a>` : ''}
       ${paper ? `<button type="button" class="tr-go" data-tr-open="${esc(t.key)}">${i ? 'See the details, fixes and teacher\'s comments' : 'Add the marked paper'} ›</button>` : ''}`;
   };
   // One line for a closed test: what to work on, or what's going well
@@ -146,7 +146,7 @@ function renderTests(profile, paper = null) {
   // A test's marked paper: details, fixes, teacher's comments (or add one)
   if (paper) sec.querySelectorAll('[data-tr-open]').forEach(b => b.onclick = async () => {
     const t = rows.find(x => x.key === b.dataset.trOpen); if (!t) return;
-    const m = await import('./paper-insights.js?v=20261214h');
+    const m = await import('./paper-insights.js?v=20261214i');
     m.openPaperInsights({ ...paper, exam: t.e, studentName: profile.name || '',
       onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [t.key]: ins }; renderTests(profile, paper); } });
   });
@@ -515,10 +515,10 @@ async function renderCoverage(profile) {
   const slots = [...document.querySelectorAll('#subject-list .tr-cov')];
   if (!slots.length) return;
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261214h'),
+    import('./firebase-config.js?v=20261214i'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
-  const { hasPlus } = await import('./auth.js?v=20261214h');
+  const { hasPlus } = await import('./auth.js?v=20261214i');
   const plus = hasPlus(profile);
   await Promise.all(slots.map(async slot => {
     const p = slot.dataset.p, sid = slot.dataset.s;
@@ -598,7 +598,7 @@ async function onTopicToggle(e) {
     box.innerHTML = '<div class="tr-note">Loading…</div>';
     try {
       const [{ db }, fs] = await Promise.all([
-        import('./firebase-config.js?v=20261214h'),
+        import('./firebase-config.js?v=20261214i'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
       ]);
       await Promise.all(missed.map(async ([id]) => {

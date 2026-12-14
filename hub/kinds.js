@@ -3,29 +3,30 @@
 // Today's plan, the Subjects tab, the top of a quiz or the Learn pages,
 // and the What's what guide all use these, so a student always knows
 // what they're doing and why.
-//   learn     📘 Learn             notes, map and flashcards
-//   quiz      ✏️ Quiz              test yourself on a topic
-//   review    🔁 Review            questions that come back so you don't forget
-//   followup  🎯 Test follow-up    fix what a marked test showed
-//   exam      📝 Exam practice     exam mode, timed papers, longer questions
+//   learn     Learn             notes, map and flashcards          (book)
+//   quiz      Quiz              test yourself on a topic           (lightning)
+//   review    Review            questions that come back           (repeat)
+//   followup  Test follow-up    fix what a marked test showed      (target)
+//   exam      Exam practice     exam mode, timed papers            (timer)
 // ============================================================
 
+// icon: the same line icon as the matching buttons (icons.js), so a label and its button look alike
 export const KINDS = {
-  learn:    { emoji: '📘', label: 'Learn',          colour: '#3b82c4', line: 'Get to know a topic: notes, the map and flashcards.' },
-  quiz:     { emoji: '✏️', label: 'Quiz',           colour: '#e0643f', line: 'Test yourself on a topic or a whole subject.' },
-  review:   { emoji: '🔁', label: 'Review',         colour: '#7a5cc4', line: "Quick questions you've met before, back at the right time so you don't forget." },
-  followup: { emoji: '🎯', label: 'Test follow-up', colour: '#c2410c', line: 'Practise what a marked test showed you need to work on.' },
-  exam:     { emoji: '📝', label: 'Exam practice',  colour: '#2e7d5b', line: 'Timed, exam-style questions marked out of a total.' },
+  learn:    { icon: 'book-open', label: 'Learn',          colour: '#2f6fb5', line: 'Get to know a topic: notes, the map and flashcards.' },
+  quiz:     { icon: 'zap',       label: 'Quiz',           colour: '#cf4f25', line: 'Test yourself on a topic or a whole subject.' },
+  review:   { icon: 'repeat',    label: 'Review',         colour: '#6b4fc4', line: "Quick questions you've met before, back at the right time so you don't forget." },
+  followup: { icon: 'target',    label: 'Test follow-up', colour: '#b8323a', line: 'Practise what a marked test showed you need to work on.' },
+  exam:     { icon: 'timer',     label: 'Exam practice',  colour: '#23805a', line: 'Timed, exam-style questions marked out of a total.' },
 };
 export const KIND_ORDER = ['learn', 'quiz', 'review', 'followup', 'exam'];
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-// A small coloured pill: "📘 Learn"
+// A small coloured pill with the kind's icon: "[book] Learn"
 export function kindBadge(kind, { small = false } = {}) {
   const k = KINDS[kind]; if (!k) return '';
   addKindCss();
-  return `<span class="kind-badge${small ? ' sm' : ''}" style="--kc:${k.colour}"><span aria-hidden="true">${k.emoji}</span> ${esc(k.label)}</span>`;
+  return `<span class="kind-badge k-${kind}${small ? ' sm' : ''}"><i data-icon="${k.icon}" aria-hidden="true"></i>${esc(k.label)}</span>`;
 }
 
 // What kind a quiz page is, from its address (quiz.html)
@@ -45,7 +46,7 @@ export function kindBarHtml(kind, { why = '', trail = [] } = {}) {
   addKindCss();
   const crumbs = trail.filter(t => t && t.label).map((t, i, a) => i < a.length - 1 && t.href
     ? `<a href="${esc(t.href)}">${esc(t.label)}</a>` : `<span aria-current="${i === a.length - 1 ? 'page' : 'false'}">${esc(t.label)}</span>`).join('<span class="kb-sep" aria-hidden="true">›</span>');
-  return `<div class="kind-bar" style="--kc:${k.colour}">
+  return `<div class="kind-bar k-${kind}">
     ${crumbs ? `<nav class="kb-trail" aria-label="Where you are">${crumbs}</nav>` : ''}
     <div class="kb-main">${kindBadge(kind)}<span class="kb-why">${esc(why || k.line)}</span></div>
   </div>`;
@@ -54,7 +55,7 @@ export function kindBarHtml(kind, { why = '', trail = [] } = {}) {
 // The one-line key for the Subjects tab
 export function kindKeyHtml(kinds = ['learn', 'quiz', 'review']) {
   addKindCss();
-  return `<div class="kind-key">${kinds.map(id => `<span>${kindBadge(id, { small: true })} ${esc(KINDS[id].line.split(':')[0].replace(/\.$/, ''))}</span>`).join('')}</div>`;
+  return `<div class="kind-key">${kinds.map(id => `<span>${kindBadge(id)} ${esc(KINDS[id].line.split(':')[0].replace(/\.$/, ''))}</span>`).join('')}</div>`;
 }
 
 /* What's what: a one-screen guide to Home's tabs and the kinds of revision.
@@ -91,10 +92,18 @@ export function openWhatsWhat({ onClose = () => {} } = {}) {
 function addKindCss() {
   if (typeof document === 'undefined' || document.getElementById('kind-css')) return;
   document.head.insertAdjacentHTML('beforeend', `<style id="kind-css">
-.kind-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-family: var(--font-ui); font-weight: 800; font-size: 0.78rem; line-height: 1.3; white-space: nowrap;
-  color: var(--kc); background: color-mix(in srgb, var(--kc) 12%, var(--color-surface, #fff)); border: 1px solid color-mix(in srgb, var(--kc) 35%, transparent); }
-.kind-badge.sm { padding: 1px 8px; font-size: 0.72rem; }
-.kind-bar { max-width: 760px; margin: 10px auto 0; padding: 8px 14px; border-radius: 14px; background: color-mix(in srgb, var(--kc) 6%, var(--color-surface, #fff)); border: 1px solid color-mix(in srgb, var(--kc) 22%, var(--color-border, #e5e5e5)); }
+.k-learn { --kc: #2f6fb5; } .k-quiz { --kc: #cf4f25; } .k-review { --kc: #6b4fc4; } .k-followup { --kc: #b8323a; } .k-exam { --kc: #23805a; }
+/* One look for a kind's label and its buttons: a soft tint, a clear edge, the colour mixed with the page's text
+   colour so it stays readable on light and dark looks, and the same line icon */
+.kind-badge, .k-btn { color: color-mix(in srgb, var(--kc) 85%, var(--color-text, #222)) !important;
+  background: color-mix(in srgb, var(--kc) 12%, var(--color-surface, #fff)) !important;
+  border: 1.5px solid color-mix(in srgb, var(--kc) 50%, var(--color-surface, #fff)) !important; box-shadow: none !important; }
+.kind-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px 3px 9px; border-radius: 999px; font-family: var(--font-ui); font-weight: 800; font-size: 0.8rem; line-height: 1.35; white-space: nowrap; vertical-align: middle; }
+.kind-badge .icon, .kind-badge svg { width: 14px; height: 14px; stroke-width: 2.4; flex-shrink: 0; }
+.kind-badge.sm { padding: 2px 9px 2px 7px; font-size: 0.74rem; gap: 4px; }
+.kind-badge.sm .icon, .kind-badge.sm svg { width: 12px; height: 12px; }
+.k-btn:hover, .k-btn:focus-visible { background: var(--kc) !important; color: #fff !important; border-color: var(--kc) !important; }
+.kind-bar { max-width: 760px; margin: 10px auto 0; padding: 8px 14px; border-radius: 14px; background: color-mix(in srgb, var(--kc) 5%, var(--color-surface, #fff)); border: 1px solid color-mix(in srgb, var(--kc) 22%, var(--color-border, #e5e5e5)); border-left: 4px solid var(--kc); }
 .kb-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-family: var(--font-ui); font-size: 0.78rem; color: var(--color-text-muted); margin-bottom: 4px; }
 .kb-trail a { color: var(--color-text-muted); text-decoration: underline; text-underline-offset: 2px; }
 .kb-trail a:hover { color: var(--color-text); }
@@ -102,7 +111,7 @@ function addKindCss() {
 .kb-sep { opacity: 0.6; }
 .kb-main { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
 .kb-why { font-size: 0.85rem; color: var(--color-text); }
-.kind-key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.8rem; color: var(--color-text-muted); margin: 0 2px 14px; }
+.kind-key { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.82rem; color: var(--color-text-muted); margin: 0 2px 16px; }
 .kind-key > span { display: inline-flex; align-items: center; gap: 6px; }
 .ww-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 32, 0.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .ww-box { position: relative; background: var(--color-surface, #fff); color: var(--color-text); border-radius: 20px; max-width: 520px; width: 100%; max-height: 90vh; overflow: auto; padding: 22px 22px 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.25); }
@@ -113,9 +122,12 @@ function addKindCss() {
 .ww-tab { display: flex; gap: 10px; align-items: flex-start; }
 .ww-tab .icon, .ww-tab i, .ww-tab svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; color: var(--color-primary); }
 .ww-tab div { display: flex; flex-direction: column; } .ww-tab b { font-family: var(--font-ui); } .ww-tab span { font-size: 0.85rem; color: var(--color-text-muted); }
-.ww-kind { display: grid; grid-template-columns: 128px 1fr; gap: 10px; align-items: center; font-size: 0.85rem; }
+.ww-kind { display: grid; grid-template-columns: 140px 1fr; gap: 10px; align-items: center; font-size: 0.85rem; }
 .ww-acts { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
 .ww-help { font-size: 0.85rem; color: var(--color-text-muted); }
 @media (max-width: 480px) { .ww-kind { grid-template-columns: 1fr; gap: 2px; } }
 </style>`);
 }
+
+// Styles go in as soon as this file loads, so buttons marked .k-btn match even before any label is drawn
+addKindCss();
