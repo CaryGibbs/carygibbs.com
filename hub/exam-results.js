@@ -9,15 +9,18 @@
 // this device), and a "Past exams" link on the plan card.
 // Each past exam can also have its marked paper added (paper-insights.js):
 // strengths, areas to work on and a "Practise these" quiz.
+// "Log a past test" adds a test that was never in the plan (a subject from the
+// student's packs, a name and the day it was sat, before today), then its
+// result or marked paper as above. It's an ordinary plan.exams row.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261211o';
-import { logEvent } from './log.js?v=20261211o';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261211o';
-import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261211o';
-import { examKeyOf } from './paper-insights-core.js?v=20261211o';
-import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261211o';
-import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { db } from './firebase-config.js?v=20261214a';
+import { logEvent } from './log.js?v=20261214a';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261214a';
+import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261214a';
+import { examKeyOf } from './paper-insights-core.js?v=20261214a';
+import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261214a';
+import { doc, getDoc, getDocs, updateDoc, collection } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
@@ -79,6 +82,38 @@ async function saveResult(uid, target, value) {
   await updateDoc(ref, { plan });
   logEvent('plan.result', { target: cur.name || 'Exams', targetId: uid, detail: v ? `Result: ${v} (student)` : 'Result removed (student)' });
   return plan;
+}
+
+// The student's subjects, from every pack they have (for "Log a past test")
+async function studentSubjects(profile) {
+  const packs = [...new Set([...(profile.groupIds || []), profile.groupId, ...(profile.packIds || []), ...(profile.selfPackIds || []), profile.myPackId].filter(Boolean))];
+  const out = [];
+  await Promise.all(packs.map(async p => {
+    const ss = await getDocs(collection(db, `content/${p}/subjects`)).catch(() => null);
+    ss?.docs.forEach(d => out.push({ packId: p, id: d.id, name: d.data().name || 'Subject' }));
+  }));
+  // One entry per subject name (the same subject can sit in two packs)
+  const seen = new Set();
+  return out.sort((a, b) => a.name.localeCompare(b.name)).filter(s => { const k = s.name.toLowerCase().trim(); if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+// Add a test that was never in the plan, with its result if there is one
+async function logPastTest(uid, { subject, name, day, result }) {
+  const ref = doc(db, 'users', uid);
+  const snap = await getDoc(ref);
+  const p0 = snap.data()?.plan;
+  const plan = p0 && typeof p0 === 'object' ? { ...p0 } : { mode: 'auto', exams: [] };
+  const exams = Array.isArray(plan.exams) ? plan.exams.slice() : [];
+  const stamp = Date.now().toString(36);
+  const v = String(result || '').trim().slice(0, 30);
+  const row = { id: `e${stamp}0`, name: String(name).trim().slice(0, 60), start: day, end: null, packId: null,
+    subjectId: subject?.id || null, subjectPackId: subject?.id ? subject.packId : null, topicIds: null, test: stamp,
+    result: v || null, resultBy: v ? uid : null, resultAt: v ? Date.now() : null };
+  exams.push(row);
+  plan.exams = exams;
+  await updateDoc(ref, { plan });
+  logEvent('plan.change', { target: row.name, targetId: uid, detail: `Logged a past test (student)${subject ? `: ${subject.name}` : ''}${v ? `, result ${v}` : ''}` });
+  return { plan, row };
 }
 
 // "Not now" on the areas-to-work-on card hides it on this device for 3 days
@@ -166,7 +201,7 @@ export function mountResultNudge(el, profile, { uid, preview = false, toast = ()
 export function openPastExams({ uid, profile, preview = false, toast = () => {}, focus = '', onSaved = () => {} }) {
   injectWizardStyle(); addCss(); addPaperCss();
   document.getElementById('px')?.remove();
-  let showAll = false;
+  let showAll = false, logging = false, subjects = null;
   document.body.insertAdjacentHTML('beforeend', `
     <div class="tw-overlay" id="px" role="dialog" aria-modal="true" aria-labelledby="px-title">
       <div class="tw-box" style="max-width:560px">
@@ -184,11 +219,56 @@ export function openPastExams({ uid, profile, preview = false, toast = () => {},
     if (!ins) return preview ? '' : `<div class="px-paper"><button class="px-link" data-paper>📄 Add the marked paper</button><small>See strengths and areas to work on</small></div>`;
     return `<div class="px-paper">${insightsLineHtml(ins)}<span class="px-pbtns">${href ? `<a class="btn btn-primary btn-sm" href="${esc(href)}">Practise these</a>` : ''}<button class="px-link" data-paper>See the paper's results</button></span></div>`;
   };
+  // "Log a past test": a test that was never in the plan
+  const yesterday = londonDay(new Date(Date.now() - 86400000));
+  const logHtml = () => {
+    if (preview) return '';
+    if (!logging) return `<button class="btn btn-secondary btn-sm px-log-btn" data-log>＋ Log a past test</button>`;
+    if (!subjects) return `<div class="px-log"><p class="px-intro" style="margin:0">Loading your subjects…</p></div>`;
+    return `<div class="px-log" id="px-log">
+      <div class="px-log-h">Log a past test <small>for a test that wasn't in your plan</small></div>
+      <label>Subject<select id="pxl-subj"><option value="">Choose a subject…</option>${subjects.map((s, i) => `<option value="${i}">${esc(s.name)}</option>`).join('')}<option value="none">Not listed, or several subjects</option></select></label>
+      <label>What was it called?<input id="pxl-name" maxlength="60" placeholder="e.g. End of unit test"></label>
+      <label>When did you sit it?<input id="pxl-day" type="date" max="${esc(yesterday)}" value="${esc(yesterday)}"></label>
+      <label>How did it go? <span class="px-opt">optional, you can add it later</span><input id="pxl-res" maxlength="30" placeholder="e.g. 68% or Grade 6"></label>
+      <p class="px-log-msg" id="pxl-msg"></p>
+      <div class="px-log-foot"><button class="btn btn-ghost btn-sm" data-log-cancel>Cancel</button><button class="btn btn-primary btn-sm" data-log-save>Save</button></div>
+    </div>`;
+  };
+  const wireLog = () => {
+    box.querySelector('[data-log]')?.addEventListener('click', async () => {
+      logging = true; render();
+      if (!subjects) { subjects = await studentSubjects(profile).catch(() => []); if (logging) render(); }
+    });
+    const f = box.querySelector('#px-log'); if (!f) return;
+    const subj = f.querySelector('#pxl-subj'), name = f.querySelector('#pxl-name');
+    subj.onchange = () => { const s = subjects[+subj.value]; if (s && !name.value.trim()) name.placeholder = `e.g. ${s.name} end of unit test`; };
+    f.querySelector('[data-log-cancel]').onclick = () => { logging = false; render(); };
+    f.querySelector('[data-log-save]').onclick = async ev => {
+      const m = f.querySelector('#pxl-msg'), say = t => { m.textContent = t; };
+      const s = subj.value === 'none' ? null : subjects[+subj.value];
+      if (!subj.value) return say('Choose a subject.');
+      const day = f.querySelector('#pxl-day').value;
+      if (!day) return say('Add the day you sat it.');
+      if (day > yesterday) return say("Pick a day before today. For a test that's still to come, use Add a test.");
+      const nm = name.value.trim() || (s ? `${s.name} test` : 'Test');
+      ev.target.disabled = true;
+      try {
+        const { plan, row } = await logPastTest(uid, { subject: s, name: nm, day, result: f.querySelector('#pxl-res').value });
+        profile.plan = plan;
+        logging = false; focus = examKey(row);
+        toast(`${nm} added to your past exams.`, 'success');
+        render(); onSaved(plan);
+      } catch (err) { say('Could not save: ' + err.message); ev.target.disabled = false; }
+    };
+    if (!logging) return;
+    subj.focus();
+  };
   const render = () => {
     const past = pastExams(profile);
     const shown = showAll || focus ? past : past.slice(0, 5);
-    box.querySelector('#px-body').innerHTML = !past.length
-      ? `<p class="px-empty">No past exams yet. Once an exam in your plan has been, it shows here so you can add how it went.</p>`
+    box.querySelector('#px-body').innerHTML = logHtml() + (!past.length
+      ? (logging ? '' : `<p class="px-empty">No past exams yet. Once an exam in your plan has been, it shows here so you can add how it went. Had a test that wasn't in your plan? Log it above.</p>`)
       : `<p class="px-intro">Add how each one went, as a mark or a grade. It helps you see how you're getting on${profile.parentUid || (profile.guardianIds || []).length ? ', and your parent sees it too' : ''}.</p>
         ${shown.map(({ e }) => {
           const k = examKey(e), from = resultFrom(e, uid);
@@ -200,7 +280,8 @@ export function openPastExams({ uid, profile, preview = false, toast = () => {},
             ${paperHtml(e)}
           </div>`;
         }).join('')}
-        ${past.length > shown.length ? `<button class="px-more" data-all>Show all ${past.length}</button>` : ''}`;
+        ${past.length > shown.length ? `<button class="px-more" data-all>Show all ${past.length}</button>` : ''}`);
+    wireLog();
     box.querySelectorAll('[data-save]').forEach(b => b.onclick = async () => {
       const row = b.closest('.px-row'), k = row.dataset.k;
       const e = past.find(x => examKey(x.e) === k)?.e;
@@ -223,8 +304,8 @@ export function openPastExams({ uid, profile, preview = false, toast = () => {},
       openPaperInsights({ studentUid: uid, exam: e, me: uid, adult: false, studentName: profile.name, preview, toast,
         onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [examKeyOf(e)]: ins }; render(); onSaved(plan); } });
     });
-    const f = box.querySelector('.px-focus input');
-    if (f) { f.focus(); f.scrollIntoView({ block: 'center' }); }
+    const f = logging ? null : box.querySelector('.px-focus');
+    if (f) { const inp = f.querySelector('input'); if (inp && !inp.value) inp.focus(); f.scrollIntoView({ block: 'center' }); }
   };
   render();
 }
@@ -257,6 +338,16 @@ function addCss() {
   .rn-list { margin-top: 10px; display: flex; flex-direction: column; }
   .rn-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--color-border); flex-wrap: wrap; }
   .rn-row small { display: block; color: var(--color-text-muted); font-size: 0.78rem; } .rn-row > span { display: flex; gap: 6px; }
+  .px-log-btn { margin: 0 0 12px; }
+  .px-log { border: 1px solid var(--color-primary); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .px-log-h { font-family: var(--font-ui); font-weight: 700; }
+  .px-log-h small { font-weight: 400; color: var(--color-text-muted); font-size: 0.8rem; margin-left: 4px; }
+  .px-log label { display: flex; flex-direction: column; gap: 4px; font-size: 0.86rem; font-weight: 600; }
+  .px-log select, .px-log input { padding: 7px 10px; font-size: 0.9rem; font-weight: 400; }
+  .px-opt { font-weight: 400; color: var(--color-text-muted); font-size: 0.78rem; }
+  .px-log-msg { margin: 0; font-size: 0.84rem; color: var(--color-danger, #c0392b); min-height: 0; }
+  .px-log-msg:empty { display: none; }
+  .px-log-foot { display: flex; justify-content: flex-end; gap: 8px; }
   .px-more { background: none; border: none; color: var(--color-primary); font-weight: 600; cursor: pointer; padding: 4px 0; font-size: 0.88rem; }
   `;
   document.head.appendChild(s);
