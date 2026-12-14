@@ -111,9 +111,21 @@ function landing() {
       <h1>Quiz your friends on anything</h1>
       <p class="p-muted">Pick a topic, get 10 questions in seconds, and send the link to your group chat. Everyone plays the same questions and lands on one scoreboard.</p>
     </div>
-    <a class="p-btn p-btn-main p-btn-wide" href="challenge.html">Make a challenge</a>
+    <div class="p-card"><p class="p-kicker">Got a code?</p>
+      <div class="p-row"><input class="p-input" id="p-code" maxlength="8" placeholder="e.g. K7M2QP" autocomplete="off" autocapitalize="characters" style="flex:2 1 150px;text-transform:uppercase;letter-spacing:2px">
+      <button type="button" class="p-btn p-btn-main" id="p-code-go">Play</button></div>
+      <p class="p-err" id="p-code-err"></p></div>
+    <a class="p-btn p-btn-alt p-btn-wide" href="challenge.html">Make a challenge</a>
     <div class="p-card" style="margin-top:16px"><p class="p-kicker">Play now</p>
       <a class="p-btn p-btn-alt p-btn-wide" href="christmas-quiz.html">🎄 The Christmas Quiz</a></div>`;
+  const box = document.getElementById('p-code');
+  const go = () => {
+    const c = box.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!/^[A-HJ-NP-Z2-9]{6}$/.test(c)) { document.getElementById('p-code-err').textContent = 'Codes are 6 letters and numbers, like K7M2QP'; return; }
+    location.href = 'play.html?c=' + c;
+  };
+  document.getElementById('p-code-go').addEventListener('click', go);
+  box.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 }
 
 // ── Intro ───────────────────────────────────────────────────
@@ -211,7 +223,7 @@ function finish() {
         ${navigator.share ? '<button type="button" class="p-btn p-btn-main" id="p-share">Share</button>' : ''}
         <a class="p-btn p-btn-alt" id="p-wa" target="_blank" rel="noopener">WhatsApp</a>
         <button type="button" class="p-btn p-btn-alt" id="p-copy">Copy link</button>
-        <button type="button" class="p-btn p-btn-alt" id="p-card">Story picture</button>
+        <button type="button" class="p-btn p-btn-alt" id="p-card">Post to your story</button>
       </div>
     </div>
     ${joinCard(score, N)}
@@ -261,7 +273,13 @@ function finish() {
     const t = shareText() + '\n' + shareUrl(myName());
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Copied. Paste it in your group chat.')).catch(() => window.prompt('Copy this:', t));
   });
-  document.getElementById('p-card').addEventListener('click', () => { counted(); storyCard(score, N, myName()); });
+  document.getElementById('p-card').addEventListener('click', () => {
+    counted();
+    // A picture can't hold a link, so copy it now: on Instagram it goes in a link sticker
+    const link = shareUrl(myName());
+    if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => toast('Link copied. Add it to your story as a link sticker.')).catch(() => {});
+    storyCard(score, N, myName());
+  });
   document.getElementById('p-again').addEventListener('click', () => { start(); window.scrollTo({ top: 0 }); });
   wireJoin(score, N);
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -308,7 +326,7 @@ function storyCard(score, N, name) {
     const x = c.getContext('2d');
     const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0c2a36'); g.addColorStop(1, '#1d5a6e');
     x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.fillStyle = 'rgba(255,122,89,0.18)'; x.beginPath(); x.arc(W - 80, 160, 260, 0, 7); x.fill();
+    x.fillStyle = 'rgba(255,122,89,0.32)'; x.beginPath(); x.arc(W - 40, 120, 220, 0, 7); x.fill();
     x.fillStyle = 'rgba(95,214,192,0.12)'; x.beginPath(); x.arc(60, H - 140, 300, 0, 7); x.fill();
     x.textAlign = 'center';
     x.fillStyle = '#5fd6c0'; x.font = '800 40px "Plus Jakarta Sans", system-ui, sans-serif';
@@ -322,8 +340,10 @@ function storyCard(score, N, name) {
       x.fillStyle = m ? '#3ccf8e' : '#ff6b6b'; roundRect(x, (W - rowW) / 2 + col * (s + gap), 780 + row * (s + gap), s, s, 12); });
     x.fillStyle = '#fff'; x.font = '800 70px "Plus Jakarta Sans", system-ui, sans-serif';
     x.fillText(`Can you beat ${name || 'me'}?`, W / 2, 1050);
-    x.fillStyle = '#ff7a59'; x.font = '600 52px Fredoka, system-ui, sans-serif';
-    x.fillText('lobe limpet', W / 2, 1240);
+    // Easy to find without the link: the address to type, and the code
+    x.fillStyle = '#ff7a59'; x.font = '600 56px Fredoka, system-ui, sans-serif';
+    x.fillText(C.kind === 'official' ? 'lobelimpet.com/' + String(official?.page || 'christmas-quiz.html').replace(/\.html$/, '') : 'lobelimpet.com/play', W / 2, 1200);
+    if (C.kind !== 'official') { x.fillStyle = '#a9c7cf'; x.font = '700 44px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillText('Code  ' + C.code.split('').join(' '), W / 2, 1270); }
     c.toBlob(blob => {
       if (!blob) return toast("The picture couldn't be made here");
       const file = new File([blob], `lobe-limpet-${C.code}-${score}.png`, { type: 'image/png' });

@@ -124,6 +124,7 @@ function shared(c) {
   app.innerHTML = `<div class="p-hero"><p class="p-kicker">It's live</p><h1>${esc(c.title)}</h1><p class="p-muted">Play it yourself to set the score to beat, then send it to your group chat.</p></div>
     <a class="p-btn p-btn-main p-btn-wide" href="play.html?c=${esc(c.code)}">Play it first</a>
     <div class="p-card" style="margin-top:14px"><h2>Send it</h2><p class="p-small" style="word-break:break-all">${esc(url)}</p>
+      <p class="p-small">Or friends go to <b>lobelimpet.com/play</b> and type the code <b style="letter-spacing:2px;color:var(--p-text)">${esc(c.code)}</b></p>
       <div class="p-row" style="margin-top:10px">
         ${navigator.share ? '<button type="button" class="p-btn p-btn-alt" id="s-share">Share</button>' : ''}
         <a class="p-btn p-btn-alt" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text + '\n' + url)}">WhatsApp</a>
