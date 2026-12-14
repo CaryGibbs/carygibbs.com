@@ -5656,7 +5656,9 @@ async function challengePlay(env, request, body) {
   const prev = await fsGet(tok, `challengePlays/${id}`).catch(() => null);
   const better = !prev || score > (prev.score || 0) || (score === (prev.score || 0) && ms && ms < (prev.ms || 9e9));
   const now = Date.now();
-  const rec = { code, room: prev?.room ?? room, device, nick: nick || prev?.nick || '', uid: uid || prev?.uid || '', name: name || prev?.name || '',
+  // "Not you? Change nickname" (signed out): a new name, and no longer linked to whoever was signed in before
+  const rename = !uid && body.rename === true && !!nick;
+  const rec = { code, room: prev?.room ?? room, device, nick: nick || prev?.nick || '', uid: uid || (rename ? '' : prev?.uid) || '', name: name || (rename ? '' : prev?.name) || '',
     score: better ? score : prev.score, ms: better ? ms : prev.ms, of: key.length, firstAt: prev?.firstAt || now, at: better ? now : (prev.at || now), lastAt: now, hidden: !!prev?.hidden,
     expireAt: new Date(now + 400 * 86400000) };
   const writes = [{ update: { name: `${DOCS}/challengePlays/${id}`, fields: { ...fsVal({ ...rec, expireAt: null }).mapValue.fields, expireAt: tsv(rec.expireAt) } },

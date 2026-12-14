@@ -260,10 +260,10 @@ function finish() {
 
   // Post the score: signed in, or a nickname they've used before, goes straight on
   const postBox = document.getElementById('p-post');
-  const doPost = async nick => {
+  const doPost = async (nick, rename = false) => {
     postBox.innerHTML = '<div class="p-spin" aria-label="Saving"></div>';
     try {
-      const d = await api('challengePlay', { code: C.code, device: DEVICE, nick, answers, ms, room: myRoom || undefined, via: cameByLink ? 'link' : 'direct' }, true);
+      const d = await api('challengePlay', { code: C.code, device: DEVICE, nick, answers, ms, room: myRoom || undefined, via: cameByLink ? 'link' : 'direct', ...(rename ? { rename: true } : {}) }, true);
       posted = d; myRoom = d.room || myRoom; if (official && myRoom) store.set('ll_room_' + C.code, myRoom);
       if (nick) store.set('ll_nick', nick);
       postBox.innerHTML = '';
@@ -271,15 +271,15 @@ function finish() {
       // A shared phone, or a nickname they want to change: post again under a new one
       if (!signedIn) {
         postBox.innerHTML = `<p class="p-small" style="margin:0 0 6px">Playing as <b>${esc(nick || 'Player')}</b> · <a href="#" id="p-renick">Not you? Change nickname</a></p>`;
-        document.getElementById('p-renick').addEventListener('click', e => { e.preventDefault(); askNick(''); });
+        document.getElementById('p-renick').addEventListener('click', e => { e.preventDefault(); askNick('', true); });
       }
       setShare();
     } catch (e) {
-      if (e.status === 400 && /nickname/i.test(e.message)) return askNick(e.message);
+      if (e.status === 400 && /nickname/i.test(e.message)) return askNick(e.message, rename);
       postBox.innerHTML = `<p class="p-small">The scoreboard isn't available right now. Your score still counts for sharing.</p>`;
     }
   };
-  const askNick = err => {
+  const askNick = (err, rename = false) => {
     postBox.innerHTML = `<p class="p-small">Add a nickname to go on the scoreboard. Don't use your full name.</p>
       <div class="p-row" style="margin-top:8px"><input class="p-input" id="p-nick" maxlength="14" placeholder="Nickname" value="${esc(savedNick)}" autocomplete="nickname" style="flex:2 1 160px">
       <button type="button" class="p-btn p-btn-main" id="p-post-go">Post my score</button></div>
@@ -287,7 +287,7 @@ function finish() {
     const go = () => {
       const n = cleanName(document.getElementById('p-nick').value);
       if (n.length < 2) { document.getElementById('p-nick-err').textContent = 'Pick a nickname of at least 2 letters'; return; }
-      doPost(n);
+      doPost(n, rename);
     };
     document.getElementById('p-post-go').addEventListener('click', go);
     document.getElementById('p-nick').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
