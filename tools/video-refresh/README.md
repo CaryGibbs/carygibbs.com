@@ -29,3 +29,17 @@ Fixes on 11 Dec 2026 (later)
   tracks its fade and slide frame by frame, and draws the new line in the same colour, size and motion.
 - Teacher home scene (teachers-web 884–1029, teachers-social-4x5 429–530) re-captured from the demo (`capth.py`)
   and given the graduation-cap Lobey (`lobeygrad.py`; `th.json`, `th45.json`). The hearts Lobey is for parent scenes only.
+
+New "Knowledge that sticks" scene (14 Dec 2026, `sticks/`)
+- Why: the old scene had a young-looking student with Lobey stuck on his head. Cary went with older-looking, varied students
+  and Lobey gripping things with his foot (never perched). Design canvas "Student cast and Lobey options"; project doc `claude/student-cast-lobey.md`.
+- `build.py`: the cast (Mia, Sam, Aisha, Jess, Kofi) and Lobey drawings (also builds the design canvas files; run as a module only).
+- `scene.py`: the scene as an SVG page driven by `draw(t)`. A = one student holding a phone, Lobey drops onto the phone and grips,
+  facts are pulled into it and fly to the student's head, then the student shakes the phone and Lobey stays put.
+  B = two students, Lobey drops onto a rock between them. Lobey lands at t = 1.3s (frame 39), the same moment as the old scene's thwop.
+- `composite.py <video names>`: renders the scene at each video's size and splices it over the old one
+  (old landing frame − 39 = scene start; crossfade in from the last frame of the previous scene; on the way out
+  new = old + w·(new − old sticks frame), with w read from the old caption's fade, so the end card's entrance is kept). Audio copied unchanged.
+  Videos: students web + vertical (A, Kofi), teachers web + 4:5 (A, Aisha), parents web + 4:5 (B, Mia and Sam).
+- `pressloop.py`: the 5.2s press loop (A, Kofi). `poster.py`: the students poster, now hands holding a phone with Lobey gripping it (no face).
+- Paths in the scripts point at the build workspace (/home/claude/vid); fonts: @fontsource/plus-jakarta-sans 700.
