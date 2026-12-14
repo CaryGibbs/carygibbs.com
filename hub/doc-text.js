@@ -144,6 +144,84 @@ export async function pdfPagePictures(file, { max = AI_MAX_PAGES, long = 1568, o
   return { pics, total };
 }
 
+/* A marked test paper as pictures for the AI. Most PDFs: one picture per page,
+   as pdfPagePictures. But a page holding several photos side by side (a OneNote
+   or Teams export: photos of the marked paper, the mark scheme beside them) is
+   sent as one close-up per photo at its own sharpness, plus the whole page as a
+   smaller overview when the page has handwriting (pen strokes) drawn on it. Without this, each photo was
+   a few hundred pixels wide and the teacher's marks couldn't be read (FB-121).
+   Returns { pics: [{ data, kind: 'page' | 'photo' | 'overview', page }], total } */
+export function pagePhotoBoxes(ops, OPS, view, pageW, pageH) {
+  // Follow the drawing transforms to where each picture lands on the page
+  const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
+  let ctm = [1, 0, 0, 1, 0, 0]; const stack = [], boxes = [];
+  for (let i = 0; i < ops.fnArray.length; i++) {
+    const fn = ops.fnArray[i], args = ops.argsArray[i];
+    if (fn === OPS.save) stack.push(ctm);
+    else if (fn === OPS.restore) ctm = stack.pop() || [1, 0, 0, 1, 0, 0];
+    else if (fn === OPS.transform) ctm = mul(ctm, args);
+    else if (fn === OPS.paintFormXObjectBegin && Array.isArray(args?.[0]) && args[0].length === 6) { stack.push(ctm); ctm = mul(ctm, args[0]); }
+    else if (fn === OPS.paintFormXObjectEnd) ctm = stack.pop() || [1, 0, 0, 1, 0, 0];
+    else if (fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject || fn === OPS.paintJpegXObject) {
+      const w = Number(fn === OPS.paintInlineImageXObject ? args?.[0]?.width : args?.[1]) || 0;
+      const h = Number(fn === OPS.paintInlineImageXObject ? args?.[0]?.height : args?.[2]) || 0;
+      // The picture fills the unit square; its corners on the page (viewport pixels at scale 1)
+      const pts = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => view.convertToViewportPoint(ctm[0] * x + ctm[2] * y + ctm[4], ctm[1] * x + ctm[3] * y + ctm[5]));
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      const x0 = Math.max(0, Math.min(...xs)), x1 = Math.min(pageW, Math.max(...xs));
+      const y0 = Math.max(0, Math.min(...ys)), y1 = Math.min(pageH, Math.max(...ys));
+      if (x1 - x0 > 0 && y1 - y0 > 0) boxes.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0, nw: w, nh: h,
+        full: (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)) });
+    }
+  }
+  // Photos worth a close-up: a fair size on the page, and sharper than the page picture would be
+  return boxes.filter(b => b.w >= pageW * 0.15 && b.h >= pageH * 0.1 && Math.max(b.nw, b.nh) >= 500
+      && b.w * b.h >= b.full * 0.35)          // mostly on this page (not the sliver of one cut off at the bottom)
+    .sort((a, b) => (Math.abs(a.y - b.y) < pageH * 0.05 ? a.x - b.x : a.y - b.y));
+}
+
+export async function pdfPaperPictures(file, { max = AI_MAX_PAGES, long = 1568, onProgress } = {}) {
+  if (file.size > MAX_FILE) throw new Error('That file is too big (over 30 MB).');
+  await loadScript(PDFJS);
+  const lib = window.pdfjsLib;
+  lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+  const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+  const total = pdf.numPages, pics = [];
+  const draw = async (page, vp, w, h) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w)); canvas.height = Math.max(1, Math.round(h));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport: vp, annotationMode: lib.AnnotationMode?.ENABLE ?? 1 }).promise;
+    const data = canvas.toDataURL('image/jpeg', 0.82).split(',')[1];
+    canvas.width = canvas.height = 0;
+    return data;
+  };
+  for (let i = 1; i <= total && pics.length < max; i++) {
+    onProgress && onProgress(`Preparing page ${i} of ${total}…`);
+    const page = await pdf.getPage(i);
+    const base = page.getViewport({ scale: 1 });
+    let boxes = [], strokes = 0;
+    try {
+      const ops = await page.getOperatorList();
+      boxes = pagePhotoBoxes(ops, lib.OPS, base, base.width, base.height);
+      strokes = ops.fnArray.filter(f => f === lib.OPS.stroke).length;   // pen strokes: handwriting or ink drawn on the page
+    } catch (e) { boxes = []; }
+    const collage = boxes.length >= 2 || (boxes.length === 1 && boxes[0].w * boxes[0].h < base.width * base.height * 0.55);
+    const whole = Math.min(2.5, long / Math.max(base.width, base.height));
+    if (!collage) { pics.push({ data: await draw(page, page.getViewport({ scale: whole }), base.width * whole, base.height * whole), kind: 'page', page: i }); continue; }
+    for (const b of boxes) {
+      if (pics.length >= max) break;
+      // As sharp as the photo itself, at most `long` pixels on the long side
+      const s = Math.min(long / Math.max(b.w, b.h), Math.max(b.nw, b.nh) / Math.max(b.w, b.h), 10);
+      const vp = page.getViewport({ scale: s, offsetX: -b.x * s, offsetY: -b.y * s });
+      pics.push({ data: await draw(page, vp, b.w * s, b.h * s), kind: 'photo', page: i });
+    }
+    if (strokes >= 3 && pics.length < max) pics.push({ data: await draw(page, page.getViewport({ scale: whole }), base.width * whole, base.height * whole), kind: 'overview', page: i });
+  }
+  return { pics, total };
+}
+
 /* A Word file's text and its pictures (a scanned page or a marked diagram
    pasted in). Returns { text, images: [{ type, data }] } (base64, at most 30). */
 export async function docxParts(file) {

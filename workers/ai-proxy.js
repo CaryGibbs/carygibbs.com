@@ -666,7 +666,10 @@ export default {
       if (!user) return fail(401, 'Please sign in to use this');
       const id = String(body.paper?.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
       if (!id && !isAdmin) return fail(400, 'Which paper is this?');
-      let pages = images > 0 ? images : Math.max(1, Math.min(MAX_PAPER_IMAGES, Math.round(Number(body.paper?.pages) || 1)));
+      // Whole-page overviews of a page whose photos are also sent close up are free (FB-121),
+      // at most one for every other picture sent
+      const overviews = images > 1 ? Math.max(0, Math.min(Math.round(Number(body.paper?.overviews) || 0), Math.floor(images / 2))) : 0;
+      let pages = images > 0 ? images - overviews : Math.max(1, Math.min(MAX_PAPER_IMAGES, Math.round(Number(body.paper?.pages) || 1)));
       const sentPages = pages;
       if (!svc && !isAdmin) return fail(503, "Reading test papers isn't available right now. Please try again later.");
       const st = await paperState(svc, user, who, { isAdmin, isPlus, familyPlus, limits, month });

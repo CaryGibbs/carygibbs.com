@@ -14,14 +14,14 @@
 // See claude/test-paper-insights.md.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261214d';
-import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261214d';
-import { logEvent } from './log.js?v=20261214d';
-import { showPlusUpsell } from './plus.js?v=20261214d';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261214d';
-import { pdfPagePictures, docxParts } from './doc-text.js?v=20261214d';
+import { db } from './firebase-config.js?v=20261214e';
+import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261214e';
+import { logEvent } from './log.js?v=20261214e';
+import { showPlusUpsell } from './plus.js?v=20261214e';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261214e';
+import { pdfPaperPictures, docxParts } from './doc-text.js?v=20261214e';
 import { readingPrompt, mergeBatches, missingQuestions, sumQuestions, topicStats, skillStats, lostStats, resultText, examKeyOf, textPages, batchesOf, FOCUS_DAYS }
-  from './paper-insights-core.js?v=20261214d';
+  from './paper-insights-core.js?v=20261214e';
 import { doc, getDoc, getDocs, collection, updateDoc, FieldPath }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -30,7 +30,9 @@ const first = n => String(n || '').trim().split(/\s+/)[0] || '';
 const MAX_PAGES = 30;      // the Worker's limit for one paper
 const BATCH = 16;          // pages per AI request (the Worker's most for papers): most papers, working pages included, are read in one go
 const LONG_SIDE = 1568;    // pixels: the most the AI uses from a picture
-const ROLES = [['answers', 'Marked answers'], ['working', 'Working / extra pages'], ['typed', 'Typed answers (no marks)'], ['questions', 'Question paper'], ['scheme', 'Mark scheme']];
+const ROLES = [['answers', 'Marked answers'], ['working', 'Working / extra pages'], ['typed', 'Typed answers (no marks)'], ['questions', 'Question paper'], ['scheme', 'Mark scheme'], ['overview', 'Whole page (overview, free)']];
+// Pages that count towards the month's pages (whole-page overviews of photo pages are free, FB-121)
+const billable = pages => pages.filter(p => p.role !== 'overview').length;
 const MAX_TOKENS = 16000;  // per request: a long paper's list of questions needs room (the Worker's most for papers)
 const SECOND_LOOKS = 2;    // per batch: when a reply was cut off, or questions on the paper weren't read
 const GROUPS = [['strength', 'Strength'], ['getting', 'Getting there'], ['focus', 'Work on'], ['out', 'Leave out']];
@@ -148,7 +150,7 @@ export async function openPaperInsights(opts) {
     renderPages();
   }
   function allowanceHtml() {
-    const a = st.allowance || {}, n = st.pages.length;
+    const a = st.allowance || {}, n = billable(st.pages);
     if (a.kind === 'plus' && a.cap) {
       const over = n > a.left;
       return `<p class="pi-allow${over ? ' warn' : ''}">${n ? `Reading this paper uses ${n} page${n === 1 ? '' : 's'}. ` : ''}${a.left} of ${a.cap} pages left this month${a.shared ? ', shared by your family' : ''}${over ? '. Take out some pages, such as the cover or blank pages.' : '.'}</p>`;
@@ -172,7 +174,7 @@ export async function openPaperInsights(opts) {
             <select data-role aria-label="What page ${i + 1} is">${ROLES.map(([v, l]) => `<option value="${v}"${p.role === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
           <div class="pi-pbtns"><button data-up aria-label="Move page ${i + 1} up"${i ? '' : ' disabled'}>↑</button><button data-down aria-label="Move page ${i + 1} down"${i < n - 1 ? '' : ' disabled'}>↓</button><button data-del aria-label="Remove page ${i + 1}">✕</button></div>
         </div>`).join('')}</div>
-        <p class="pi-muted pi-small">${n} page${n === 1 ? '' : 's'}${n >= MAX_PAGES ? ` (the most for one paper)` : ''}. If you add the question paper, mark scheme or typed answers separately, say which pages they are: the marks are read from the marked answers.</p>` : ''}
+        <p class="pi-muted pi-small">${st.pages.length} page${st.pages.length === 1 ? '' : 's'}${st.pages.length >= MAX_PAGES ? ` (the most for one paper)` : ''}. If you add the question paper, mark scheme or typed answers separately, say which pages they are: the marks are read from the marked answers.</p>` : ''}
       ${allowanceHtml()}
       <div class="pi-acts">
         <button class="btn btn-primary" id="pi-read"${n ? '' : ' disabled'}><i data-icon="sparkles"></i> Read the paper${aiLocked() ? '<span class="pi-plus">Plus</span>' : ''}</button>
@@ -189,7 +191,7 @@ export async function openPaperInsights(opts) {
     body.querySelector('#pi-read').onclick = () => {
       if (aiLocked()) { showPlusUpsell('Reading marked test papers'); return; }
       const a = st.allowance || {};
-      if (a.kind === 'plus' && a.cap && st.pages.length > a.left) { toast(a.left ? `You have ${a.left} pages left this month. Take out some pages first.` : `You've used this month's pages. They start again on ${a.resets || 'the 1st'}.`, 'error'); return; }
+      if (a.kind === 'plus' && a.cap && billable(st.pages) > a.left) { toast(a.left ? `You have ${a.left} pages left this month. Take out some pages first.` : `You've used this month's pages. They start again on ${a.resets || 'the 1st'}.`, 'error'); return; }
       readPaper();
     };
     body.querySelector('#pi-manual').onclick = () => { st.keptPages = 0; st.source = 'manual'; st.merged = { questions: [], total: null, grade: '', comments: [] }; st.rows = []; st.comments = []; st.fixes = []; st.tip = ''; st.skills = []; st.lost = []; checkScreen(); };
@@ -203,9 +205,17 @@ export async function openPaperInsights(opts) {
         if (st.pages.length >= MAX_PAGES) { toast(`One paper can have up to ${MAX_PAGES} pages.`, 'info'); break; }
         const name = f.name || 'Photo', lower = name.toLowerCase(), room = MAX_PAGES - st.pages.length;
         if (lower.endsWith('.pdf') || f.type === 'application/pdf') {
-          const { pics, total } = await pdfPagePictures(f, { max: room, long: LONG_SIDE, onProgress: say });
-          pics.forEach((data, i) => st.pages.push({ kind: 'img', data, role: 'answers', from: `${name}, page ${i + 1}` }));
-          if (total > pics.length) toast(`Only the first ${pics.length} of ${total} pages of ${name} were added (${MAX_PAGES} at most).`, 'info');
+          // A page of several photos (a OneNote or Teams export) comes in as a close-up of each photo, plus the whole page if it has handwriting on it
+          const { pics, total } = await pdfPaperPictures(f, { max: room, long: LONG_SIDE, onProgress: say });
+          const per = {};
+          pics.forEach(p => {
+            const k = per[p.page] = (per[p.page] || 0) + (p.kind === 'photo' ? 1 : 0);
+            st.pages.push({ kind: 'img', data: p.data, role: p.kind === 'overview' ? 'overview' : 'answers',
+              from: p.kind === 'photo' ? `${name}, page ${p.page}, photo ${k}` : p.kind === 'overview' ? `${name}, page ${p.page}, whole page` : `${name}, page ${p.page}` });
+          });
+          const lastPage = pics.length ? pics[pics.length - 1].page : 0;
+          if (total > lastPage) toast(`Only the first ${lastPage} of ${total} pages of ${name} were added (${MAX_PAGES} pictures at most).`, 'info');
+          if (pics.some(p => p.kind === 'photo')) toast(`${name} has photos side by side, so each photo is read close up. Check the labels, such as Mark scheme.`, 'info');
         } else if (lower.endsWith('.docx')) {
           say(`Reading ${name}…`);
           const { text, images } = await docxParts(f);
@@ -257,7 +267,7 @@ export async function openPaperInsights(opts) {
         };
         const textOnly = pages.filter(p => p.kind === 'text').length;
         const ask = async again => {
-          const reply = await askClaude('papers', content(again), MAX_TOKENS, { model, noFallback: true, extra: { paper: { id: st.paperId, pages: textOnly || pages.length, ...(again ? { again: true } : {}) } } });
+          const reply = await askClaude('papers', content(again), MAX_TOKENS, { model, noFallback: true, extra: { paper: { id: st.paperId, pages: textOnly || pages.length, overviews: pages.filter(p => p.kind === 'img' && p.role === 'overview').length, ...(again ? { again: true } : {}) } } });
           let parsed; try { parsed = jsonOf(reply); } catch { parsed = { questions: [] }; }
           return { parsed, cutOff: reply.stop_reason === 'max_tokens' };
         };
@@ -419,7 +429,7 @@ export async function openPaperInsights(opts) {
       got: st.got, of: st.of, grade: st.grade || '', strengths: pick('strength'), getting: pick('getting'), focus: pick('focus'),
       comments: st.comments.slice(0, 3), fixes: st.fixes.slice(0, 5), tip: st.tip || '', edited: !!st.keptPages,
       skills: st.skills.map(x => ({ skill: x.skill, name: x.name, got: x.got, of: x.of })), lost: st.lost.map(x => ({ reason: x.reason, name: x.name, marks: x.marks })),
-      source: st.source, pages: st.source === 'ai' ? (st.pages.length || st.keptPages || 0) : 0,
+      source: st.source, pages: st.source === 'ai' ? (billable(st.pages) || st.keptPages || 0) : 0,
       by: me, byRole: adult ? 'adult' : 'student', at: now, focusUntil: now + FOCUS_DAYS * 86400000 };
     try {
       const ref = doc(db, 'users', studentUid);
