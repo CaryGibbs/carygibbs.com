@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261214l"></script>
+  <script src="dev-flag.js?v=20261214m"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261214l">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261214l">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261214l">
-  <link rel="manifest" href="manifest.webmanifest?v=20261214l">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261214m">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261214m">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261214m">
+  <link rel="manifest" href="manifest.webmanifest?v=20261214m">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261214l">
-  <script src="icons.js?v=20261214l"></script>
-  <link rel="stylesheet" href="stats.css?v=20261214l">
+  <link rel="stylesheet" href="theme.css?v=20261214m">
+  <script src="icons.js?v=20261214m"></script>
+  <link rel="stylesheet" href="stats.css?v=20261214m">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -313,7 +313,7 @@
       .home-perks { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
     .home-perk { font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--color-primary-glow); color: var(--color-text); }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261214l">
+  <link rel="stylesheet" href="ui.css?v=20261214m">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -650,44 +650,44 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261214l';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261214l';
-import { openAddTest } from './add-test.js?v=20261214l';
-import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261214l';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261214l';
-import { showPlusUpsell } from './plus.js?v=20261214l';
-import { marksFullThisWeek } from './marks.js?v=20261214l';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261214l';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261214l';
-import { sendStudentSetup } from './mail.js?v=20261214l';
-import { checkPasswordStrength } from './password-check.js?v=20261214l';
-import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261214l';
-import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261214l';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261214l';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261214l';
-import { logEvent } from './log.js?v=20261214l';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261214l';
-import { subjectColour } from './looks.js?v=20261214l';
-import { nextExam } from './plan.js?v=20261214l';
-import { openInviteDialog } from './invite.js?v=20261214l';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261214l';
-import { freshenNames } from './fresh-names.js?v=20261214l';
-import { dueEntries, scheduledCount } from './srs.js?v=20261214l';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261214l';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261214l';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261214l';
-import { openPaper } from './paper.js?v=20261214l';
-import { openPaperInsights, insightsLineHtml, addCss as addPaperInsightsCss } from './paper-insights.js?v=20261214l';
-import { examKeyOf, latestTest } from './paper-insights-core.js?v=20261214l';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261214l';
-import { mountSubjectChooser, levelFromYear, requestSubject } from './subject-setup.js?v=20261214l';
-import { openDeleteAccount } from './account.js?v=20261214l';
-import { openPasswordHelp } from './password-help.js?v=20261214l';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261214l';
-import { workerAction } from './ai.js?v=20261214l';
-import { linksChanged } from './links.js?v=20261214l';
-import { mountCalendar } from './calendar.js?v=20261214l';
-import { mountMyRequests } from './my-requests.js?v=20261214l';
+import { auth, db } from './firebase-config.js?v=20261214m';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261214m';
+import { openAddTest } from './add-test.js?v=20261214m';
+import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261214m';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261214m';
+import { showPlusUpsell } from './plus.js?v=20261214m';
+import { marksFullThisWeek } from './marks.js?v=20261214m';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261214m';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261214m';
+import { sendStudentSetup } from './mail.js?v=20261214m';
+import { checkPasswordStrength } from './password-check.js?v=20261214m';
+import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261214m';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261214m';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261214m';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261214m';
+import { logEvent } from './log.js?v=20261214m';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261214m';
+import { subjectColour } from './looks.js?v=20261214m';
+import { nextExam } from './plan.js?v=20261214m';
+import { openInviteDialog } from './invite.js?v=20261214m';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261214m';
+import { freshenNames } from './fresh-names.js?v=20261214m';
+import { dueEntries, scheduledCount } from './srs.js?v=20261214m';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261214m';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261214m';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261214m';
+import { openPaper } from './paper.js?v=20261214m';
+import { openPaperInsights, insightsLineHtml, addCss as addPaperInsightsCss } from './paper-insights.js?v=20261214m';
+import { examKeyOf, latestTest } from './paper-insights-core.js?v=20261214m';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261214m';
+import { mountSubjectChooser, levelFromYear, requestSubject } from './subject-setup.js?v=20261214m';
+import { openDeleteAccount } from './account.js?v=20261214m';
+import { openPasswordHelp } from './password-help.js?v=20261214m';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261214m';
+import { workerAction } from './ai.js?v=20261214m';
+import { linksChanged } from './links.js?v=20261214m';
+import { mountCalendar } from './calendar.js?v=20261214m';
+import { mountMyRequests } from './my-requests.js?v=20261214m';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -723,7 +723,7 @@ requireAuth((user, profile) => {
     window.location.href = 'login.html'; return;
   }
   parentUid = user.uid;
-  import('./confirm-note.js?v=20261214l').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261214m').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
   // Streak repair / shield rules set by the admin; redraw cards once known
   Promise.all([loadStreakSettings(), loadPlanSettings()]).then(() => { if (Object.keys(childrenData || {}).length) renderChildren(); });
   mountShell(user, profile, { view: 'parent', active: currentSection() === 'students' ? 'children' : 'home' });
@@ -1143,14 +1143,26 @@ function studentCardHtml(f) {
   const level = [k.schoolYear, k.studyProfile?.level && !String(k.schoolYear || '').includes(k.studyProfile.level) ? k.studyProfile.level : ''].filter(Boolean).join(' · ');
   const ex = nextExam(k);
   const exDays = ex ? Math.max(0, Math.round((new Date(ex.start + 'T12:00:00') - new Date(isoDay() + 'T12:00:00')) / DAY)) : null;
-  // One line: what's worth knowing (strongest and weakest subject this month, or when they last revised)
+  // One line: what's worth knowing (strongest and weakest subject by quiz average this month, or when they last revised).
+  // A subject needs 3+ quizzes this month to be called strongest or "worth a look", so one bad quiz isn't a pattern.
+  // Where that subject has a marked test, its latest score is shown too, so the two numbers don't seem to disagree.
   const bySub = {};
   (k.sessions || []).filter(x => !x.review && (x.date || 0) >= Date.now() - 30 * DAY).forEach(x => (bySub[x.subject || 'Other'] = bySub[x.subject || 'Other'] || []).push(x.pct || 0));
   const avgs = Object.entries(bySub).map(([n, l]) => [n, Math.round(l.reduce((a, b) => a + b, 0) / l.length), l.length]).sort((a, b) => b[1] - a[1]);
+  const MIN_QUIZZES = 3;
+  const firm = avgs.filter(a => a[2] >= MIN_QUIZZES);
+  const nq = n => `${n} quiz${n === 1 ? '' : 'zes'}`;
+  const testFor = name => {
+    const key = String(name || '').toLowerCase().trim();
+    const t = Object.values(k.examInsights || {}).filter(i => i && String(i.subject || '').toLowerCase().trim() === key && i.of).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+    return t ? ` Latest ${esc(name)} test: ${Math.round(100 * t.got / t.of)}%.` : '';
+  };
   let line;
   if (st.cls === 'new' && !w.last) line = `${esc(k.first)} hasn't revised yet. A friendly nudge often helps them make a start.`;
-  else if (avgs.length >= 2 && avgs[avgs.length - 1][1] < 65) line = `Strongest: <b>${esc(avgs[0][0])}</b> (${avgs[0][1]}%). Worth a look: <b>${esc(avgs[avgs.length - 1][0])}</b> (${avgs[avgs.length - 1][1]}%).`;
-  else if (avgs.length) line = `Going well in <b>${esc(avgs[0][0])}</b>: ${avgs[0][1]}% average this month.`;
+  else if (firm.length >= 2 && firm[firm.length - 1][1] < 65) { const hi = firm[0], lo = firm[firm.length - 1];
+    line = `Quiz average this month: strongest <b>${esc(hi[0])}</b> ${hi[1]}% (${nq(hi[2])}). Worth a look: <b>${esc(lo[0])}</b> ${lo[1]}% (${nq(lo[2])}).${testFor(lo[0])}`; }
+  else if (avgs.length) { const top = firm[0] || avgs[0];
+    line = `Going well in <b>${esc(top[0])}</b>: ${top[1]}% quiz average this month (${nq(top[2])}).`; }
   else line = `Last revised ${esc(lastActiveText(w.lastInfo, 'a while ago'))}.`;
   if (st.quiet && w.last) line = `Last revised ${esc(agoText(w.last))}. ${line.startsWith('Last revised') ? '' : line}`;
   const primary = st.quiet
@@ -2331,6 +2343,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261214l"></script>
+<script src="site.js?v=20261214m"></script>
 </body>
 </html>
