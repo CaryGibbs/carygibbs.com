@@ -1,0 +1,64 @@
+// ============================================================
+// ADMIN → Content → Challenges
+// Every challenge students have made, plus official ones (the Christmas
+// quiz): plays, players, how many came from a shared link, shares, and
+// sign-ups that came from a challenge. View the questions and scoreboard;
+// Turn off a challenge (the student can't turn it back on).
+// All through the Worker (challengeAdminList, challengeOff, challengeBoardFull).
+// ============================================================
+import { workerAction } from './ai.js?v=20261214x';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const when = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+
+export async function loadChallengeAdmin(box, { showToast }) {
+  box.innerHTML = `<div class="empty-state"><div class="spinner" style="margin:0 auto;"></div></div>`;
+  let d;
+  try { d = await workerAction('challengeAdminList'); }
+  catch (e) { box.innerHTML = `<div class="empty-state"><p>Could not load challenges: ${esc(e.message)}. (Has the updated Worker been deployed?)</p></div>`; return; }
+  const list = (d.list || []).sort((a, b) => (b.lastPlayAt || b.createdAt || 0) - (a.lastPlayAt || a.createdAt || 0));
+  const made = list.filter(c => c.kind === 'student'), live = made.filter(c => c.status === 'live');
+  const sum = k => list.reduce((a, c) => a + (c[k] || 0), 0);
+  const players = sum('players'), linkPlayers = sum('linkPlayers'), shares = sum('shares');
+  box.innerHTML = `<div class="stat-row" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:var(--space-md)">
+      ${[['Challenges made', made.length, `${live.length} published`], ['Players', players, `${linkPlayers} from a shared link`], ['Plays', sum('plays'), 'including replays'],
+        ['Shares', shares, shares ? `${(linkPlayers / shares).toFixed(1)} new players per share` : 'none yet'], ['Sign-ups', d.joined || 0, 'from a challenge']]
+        .map(([l, n, s]) => `<div class="card" style="padding:12px 16px;min-width:150px"><div style="font-size:0.78rem;color:var(--color-text-muted)">${l}</div><div style="font-size:1.5rem;font-weight:800">${n}</div><div style="font-size:0.75rem;color:var(--color-text-muted)">${s}</div></div>`).join('')}
+    </div>
+    ${d.usage ? `<p style="color:var(--color-text-muted);font-size:0.85rem;margin:0 0 6px">This month: ${d.usage.made} made, ${(d.usage.input / 1000).toFixed(0)}k tokens in and ${(d.usage.output / 1000).toFixed(0)}k out (kept apart from students' own AI allowance).</p>` : ''}
+    <p style="color:var(--color-text-muted);font-size:0.85rem;margin:0 0 var(--space-md)">New players per share above about 0.3 means it's spreading on its own. Students make up to 5 a day and 40 a month (settings/aiLimits challengesDay / challengesMonth; 0 pauses making).</p>
+    ${!list.length ? '<div class="empty-state"><p>No challenges yet.</p></div>' : list.map(c => `<div class="lib-row" data-code="${esc(c.code)}">
+      <span><strong>${esc(c.title || c.code)}</strong> <code>${esc(c.code)}</code>
+        ${c.kind === 'official' ? '<span class="lib-status ok">Official</span>' : c.adminOff ? '<span class="lib-status bad">Turned off by admin</span>' : c.status !== 'live' ? '<span class="lib-status wait">Draft</span>' : c.active ? '<span class="lib-status ok">Live</span>' : '<span class="lib-status wait">Stopped by the student</span>'}
+        <small>${c.kind === 'official' ? 'Official quiz' : `By ${esc(c.by || 'a student')} · topic "${esc(c.topic)}" · ${c.of} questions${c.dropped ? ` (${c.dropped} dropped by the check)` : ''} · made ${when(c.createdAt)}`}
+          · ${c.players} players (${c.linkPlayers} from links) · ${c.plays} plays · ${c.shares} shares · ${c.signups} sign-ups${c.lastPlayAt ? ` · last played ${when(c.lastPlayAt)}` : ''}</small></span>
+      <span class="lib-actions">
+        ${c.kind !== 'official' ? `<button class="btn btn-secondary btn-sm" data-a="qs">Questions</button>` : ''}
+        <button class="btn btn-secondary btn-sm" data-a="board">Scoreboard</button>
+        ${c.kind !== 'official' ? (c.adminOff ? `<button class="btn btn-secondary btn-sm" data-a="on">Allow again</button>` : `<button class="btn btn-secondary btn-sm" data-a="off">Turn off</button>`) : ''}
+      </span></div><div class="ch-more" data-for="${esc(c.code)}" style="margin:0 0 12px 12px"></div>`).join('')}`;
+  box.querySelectorAll('.lib-row [data-a]').forEach(b => b.addEventListener('click', async () => {
+    const code = b.closest('.lib-row').dataset.code, c = list.find(x => x.code === code), more = box.querySelector(`.ch-more[data-for="${code}"]`);
+    if (b.dataset.a === 'qs') {
+      more.innerHTML = more.dataset.v === 'qs' ? '' : `<ol style="font-size:0.88rem">${(c.questions || []).map(q => `<li>${esc(q.q)}<br><small>${q.opts.map((o, k) => k === q.a ? `<b>✓ ${esc(o)}</b>` : esc(o)).join(' · ')}</small></li>`).join('')}</ol>`;
+      more.dataset.v = more.dataset.v === 'qs' ? '' : 'qs'; return;
+    }
+    if (b.dataset.a === 'board') {
+      if (more.dataset.v === 'board') { more.innerHTML = ''; more.dataset.v = ''; return; }
+      more.innerHTML = 'Loading…'; more.dataset.v = 'board';
+      try {
+        const r = await workerAction('challengeBoardFull', { code });
+        more.innerHTML = !r.rows.length ? '<p>No plays yet.</p>' : `<table style="font-size:0.85rem;border-collapse:collapse">${r.rows.slice(0, 200).map((x, k) => `<tr style="${x.hidden ? 'opacity:.5' : ''}"><td style="padding:2px 8px">${k + 1}</td><td style="padding:2px 8px">${esc(x.name || 'Player')}${x.member ? ' ✓' : ''}</td><td style="padding:2px 8px">${x.score}/${x.of}</td><td style="padding:2px 8px">${x.plays} play${x.plays === 1 ? '' : 's'}</td>
+          <td><button class="btn btn-ghost btn-sm" data-d="${esc(x.device)}" data-h="${x.hidden ? 0 : 1}">${x.hidden ? 'Show' : 'Hide'}</button></td></tr>`).join('')}</table>`;
+        more.querySelectorAll('[data-d]').forEach(h => h.addEventListener('click', async () => {
+          try { await workerAction('challengeKick', { code, device: h.dataset.d, hidden: h.dataset.h === '1' }); h.closest('tr').style.opacity = h.dataset.h === '1' ? '.5' : '1'; h.textContent = h.dataset.h === '1' ? 'Show' : 'Hide'; h.dataset.h = h.dataset.h === '1' ? '0' : '1'; }
+          catch (e) { showToast(e.message, 'error'); }
+        }));
+      } catch (e) { more.innerHTML = esc(e.message); }
+      return;
+    }
+    const off = b.dataset.a === 'off';
+    if (off && !confirm(`Turn off "${c.title}"? The link stops working, and ${c.by || 'the student'} can't turn it back on.`)) return;
+    try { await workerAction('challengeOff', { code, off }); showToast(off ? 'Challenge turned off' : 'Challenge allowed again', 'success'); loadChallengeAdmin(box, { showToast }); }
+    catch (e) { showToast(e.message, 'error'); }
+  }));
+}

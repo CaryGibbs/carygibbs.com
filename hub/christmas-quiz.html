@@ -4,49 +4,37 @@
   <script src="dev-flag.js?v=20261214x"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Christmas Quiz 2026: 12 questions for all the family · Lobe Limpet</title>
-  <meta name="description" content="A free 12-question Christmas quiz for families and friends: traditions, food, history and a bit of science. Same questions for everyone, so you can challenge each other. No sign-up needed.">
+  <title>The Christmas Quiz 2026: 12 questions for friends and family · Lobe Limpet</title>
+  <meta name="description" content="A free 12-question Christmas quiz: traditions, food, history and a little science. Same questions for everyone, with a scoreboard for your group chat. No sign-up needed.">
   <link rel="canonical" href="https://lobelimpet.com/christmas-quiz.html">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="The Lobe Limpet Christmas Quiz: can you beat my score?">
-  <meta property="og:description" content="12 Christmas questions, about 3 minutes, no sign-up. Same questions for everyone, so see who knows more.">
+  <meta property="og:title" content="The Christmas Quiz: can you beat my score?">
+  <meta property="og:description" content="12 Christmas questions, about 3 minutes, no sign-up. Same questions for everyone, with a scoreboard for your group chat.">
   <meta property="og:url" content="https://lobelimpet.com/christmas-quiz.html">
   <meta property="og:image" content="https://lobelimpet.com/assets/images/brand/email-logo.png">
   <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261214x">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261214x">
   <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261214x">
-  <meta name="theme-color" content="#123a4a">
+  <meta name="theme-color" content="#0c2a36">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site.css?v=20261214x">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="play.css?v=20261214x">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
-<body>
-<div id="site-header"></div>
-<div class="page-hero has-mascot tv-hero"><div class="wrap"><p class="guide-kicker">🎄 Christmas 2026</p><h1>The Lobe Limpet Christmas Quiz</h1><p>Twelve questions on Christmas traditions, food, history and a little science. Play it, then challenge your friends and family to beat your score.</p><img class="page-mascot wide" src="assets/images/brand/mascot/limpet-party.svg?v=20261214x" alt="" width="181" height="148"></div></div>
-<main class="wrap"><div class="prose guide" style="max-width:720px">
-
-<div id="trivia" class="tv"><noscript><p>Please turn on JavaScript to play the quiz.</p></noscript></div>
-
-<section class="faq" id="faq">
-  <h2>About the quiz</h2>
-  <details><summary>Do I need to sign up?</summary><p>No. Anyone can play, and nothing you type is sent anywhere. Your score and first name only go into the challenge link if you share it.</p></details>
-  <details><summary>Who is it for?</summary><p>Everyone: students, parents, grandparents and friends. It works well round the table, with one phone passed round, or with everyone playing on their own and comparing scores.</p></details>
-  <details><summary>What's Lobe Limpet?</summary><p>A revision app for students, from SATs to GCSEs to A levels, and beyond. It turns any topic or set of class notes into short quizzes, flashcards and clear notes, and helps you keep it fresh. <a href="students.html">See how it works</a>.</p></details>
-</section>
-
-</div></main>
-<div id="site-footer"></div>
+<body class="play">
+<header class="p-top"><a class="p-mark" href="./"><img src="assets/images/brand/favicon.svg?v=20261214x" alt="">lobe <span>limpet</span></a><a class="p-top-link" href="play.html">Challenges</a></header>
+<main class="p-wrap"><div id="play"><noscript><p>Please turn on JavaScript to play the quiz.</p></noscript></div>
+<p class="p-foot">Lobe Limpet · <a href="./">What's this?</a> · <a href="privacy.html">Privacy</a> · <a href="help.html">Help</a></p>
+</main>
 <script>
 window.TRIVIA = {
-  id: 'christmas-2026',
-  title: 'Christmas Quiz 2026',
-  shareTitle: '🎄 Lobe Limpet Christmas Quiz',
-  url: 'https://lobelimpet.com/christmas-quiz.html',
-  cardUrl: 'lobelimpet.com/christmas-quiz',
-  taster: '<a href="a-christmas-carol-quotes-quiz.html">A Christmas Carol quotes</a> (GCSE), <a href="ks3-science-quiz.html">KS3 Science</a>, or <a href="free-revision-quizzes.html">all free quizzes</a>.',
+  code: 'XMAS26',               // the answer key is also in the Worker (CH_OFFICIAL): change both together
+  title: 'The Christmas Quiz',
+  kicker: '🎄 Christmas 2026',
+  emoji: '🎄',
+  page: 'christmas-quiz.html',
   questions: [
     { topic: 'Traditions', q: 'The giant Christmas tree in London\'s Trafalgar Square is a thank-you gift sent every year by which country?',
       opts: ['Sweden', 'Norway', 'Denmark', 'Finland'], a: 1,
@@ -87,7 +75,6 @@ window.TRIVIA = {
   ]
 };
 </script>
-<script src="site.js?v=20261214x"></script>
-<script src="trivia.js?v=20261214x"></script>
+<script type="module" src="play.js?v=20261214x"></script>
 </body>
 </html>

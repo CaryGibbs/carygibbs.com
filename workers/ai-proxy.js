@@ -349,6 +349,16 @@ export default {
       catch (e) { return fail(e.status || 500, e.message || "That didn't send"); }
     }
 
+    // ── Challenges (signed out or in): get one, send a round, the scoreboard, a share ──
+    if (['challengeGet', 'challengePlay', 'challengeBoard', 'challengeShare'].includes(body.action)) {
+      try {
+        if (body.action === 'challengeGet') return reply(200, await challengeGet(env, request, body));
+        if (body.action === 'challengePlay') return reply(200, await challengePlay(env, request, body));
+        if (body.action === 'challengeBoard') return reply(200, await challengeBoard(env, body));
+        return reply(200, await challengeShare(env, request, body));
+      } catch (e) { return fail(e.status || 500, e.message || 'Something went wrong'); }
+    }
+
     // ── Who is asking? ──
     const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     let user = null;
@@ -449,6 +459,18 @@ export default {
       if (!user) return fail(401, 'Please sign in to use this');
       try { return reply(200, await friendNotify(env, user, body, origin)); }
       catch (e) { return fail(e.status || 500, e.message || "The parent emails didn't send"); }
+    }
+
+    // ── Challenges (signed in): make, publish, claim a score, mine, manage, admin ──
+    if (['challengeMake', 'challengePublish', 'challengeClaim', 'myChallenges', 'challengeOff', 'challengeKick', 'challengeBoardFull', 'challengeAdminList'].includes(body.action)) {
+      if (!user) return fail(401, 'Please sign in to use this');
+      try {
+        if (body.action === 'challengeMake') return reply(200, await challengeMake(env, user, body));
+        if (body.action === 'challengePublish') return reply(200, await challengePublish(env, user, body));
+        if (body.action === 'challengeClaim') return reply(200, await challengeClaim(env, user, body));
+        if (body.action === 'myChallenges') return reply(200, await myChallenges(env, user));
+        return reply(200, await challengeManage(env, user, body));
+      } catch (e) { return fail(e.status || 500, e.message || 'Something went wrong'); }
     }
 
     // ── Calendar link: study plan and exams in the student's own calendar ──
@@ -5312,4 +5334,356 @@ async function hintAdminAction(env, user, body) {
   const [topic, subj] = await Promise.all([fsGet(svc, base), fsGet(svc, `content/${encSeg(p)}/subjects/${encSeg(s)}`).catch(() => null)]);
   const rec = await writeHints(env, svc, { p, s, t, q, qd, sig, topic, subj, mode: 'admin', user, who });
   return { status: rec.status, problems: rec.problems, steps: rec.steps, sig };
+}
+
+/* ============================================================
+   CHALLENGES: shareable quizzes with a scoreboard (Dec 2026,
+   project doc claude/trivia-section.md)
+   - Signed-in students make a challenge on any topic: Claude writes
+     10 questions (Sonnet), Haiku checks them, the student removes any
+     they don't want and publishes it.
+   - Anyone with the link plays, no account needed, with a nickname.
+     Scores go on the challenge's scoreboard. Signed-in players show as
+     first name and initial.
+   - Official challenges (the Christmas quiz) keep their questions on the
+     page; only the answer key is here. Each sharer's link makes its own
+     "room", so a group chat gets its own scoreboard.
+   - Everything goes through here (the browser can't read or write these
+     records), so no Firestore rules change is needed.
+   Records:
+     challenges/{code}       { code, title, topic, questions[{q,opts,a,why}],
+                               ownerUid, ownerName (first name only), ownerFriend,
+                               status draft|live, active, adminOff, kind, plays,
+                               players, shares, signups, createdAt, publishedAt, model }
+     challengePlays/{code}_{device}
+                             { code, room, device, nick, uid, name, score, of, ms,
+                               plays, hidden, firstAt, at }
+     challengeMade/{uid}_{day|month}  { count }   (how many made)
+   ============================================================ */
+const CH_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CH_CODE_RE = /^[A-HJ-NP-Z2-9]{6}$|^XMAS26$/;
+const CH_DEVICE_RE = /^[a-z0-9]{16,40}$/;
+const CH_PER_DAY = 5, CH_PER_MONTH = 40;            // made per student (settings/aiLimits.challengesDay / challengesMonth)
+const CH_PLAYS_PER_IP_DAY = 150;                    // anonymous plays from one connection a day
+const CH_WRITE_MODEL = 'claude-sonnet-5-5', CH_CHECK_MODEL = 'claude-haiku-5-5';
+// Official challenges: the questions live on the page; the answer key lives here
+const CH_OFFICIAL = {
+  XMAS26: { title: 'The Christmas Quiz 2026', answers: [1, 2, 0, 3, 0, 2, 2, 1, 3, 0, 1, 2], rooms: true },
+};
+// Nicknames: letters, numbers and spaces, and nothing rude
+const CH_RUDE = ['fuck', 'fuk', 'shit', 'cunt', 'twat', 'wank', 'bitch', 'bastard', 'dick', 'cock', 'pussy', 'slag', 'slut', 'whore', 'nigg', 'nigga', 'fag', 'retard', 'spaz', 'paki', 'rape', 'porn', 'sex', 'nazi', 'hitler', 'kys', 'penis', 'vagina', 'boob', 'tits', 'arse', 'anal', 'piss', 'prick', 'bollock', 'tosser', 'knob', 'bellend', 'nonce', 'pedo', 'paedo', 'admin', 'lobelimpet', 'moderator'];
+function chNick(s) {
+  const n = String(s || '').normalize('NFKC').replace(/[^A-Za-z0-9 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
+  if (n.length < 2) return '';
+  const leet = x => x.toLowerCase().replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's');
+  const flat = leet(n).replace(/[^a-z]/g, ''), words = leet(n).split(/[^a-z]+/).filter(Boolean);
+  // Long words anywhere; short ones only at the start of a word (so Essex and Scunthorpe-style names are fine)
+  if (CH_RUDE.some(w => w.length >= 5 ? flat.includes(w) : words.some(x => x.startsWith(w)) || flat.startsWith(w))) return null;   // null: not allowed
+  return n;
+}
+const chShort = name => { const w = String(name || '').trim().split(/\s+/).filter(Boolean); return (w[0] || 'Student').slice(0, 20) + (w.length > 1 ? ` ${w[w.length - 1][0].toUpperCase()}` : ''); };
+const chCode = () => { const b = crypto.getRandomValues(new Uint8Array(6)); return [...b].map(x => CH_ALPHA[x % CH_ALPHA.length]).join(''); };
+const chClean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const chPublic = c => ({ code: c.code, title: c.title, by: c.ownerName || '', kind: c.kind || 'student', of: (c.questions || []).length,
+  questions: (c.questions || []).map(q => ({ q: q.q, opts: q.opts, a: q.a, why: q.why })), friend: c.ownerFriend || '' });
+
+async function chUser(request) {
+  const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!token) return null;
+  try { const u = await verifyFirebaseToken(token); return u; } catch (e) { return null; }
+}
+
+// Claude writes the questions (one call), then a cheaper model checks them
+function chWritePrompt(topic, level) {
+  return `You are writing a fun 10-question multiple-choice quiz that a UK student will send to friends as a challenge.
+
+Topic the student typed: """${topic}"""
+Difficulty: ${level === 'easy' ? 'easy, most people should get most right' : level === 'hard' ? 'hard, for real fans or experts' : 'mixed, from easy to tricky'}
+
+First decide if the topic is OK. Say no (ok:false) if it is about:
+- a private person, a named school, class, teacher, club or local group, or anyone the student might know personally (e.g. "my friends", "Year 11 at St Mary's", a first name)
+- sex, drugs, alcohol, self-harm, gambling, weapons, graphic violence, hate, or anything not suitable for a 13-year-old
+- rumours, gossip, appearance, relationships or private lives of real people
+- opinions on politics or religion (facts about history, places and how things work are fine)
+Famous people, bands, sports teams, films, games, places, history, science and school subjects are fine, using publicly known facts about their work, careers and records only.
+
+If it is OK, write exactly 10 questions:
+- Each has 4 short options (max 60 characters each) and exactly one right answer. Wrong options must be plausible but clearly wrong.
+- Only facts you are certain of, that won't have changed recently. Avoid "current", "latest", "most recent", rankings that change, and anything after 2025.
+- No song lyrics, no quotes longer than five words from films, books or TV.
+- Questions max 140 characters. A one-sentence "why" fact (max 160 characters) that is interesting, not just the answer repeated.
+- Vary where the right answer sits (a is the 0-based index of the right option).
+- A catchy title for the quiz, max 40 characters.
+
+Reply with JSON only:
+{"ok":true,"title":"...","questions":[{"q":"...","opts":["...","...","...","..."],"a":0,"why":"..."}]}
+or {"ok":false,"reason":"one short friendly sentence saying what to try instead"}`;
+}
+function chCheckPrompt(topic, qs) {
+  return `Check this quiz for a UK student, on the topic "${topic}". For each question, decide if it has a problem:
+- the marked answer is wrong, out of date, or disputed
+- more than one option could be right, or the question is unclear
+- it is unkind, inappropriate for a 13-year-old, about someone's private life or appearance, or contains song lyrics
+
+${qs.map((q, i) => `${i}. ${q.q}\n   Options: ${q.opts.map((o, k) => `${k === q.a ? '[RIGHT] ' : ''}${o}`).join(' | ')}`).join('\n')}
+
+Reply with JSON only: {"bad":[list of question numbers with a problem],"notes":["number: what's wrong"]}`;
+}
+function chShape(list) {
+  const out = [];
+  for (const q of Array.isArray(list) ? list : []) {
+    const opts = Array.isArray(q?.opts) ? q.opts.map(o => chClean(o, 80)).filter(Boolean) : [];
+    const a = Number(q?.a);
+    if (!chClean(q?.q, 200) || opts.length !== 4 || new Set(opts.map(o => o.toLowerCase())).size !== 4 || !(a >= 0 && a <= 3 && Number.isInteger(a))) continue;
+    out.push({ q: chClean(q.q, 200), opts, a, why: chClean(q.why, 220) });
+  }
+  return out.slice(0, 10);
+}
+
+// What challenges cost (Admin → Challenges): kept apart from students' own AI allowance,
+// so making challenges never eats into their revision
+async function chUsage(tok, month, input, output) {
+  await fsCommit(tok, [{ update: { name: `${DOCS}/challengeUsage/${month}`, fields: { month: fsVal(month) } }, updateMask: { fieldPaths: ['month'] },
+    updateTransforms: [{ fieldPath: 'inputTokens', increment: { integerValue: String(input) } }, { fieldPath: 'outputTokens', increment: { integerValue: String(output) } }, { fieldPath: 'made', increment: { integerValue: '1' } }] }]);
+}
+async function challengeMake(env, user, body) {
+  const tok = await serviceToken(env);
+  const who = await fsGet(tok, `users/${user.uid}`);
+  if (!who || who.deleted) throw oops(403, 'Please sign in again');
+  const roles = rolesOf(who), isAdmin = user.uid === OWNER_UID || roles.has('admin');
+  if (!roles.has('student') && !isAdmin) throw oops(403, 'Challenges are made from a student account');
+  const topic = chClean(body.topic, 80);
+  if (topic.length < 3) throw oops(400, 'Type a topic, such as "Premier League legends" or "capital cities"');
+  const level = ['easy', 'hard'].includes(body.level) ? body.level : 'mixed';
+  // How many they've made
+  const day = londonDay(), month = londonMonth();
+  const limits = await fsGet(tok, 'settings/aiLimits').catch(() => null);
+  const capDay = Number(limits?.challengesDay ?? CH_PER_DAY), capMonth = Number(limits?.challengesMonth ?? CH_PER_MONTH);
+  if (!isAdmin) {
+    if (!(capDay > 0)) throw oops(403, 'Making challenges is paused for now. Please try again later.');
+    const [d, m] = await Promise.all([fsGet(tok, `challengeMade/${user.uid}_${day}`).catch(() => null), fsGet(tok, `challengeMade/${user.uid}_${month}`).catch(() => null)]);
+    if ((d?.count || 0) >= capDay) throw oops(429, `You've made ${capDay} challenges today. You can make more tomorrow.`);
+    if (capMonth > 0 && (m?.count || 0) >= capMonth) throw oops(429, `You've made ${capMonth} challenges this month. You can make more on ${nextMonthText()}.`);
+  }
+  // Write, then check
+  const w = await hintClaude(env, CH_WRITE_MODEL, chWritePrompt(topic, level), 4000);
+  let input = w.input, output = w.output;
+  if (w.json && w.json.ok === false) {
+    await chUsage(tok, month, input, output).catch(() => {});
+    return { ok: false, reason: chClean(w.json.reason, 200) || "That topic doesn't work for a challenge. Try something like a sport, band, film series, place or subject." };
+  }
+  let qs = chShape(w.json?.questions);
+  let flagged = [];
+  if (qs.length) {
+    const c = await hintClaude(env, CH_CHECK_MODEL, chCheckPrompt(topic, qs), 1500).catch(() => null);
+    if (c) {
+      input += c.input; output += c.output;
+      flagged = (Array.isArray(c.json?.bad) ? c.json.bad : []).map(Number).filter(n => n >= 0 && n < qs.length);
+      qs = qs.filter((q, i) => !flagged.includes(i));
+    }
+  }
+  await chUsage(tok, month, input, output).catch(() => {});
+  if (qs.length < 6) return { ok: false, reason: "We couldn't make enough good questions on that. Try a slightly broader topic." };
+  // Count it, and keep it as a draft until they publish
+  const inc = path => ({ update: { name: `${DOCS}/${path}`, fields: { uid: fsVal(user.uid), expireAt: tsv(new Date(Date.now() + 40 * 86400000)) } },
+    updateMask: { fieldPaths: ['uid', 'expireAt'] }, updateTransforms: [{ fieldPath: 'count', increment: { integerValue: '1' } }] });
+  let code = '';
+  for (let k = 0; k < 5 && !code; k++) { const c = chCode(); if (!(await fsGet(tok, `challenges/${c}`).catch(() => null))) code = c; }
+  if (!code) throw oops(500, 'Please try again');
+  const rec = { code, title: chClean(w.json?.title, 50) || topic, topic, level, questions: qs, dropped: flagged.length,
+    ownerUid: user.uid, ownerName: firstName(who.name).slice(0, 20) || 'A student', ownerFriend: who.friendCode || '',
+    status: 'draft', active: true, adminOff: false, kind: 'student', plays: 0, players: 0, shares: 0, signups: 0,
+    createdAt: Date.now(), model: CH_WRITE_MODEL };
+  await fsCommit(tok, [fsSetDoc(`challenges/${code}`, rec), inc(`challengeMade/${user.uid}_${day}`), inc(`challengeMade/${user.uid}_${month}`)]);
+  await workerLog(tok, user.uid, who, 'challenge.make', `Made challenge ${code}: ${rec.title}`).catch(() => {});
+  return { ok: true, challenge: { ...chPublic(rec), status: 'draft', topic } };
+}
+
+// Publish a draft (after removing any questions they didn't want), or rename it
+async function challengePublish(env, user, body) {
+  const tok = await serviceToken(env);
+  const code = String(body.code || '').toUpperCase();
+  if (!CH_CODE_RE.test(code)) throw oops(400, 'No challenge given');
+  const c = await fsGet(tok, `challenges/${code}`);
+  if (!c || c.ownerUid !== user.uid) throw oops(404, "We couldn't find that challenge");
+  if (c.status === 'live') return { ok: true, challenge: chPublic(c) };
+  const remove = new Set((Array.isArray(body.remove) ? body.remove : []).map(Number));
+  const qs = (c.questions || []).filter((q, i) => !remove.has(i));
+  if (qs.length < 5) throw oops(400, 'Keep at least 5 questions');
+  const title = chClean(body.title, 50) || c.title;
+  await fsCommit(tok, [{ update: { name: `${DOCS}/challenges/${code}`, fields: { questions: fsVal(qs), title: fsVal(title), status: fsVal('live'), publishedAt: fsVal(Date.now()) } },
+    updateMask: { fieldPaths: ['questions', 'title', 'status', 'publishedAt'] } }]);
+  return { ok: true, challenge: chPublic({ ...c, questions: qs, title }) };
+}
+
+// The challenge to play (public)
+async function challengeGet(env, request, body) {
+  const code = String(body.code || '').toUpperCase();
+  if (!CH_CODE_RE.test(code)) return { ok: false, reason: 'missing' };
+  if (CH_OFFICIAL[code]) return { ok: true, official: true, challenge: { code, title: CH_OFFICIAL[code].title, kind: 'official', of: CH_OFFICIAL[code].answers.length } };
+  const tok = await serviceToken(env);
+  const c = await fsGet(tok, `challenges/${code}`);
+  if (!c) return { ok: false, reason: 'missing' };
+  if (c.adminOff || c.active === false) return { ok: false, reason: 'off' };
+  if (c.status !== 'live') {
+    const u = await chUser(request);
+    if (!u || u.uid !== c.ownerUid) return { ok: false, reason: 'missing' };
+  }
+  return { ok: true, challenge: { ...chPublic(c), status: c.status } };
+}
+
+// The scoreboard: top 20, plus where this device is
+async function chBoard(tok, code, room, device) {
+  const where = [{ fieldFilter: { field: { fieldPath: 'code' }, op: 'EQUAL', value: { stringValue: code } } }];
+  if (room) where.push({ fieldFilter: { field: { fieldPath: 'room' }, op: 'EQUAL', value: { stringValue: room } } });
+  const rows = (await fsRunStrict(tok, { from: [{ collectionId: 'challengePlays' }],
+    select: { fields: ['device', 'nick', 'name', 'uid', 'score', 'ms', 'hidden', 'at'].map(f => ({ fieldPath: f })) },
+    where: where.length > 1 ? { compositeFilter: { op: 'AND', filters: where } } : where[0], limit: 2000 }))
+    .filter(r => !r.hidden);
+  rows.sort((a, b) => (b.score || 0) - (a.score || 0) || (a.ms || 9e9) - (b.ms || 9e9) || (a.at || 0) - (b.at || 0));
+  const meAt = rows.findIndex(r => r.device === device);
+  const show = (r, i) => ({ place: i + 1, name: r.uid ? (r.name || 'Student') : (r.nick || 'Player'), member: !!r.uid, score: r.score || 0, secs: r.ms ? Math.round(r.ms / 1000) : null, me: r.device === device });
+  return { total: rows.length, top: rows.slice(0, 20).map(show), me: meAt >= 0 ? show(rows[meAt], meAt) : null };
+}
+
+// A finished round (public; a signed-in player shows as first name and initial)
+async function challengePlay(env, request, body) {
+  const code = String(body.code || '').toUpperCase(), device = String(body.device || '');
+  if (!CH_CODE_RE.test(code) || !CH_DEVICE_RE.test(device)) throw oops(400, 'Bad request');
+  const tok = await serviceToken(env);
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  if ((await bumpCounter(tok, `rateLimits/chplay_${await sha(ip + PROJECT_ID)}_${londonDay()}`)) >= CH_PLAYS_PER_IP_DAY) throw oops(429, 'Lots of plays from here today. Please try again tomorrow.');
+  const official = CH_OFFICIAL[code];
+  const c = official ? null : await fsGet(tok, `challenges/${code}`);
+  if (!official && (!c || c.status !== 'live' || c.adminOff || c.active === false)) throw oops(404, "That challenge isn't available");
+  const key = official ? official.answers : (c.questions || []).map(q => q.a);
+  const answers = Array.isArray(body.answers) ? body.answers.slice(0, key.length).map(Number) : [];
+  if (answers.length !== key.length) throw oops(400, 'Answer every question first');
+  const score = answers.filter((a, i) => a === key[i]).length;
+  const ms = Math.max(0, Math.min(3600000, Math.round(Number(body.ms) || 0)));
+  // Rooms (official challenges only): the sharer's link names the room
+  const room = official && official.rooms ? (CH_DEVICE_RE.test(String(body.room || '')) ? String(body.room) : device) : '';
+  const user = await chUser(request);
+  let name = '', uid = '';
+  if (user) { const who = await fsGet(tok, `users/${user.uid}`).catch(() => null); if (who && !who.deleted) { uid = user.uid; name = chShort(who.name); } }
+  let nick = '';
+  if (!uid) {
+    const n = chNick(body.nick);
+    if (n === null) throw oops(400, 'Please pick a different nickname');
+    nick = n || 'Player ' + device.slice(0, 3).toUpperCase();
+  }
+  const id = `${code}_${device}`;
+  const prev = await fsGet(tok, `challengePlays/${id}`).catch(() => null);
+  const better = !prev || score > (prev.score || 0) || (score === (prev.score || 0) && ms && ms < (prev.ms || 9e9));
+  const now = Date.now();
+  const rec = { code, room: prev?.room ?? room, device, nick: nick || prev?.nick || '', uid: uid || prev?.uid || '', name: name || prev?.name || '',
+    score: better ? score : prev.score, ms: better ? ms : prev.ms, of: key.length, firstAt: prev?.firstAt || now, at: better ? now : (prev.at || now), lastAt: now, hidden: !!prev?.hidden,
+    expireAt: new Date(now + 400 * 86400000) };
+  const writes = [{ update: { name: `${DOCS}/challengePlays/${id}`, fields: { ...fsVal({ ...rec, expireAt: null }).mapValue.fields, expireAt: tsv(rec.expireAt) } },
+    updateTransforms: [{ fieldPath: 'plays', increment: { integerValue: '1' } }] }];
+  const statsPath = official ? `challenges/${code}` : `challenges/${code}`;
+  writes.push({ update: { name: `${DOCS}/${statsPath}`, fields: official ? { code: fsVal(code), title: fsVal(official.title), kind: fsVal('official'), status: fsVal('live'), lastPlayAt: fsVal(now) } : { lastPlayAt: fsVal(now) } },
+    updateMask: { fieldPaths: official ? ['code', 'title', 'kind', 'status', 'lastPlayAt'] : ['lastPlayAt'] },
+    updateTransforms: [{ fieldPath: 'plays', increment: { integerValue: '1' } }, ...(prev ? [] : [{ fieldPath: 'players', increment: { integerValue: '1' } }]),
+      ...(body.via === 'link' && !prev ? [{ fieldPath: 'linkPlayers', increment: { integerValue: '1' } }] : [])] });
+  await fsCommit(tok, writes);
+  return { ok: true, score, of: key.length, best: rec.score, room: rec.room, board: await chBoard(tok, code, rec.room, device) };
+}
+
+async function challengeBoard(env, body) {
+  const code = String(body.code || '').toUpperCase(), device = String(body.device || '');
+  if (!CH_CODE_RE.test(code)) throw oops(400, 'Bad request');
+  const tok = await serviceToken(env);
+  const room = CH_OFFICIAL[code]?.rooms ? (CH_DEVICE_RE.test(String(body.room || '')) ? String(body.room) : (CH_DEVICE_RE.test(device) ? device : '_none')) : '';
+  return { ok: true, board: await chBoard(tok, code, room, CH_DEVICE_RE.test(device) ? device : '') };
+}
+
+// Someone shared it (counted, a few a day per connection)
+async function challengeShare(env, request, body) {
+  const code = String(body.code || '').toUpperCase();
+  if (!CH_CODE_RE.test(code)) return { ok: false };
+  const tok = await serviceToken(env);
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  if ((await bumpCounter(tok, `rateLimits/chshare_${await sha(ip + PROJECT_ID)}_${londonDay()}`)) >= 60) return { ok: false };
+  if (!CH_OFFICIAL[code] && !(await fsGet(tok, `challenges/${code}`).catch(() => null))) return { ok: false };
+  await fsCommit(tok, [{ update: { name: `${DOCS}/challenges/${code}`, fields: { code: fsVal(code) } }, updateMask: { fieldPaths: ['code'] },
+    updateTransforms: [{ fieldPath: 'shares', increment: { integerValue: '1' } }] }]);
+  return { ok: true };
+}
+
+// After signing up (or in): put their name on the score they got before,
+// and note that the account came from a challenge (Admin → Challenges counts these)
+async function challengeClaim(env, user, body) {
+  const code = String(body.code || '').toUpperCase(), device = String(body.device || '');
+  if (!CH_CODE_RE.test(code) || !CH_DEVICE_RE.test(device)) throw oops(400, 'Bad request');
+  const tok = await serviceToken(env);
+  const [who, play, c] = await Promise.all([fsGet(tok, `users/${user.uid}`), fsGet(tok, `challengePlays/${code}_${device}`).catch(() => null), fsGet(tok, `challenges/${code}`).catch(() => null)]);
+  if (!who || who.deleted) throw oops(403, 'Please sign in again');
+  const writes = [];
+  if (play && !play.uid) writes.push({ update: { name: `${DOCS}/challengePlays/${code}_${device}`, fields: { uid: fsVal(user.uid), name: fsVal(chShort(who.name)) } }, updateMask: { fieldPaths: ['uid', 'name'] } });
+  const created = Number(who.createdAt?.toMillis ? who.createdAt.toMillis() : who.createdAt) || 0;
+  let joined = false;
+  // (a friend invite from the challenge's maker can land first: this is still a sign-up from the challenge)
+  const fromMaker = who.joinedVia?.kind === 'friend' && c?.ownerUid && who.joinedVia.by === c.ownerUid;
+  if ((!who.joinedVia || fromMaker) && created && Date.now() - created < 3 * 86400000 && c?.ownerUid !== user.uid) {
+    joined = true;
+    writes.push({ update: { name: `${DOCS}/users/${user.uid}`, fields: { joinedVia: fsVal({ kind: 'challenge', code, by: c?.ownerUid || '', at: Date.now() }) } }, updateMask: { fieldPaths: ['joinedVia'] } });
+    if (c) writes.push({ update: { name: `${DOCS}/challenges/${code}`, fields: { code: fsVal(code) } }, updateMask: { fieldPaths: ['code'] }, updateTransforms: [{ fieldPath: 'signups', increment: { integerValue: '1' } }] });
+  }
+  if (writes.length) await fsCommit(tok, writes);
+  return { ok: true, joined, title: c?.title || CH_OFFICIAL[code]?.title || '', score: play?.score ?? null, of: play?.of ?? null };
+}
+
+// A student's own challenges, with how they're doing
+async function myChallenges(env, user) {
+  const tok = await serviceToken(env);
+  const list = await fsRunStrict(tok, { from: [{ collectionId: 'challenges' }], where: { fieldFilter: { field: { fieldPath: 'ownerUid' }, op: 'EQUAL', value: { stringValue: user.uid } } }, limit: 200 });
+  return { ok: true, list: list.map(c => ({ code: c.code, title: c.title, topic: c.topic, status: c.status, active: c.active !== false, adminOff: !!c.adminOff, of: (c.questions || []).length,
+    plays: c.plays || 0, players: c.players || 0, shares: c.shares || 0, signups: c.signups || 0, createdAt: c.createdAt || 0 })).sort((a, b) => b.createdAt - a.createdAt) };
+}
+
+// Owner: stop or start sharing, or take a name off the board. Admin: turn off (the owner can't undo), list everything.
+async function challengeManage(env, user, body) {
+  const tok = await serviceToken(env);
+  const who = await fsGet(tok, `users/${user.uid}`);
+  const isAdmin = user.uid === OWNER_UID || rolesOf(who).has('admin');
+  if (body.action === 'challengeAdminList') {
+    if (!isAdmin) throw oops(403, 'Admins only');
+    const list = await fsRunStrict(tok, { from: [{ collectionId: 'challenges' }], limit: 1000 });
+    const joined = await fsRunStrict(tok, { from: [{ collectionId: 'users' }], select: { fields: [{ fieldPath: 'joinedVia' }, { fieldPath: 'createdAt' }] },
+      where: { fieldFilter: { field: { fieldPath: 'joinedVia.kind' }, op: 'EQUAL', value: { stringValue: 'challenge' } } }, limit: 5000 }).catch(() => []);
+    const use = await fsGet(tok, `challengeUsage/${londonMonth()}`).catch(() => null);
+    return { ok: true, joined: joined.length, usage: use ? { made: use.made || 0, input: use.inputTokens || 0, output: use.outputTokens || 0 } : null, list: list.map(c => ({ code: c.code || c.id, title: c.title, topic: c.topic || '', kind: c.kind || 'student', status: c.status, active: c.active !== false, adminOff: !!c.adminOff,
+      by: c.ownerName || '', ownerUid: c.ownerUid || '', of: (c.questions || []).length, dropped: c.dropped || 0, plays: c.plays || 0, players: c.players || 0, linkPlayers: c.linkPlayers || 0,
+      shares: c.shares || 0, signups: c.signups || 0, createdAt: c.createdAt || 0, lastPlayAt: c.lastPlayAt || 0, questions: c.questions || [] })) };
+  }
+  const code = String(body.code || '').toUpperCase();
+  if (!CH_CODE_RE.test(code)) throw oops(400, 'No challenge given');
+  const c = await fsGet(tok, `challenges/${code}`);
+  if (!c) throw oops(404, "We couldn't find that challenge");
+  const mine = c.ownerUid === user.uid;
+  if (!mine && !isAdmin) throw oops(403, "That isn't your challenge");
+  if (body.action === 'challengeOff') {
+    const off = body.off !== false;
+    if (isAdmin && !mine) {
+      await fsCommit(tok, [{ update: { name: `${DOCS}/challenges/${code}`, fields: { adminOff: fsVal(off) } }, updateMask: { fieldPaths: ['adminOff'] } }]);
+      await workerLog(tok, user.uid, who, 'admin.challenge', `${off ? 'Turned off' : 'Allowed again'} challenge ${code}: ${c.title}`).catch(() => {});
+    } else {
+      if (c.adminOff) throw oops(403, 'Lobe Limpet has turned this challenge off');
+      await fsCommit(tok, [{ update: { name: `${DOCS}/challenges/${code}`, fields: { active: fsVal(!off) } }, updateMask: { fieldPaths: ['active'] } }]);
+    }
+    return { ok: true };
+  }
+  if (body.action === 'challengeKick') {
+    const device = String(body.device || '');
+    if (!CH_DEVICE_RE.test(device)) throw oops(400, 'Bad request');
+    await fsCommit(tok, [{ update: { name: `${DOCS}/challengePlays/${code}_${device}`, fields: { hidden: fsVal(body.hidden !== false) } }, updateMask: { fieldPaths: ['hidden'] }, currentDocument: { exists: true } }]);
+    return { ok: true };
+  }
+  if (body.action === 'challengeBoardFull') {
+    const rows = await fsRunStrict(tok, { from: [{ collectionId: 'challengePlays' }], where: { fieldFilter: { field: { fieldPath: 'code' }, op: 'EQUAL', value: { stringValue: code } } }, limit: 2000 });
+    rows.sort((a, b) => (b.score || 0) - (a.score || 0) || (a.ms || 9e9) - (b.ms || 9e9));
+    return { ok: true, rows: rows.map(r => ({ device: r.device, name: r.uid ? r.name : r.nick, member: !!r.uid, score: r.score, of: r.of, plays: r.plays || 1, hidden: !!r.hidden })) };
+  }
+  throw oops(400, 'Unknown action');
 }

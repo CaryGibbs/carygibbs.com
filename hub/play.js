@@ -1,0 +1,343 @@
+// ============================================================
+// LOBE LIMPET PLAY: challenges and trivia, no account needed
+// (project doc claude/trivia-section.md)
+//
+// Two kinds:
+//   - Official quizzes (the Christmas quiz): questions in the page as
+//     window.TRIVIA = { code: 'XMAS26', title, questions: [{ topic, q, opts, a, why }] }.
+//     Each sharer's link (?r=room) gives their group chat its own scoreboard.
+//   - Student challenges: play.html?c=CODE, questions from the Worker.
+// Scores go to the Worker (challengePlay), which works out the score and
+// keeps the scoreboard. Players pick a nickname; signed-in students show as
+// first name and initial. Nothing else about players is kept.
+//
+// The way into Lobe Limpet: one clear "Save my score, start revising free"
+// after the result. The score waits in this browser (ll_challenge) and is
+// put on their name once they've signed up (challenge-claim.js on Home).
+// ============================================================
+const PROXY = 'https://curly-recipe-8b84.clasp-hub-app.workers.dev';
+const LIVE = /(^|\.)lobelimpet\.com$/.test(location.hostname);
+const SITE = LIVE ? 'https://lobelimpet.com/' : location.origin + location.pathname.replace(/[^/]*$/, '');
+const P = new URLSearchParams(location.search);
+const app = document.getElementById('play');
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cleanName = s => String(s || '').normalize('NFKC').replace(/[^A-Za-z0-9 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
+const store = {
+  get(k, d = null) { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+// This browser's id for the scoreboard (random, nothing to do with who they are)
+function deviceId() {
+  let d = store.get('ll_dev');
+  if (!/^[a-z0-9]{16,40}$/.test(d || '')) {
+    const a = 'abcdefghijklmnopqrstuvwxyz0123456789', b = crypto.getRandomValues(new Uint8Array(24));
+    d = [...b].map(x => a[x % a.length]).join(''); store.set('ll_dev', d);
+  }
+  return d;
+}
+const DEVICE = deviceId();
+const likelyIn = (() => { try { return !!localStorage.getItem('ll_home'); } catch (e) { return false; } })();
+const homeUrl = (() => { try { return localStorage.getItem('ll_home') || 'login.html'; } catch (e) { return 'login.html'; } })();
+
+// Signed in? Only load Firebase if this browser has signed in before
+let tokenP = null;
+function idToken() {
+  if (!likelyIn) return Promise.resolve('');
+  if (!tokenP) tokenP = (async () => {
+    try {
+      const [{ auth }, { onAuthStateChanged }] = await Promise.all([
+        import('./firebase-config.js?v=20261214x'),
+        import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'),
+      ]);
+      const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); setTimeout(() => res(null), 4000); });
+      return user ? await user.getIdToken() : '';
+    } catch (e) { return ''; }
+  })();
+  return tokenP;
+}
+let signedIn = false;
+async function api(action, payload = {}, withAuth = false) {
+  const h = { 'Content-Type': 'application/json' };
+  if (withAuth) { const t = await idToken(); if (t) { h.Authorization = 'Bearer ' + t; signedIn = true; } }
+  const r = await fetch(PROXY, { method: 'POST', headers: h, body: JSON.stringify({ action, ...payload }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.error) throw Object.assign(new Error(d.error?.message || `Something went wrong (${r.status})`), { status: r.status });
+  return d;
+}
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'p-toast'; t.textContent = msg; t.setAttribute('role', 'status');
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+}
+
+// ── What we're playing ──────────────────────────────────────
+const official = window.TRIVIA || null;
+let C = null;            // { code, title, by, kind, questions, friend }
+const dare = { from: cleanName(P.get('from')), s: parseInt(P.get('s'), 10) };
+const room = /^[a-z0-9]{16,40}$/.test(P.get('r') || '') ? P.get('r') : '';
+const cameByLink = !!(room || P.get('from') || P.get('c'));
+// Clean the dare out of the address bar, so a copied link doesn't carry someone else's score
+if (P.get('from') || P.get('s')) { const u = new URL(location.href); u.searchParams.delete('from'); u.searchParams.delete('s'); history.replaceState(null, '', u.pathname + u.search); }
+
+let i = 0, answers = [], marks = [], t0 = 0, ms = 0, posted = null, myRoom = room;
+
+async function boot() {
+  if (official) {
+    C = { code: official.code, title: official.title, by: '', kind: 'official', questions: official.questions, emoji: official.emoji || '' };
+    return intro();
+  }
+  const code = String(P.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!code) return landing();
+  app.innerHTML = '<div class="p-spin" aria-label="Loading"></div>';
+  try {
+    const d = await api('challengeGet', { code }, true);
+    if (!d.ok) return gone(d.reason);
+    C = d.challenge;
+    if (C.status === 'draft') toast('Only you can see this until you publish it');
+    intro();
+  } catch (e) { gone('error', e.message); }
+}
+
+function gone(reason, msg) {
+  app.innerHTML = `<div class="p-hero"><h1>${reason === 'off' ? 'This challenge has finished' : reason === 'error' ? "That didn't load" : "We can't find that challenge"}</h1>
+    <p class="p-muted">${reason === 'error' ? esc(msg || 'Please check your connection and try again.') : 'Check the link, or make your own challenge on anything you like.'}</p></div>
+    <a class="p-btn p-btn-main p-btn-wide" href="challenge.html">Make a challenge</a>
+    <p style="text-align:center;margin-top:12px"><a href="christmas-quiz.html">Or play the Christmas quiz</a></p>`;
+}
+
+function landing() {
+  app.innerHTML = `<div class="p-hero">
+      <p class="p-kicker">Challenges</p>
+      <h1>Quiz your friends on anything</h1>
+      <p class="p-muted">Pick a topic, get 10 questions in seconds, and send the link to your group chat. Everyone plays the same questions and lands on one scoreboard.</p>
+    </div>
+    <a class="p-btn p-btn-main p-btn-wide" href="challenge.html">Make a challenge</a>
+    <div class="p-card" style="margin-top:16px"><p class="p-kicker">Play now</p>
+      <a class="p-btn p-btn-alt p-btn-wide" href="christmas-quiz.html">🎄 The Christmas Quiz</a></div>`;
+}
+
+// ── Intro ───────────────────────────────────────────────────
+function intro() {
+  const N = C.questions.length;
+  const dareLine = dare.s >= 0 && dare.s <= N
+    ? `<div class="p-dare">${dare.from ? esc(dare.from) : 'Your friend'} scored <b>${dare.s}/${N}</b>. Can you beat that?</div>` : '';
+  app.innerHTML = `${dareLine}
+    <div class="p-hero">
+      <p class="p-kicker">${C.kind === 'official' ? esc(official?.kicker || 'Quiz') : 'Challenge'}</p>
+      <h1>${esc(C.title)}</h1>
+      ${C.by ? `<p class="p-by">Made by ${esc(C.by)}</p>` : ''}
+      <div class="p-meta"><span class="p-chip">${N} questions</span><span class="p-chip">About ${Math.max(1, Math.round(N * 15 / 60))} min</span><span class="p-chip">No sign-up</span></div>
+    </div>
+    <button type="button" class="p-btn p-btn-main p-btn-wide" id="p-go">${dareLine ? 'Take the challenge' : 'Start'}</button>
+    <div id="p-lead" class="p-small" style="text-align:center;margin-top:12px"></div>`;
+  document.getElementById('p-go').addEventListener('click', start);
+  // Who's ahead (a nudge to play)
+  api('challengeBoard', { code: C.code, device: DEVICE, room: myRoom || undefined }).then(d => {
+    const b = d.board, el = document.getElementById('p-lead'); if (!el || !b?.total) return;
+    const top = b.top[0];
+    el.innerHTML = `🏆 ${esc(top.name)} leads with ${top.score}/${N} · ${b.total} played${b.me ? ` · your best ${b.me.score}/${N}` : ''}`;
+  }).catch(() => {});
+}
+
+function start() { i = 0; answers = []; marks = []; posted = null; t0 = Date.now(); ask(); }
+
+// ── A question ──────────────────────────────────────────────
+function bar() {
+  return `<div class="p-bar" aria-hidden="true">${C.questions.map((_, k) => `<i class="${k < marks.length ? (marks[k] ? 'ok' : 'no') : k === i ? 'now' : ''}"></i>`).join('')}</div>`;
+}
+function ask() {
+  const q = C.questions[i], N = C.questions.length, right = marks.filter(Boolean).length;
+  app.innerHTML = `<div class="p-card">
+    <div class="p-qtop"><span>${i + 1} of ${N}</span><span class="p-tally" aria-label="${right} right, ${marks.length - right} wrong"><span class="ok">✓ ${right}</span>&nbsp; <span class="no">✗ ${marks.length - right}</span></span></div>
+    ${bar()}
+    ${q.topic ? `<p class="p-topic">${esc(q.topic)}</p>` : ''}
+    <p class="p-q">${esc(q.q)}</p>
+    <div class="p-opts">${q.opts.map((o, k) => `<button type="button" class="p-opt" data-k="${k}">${esc(o)}</button>`).join('')}</div>
+    <div id="p-after" aria-live="polite"></div></div>`;
+  const btns = [...app.querySelectorAll('.p-opt')];
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (answers.length > i) return;
+    const k = +b.dataset.k, ok = k === q.a;
+    answers.push(k); marks.push(ok);
+    btns.forEach(o => { o.disabled = true; if (+o.dataset.k === q.a) o.classList.add('ok'); });
+    if (!ok) b.classList.add('no');
+    const r2 = marks.filter(Boolean).length;
+    app.querySelector('.p-tally').innerHTML = `<span class="ok">✓ ${r2}</span>&nbsp; <span class="no">✗ ${marks.length - r2}</span>`;
+    app.querySelector('.p-bar').outerHTML = bar();
+    const last = i === N - 1;
+    document.getElementById('p-after').innerHTML = `${q.why ? `<p class="p-why"><strong>${ok ? 'Yes! ' : 'Not quite. '}</strong>${esc(q.why)}</p>` : `<p class="p-why"><strong>${ok ? 'Yes!' : 'Not quite.'}</strong></p>`}
+      <button type="button" class="p-btn p-btn-alt p-btn-wide" id="p-next">${last ? 'See my score' : 'Next'}</button>`;
+    const nx = document.getElementById('p-next'); nx.focus({ preventScroll: true });
+    nx.addEventListener('click', () => { i++; if (i < N) { ask(); window.scrollTo({ top: 0, behavior: 'smooth' }); } else finish(); });
+  }));
+}
+
+// ── The result ──────────────────────────────────────────────
+const gridText = () => { const per = marks.length > 10 ? Math.ceil(marks.length / 2) : marks.length, rows = []; for (let k = 0; k < marks.length; k += per) rows.push(marks.slice(k, k + per).map(m => (m ? '🟩' : '🟥')).join('')); return rows.join('\n'); };
+function shareUrl(name) {
+  const score = marks.filter(Boolean).length;
+  const u = official ? new URL(official.page || 'christmas-quiz.html', SITE) : new URL('play.html', SITE);
+  if (!official) u.searchParams.set('c', C.code);
+  if (official && myRoom) u.searchParams.set('r', myRoom);
+  if (name) u.searchParams.set('from', name);
+  u.searchParams.set('s', score);
+  return u.toString();
+}
+const shareText = () => `${official?.emoji ? official.emoji + ' ' : ''}${C.title}: ${marks.filter(Boolean).length}/${marks.length}\n${gridText()}\nCan you beat me?`;
+
+function finish() {
+  ms = Date.now() - t0;
+  const N = marks.length, score = marks.filter(Boolean).length;
+  const best = store.get('ll_best_' + C.code, 0); if (score > best) store.set('ll_best_' + C.code, score);
+  const line = score === N ? 'Perfect score. Unbeatable?' : score >= N - 2 ? 'Brilliant. That will take some beating.' : score >= Math.ceil(N / 2) ? 'Solid. Now see who can beat you.' : 'Tough one! Send it on and see how they do.';
+  const vs = dare.s >= 0 && dare.s <= N ? `<span class="p-vs">${score > dare.s ? `You beat ${esc(dare.from || 'them')}! 🏆` : score === dare.s ? `A draw with ${esc(dare.from || 'them')}` : `${esc(dare.from || 'They')} wins this time`}</span>` : '';
+  const savedNick = store.get('ll_nick', '');
+  app.innerHTML = `<div class="p-card p-result">
+      <p class="p-kicker">${esc(C.title)}</p>
+      <p class="p-score">${score}<small>/${N}</small></p>
+      ${vs}
+      <p class="p-line">${line}</p>
+      <div class="p-grid" aria-label="${score} right out of ${N}">${gridText()}</div>
+    </div>
+    <div class="p-card" id="p-boardcard">
+      <h2>Scoreboard</h2>
+      <div id="p-post"></div>
+      <div id="p-board"></div>
+    </div>
+    <div class="p-card">
+      <h2>Send it to your group chat</h2>
+      <p class="p-small">Same questions for everyone. ${official ? 'Everyone who plays from your link joins your scoreboard.' : 'Everyone lands on this scoreboard.'}</p>
+      <div class="p-row" style="margin-top:12px">
+        ${navigator.share ? '<button type="button" class="p-btn p-btn-main" id="p-share">Share</button>' : ''}
+        <a class="p-btn p-btn-alt" id="p-wa" target="_blank" rel="noopener">WhatsApp</a>
+        <button type="button" class="p-btn p-btn-alt" id="p-copy">Copy link</button>
+        <button type="button" class="p-btn p-btn-alt" id="p-card">Story picture</button>
+      </div>
+    </div>
+    ${joinCard(score, N)}
+    <button type="button" class="p-btn p-btn-alt p-btn-wide" id="p-again">Play again</button>`;
+
+  // Post the score: signed in, or a nickname they've used before, goes straight on
+  const postBox = document.getElementById('p-post');
+  const doPost = async nick => {
+    postBox.innerHTML = '<div class="p-spin" aria-label="Saving"></div>';
+    try {
+      const d = await api('challengePlay', { code: C.code, device: DEVICE, nick, answers, ms, room: myRoom || undefined, via: cameByLink ? 'link' : 'direct' }, true);
+      posted = d; myRoom = d.room || myRoom;
+      if (nick) store.set('ll_nick', nick);
+      postBox.innerHTML = '';
+      drawBoard(d.board, N);
+      setShare();
+    } catch (e) {
+      if (e.status === 400 && /nickname/i.test(e.message)) return askNick(e.message);
+      postBox.innerHTML = `<p class="p-small">The scoreboard isn't available right now. Your score still counts for sharing.</p>`;
+    }
+  };
+  const askNick = err => {
+    postBox.innerHTML = `<p class="p-small">Add a nickname to go on the scoreboard. Don't use your full name.</p>
+      <div class="p-row" style="margin-top:8px"><input class="p-input" id="p-nick" maxlength="14" placeholder="Nickname" value="${esc(savedNick)}" autocomplete="nickname" style="flex:2 1 160px">
+      <button type="button" class="p-btn p-btn-main" id="p-post-go">Post my score</button></div>
+      <p class="p-err" id="p-nick-err">${esc(err || '')}</p>`;
+    const go = () => {
+      const n = cleanName(document.getElementById('p-nick').value);
+      if (n.length < 2) { document.getElementById('p-nick-err').textContent = 'Pick a nickname of at least 2 letters'; return; }
+      doPost(n);
+    };
+    document.getElementById('p-post-go').addEventListener('click', go);
+    document.getElementById('p-nick').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  };
+  idToken().then(t => { if (t || savedNick) doPost(savedNick); else askNick(''); });
+
+  // Sharing
+  const myName = () => cleanName(posted?.board?.me?.name || store.get('ll_nick', '') || '');
+  const wa = document.getElementById('p-wa');
+  const setShare = () => { wa.href = 'https://wa.me/?text=' + encodeURIComponent(shareText() + '\n' + shareUrl(myName())); };
+  setShare();
+  const counted = () => api('challengeShare', { code: C.code }).catch(() => {});
+  wa.addEventListener('click', counted);
+  document.getElementById('p-share')?.addEventListener('click', () => { counted(); navigator.share({ title: C.title, text: shareText(), url: shareUrl(myName()) }).catch(() => {}); });
+  document.getElementById('p-copy').addEventListener('click', () => {
+    counted();
+    const t = shareText() + '\n' + shareUrl(myName());
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Copied. Paste it in your group chat.')).catch(() => window.prompt('Copy this:', t));
+  });
+  document.getElementById('p-card').addEventListener('click', () => { counted(); storyCard(score, N, myName()); });
+  document.getElementById('p-again').addEventListener('click', () => { start(); window.scrollTo({ top: 0 }); });
+  wireJoin(score, N);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function drawBoard(b, N) {
+  const el = document.getElementById('p-board'); if (!el || !b) return;
+  const row = r => `<li class="${r.me ? 'me' : ''}"><span class="pl">${r.place}</span><span class="nm">${esc(r.name)}${r.member ? '<span class="tick" title="On Lobe Limpet">✓</span>' : ''}${r.me ? ' <span class="p-small">(you)</span>' : ''}</span><span class="sc">${r.score}/${N}</span><span class="tm">${r.secs != null ? r.secs + 's' : ''}</span></li>`;
+  const meShown = b.top.some(r => r.me);
+  el.innerHTML = `<ol class="p-board">${b.top.map(row).join('')}${!meShown && b.me ? `<li style="background:none;justify-content:center;color:var(--p-muted)">…</li>${row(b.me)}` : ''}</ol>
+    <p class="p-board-more">${b.total} played${official ? ' from this link' : ''} · ties go to the fastest</p>`;
+}
+
+// ── Into Lobe Limpet: one clear step ────────────────────────
+function joinCard(score, N) {
+  if (likelyIn) {
+    return `<div class="p-card p-join"><h2>Your turn to set one</h2>
+      <p class="p-muted">Make a challenge on anything you like and send it to your friends.</p>
+      <div class="p-row" style="margin-top:12px"><a class="p-btn p-btn-main" href="challenge.html">Make a challenge</a><a class="p-btn p-btn-alt" href="${esc(homeUrl)}">Back to revising</a></div></div>`;
+  }
+  return `<div class="p-card p-join">
+    <h2>Save your ${score}/${N} and start revising free</h2>
+    <p class="p-muted">Lobe Limpet does this for your real subjects: short quizzes from your notes or any topic, so it actually sticks before exams.</p>
+    <ul class="p-ticks"><li>GCSEs, A levels and every exam after</li><li>Make your own challenges for friends</li><li>Streaks, your own limpet and a weekly friends league</li></ul>
+    <button type="button" class="p-btn p-btn-main p-btn-wide" id="p-join">Save my score · Sign up free</button>
+    <p class="p-small" style="text-align:center;margin:10px 0 0">Takes a minute. No card. Under 13? A parent sets you up.<br>Already on Lobe Limpet? <a href="login.html" id="p-signin">Sign in</a></p>
+  </div>`;
+}
+function wireJoin(score, N) {
+  const stash = make => {
+    store.set('ll_challenge', { code: C.code, title: C.title, device: DEVICE, score, of: N, make: !!make, at: Date.now() });
+    // The challenge's maker: their friend request will be waiting after sign-up (friends.js)
+    if (C.friend && /^FR-[A-HJ-NP-Z2-9]{5}$/.test(C.friend) && !store.get('ll_friend')) store.set('ll_friend', { code: C.friend, from: C.by || '', at: Date.now() });
+  };
+  document.getElementById('p-join')?.addEventListener('click', () => { stash(false); location.href = 'login.html?signup=student'; });
+  document.getElementById('p-signin')?.addEventListener('click', () => stash(false));
+}
+
+// ── Story picture (1080 × 1350) ─────────────────────────────
+function storyCard(score, N, name) {
+  const W = 1080, H = 1350;
+  const draw = () => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0c2a36'); g.addColorStop(1, '#1d5a6e');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(255,122,89,0.18)'; x.beginPath(); x.arc(W - 80, 160, 260, 0, 7); x.fill();
+    x.fillStyle = 'rgba(95,214,192,0.12)'; x.beginPath(); x.arc(60, H - 140, 300, 0, 7); x.fill();
+    x.textAlign = 'center';
+    x.fillStyle = '#5fd6c0'; x.font = '800 40px "Plus Jakarta Sans", system-ui, sans-serif';
+    x.fillText((C.kind === 'official' ? (official?.kicker || 'QUIZ') : 'CHALLENGE').toUpperCase(), W / 2, 170);
+    x.fillStyle = '#fff'; x.font = '800 66px "Plus Jakarta Sans", system-ui, sans-serif';
+    wrap(x, C.title, W / 2, 260, 900, 78);
+    x.font = '800 300px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillText(String(score), W / 2 - 70, 700);
+    x.fillStyle = '#a9c7cf'; x.font = '800 120px "Plus Jakarta Sans", system-ui, sans-serif'; x.textAlign = 'left'; x.fillText('/' + N, W / 2 + 60, 700); x.textAlign = 'center';
+    const per = N > 10 ? Math.ceil(N / 2) : N, s = 56, gap = 14, rowW = per * s + (per - 1) * gap;
+    marks.forEach((m, k) => { const row = Math.floor(k / per), col = k % per;
+      x.fillStyle = m ? '#3ccf8e' : '#ff6b6b'; roundRect(x, (W - rowW) / 2 + col * (s + gap), 780 + row * (s + gap), s, s, 12); });
+    x.fillStyle = '#fff'; x.font = '800 70px "Plus Jakarta Sans", system-ui, sans-serif';
+    x.fillText(`Can you beat ${name || 'me'}?`, W / 2, 1050);
+    x.fillStyle = '#ff7a59'; x.font = '600 52px Fredoka, system-ui, sans-serif';
+    x.fillText('lobe limpet', W / 2, 1240);
+    c.toBlob(blob => {
+      if (!blob) return toast("The picture couldn't be made here");
+      const file = new File([blob], `lobe-limpet-${C.code}-${score}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], text: shareText() + '\n' + shareUrl(name) }).catch(() => {});
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it, then send the link too.'); }
+    }, 'image/png');
+  };
+  (document.fonts?.ready || Promise.resolve()).then(draw);
+}
+function wrap(x, text, cx, y, maxW, lh) {
+  const words = String(text).split(' '); let line = '', lines = [];
+  words.forEach(w => { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; });
+  lines.push(line); lines.slice(0, 2).forEach((l, k) => x.fillText(l, cx, y + k * lh));
+}
+function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.fill(); }
+
+boot();

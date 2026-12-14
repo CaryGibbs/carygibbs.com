@@ -1240,6 +1240,17 @@
       <div id="sc-admin"><div class="empty-state"><div class="spinner" style="margin:0 auto;"></div></div></div>
     </div>
 
+    <!-- ── CHALLENGES PANEL (challenge-admin.js) ──── -->
+    <div class="panel" id="panel-challenges">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Challenges</div>
+          <div class="panel-subtitle">Quizzes students have made to challenge their friends, and official ones like the Christmas quiz. Anyone with the link can play with a nickname. Turning one off stops the link; the student can't turn it back on.</div>
+        </div>
+      </div>
+      <div id="ch-admin"><div class="empty-state"><div class="spinner" style="margin:0 auto;"></div></div></div>
+    </div>
+
     <!-- ── SHARED PACKS PANEL (pack codes, pack-share.js) ──── -->
     <div class="panel" id="panel-sharedpacks">
       <div class="panel-header">
@@ -2268,6 +2279,7 @@ import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, a
 import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261214x';
 import { loadSubjectRequests } from './subject-requests.js?v=20261214x';
 import { loadHintAdmin } from './hint-admin.js?v=20261214x';
+import { loadChallengeAdmin } from './challenge-admin.js?v=20261214x';
 import { openInviteDialog, signupLink } from './invite.js?v=20261214x';
 import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261214x';
 import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261214x';
@@ -2424,7 +2436,7 @@ else requireRole('admin', (user, profile) => {
   currentAdminName = profile.name || profile.email || '';
   iAmAdmin = true;
   // Open the panel named in the address (e.g. admin.html#users from the parent page)
-  const start = ['home', 'groups', 'library', 'sharedcards', 'sharedpacks', 'requests', 'hints', 'users', 'students', 'feedback', 'support', 'news', 'promotions', 'settings', 'logs'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  const start = ['home', 'groups', 'library', 'sharedcards', 'sharedpacks', 'challenges', 'requests', 'hints', 'users', 'students', 'feedback', 'support', 'news', 'promotions', 'settings', 'logs'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   adminFirstName = (profile.name || '').split(' ')[0];
   adminProfileName = profile.name || '';
   mountShell(user, profile, { view: 'admin', active: start });
@@ -2433,7 +2445,7 @@ else requireRole('admin', (user, profile) => {
   // Address changes (e.g. the sidebar's "View as another student") switch panels too
   window.addEventListener('hashchange', () => {
     const p = location.hash.slice(1);
-    if (['home', 'groups', 'library', 'sharedcards', 'sharedpacks', 'requests', 'hints', 'users', 'students', 'feedback', 'support', 'news', 'promotions', 'settings', 'logs'].includes(p) && p !== currentPanel) showPanel(p);
+    if (['home', 'groups', 'library', 'sharedcards', 'sharedpacks', 'challenges', 'requests', 'hints', 'users', 'students', 'feedback', 'support', 'news', 'promotions', 'settings', 'logs'].includes(p) && p !== currentPanel) showPanel(p);
   });
 });
 
@@ -3437,6 +3449,7 @@ function showPanel(name) {
   if (name === 'sharedcards') { document.getElementById('preview-actions').style.display = 'none'; loadSharedCardsAdmin(); }
   if (name === 'sharedpacks') { document.getElementById('preview-actions').style.display = 'none'; loadSharedPacksAdmin(); }
   if (name === 'requests') { document.getElementById('preview-actions').style.display = 'none'; loadSubjectRequests(document.getElementById('sr-admin'), { uid: currentAdminUid, showToast }); }
+  if (name === 'challenges') { document.getElementById('preview-actions').style.display = 'none'; loadChallengeAdmin(document.getElementById('ch-admin'), { showToast }); }
   if (name === 'hints') { document.getElementById('preview-actions').style.display = 'none'; loadHintAdmin(document.getElementById('ha-admin'), { uid: currentAdminUid, showToast }); }
   if (name === 'support') { document.getElementById('preview-actions').style.display = 'none'; loadSupport(); }
   if (name === 'feedback') { document.getElementById('preview-actions').style.display = 'none'; loadFeedback(); }
@@ -3457,6 +3470,7 @@ function updateBreadcrumb() {
   if (currentPanel === 'sharedcards') { bc.innerHTML = `<span>Content</span>${sep}<span class="breadcrumb-current">Shared flashcards</span>`; return; }
   if (currentPanel === 'sharedpacks') { bc.innerHTML = `<span>Content</span>${sep}<span class="breadcrumb-current">Shared packs</span>`; return; }
   if (currentPanel === 'requests') { bc.innerHTML = `<span>Content</span>${sep}<span class="breadcrumb-current">Subject requests</span>`; return; }
+  if (currentPanel === 'challenges') { bc.innerHTML = `<span>Content</span>${sep}<span class="breadcrumb-current">Challenges</span>`; return; }
   if (currentPanel === 'hints') { bc.innerHTML = `<span>Content</span>${sep}<span class="breadcrumb-current">Show me how</span>`; return; }
   if (currentPanel === 'library')  { bc.innerHTML = `<span>Content</span>${sep}<span class="breadcrumb-current">Community library</span>`; return; }
   if (currentPanel === 'feedback') { bc.innerHTML = `<span>Messages</span>${sep}<span class="breadcrumb-current">Feedback board</span>`; return; }

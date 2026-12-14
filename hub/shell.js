@@ -101,6 +101,7 @@ export function mountShell(user, profile, { view, active } = {}) {
       ${adminLink('library', 'library', 'Community library')}
       ${adminLink('sharedcards', 'key-round', 'Shared flashcards')}
       ${adminLink('sharedpacks', 'share-2', 'Shared packs')}
+      ${adminLink('challenges', 'trophy', 'Challenges')}
       ${adminLink('requests', 'target', 'Subject requests<span class="nav-count" id="nav-requests-count" hidden title="Subjects to build"></span>')}
       ${adminLink('hints', 'lightbulb', 'Show me how')}
       ${onAdminPage() ? `<a class="nav-item nav-sub" href="#questions" data-nav="questions" id="nav-questions-btn" style="display:none;"><span class="nav-icon"><i data-icon="circle-help"></i></span><span>Current topic</span></a>` : ''}

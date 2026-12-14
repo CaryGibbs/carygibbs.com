@@ -34,6 +34,21 @@
   try {
     var page = location.pathname.split('/').pop() || 'index.html';
     var inv = JSON.parse(localStorage.getItem('ll_friend') || 'null');
+    // A challenge score waiting (play.js): that's the welcome instead
+    var chs = JSON.parse(localStorage.getItem('ll_challenge') || 'null');
+    if (chs && (chs.code || chs.make) && Date.now() - (chs.at || 0) < 14 * 86400000 && /^(index|login|students)\.html$/.test(page)) {
+      var t = String(chs.title || '').replace(/[<>&"]/g, '').slice(0, 50);
+      var showCh = function () {
+        if (document.getElementById('ll-invite')) return;
+        var b = document.createElement('div');
+        b.id = 'll-invite'; b.setAttribute('role', 'status');
+        b.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:12px 16px;background:#123a4a;color:#fff;font-family:inherit;font-size:15px;text-align:center;';
+        b.innerHTML = '<span>' + (chs.code && chs.score != null ? '🏆 Your <b>' + Number(chs.score) + '/' + Number(chs.of) + '</b>' + (t ? ' on <b>' + t + '</b>' : '') + ' is waiting. Sign up free and it goes on the scoreboard with your name.' : '⚡ Sign up free to make your challenge. Your friends play without an account.') + '</span>'
+          + (page === 'login.html' ? '' : '<a href="login.html?signup=student" style="background:#ff7a59;color:#fff;font-weight:700;padding:8px 16px;border-radius:999px;text-decoration:none;">Sign up free</a>');
+        document.body.insertBefore(b, document.body.firstChild);
+      };
+      if (document.body) showCh(); else document.addEventListener('DOMContentLoaded', showCh);
+    }
     if (inv && inv.code && Date.now() - (inv.at || 0) < 14 * 86400000 && /^(index|login|students)\.html$/.test(page)) {
       var who = inv.from ? inv.from.replace(/[<>&"]/g, '') : 'A friend';
       var showInvite = function () {

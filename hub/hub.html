@@ -635,6 +635,8 @@ requireAuth(async (user, profile) => {
   // link brings people in before they've revised); after Today's plan has
   // saved this week's points
   renderHomeStrip();
+  // A challenge score from before they signed up (play.js → challenge-claim.js)
+  if (!isPreview() && isStudent(profile)) import('./challenge-claim.js?v=20261214x').then(m => m.claimChallenge(showToast)).catch(() => {});
   familyPerks(profile).then(p => { stripState.perks = p; renderHomeStrip(); }).catch(() => {});
   setTimeout(() => mountFriendsLeague(document.getElementById('friends-league'), { uid: user.previewOf || user.uid, profile, preview: isPreview(), toast: showToast,
     onPearls: () => { const pv = document.getElementById('xp-pearls-val'); if (pv) pv.innerHTML = `${pearlIcon(18)} ${pearlBalance(profile, getLevelInfo(profile.xp || 0).current.level).toLocaleString('en-GB')}`; renderHomeStrip(); },
@@ -1095,7 +1097,8 @@ function renderHomeStrip() {
     <a class="hs-item" href="profile.html#limpet" title="Spend pearls in the shell shop"><span class="hs-ico">${pearlIcon(18)}</span>${pearlBalance(profile, current.level).toLocaleString('en-GB')} <small>pearls</small></a>
     ${t?.tasks?.length ? `<button type="button" class="hs-item${t.full ? '' : ''}" data-hs="tide"><span class="hs-ico">🌊</span>${t.full ? 'Full tide!' : `${t.doneN} of ${t.tasks.length}`} <small>Tide Tasks</small></button>` : ''}
     ${league}
-    ${xmasQuizOn() ? `<a class="hs-item" href="christmas-quiz.html" title="Play the Christmas quiz, then challenge your friends"><span class="hs-ico">🎄</span>Christmas quiz <small>challenge friends</small></a>` : ''}
+    <a class="hs-item" href="challenge.html" title="Make a quiz on anything and challenge your friends"><span class="hs-ico">⚡</span>Challenge <small>quiz your friends</small></a>
+    ${xmasQuizOn() ? `<a class="hs-item" href="christmas-quiz.html" title="Play the Christmas quiz, then challenge your friends"><span class="hs-ico">🎄</span>Christmas quiz</a>` : ''}
   </div>`;
   box.querySelector('[data-hs="friends"]')?.addEventListener('click', () => showTab('friends', true));
   box.querySelector('[data-hs="tide"]')?.addEventListener('click', () => {
