@@ -10,13 +10,13 @@
 //   link goes to the new address (email-change.js, Worker emailChangeStart).
 // ============================================================
 
-import { auth } from './firebase-config.js?v=20261214q';
-import { sendPasswordEmail } from './mail.js?v=20261214q';
-import { workerAction } from './ai.js?v=20261214q';
-import { generatePassword } from './auth.js?v=20261214q';
-import { checkPasswordStrength } from './password-check.js?v=20261214q';
-import { logEvent } from './log.js?v=20261214q';
-import { emailChangeFormHtml, wireEmailChangeForm } from './email-change.js?v=20261214q';
+import { auth } from './firebase-config.js?v=20261214r';
+import { sendPasswordEmail } from './mail.js?v=20261214r';
+import { workerAction } from './ai.js?v=20261214r';
+import { generatePassword } from './auth.js?v=20261214r';
+import { checkPasswordStrength } from './password-check.js?v=20261214r';
+import { logEvent } from './log.js?v=20261214r';
+import { emailChangeFormHtml, wireEmailChangeForm } from './email-change.js?v=20261214r';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
