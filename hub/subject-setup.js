@@ -32,10 +32,10 @@
 // No change to users rules (studyProfile is the student's own field).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261214g';
-import { listPacks, flatPackIds } from './packs.js?v=20261214g';
-import { packMeta } from './pack-picker.js?v=20261214g';
-import { logEvent } from './log.js?v=20261214g';
+import { db } from './firebase-config.js?v=20261214h';
+import { listPacks, flatPackIds } from './packs.js?v=20261214h';
+import { packMeta } from './pack-picker.js?v=20261214h';
+import { logEvent } from './log.js?v=20261214h';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

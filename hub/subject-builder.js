@@ -13,13 +13,13 @@
 // without sending the whole document again and again (cost).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261214g';
-import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261214g';
-import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261214g';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261214g';
-import { notesPromptFromText, notesPromptResearch, questionsPrompt, notesToText, QUESTION_TYPES, injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261214g';
-import { logEvent } from './log.js?v=20261214g';
-import { levelOf } from './level-of.js?v=20261214g';
+import { db } from './firebase-config.js?v=20261214h';
+import { askClaude, textOf, findArrayLoose } from './ai.js?v=20261214h';
+import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261214h';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261214h';
+import { notesPromptFromText, notesPromptResearch, questionsPrompt, notesToText, QUESTION_TYPES, injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261214h';
+import { logEvent } from './log.js?v=20261214h';
+import { levelOf } from './level-of.js?v=20261214h';
 import {
   doc, getDocs, updateDoc, addDoc, collection, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
