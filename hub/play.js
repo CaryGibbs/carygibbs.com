@@ -349,7 +349,7 @@ function drawBoard(b, N) {
 function joinCard(score, N) {
   if (likelyIn) {
     return `<div class="p-card p-join"><h2>Your turn to set one</h2>
-      <p class="p-muted">Make a challenge on anything you like and send it to your friends.</p>
+      <p class="p-muted">Make a fun or revision challenge and send it to your friends, family or class.</p>
       <div class="p-row" style="margin-top:12px"><a class="p-btn p-btn-main" href="challenge.html">Make a challenge</a><a class="p-btn p-btn-alt" href="${esc(homeUrl)}">Back to revising</a></div></div>`;
   }
   return `<div class="p-card p-join">

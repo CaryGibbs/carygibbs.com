@@ -5659,7 +5659,10 @@ async function challengePlay(env, request, body) {
   // "Not you? Change nickname" (signed out): a new name, and no longer linked to whoever was signed in before
   const rename = !uid && body.rename === true && !!nick;
   const rec = { code, room: prev?.room ?? room, device, nick: nick || prev?.nick || '', uid: uid || (rename ? '' : prev?.uid) || '', name: name || (rename ? '' : prev?.name) || '',
-    score: better ? score : prev.score, ms: better ? ms : prev.ms, of: key.length, firstAt: prev?.firstAt || now, at: better ? now : (prev.at || now), lastAt: now, hidden: !!prev?.hidden,
+    score: better ? score : prev.score, ms: better ? ms : prev.ms, of: key.length, firstAt: prev?.firstAt || now, at: better ? now : (prev.at || now), lastAt: now,
+    // A hidden entry stays hidden when its player renames or replays, but not for a different
+    // signed-in account on the same device (shown under their own real name)
+    hidden: uid && uid !== (prev?.uid || '') ? false : !!prev?.hidden,
     expireAt: new Date(now + 400 * 86400000) };
   const writes = [{ update: { name: `${DOCS}/challengePlays/${id}`, fields: { ...fsVal({ ...rec, expireAt: null }).mapValue.fields, expireAt: tsv(rec.expireAt) } },
     updateTransforms: [{ fieldPath: 'plays', increment: { integerValue: '1' } }] }];
