@@ -504,3 +504,12 @@ test('every shop price in shop.js is the price in the rules', async () => {
     await assertSucceeds(buy('S', [it.id], it.price, it.id));
   }
 });
+
+// ── Beta Crew and Founding Family unlocks come from flags only admins set ──
+test('a student cannot make themselves a beta tester', () => assertFails(updateDoc(doc(as('S'), 'users/S'), { betaTester: true })));
+test('a parent cannot make themselves a beta tester', () => assertFails(updateDoc(doc(as('P'), 'users/P'), { betaTester: true })));
+test('a parent cannot make their student a beta tester', () => assertFails(updateDoc(doc(as('P'), 'users/S'), { betaTester: true })));
+test('a parent cannot make themselves a founding ambassador', () => assertFails(updateDoc(doc(as('P'), 'users/P'), { ambassador: true })));
+test('signing up as a beta tester is refused', () => assertFails(setDoc(doc(as('NEW'), 'users/NEW'), { role: 'parent', roles: ['parent'], betaTester: true })));
+test('an admin can make someone a beta tester', () => assertSucceeds(updateDoc(doc(as('A'), 'users/P'), { betaTester: true })));
+test('a student reads their parent\'s record (for family perks)', () => assertSucceeds(getDoc(doc(as('S'), 'users/P'))));

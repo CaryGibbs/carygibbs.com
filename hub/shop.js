@@ -33,6 +33,8 @@ export const KINDS = [
 ];
 
 // level: free once you reach that level · price: pearls
+// perk: only for families with that status, never sold: 'ambassador'
+// (a founding ambassador parent) or 'beta' (beta testers), see familyPerks
 const I = (id, kind, name, opts) => ({ id, kind, name, ...opts });
 export const CATALOGUE = [
   // Shells
@@ -53,6 +55,7 @@ export const CATALOGUE = [
   I('s_trench',   'shell', 'Trench Explorer',{ level: 22, colour: '#7c3aed', rank: true }),
   I('s_abyss',    'shell', 'Abyss Voyager',  { level: 27, colour: '#1d4f86', rank: true }),
   I('s_kraken',   'shell', 'Kraken',         { level: 32, colour: '#c026d3', rank: true }),
+  I('s_founder',  'shell', 'Founding gold',  { perk: 'ambassador', colour: '#f2c14e' }),
   // Patterns
   I('p_plain',    'pattern', 'Plain',        { level: 1 }),
   I('p_ridges',   'pattern', 'Ridges',       { level: 2 }),
@@ -100,6 +103,7 @@ export const CATALOGUE = [
   I('f_waves',    'frame', 'Waves',          { price: 80 }),
   I('f_shells',   'frame', 'Shells',         { price: 100 }),
   I('f_gold',     'frame', 'Gold',           { price: 200 }),
+  I('f_founding', 'frame', 'Founding Family',{ perk: 'ambassador' }),
   // Titles (under your name)
   I('t_none',     'title', 'No title',       { level: 1 }),
   I('t_rookie',   'title', 'Revision Rookie',{ level: 1 }),
@@ -113,6 +117,8 @@ export const CATALOGUE = [
   I('t_seaweed',  'title', 'Seaweed Scholar',{ price: 70 }),
   I('t_barnacle', 'title', 'Barnacle Brain', { price: 70 }),
   I('t_unstick',  'title', 'Unstickable',    { price: 150 }),
+  I('t_founding', 'title', 'Founding Family',{ perk: 'ambassador' }),
+  I('t_beta',     'title', 'Beta Crew',      { perk: 'beta' }),
 ];
 export const item = id => CATALOGUE.find(c => c.id === id) || null;
 // The priced items, as the rules hold them
@@ -129,24 +135,35 @@ export function pearlBalance(profile, level) {
 }
 
 /* ── What you have ────────────────────────────────────────── */
-export function owns(profile, level, id) {
+// Family perks: a Set of 'ambassador' and/or 'beta', from the student's own
+// record and their parents' (users.ambassador, users.betaTester: only admins
+// and the Worker set these). Worked out on the page (profile.html).
+export function perksOf(...records) {
+  const p = new Set();
+  records.filter(Boolean).forEach(r => { if (r.ambassador === true) p.add('ambassador'); if (r.betaTester === true) p.add('beta'); });
+  return p;
+}
+export const PERK_TEXT = { ambassador: '🌟 Founding families', beta: '🧪 Beta testers' };
+
+export function owns(profile, level, id, perks) {
   const it = item(id); if (!it) return false;
+  if (it.perk) return !!perks?.has?.(it.perk);
   if (it.level) return (level || 1) >= it.level;
   return (profile?.shopOwned || []).includes(id);
 }
 // What's worn, falling back to the defaults for anything not owned
 // (so a record edited by hand still only shows what was earned)
-export function wornLimpet(profile, level) {
+export function wornLimpet(profile, level, perks) {
   const want = { ...DEFAULT_LIMPET, ...(profile?.limpet || {}) };
   const out = {};
   for (const k of KINDS.map(k => k.id)) {
     const id = want[k];
-    out[k] = item(id)?.kind === k && owns(profile, level, id) ? id : DEFAULT_LIMPET[k];
+    out[k] = item(id)?.kind === k && owns(profile, level, id, perks) ? id : DEFAULT_LIMPET[k];
   }
   out.on = profile?.limpet?.on;
   return out;
 }
-export const titleText = (profile, level) => { const t = wornLimpet(profile, level).title; return t === 't_none' ? '' : item(t).name; };
+export const titleText = (profile, level, perks) => { const t = wornLimpet(profile, level, perks).title; return t === 't_none' ? '' : item(t).name; };
 // Whether their picture shows the limpet: their choice, else on unless
 // they use the focused look (A level and beyond starts with initials)
 export function limpetIsPicture(profile, look) {
@@ -264,6 +281,7 @@ function frameSvg(f, rankColour) {
       return `<path d="M${pts.join(' L')} Z" fill="none" stroke="#1fa6a0" stroke-width="3.4" stroke-linejoin="round"/>`;
     }
     case 'f_shells': return ring('#f3d9c9', 3) + around(10, (x, y, a) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(a + 90).toFixed(0)})"><path d="M0 -5 L-5 3 Q0 6 5 3 Z" fill="#f7b59b" stroke="#d27c5c" stroke-width="1"/><path d="M0 -5 V4 M0 -5 L-2.5 4 M0 -5 L2.5 4" stroke="#d27c5c" stroke-width=".7"/></g>`);
+    case 'f_founding': return ring('#14b8a6', 4) + around(6, (x, y) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><path d="M0 -6 L1.8 -1.9 L6 -1.6 L2.8 1.3 L3.7 5.4 L0 3.2 L-3.7 5.4 L-2.8 1.3 L-6 -1.6 L-1.8 -1.9 Z" fill="#f2c14e" stroke="#b8860b" stroke-width="1" stroke-linejoin="round"/></g>`);
     case 'f_gold': return ring('#e0a800', 5) + `<circle cx="50" cy="50" r="44" fill="none" stroke="#ffe27a" stroke-width="1.5"/>` + around(4, (x, y) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff6c9" stroke="#c99200" stroke-width="1"/>`);
     default: return '';
   }

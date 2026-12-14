@@ -165,7 +165,7 @@ service cloud.firestore {
         return (!hasRole(newData(), 'student') || studentSelfSignupOn())
           && (!hasRole(newData(), 'admin') || adminInvite(newData().get('inviteCode', '')))
           && newData().get('plan', null) != 'plus' && newData().get('tier', null) != 'plus'
-          && !newData().keys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'parentConfirmedAt', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy'])
+          && !newData().keys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'parentConfirmedAt', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy', 'betaTester'])
           // Students signing themselves up give an age band; 13 to 15s get at
           // most 7 days before a parent must join
           && (!hasRole(newData(), 'student') || newData().get('ageBand', '') in ['13-15', '16+'])
@@ -176,7 +176,7 @@ service cloud.firestore {
       function studentCreateOK() {
         return newData().get('role', '') == 'student'
           && newData().get('roles', ['student']) == ['student']
-          && !newData().keys().hasAny(['accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy'])
+          && !newData().keys().hasAny(['accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy', 'betaTester'])
           && newData().get('plan', null) != 'plus' && newData().get('tier', null) != 'plus'
           && ((newData().get('parentUid', '') == me() && hasRole(userDoc(me()), 'parent'))
               || (newData().get('teacherUid', '') == me() && newData().get('teacherIds', []) == [me()]
@@ -224,7 +224,8 @@ service cloud.firestore {
                                       'remindersAllowed',                               // a parent allows reminders
                                       'weeklyGoalMin',                                  // a parent's minimum weekly goal
                                       'deleted',                                        // Recently deleted: the Worker only
-                                      'linkedAdults'])                                  // who may read my record: the Worker only
+                                      'linkedAdults',                                   // who may read my record: the Worker only
+                                      'betaTester'])                                    // beta testers: admins only (Beta Crew unlocks)
           && accountNoOK()
           && shopOK()
           && !gainsPlus()
@@ -236,7 +237,7 @@ service cloud.firestore {
       }
       // A parent editing their student: anything except roles, paid plan and teacher links
       function guardianUpdateOK() {
-        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy']) && !gainsPlus();
+        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy', 'betaTester']) && !gainsPlus();
       }
       // Accepting an invite that shares this student: add only yourself as a guardian.
       // 🔒 The invite must come from this student's own parent or guardian.

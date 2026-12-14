@@ -4,10 +4,10 @@
 // and drawing; firestore.rules checks every purchase).
 //   mountLimpetShop(box, { uid, profile, level, look, preview, onChange })
 // ═══════════════════════════════════════════════════════════
-import { db } from './firebase-config.js?v=20261214k';
+import { db } from './firebase-config.js?v=20261214l';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { KINDS, CATALOGUE, item, owns, wornLimpet, pearlBalance, limpetSvg, avatarHtml, pearlIcon, limpetIsPicture,
-         PEARLS_PER_LEVEL, PEARLS_PER_BADGE } from './shop.js?v=20261214k';
+import { KINDS, CATALOGUE, item, owns, wornLimpet, pearlBalance, limpetSvg, avatarHtml, pearlIcon, limpetIsPicture, PERK_TEXT,
+         PEARLS_PER_LEVEL, PEARLS_PER_BADGE } from './shop.js?v=20261214l';
 
 const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const toast = (m, t) => window.showToast && window.showToast(m, t);
@@ -35,16 +35,18 @@ const CSS = `
 @media (max-width: 600px) { .ls-top { flex-direction: column; text-align: center; } .ls-pearls { justify-content: center; } .ls-toggle { justify-content: center; } }
 `;
 
-export function mountLimpetShop(box, { uid, profile, level, look, preview = false, rankColour = null, onChange = () => {} }) {
+export function mountLimpetShop(box, { uid, profile, level, look, preview = false, rankColour = null, perks = new Set(), onChange = () => {} }) {
   if (!document.getElementById('ls-css')) { const s = document.createElement('style'); s.id = 'ls-css'; s.textContent = CSS; document.head.appendChild(s); }
   let kind = 'shell';
   let busy = false;
 
   const draw = () => {
-    const worn = wornLimpet(profile, level);
+    const worn = wornLimpet(profile, level, perks);
     const bal = pearlBalance(profile, level);
     const pic = limpetIsPicture(profile, look);
-    const items = CATALOGUE.filter(c => c.kind === kind && (!c.rank || owns(profile, level, c.id) || c.level <= level + 5));
+    // Rank shells show from 5 levels before; family perks only if you have them
+    const items = CATALOGUE.filter(c => c.kind === kind && (!c.rank || owns(profile, level, c.id) || c.level <= level + 5)
+      && (!c.perk || owns(profile, level, c.id, perks)));
     box.innerHTML = `
       <div class="ls-top">
         <div class="ls-pool" style="background:${item(worn.bg)?.colour || '#d6eff2'}">${limpetSvg(worn, { size: 124 })}</div>
@@ -63,13 +65,14 @@ export function mountLimpetShop(box, { uid, profile, level, look, preview = fals
   };
 
   function cardHtml(it, worn, bal) {
-    const have = owns(profile, level, it.id);
+    const have = owns(profile, level, it.id, perks);
     const isWorn = worn[it.kind] === it.id;
     let prev;
     if (it.kind === 'frame' || it.kind === 'bg') prev = avatarHtml({ size: 52, rankColour, picture: true, limpet: { ...worn, [it.kind]: it.id } });
     else if (it.kind === 'title') prev = `<span class="ls-title-chip">${it.id === 't_none' ? '—' : esc(it.name)}</span>`;
     else prev = limpetSvg({ ...worn, [it.kind]: it.id }, { size: 64, still: true, label: it.name });
     const state = isWorn ? 'Wearing ✓'
+      : have && it.perk ? PERK_TEXT[it.perk]
       : have ? 'Tap to wear'
       : it.level ? `🔒 Level ${it.level}`
       : `${pearlIcon(13)} ${it.price}`;
@@ -82,7 +85,7 @@ export function mountLimpetShop(box, { uid, profile, level, look, preview = fals
 
   // What's worn, as saved (only ids from the catalogue)
   function cleanLimpet() {
-    const w = wornLimpet(profile, level);
+    const w = wornLimpet(profile, level, perks);
     const out = {};
     KINDS.forEach(k => { out[k.id] = w[k.id]; });
     if (typeof profile.limpet?.on === 'boolean') out.on = profile.limpet.on;
@@ -109,7 +112,7 @@ export function mountLimpetShop(box, { uid, profile, level, look, preview = fals
   async function choose(id) {
     const it = item(id); if (!it) return;
     const worn = cleanLimpet();
-    if (owns(profile, level, id)) {
+    if (owns(profile, level, id, perks)) {
       if (worn[it.kind] === id) return;
       await save({ limpet: { ...worn, [it.kind]: id } }, `${it.name} on`);
       return;
