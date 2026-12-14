@@ -526,3 +526,42 @@ test('Tide pearls count towards what a student can spend', async () => {
   await seedShopper({ tidePearls: 40, shopOwned: ['t_regular'], pearlsSpent: 40 });   // 60 + 40 earned, 40 spent
   await assertSucceeds(buy('S', ['t_regular', 'b_sunset'], 90, 'b_sunset'));
 });
+
+// ── Friends and friend leagues (FB-16 step 3) ──
+// S2 has code FR-AAAAA; S asks S2; pair id S_S2
+async function seedFriends(status = null) {
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'friendCodes/FR-AAAAA'), { uid: 'S2', first: 'Student S', at: 1 });
+    await setDoc(doc(db, 'friendCodes/FR-BBBBB'), { uid: 'X', first: 'Stranger X', at: 1 });
+    await setDoc(doc(db, 'leagueCards/S2'), { name: 'Student S', pts: 40, week: '2026-12-14', friends: ['S'] });
+    if (status) await setDoc(doc(db, 'friends/S_S2'), { members: ['S', 'S2'], by: 'S', to: 'S2', names: { S: 'Student S', S2: 'Student S' }, status, at: 1, code: 'FR-AAAAA' });
+  });
+}
+const ask = (who = 'S', code = 'FR-AAAAA', to = 'S2') => setDoc(doc(as(who), 'friends/S_S2'), { members: ['S', 'S2'], by: who, to, names: { S: 'Student S', S2: 'Student S' }, status: 'pending', at: 1, code });
+test('a student makes their own friend code', () => assertSucceeds(setDoc(doc(as('S'), 'friendCodes/FR-CCCCC'), { uid: 'S', first: 'Student S', at: 1 })));
+test('a parent cannot make a friend code', () => assertFails(setDoc(doc(as('P'), 'friendCodes/FR-DDDDD'), { uid: 'P', first: 'Parent', at: 1 })));
+test('nobody makes a friend code for someone else', () => assertFails(setDoc(doc(as('S'), 'friendCodes/FR-EEEEE'), { uid: 'S2', first: 'x', at: 1 })));
+test('a student asks a friend using their code', async () => { await seedFriends(); await assertSucceeds(ask()); });
+test('a friend request needs the other student\'s own code', async () => { await seedFriends(); await assertFails(ask('S', 'FR-BBBBB')); });
+test('the one asked accepts', async () => { await seedFriends('pending'); await assertSucceeds(updateDoc(doc(as('S2'), 'friends/S_S2'), { status: 'accepted', at: 2 })); });
+test('the one who asked cannot accept for them', async () => { await seedFriends('pending'); await assertFails(updateDoc(doc(as('S'), 'friends/S_S2'), { status: 'accepted', at: 2 })); });
+test('a stranger cannot see a friendship', async () => { await seedFriends('accepted'); await assertFails(getDoc(doc(as('X'), 'friends/S_S2'))); });
+test('friends read each other\'s league card', async () => { await seedFriends('accepted'); await assertSucceeds(getDoc(doc(as('S'), 'leagueCards/S2'))); });
+test('league cards are closed before a request is accepted', async () => { await seedFriends('pending'); await assertFails(getDoc(doc(as('S'), 'leagueCards/S2'))); });
+test('a stranger cannot read a league card', async () => { await seedFriends('accepted'); await assertFails(getDoc(doc(as('X'), 'leagueCards/S2'))); });
+test('a student\'s parent reads their league card', async () => { await seedFriends('accepted'); await assertSucceeds(getDoc(doc(as('Q'), 'leagueCards/S2'))); });
+test('a parent of either student can see and end a friendship', async () => {
+  await seedFriends('accepted');
+  await assertSucceeds(getDoc(doc(as('P'), 'friends/S_S2')));
+  await assertSucceeds(updateDoc(doc(as('P'), 'friends/S_S2'), { status: 'removed', at: 3 }));
+});
+test('another family\'s parent cannot end a friendship', async () => { await seedFriends('accepted'); await assertFails(updateDoc(doc(as('PLUS'), 'friends/S_S2'), { status: 'removed', at: 3 })); });
+test('students cannot mark parents as told', async () => { await seedFriends('accepted'); await assertFails(updateDoc(doc(as('S'), 'friends/S_S2'), { notifiedAt: 5 })); });
+test('a student writes only their own league card', () => assertFails(setDoc(doc(as('S'), 'leagueCards/S2'), { name: 'x', pts: 0, week: 'w' })));
+test('a league card cannot claim silly points', () => assertFails(setDoc(doc(as('S'), 'leagueCards/S'), { name: 'S', pts: 99999, week: 'w' })));
+test('a league prize needs a new week settled', async () => {
+  await assertFails(updateDoc(doc(as('S'), 'users/S'), { leaguePearls: 30 }));
+  await assertSucceeds(updateDoc(doc(as('S'), 'users/S'), { leaguePearls: 30, leagueSettled: '2026-12-07' }));
+});
+test('a league prize is 30 pearls at most', () => assertFails(updateDoc(doc(as('S'), 'users/S'), { leaguePearls: 100, leagueSettled: '2026-12-07' })));

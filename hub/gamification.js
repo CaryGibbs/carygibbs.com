@@ -3,10 +3,10 @@
 // XP, levels, badges, streaks
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261214n';
-import { logEvent } from './log.js?v=20261214n';
-import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261214n';
-import { weekInfo, loadWeeklySettings } from './weekly.js?v=20261214n';
+import { db } from './firebase-config.js?v=20261214o';
+import { logEvent } from './log.js?v=20261214o';
+import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261214o';
+import { weekInfo, loadWeeklySettings } from './weekly.js?v=20261214o';
 import {
   doc, getDoc, updateDoc, arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -304,6 +304,7 @@ export const BADGE_FAMILIES = [
   { id: 'study',    name: 'Study time',       icon: '📖', blurb: 'Time spent learning, not just quizzing' },
   { id: 'levels',   name: 'Levels',           icon: '🏆', blurb: 'Earn XP to level up' },
   { id: 'tide',     name: 'Tide Tasks',       icon: '🌊', blurb: 'Finish all three Tide Tasks in a day (a Full tide)' },
+  { id: 'league',   name: 'Friends league',   icon: '👑', blurb: 'Win a week in your friends league' },
 ];
 
 const B = (id, family, tier, metric, target, name, icon, desc) =>
@@ -315,6 +316,11 @@ export const BADGES = [
   B('tide_7',   'tide', 2, 'fullTides', 7,   'High Water',    '🌊', '7 Full tides'),
   B('tide_30',  'tide', 3, 'fullTides', 30,  'Tidal Force',   '🌊', '30 Full tides'),
   B('tide_100', 'tide', 4, 'fullTides', 100, 'Master of Tides','🌊', '100 Full tides'),
+  // Friends league (friends.js): weeks won
+  B('league_1',  'league', 1, 'leagueWins', 1,  'Week Winner',   '👑', 'Won a week in your friends league'),
+  B('league_5',  'league', 2, 'leagueWins', 5,  'Pool Champion', '👑', 'Won 5 weeks in your friends league'),
+  B('league_15', 'league', 3, 'leagueWins', 15, 'Reef Royalty',  '👑', 'Won 15 weeks in your friends league'),
+  B('league_40', 'league', 4, 'leagueWins', 40, 'Legend of the League', '👑', 'Won 40 weeks in your friends league'),
   // Showing up: distinct days with a quiz (rewards consistency without the pressure of an unbroken streak)
   B('days_3',   'days', 1, 'studyDays', 3,   'Getting Going',   '📅', 'Revised on 3 different days'),
   B('days_10',  'days', 2, 'studyDays', 10,  'Regular',         '🗓️', 'Revised on 10 different days'),
@@ -475,6 +481,7 @@ export const REPEATS = {
   sheets:   { base: 'sheet_15',     metric: 'cheatSheets',    first: 30,   step: 15,   desc: n => `Read ${n} different cheat sheets` },
   review:   { base: 'review_100',   metric: 'reviews',        first: 200,  step: 100,  desc: n => `Finished ${n} reviews` },
   memory:   { base: 'memory_250',   metric: 'longTerm',       first: 500,  step: 250,  desc: n => `${n} questions remembered for 2 weeks or more` },
+  league:   { base: 'league_40',    metric: 'leagueWins',     first: 60,   step: 20,   desc: n => `Won ${n} weeks in your friends league` },
   tide:     { base: 'tide_100',     metric: 'fullTides',      first: 150,  step: 50,   desc: n => `${n} Full tides` },
   study:    { base: 'study_600',    metric: 'studyMins',      first: 1200, step: 600,  desc: n => `${Math.round(n / 60)} hours of studying` },
 };
@@ -672,6 +679,7 @@ export function computeMetrics(profile) {
     longTerm:       Object.values(profile.srs || {}).filter(e => e && e.b >= 3).length,
     level:          getLevelInfo(profile.xp || 0).current.level,
     fullTides:      profile.tideFull || 0,
+    leagueWins:     profile.leagueWins || 0,
   };
 }
 

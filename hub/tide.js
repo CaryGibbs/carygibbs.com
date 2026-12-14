@@ -17,7 +17,7 @@
 //   tideLog     { 'yyyy-mm-dd': tasks done }        last 3 weeks
 //   tidePearls  total pearls from Tide Tasks (rules: grows by 45 at most a write)
 //   tideFull    number of Full tides (badges)
-//   league      { week: Monday 'yyyy-mm-dd', pts, at }
+//   league      { week: Monday 'yyyy-mm-dd', pts, at }, leaguePrev (last week's)
 // No imports, so it can be tested on its own.
 // ═══════════════════════════════════════════════════════════
 
@@ -162,6 +162,8 @@ export function tideToday(profile, { uid = '', due = 0, now = new Date() } = {})
   const pts = weekPoints(after, now);
   if (profile.league?.week !== week || profile.league?.pts !== pts) {
     update = { ...(update || {}), league: { week, pts, at: Date.now() } };
+    // Keep last week's total for the friend league prizes (friends.js)
+    if (profile.league?.week && profile.league.week !== week) update.leaguePrev = { week: profile.league.week, pts: profile.league.pts || 0 };
   }
   return { day, tasks, doneN: doneIds.length, full, update, newly, fullNow, pearlsNow };
 }

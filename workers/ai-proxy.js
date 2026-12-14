@@ -109,6 +109,10 @@
 //                       encouraging message on the student's hub, and their
 //                       phone if reminders are on (not after 9pm, held until
 //                       after school on weekdays). One a day per student.
+//   action 'friendNotify' a student in a friendship that's just been accepted
+//                       (friends/{a_b}): emails both students' parents and
+//                       carers once (notifiedAt), with what friends can see
+//                       and how to remove them (FB-16, Dec 2026)
 //   action 'calFeed'      the student, their parent or carer, or an admin: the
 //                       private calendar link for the study plan and exams
 //                       (mode get / make / settings / reset / off / file)
@@ -438,6 +442,13 @@ export default {
       if (!user) return fail(401, 'Please sign in to use this');
       try { return reply(200, await sendNudge(env, user, body)); }
       catch (e) { return fail(e.status || 500, e.message || "The nudge didn't send"); }
+    }
+
+    // ── Friends: tell both students' parents when a friendship starts ──
+    if (body.action === 'friendNotify') {
+      if (!user) return fail(401, 'Please sign in to use this');
+      try { return reply(200, await friendNotify(env, user, body, origin)); }
+      catch (e) { return fail(e.status || 500, e.message || "The parent emails didn't send"); }
     }
 
     // ── Calendar link: study plan and exams in the student's own calendar ──
@@ -4721,6 +4732,53 @@ async function sendNudge(env, user, body) {
     updateMask: { fieldPaths: ['expireAt', 'delivery'] } }]).catch(() => {});
   await workerLog(tok, user.uid, me, 'student.nudge', `Nudge sent (${{ phone: 'Home page and phone', later: 'Home page now, phone after school', app: 'Home page' }[delivery]}), ${message.length} characters`, { name: st.name || first, id: sid });
   return { ok: true, delivery };
+}
+
+/* ── Friends (hub/friends.js): parents are told when a friendship starts ──
+   Called by either student once they're friends. Sends once (notifiedAt),
+   to each student's parents and carers, naming the friend by first name and
+   initial only. */
+async function friendNotify(env, user, body, origin) {
+  const id = String(body.pair || '');
+  if (!/^[A-Za-z0-9]{10,128}_[A-Za-z0-9]{10,128}$/.test(id)) throw oops(400, 'No friendship given');
+  const tok = await serviceToken(env);
+  const pair = await fsGet(tok, `friends/${id}`);
+  if (!pair || !(pair.members || []).includes(user.uid)) throw oops(404, "We couldn't find that friendship");
+  if (pair.status !== 'accepted') return { ok: true, sent: 0, note: 'Not friends yet' };
+  if (pair.notifiedAt) return { ok: true, sent: 0, note: 'Already told' };
+  // Mark first, so two quick calls don't send twice
+  await fsCommit(tok, [{ update: { name: `${DOCS}/friends/${id}`, fields: { notifiedAt: fsVal(Date.now()) } }, updateMask: { fieldPaths: ['notifiedAt'] } }]);
+  const site = siteFor(origin);
+  const [a, b] = pair.members;
+  const studs = { [a]: await fsGet(tok, `users/${a}`).catch(() => null), [b]: await fsGet(tok, `users/${b}`).catch(() => null) };
+  let sent = 0;
+  for (const sid of [a, b]) {
+    const st = studs[sid]; if (!st || st.deleted) continue;
+    const other = sid === a ? b : a;
+    const first = firstName(st.name) || 'Your student';
+    const friend = escH(pair.names?.[other] || 'a friend');
+    const parents = await Promise.all(parentsOfDoc(st).map(pid => fsGet(tok, `users/${pid}`).catch(() => null)));
+    for (const p of parents) {
+      if (!p?.email || p.deleted) continue;
+      const parts = {
+        heading: `${first} has a new friend on Lobe Limpet`,
+        paras: [
+          `Hi${firstName(p.name) ? ' ' + escH(firstName(p.name)) : ''},`,
+          `${escH(first)} and <b>${friend}</b> are now friends on Lobe Limpet, so they're in each other's weekly friends league.`,
+          `Friends only see each other's first name and initial, limpet picture, level and weekly league points. They can't see scores or subjects, and there's no chat or messaging.`,
+          `If you'd rather they weren't friends, you can remove them in Lobe Limpet: My students, then ${escH(first)}'s Progress.`,
+        ],
+        button: { label: `See ${first}'s friends`, url: `${site}/parent.html#students` },
+        footer: `We tell parents and carers whenever a student adds a friend. Questions? Just reply to this email.`,
+      };
+      try {
+        await resendSend(env, { to: p.email, subject: `${first} has a new friend on Lobe Limpet`, html: emailHtml(parts), text: emailText(parts), kind: 'friend_added' });
+        sent++;
+      } catch (e) { console.warn('Friend email', e.message); }
+    }
+  }
+  await workerLog(tok, user.uid, studs[user.uid], 'student.friend', `Friends: parents told (${sent} email${sent === 1 ? '' : 's'})`, { name: pair.names?.[user.uid] || '', id: user.uid }).catch(() => {});
+  return { ok: true, sent };
 }
 
 // Nudges held back during school hours: sent from the reminders run
