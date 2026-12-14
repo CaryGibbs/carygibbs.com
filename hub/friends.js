@@ -16,13 +16,13 @@
 //                         icon, colour, week, pts, prev, friends, at }
 //   users: leaguePearls, leagueSettled (week), leagueWins
 // ═══════════════════════════════════════════════════════════
-import { db } from './firebase-config.js?v=20261214r';
+import { db } from './firebase-config.js?v=20261214s';
 import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261214r';
-import { getLevelInfo, checkBadges } from './gamification.js?v=20261214r';
-import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261214r';
-import { mondayOf, isoDay } from './tide.js?v=20261214r';
-import { lookFor } from './looks.js?v=20261214r';
+import { workerAction } from './ai.js?v=20261214s';
+import { getLevelInfo, checkBadges } from './gamification.js?v=20261214s';
+import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261214s';
+import { mondayOf, isoDay } from './tide.js?v=20261214s';
+import { lookFor } from './looks.js?v=20261214s';
 
 export const PRIZES = [30, 20, 10];
 export const MIN_LEAGUE = 3;
@@ -239,7 +239,7 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
     if (using && !preview) myCard = await saveCard(uid, profile, { pairs }).catch(e => { console.warn('League card', e.message); return null; });
     const cards = await friendCards(friendIds);
     if (!preview && friendIds.length) won = won || await settle(uid, profile, cards, friendIds).catch(e => { console.warn('League prize', e.message); return null; });
-    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261214r').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
+    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261214s').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
     const me = myCard || { name: shortName(profile.name), pts: profile.league?.week === week ? profile.league.pts : 0 };
     const rows = ranked([{ uid, name: me.name, pts: me.pts || 0, card: myCard || me },
       ...friendIds.map(id => ({ uid: id, name: cards[id]?.name || '', fallback: pairs.find(p => p.members.includes(id))?.names?.[id], pts: ptsFor(cards[id], week), card: cards[id] }))]);
@@ -292,14 +292,16 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
     const { wrap, close } = overlay('Add a friend', `
       <p class="fl-sub">Ask your friend for their friend code. They'll find it in their Friends league under <b>Share my code</b>.</p>
       <label class="fl-label" for="fl-code-in">Their friend code</label>
-      <div class="fl-inrow"><span class="fl-pre">FR-</span><input id="fl-code-in" class="fl-in" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AB3CD" inputmode="text"></div>
+      <div class="fl-inrow"><span class="fl-pre">FR-</span><input id="fl-code-in" class="fl-in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AB3CD" inputmode="text"></div>
       <div class="fl-found" id="fl-found" aria-live="polite"></div>
       <p class="fl-sub" style="margin-top:10px">Once they say yes, you'll be in each other's league. Friends see your first name, limpet, level and weekly points, nothing else, and your parents are told.</p>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn btn-ghost" data-a="cancel">Cancel</button><button class="btn btn-primary" data-a="send" disabled>Send friend request</button></div>`);
     const input = wrap.querySelector('#fl-code-in'), found = wrap.querySelector('#fl-found'), send = wrap.querySelector('[data-a="send"]');
     let match = null, seq = 0;
+    // Pasting a whole message or link works too: find the FR- code inside it
+    const pick = v => { const m = /FR-?([A-HJ-NP-Z2-9]{5})(?![A-Z0-9])/i.exec(String(v)); return m ? m[1].toUpperCase() : String(v).toUpperCase().replace(/^FR-?/, '').replace(/[^A-Z0-9]/g, '').slice(0, 5); };
     const check = async () => {
-      const raw = input.value.toUpperCase().replace(/^FR-?/, '').replace(/[^A-Z0-9]/g, '').slice(0, 5);
+      const raw = pick(input.value);
       if (input.value !== raw) input.value = raw;
       match = null; send.disabled = true; found.className = 'fl-found';
       if (raw.length < 5) { found.textContent = ''; return; }
@@ -339,8 +341,9 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
       <p class="fl-sub">Give this to friends you know. They tap <b>Add a friend</b> in their Friends league and type it in. Friends without an account can open your link to sign up.</p>
       <div class="fl-code">${esc(code)}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
-        <button class="btn btn-primary" data-s="share">Share link</button><button class="btn btn-secondary" data-s="copy">Copy link</button>
+        <button class="btn btn-primary" data-s="share">Share link</button><button class="btn btn-secondary" data-s="copy">Copy link</button><button class="btn btn-secondary" data-s="code">Copy code</button>
       </div>`);
+    wrap.querySelector('[data-s="code"]').onclick = async () => { try { await navigator.clipboard.writeText(code); toast(`Copied ${code}`, 'success'); } catch (e) { prompt('Copy this:', code); } };
     wrap.querySelector('[data-s="copy"]').onclick = async () => { try { await navigator.clipboard.writeText(text); toast('Copied', 'success'); } catch (e) { prompt('Copy this:', text); } };
     wrap.querySelector('[data-s="share"]').onclick = async () => {
       if (navigator.share) { try { await navigator.share({ title: 'Lobe Limpet', text }); } catch (e) {} }
