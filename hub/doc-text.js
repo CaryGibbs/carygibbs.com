@@ -206,6 +206,10 @@ export async function pdfPaperPictures(file, { max = AI_MAX_PAGES, long = 1568, 
       const ops = await page.getOperatorList();
       boxes = pagePhotoBoxes(ops, lib.OPS, base, base.width, base.height);
       strokes = ops.fnArray.filter(f => f === lib.OPS.stroke).length;   // pen strokes: handwriting or ink drawn on the page
+      // A page with plenty of real text (a digital worksheet or exam paper with a few figures in it)
+      // is read whole, as before: only pages that are mostly photos are split up
+      const text = (await page.getTextContent()).items.map(x => x.str || '').join('').replace(/\s+/g, '').length;
+      if (text >= 300) boxes = [];
     } catch (e) { boxes = []; }
     const collage = boxes.length >= 2 || (boxes.length === 1 && boxes[0].w * boxes[0].h < base.width * base.height * 0.55);
     const whole = Math.min(2.5, long / Math.max(base.width, base.height));
