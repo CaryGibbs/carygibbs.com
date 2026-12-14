@@ -12,11 +12,11 @@
 // Nothing is saved. See claude/today-plan.md.
 // ============================================================
 
-import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261214m';
-import { activeFocus, focusTopics } from './focus.js?v=20261214m';
-import { practiseHref } from './paper-insights.js?v=20261214m';
-import { upcomingTests } from './tests.js?v=20261214m';
-import { kindBadge } from './kinds.js?v=20261214m';
+import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261214n';
+import { activeFocus, focusTopics } from './focus.js?v=20261214n';
+import { practiseHref } from './paper-insights.js?v=20261214n';
+import { upcomingTests } from './tests.js?v=20261214n';
+import { kindBadge } from './kinds.js?v=20261214n';
 
 // Which of the five kinds of revision a step is (kinds.js)
 export const stepKind = s => s.kind === 'review' ? 'review' : s.kind === 'test-focus' ? 'followup' : s.icon === 'book-open' ? 'learn' : 'quiz';
@@ -130,7 +130,7 @@ export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, r
 }
 
 /* The card. head: the goal ring and chips (HTML from the hub), steps from todaySteps. */
-export function todayPlanHtml({ steps, head = '', allDoneText = '' }) {
+export function todayPlanHtml({ steps, head = '', tail = '', allDoneText = '' }) {
   const next = steps.find(s => !s.done);
   const left = steps.filter(s => !s.done).reduce((a, s) => a + (s.mins || 0), 0);
   const rows = steps.map((s, i) => {
@@ -152,6 +152,7 @@ export function todayPlanHtml({ steps, head = '', allDoneText = '' }) {
     ${head}
     ${steps.length ? `<ol class="tp-steps">${rows}</ol>` : ''}
     <div class="tp-foot">${start}</div>
+    ${tail}
   </div>`;
 }
 

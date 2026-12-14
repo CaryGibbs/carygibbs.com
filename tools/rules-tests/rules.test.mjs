@@ -513,3 +513,16 @@ test('a parent cannot make themselves a founding ambassador', () => assertFails(
 test('signing up as a beta tester is refused', () => assertFails(setDoc(doc(as('NEW'), 'users/NEW'), { role: 'parent', roles: ['parent'], betaTester: true })));
 test('an admin can make someone a beta tester', () => assertSucceeds(updateDoc(doc(as('A'), 'users/P'), { betaTester: true })));
 test('a student reads their parent\'s record (for family perks)', () => assertSucceeds(getDoc(doc(as('S'), 'users/P'))));
+
+// ── Tide Tasks pearls (FB-16 step 2): only grow, 45 at most in one save ──
+test('a student saves Tide Task pearls', () => assertSucceeds(updateDoc(doc(as('S'), 'users/S'), { tidePearls: 45, tideFull: 1 })));
+test('a student cannot add more than 45 Tide pearls at once', () => assertFails(updateDoc(doc(as('S'), 'users/S'), { tidePearls: 500 })));
+test('Tide pearls never go down', async () => {
+  await env.withSecurityRulesDisabled(async ctx => { await updateDoc(doc(ctx.firestore(), 'users/S'), { tidePearls: 30 }); });
+  await assertFails(updateDoc(doc(as('S'), 'users/S'), { tidePearls: 0 }));
+});
+test('a parent cannot give their student Tide pearls', () => assertFails(updateDoc(doc(as('P'), 'users/S'), { tidePearls: 10 })));
+test('Tide pearls count towards what a student can spend', async () => {
+  await seedShopper({ tidePearls: 40, shopOwned: ['t_regular'], pearlsSpent: 40 });   // 60 + 40 earned, 40 spent
+  await assertSucceeds(buy('S', ['t_regular', 'b_sunset'], 90, 'b_sunset'));
+});

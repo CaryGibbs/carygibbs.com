@@ -165,7 +165,7 @@ service cloud.firestore {
         return (!hasRole(newData(), 'student') || studentSelfSignupOn())
           && (!hasRole(newData(), 'admin') || adminInvite(newData().get('inviteCode', '')))
           && newData().get('plan', null) != 'plus' && newData().get('tier', null) != 'plus'
-          && !newData().keys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'parentConfirmedAt', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy', 'betaTester'])
+          && !newData().keys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'parentConfirmedAt', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy', 'betaTester', 'tidePearls', 'tideFull'])
           // Students signing themselves up give an age band; 13 to 15s get at
           // most 7 days before a parent must join
           && (!hasRole(newData(), 'student') || newData().get('ageBand', '') in ['13-15', '16+'])
@@ -176,7 +176,7 @@ service cloud.firestore {
       function studentCreateOK() {
         return newData().get('role', '') == 'student'
           && newData().get('roles', ['student']) == ['student']
-          && !newData().keys().hasAny(['accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy', 'betaTester'])
+          && !newData().keys().hasAny(['accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy', 'betaTester', 'tidePearls', 'tideFull'])
           && newData().get('plan', null) != 'plus' && newData().get('tier', null) != 'plus'
           && ((newData().get('parentUid', '') == me() && hasRole(userDoc(me()), 'parent'))
               || (newData().get('teacherUid', '') == me() && newData().get('teacherIds', []) == [me()]
@@ -214,7 +214,15 @@ service cloud.firestore {
               && !(item in was)
               && d.get('shopOwned', []) == was.concat([item])
               && d.get('pearlsSpent', 0) == resource.data.get('pearlsSpent', 0) + shopPrices()[item]
-              && d.get('pearlsSpent', 0) <= (d.get('level', 1) - 1) * 10 + d.get('badges', []).size() * 5);
+              && d.get('pearlsSpent', 0) <= (d.get('level', 1) - 1) * 10 + d.get('badges', []).size() * 5 + d.get('tidePearls', 0));
+      }
+      // Tide Tasks (tide.js): pearls only grow, by at most 45 (three tasks
+      // and the Full tide bonus) in one save
+      function tideOK() {
+        let was = resource.data.get('tidePearls', 0);
+        let now = newData().get('tidePearls', 0);
+        return !changedKeys().hasAny(['tidePearls'])
+          || (now is int && now >= was && now - was <= 45);
       }
       // Editing yourself: can't change plan or who your parents are; can only
       // add admin with a valid admin invite
@@ -228,6 +236,7 @@ service cloud.firestore {
                                       'betaTester'])                                    // beta testers: admins only (Beta Crew unlocks)
           && accountNoOK()
           && shopOK()
+          && tideOK()
           && !gainsPlus()
           // Show me how (hintsOff): a parent's setting once a student has a parent
           && (!changedKeys().hasAny(['hintsOff'])
@@ -237,7 +246,7 @@ service cloud.firestore {
       }
       // A parent editing their student: anything except roles, paid plan and teacher links
       function guardianUpdateOK() {
-        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy', 'betaTester']) && !gainsPlus();
+        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy', 'betaTester', 'tidePearls', 'tideFull']) && !gainsPlus();
       }
       // Accepting an invite that shares this student: add only yourself as a guardian.
       // 🔒 The invite must come from this student's own parent or guardian.

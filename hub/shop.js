@@ -8,7 +8,8 @@
 // (repeats and rank badges count too). They're cosmetic only and never
 // buy anything for revision. Spending is checked by the database rules
 // (shopOK in firestore.rules), which hold the same PRICES: keep the two
-// in step. Earned = (level - 1) × PEARLS_PER_LEVEL + badges × PEARLS_PER_BADGE.
+// in step. Earned = (level - 1) × PEARLS_PER_LEVEL + badges × PEARLS_PER_BADGE
+// + tidePearls (from Tide Tasks, tide.js).
 //
 // Saved on users/{uid}:
 //   shopOwned   ['p_spots', …]   bought items (rules: only grows, one at a time)
@@ -127,11 +128,11 @@ export const PRICES = Object.fromEntries(CATALOGUE.filter(c => c.price).map(c =>
 export const DEFAULT_LIMPET = { shell: 's_coral', pattern: 'p_plain', hat: 'h_none', bg: 'b_pool', extra: 'x_none', frame: 'f_rank', title: 't_none' };
 
 /* ── Pearls ───────────────────────────────────────────────── */
-export function pearlsEarned(level, badges) {
-  return Math.max(0, (level || 1) - 1) * PEARLS_PER_LEVEL + (badges?.length || 0) * PEARLS_PER_BADGE;
+export function pearlsEarned(level, badges, tidePearls = 0) {
+  return Math.max(0, (level || 1) - 1) * PEARLS_PER_LEVEL + (badges?.length || 0) * PEARLS_PER_BADGE + (tidePearls || 0);
 }
 export function pearlBalance(profile, level) {
-  return Math.max(0, pearlsEarned(level, profile?.badges) - (profile?.pearlsSpent || 0));
+  return Math.max(0, pearlsEarned(level, profile?.badges, profile?.tidePearls) - (profile?.pearlsSpent || 0));
 }
 
 /* ── What you have ────────────────────────────────────────── */

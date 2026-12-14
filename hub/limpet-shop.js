@@ -4,10 +4,10 @@
 // and drawing; firestore.rules checks every purchase).
 //   mountLimpetShop(box, { uid, profile, level, look, preview, onChange })
 // ═══════════════════════════════════════════════════════════
-import { db } from './firebase-config.js?v=20261214m';
+import { db } from './firebase-config.js?v=20261214n';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { KINDS, CATALOGUE, item, owns, wornLimpet, pearlBalance, limpetSvg, avatarHtml, pearlIcon, limpetIsPicture, PERK_TEXT,
-         PEARLS_PER_LEVEL, PEARLS_PER_BADGE } from './shop.js?v=20261214m';
+         PEARLS_PER_LEVEL, PEARLS_PER_BADGE } from './shop.js?v=20261214n';
 
 const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const toast = (m, t) => window.showToast && window.showToast(m, t);
@@ -52,7 +52,7 @@ export function mountLimpetShop(box, { uid, profile, level, look, preview = fals
         <div class="ls-pool" style="background:${item(worn.bg)?.colour || '#d6eff2'}">${limpetSvg(worn, { size: 124 })}</div>
         <div class="ls-info">
           <div class="ls-pearls">${pearlIcon(24)} ${bal.toLocaleString('en-GB')} pearl${bal === 1 ? '' : 's'}</div>
-          <p class="ls-how">You get ${PEARLS_PER_LEVEL} pearls for every level and ${PEARLS_PER_BADGE} for every badge. They're just for fun: spend them on your limpet. Some things unlock as you level up.</p>
+          <p class="ls-how">You get ${PEARLS_PER_LEVEL} pearls for every level, ${PEARLS_PER_BADGE} for every badge and more for Tide Tasks on Home. They're just for fun: spend them on your limpet. Some things unlock as you level up.</p>
           <label class="ls-toggle"><input type="checkbox" id="ls-pic"${pic ? ' checked' : ''}${preview ? ' disabled' : ''}> Use my limpet as my profile picture</label>
         </div>
       </div>
