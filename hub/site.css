@@ -528,3 +528,36 @@ section[id] { scroll-margin-top: 80px; }
 .age-line { text-align: center; max-width: 720px; margin: 0 auto; font-size: 1.02rem; color: var(--muted); line-height: 1.55; }
 .age-line b { color: var(--ink, inherit); }
 .age-line a { font-weight: 700; white-space: nowrap; }
+
+/* ── Shareable trivia (trivia.js): Christmas quiz first, Daily Dip later ── */
+.tv-hero { background: linear-gradient(180deg, #d4f1ea 0%, #fdeee6 60%, var(--sand) 100%); }
+.tv { margin: 8px 0 28px; scroll-margin-top: 96px; }
+.tv-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; margin: 0 0 16px; box-shadow: 0 10px 30px rgba(18,58,74,0.07); }
+.tv-card h2 { margin-top: 0 !important; font-size: 1.3rem; }
+.tv-intro { text-align: center; }
+.tv-count { font-family: 'Fredoka', system-ui, sans-serif; font-size: 1.2rem; color: var(--deep) !important; }
+.tv-challenge { background: var(--deep); color: #fff; border-radius: 14px; padding: 12px 16px; margin: 0 0 12px; font-size: 1.05rem; text-align: center; }
+.tv-challenge b { color: #ffd2c4; }
+.tv-top { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.tv-tally { font-variant-numeric: tabular-nums; color: var(--deep); }
+.tv-dots { display: flex; gap: 5px; margin: 8px 0 14px; }
+.tv-dot { flex: 1; height: 7px; border-radius: 99px; background: var(--line); }
+.tv-dot.now { background: var(--rock); }
+.tv-dot.ok { background: #1d7a4f; }
+.tv-dot.no { background: var(--coral); }
+.tv-stem { font-weight: 600; color: var(--deep) !important; font-size: 1.12rem; }
+.tv-end { text-align: center; }
+.tv-lobey { display: block; margin: 0 auto 4px; width: 120px; height: auto; }
+.tv-vs { font-weight: 700; font-size: 1.1rem; color: var(--deep) !important; }
+.tv-grid { font-family: inherit; font-size: 1.6rem; line-height: 1.3; letter-spacing: 2px; background: none; border: 0; padding: 0; margin: 6px 0 14px; white-space: pre; overflow: visible; }
+.tv-share { background: var(--sea-2); border-radius: 14px; padding: 16px; margin: 10px 0 14px; text-align: left; }
+.tv-label { display: block; font-weight: 600; font-size: 0.9rem; color: var(--deep); margin: 4px 0; }
+.tv-input { font: inherit; width: 100%; max-width: 260px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--deep); }
+.tv-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.tv-btns .btn { margin: 0; }
+.tv-note { font-size: 0.88rem; color: var(--muted) !important; }
+.tv-bridge { border: 2px solid var(--coral); background: linear-gradient(180deg, #fff 0%, #fff6f2 100%); }
+.tv-ticks { list-style: none; padding: 0 !important; margin: 6px 0 14px !important; }
+.tv-ticks li { padding-left: 26px; position: relative; margin: 4px 0; }
+.tv-ticks li::before { content: '✓'; position: absolute; left: 4px; color: #1d7a4f; font-weight: 800; }
+.tv-taster { font-size: 0.92rem; }
