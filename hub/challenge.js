@@ -22,6 +22,8 @@ function toast(msg) {
   document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
 }
 
+// The Christmas quiz card shows from 1 December to 6 January
+const xmasOn = () => { const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); };
 let audience = 'friends', me = null, profile = null, level = 'mixed', mode = 'topic', draft = null, removed = new Set();
 
 onAuthStateChanged(auth, async user => {
@@ -80,6 +82,8 @@ function form(err = '', keep = {}) {
       <p class="p-small" style="margin:10px 0 0">Keep it to things anyone can look up: sport, music, films, games, places, history, science${audience === 'friends' ? '. Not people you know, your school or your class.' : ', or a school topic. Not about real people you know.'}</p>
     </div>
     <p class="p-small" style="text-align:center">${audience === 'friends' ? 'Revising? Finish any quiz in Lobe Limpet and tap <b>⚡ Challenge a friend on this</b> to send them the same questions.' : 'From your packs: open any quiz in My packs, finish it, and tap <b>⚡ Challenge</b> to send those questions as a challenge.'}</p>
+    ${xmasOn() ? `<a class="p-card" href="christmas-quiz.html" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--p-text)">
+      <span style="font-size:2rem">🎄</span><span><b>The Christmas Quiz</b><span class="p-small" style="display:block">${audience === 'class' ? 'A ready-made end-of-term quiz for your class.' : audience === 'friends' ? 'Play it, then challenge your friends.' : 'Ready-made for the family: play it, then send it round.'}</span></span></a>` : ''}
     <div id="c-mine"></div>`;
   app.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.m; form(); }));
   if (keep.topic) document.getElementById('c-topic').value = keep.topic;
