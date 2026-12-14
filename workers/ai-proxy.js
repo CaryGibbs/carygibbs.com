@@ -5364,7 +5364,8 @@ const CH_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CH_CODE_RE = /^[A-HJ-NP-Z2-9]{6}$|^XMAS26$/;
 const CH_DEVICE_RE = /^[a-z0-9]{16,40}$/;
 const CH_PER_DAY = 5, CH_PER_MONTH = 40;            // made per student (settings/aiLimits.challengesDay / challengesMonth)
-const CH_PLAYS_PER_IP_DAY = 150;                    // anonymous plays from one connection a day
+const CH_PLAYS_PER_IP_DAY = 3000;                   // plays from one connection a day (a whole school can share one)
+const CH_PLAYS_PER_DEVICE_DAY = 60;                 // plays from one browser a day
 const CH_WRITE_MODEL = 'claude-sonnet-5-5', CH_CHECK_MODEL = 'claude-haiku-5-5';
 // Official challenges: the questions live on the page; the answer key lives here
 const CH_OFFICIAL = {
@@ -5552,7 +5553,8 @@ async function challengePlay(env, request, body) {
   if (!CH_CODE_RE.test(code) || !CH_DEVICE_RE.test(device)) throw oops(400, 'Bad request');
   const tok = await serviceToken(env);
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-  if ((await bumpCounter(tok, `rateLimits/chplay_${await sha(ip + PROJECT_ID)}_${londonDay()}`)) >= CH_PLAYS_PER_IP_DAY) throw oops(429, 'Lots of plays from here today. Please try again tomorrow.');
+  const [ipN, devN] = await Promise.all([bumpCounter(tok, `rateLimits/chplay_${await sha(ip + PROJECT_ID)}_${londonDay()}`), bumpCounter(tok, `rateLimits/chdev_${device}_${londonDay()}`)]);
+  if (ipN >= CH_PLAYS_PER_IP_DAY || devN >= CH_PLAYS_PER_DEVICE_DAY) throw oops(429, 'Lots of plays from here today. Please try again tomorrow.');
   const official = CH_OFFICIAL[code];
   const c = official ? null : await fsGet(tok, `challenges/${code}`);
   if (!official && (!c || c.status !== 'live' || c.adminOff || c.active === false)) throw oops(404, "That challenge isn't available");
@@ -5560,7 +5562,8 @@ async function challengePlay(env, request, body) {
   const answers = Array.isArray(body.answers) ? body.answers.slice(0, key.length).map(Number) : [];
   if (answers.length !== key.length) throw oops(400, 'Answer every question first');
   const score = answers.filter((a, i) => a === key[i]).length;
-  const ms = Math.max(0, Math.min(3600000, Math.round(Number(body.ms) || 0)));
+  // Time counts only for ties; no one answers faster than about a second a question
+  const ms = Math.max(key.length * 1000, Math.min(3600000, Math.round(Number(body.ms) || 0)));
   // Rooms (official challenges only): the sharer's link names the room
   const room = official && official.rooms ? (CH_DEVICE_RE.test(String(body.room || '')) ? String(body.room) : device) : '';
   const user = await chUser(request);
@@ -5604,7 +5607,7 @@ async function challengeShare(env, request, body) {
   if (!CH_CODE_RE.test(code)) return { ok: false };
   const tok = await serviceToken(env);
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-  if ((await bumpCounter(tok, `rateLimits/chshare_${await sha(ip + PROJECT_ID)}_${londonDay()}`)) >= 60) return { ok: false };
+  if ((await bumpCounter(tok, `rateLimits/chshare_${await sha(ip + PROJECT_ID)}_${londonDay()}`)) >= 1500) return { ok: false };
   if (!CH_OFFICIAL[code] && !(await fsGet(tok, `challenges/${code}`).catch(() => null))) return { ok: false };
   await fsCommit(tok, [{ update: { name: `${DOCS}/challenges/${code}`, fields: { code: fsVal(code) } }, updateMask: { fieldPaths: ['code'] },
     updateTransforms: [{ fieldPath: 'shares', increment: { integerValue: '1' } }] }]);
