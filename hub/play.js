@@ -185,7 +185,11 @@ function ask() {
 }
 
 // ── The result ──────────────────────────────────────────────
-const gridText = () => { const per = marks.length > 10 ? Math.ceil(marks.length / 2) : marks.length, rows = []; for (let k = 0; k < marks.length; k += per) rows.push(marks.slice(k, k + per).map(m => (m ? '🟩' : '🟥')).join('')); return rows.join('\n'); };
+// WhatsApp's send links break emoji outside the basic set (🟩 🎄 show as �), so its
+// version uses ✅ / ❌, which come through; the share sheet and Copy keep the squares
+const gridText = (wa = false) => { if (wa) { const per = marks.length > 10 ? Math.ceil(marks.length / 2) : marks.length, rows = []; for (let k = 0; k < marks.length; k += per) rows.push(marks.slice(k, k + per).map(m => (m ? '✅' : '❌')).join('')); return rows.join('\n'); }
+  return gridSquares(); };
+const gridSquares = () => { const per = marks.length > 10 ? Math.ceil(marks.length / 2) : marks.length, rows = []; for (let k = 0; k < marks.length; k += per) rows.push(marks.slice(k, k + per).map(m => (m ? '🟩' : '🟥')).join('')); return rows.join('\n'); };
 function shareUrl(name) {
   const score = marks.filter(Boolean).length;
   const u = official ? new URL(official.page || 'christmas-quiz.html', SITE) : new URL('play.html', SITE);
@@ -195,7 +199,7 @@ function shareUrl(name) {
   u.searchParams.set('s', score);
   return u.toString();
 }
-const shareText = () => `${official?.emoji ? official.emoji + ' ' : ''}${C.title}: ${marks.filter(Boolean).length}/${marks.length}\n${gridText()}\nCan you beat me?`;
+const shareText = (wa = false) => `${official?.emoji && !wa ? official.emoji + ' ' : ''}${C.title}: ${marks.filter(Boolean).length}/${marks.length}\n${gridText(wa)}\nCan you beat me?`;
 
 function finish() {
   ms = Date.now() - t0;
@@ -263,7 +267,7 @@ function finish() {
   // Sharing
   const myName = () => cleanName(posted?.board?.me?.name || store.get('ll_nick', '') || '');
   const wa = document.getElementById('p-wa');
-  const setShare = () => { wa.href = 'https://wa.me/?text=' + encodeURIComponent(shareText() + '\n' + shareUrl(myName())); };
+  const setShare = () => { wa.href = 'https://wa.me/?text=' + encodeURIComponent(shareText(true) + '\n' + shareUrl(myName())); };
   setShare();
   const counted = () => api('challengeShare', { code: C.code }).catch(() => {});
   wa.addEventListener('click', counted);
