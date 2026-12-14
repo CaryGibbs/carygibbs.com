@@ -6,13 +6,13 @@
 // with the topic so it loads instantly for everyone afterwards.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261214b';
-import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261214b';
-import { awardXp, BADGES } from './gamification.js?v=20261214b';
-import { askClaude, jsonOf } from './ai.js?v=20261214b';
-import { showBadgePops } from './badge-pop.js?v=20261214b';
-import { studentFor } from './level-of.js?v=20261214b';
-import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261214b';
+import { db } from './firebase-config.js?v=20261214c';
+import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261214c';
+import { awardXp, badgeById } from './gamification.js?v=20261214c';
+import { askClaude, jsonOf } from './ai.js?v=20261214c';
+import { showBadgePops } from './badge-pop.js?v=20261214c';
+import { studentFor } from './level-of.js?v=20261214c';
+import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261214c';
 import { doc, getDoc, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 
@@ -269,7 +269,7 @@ export function celebrate(result) {
   if (!ids.length) return;
   // Each badge pops out from under Lobey's shell; a plain message if that can't load
   showBadgePops(ids).catch(() => ids.forEach((id, i) => {
-    const b = BADGES.find(x => x.id === id);
+    const b = badgeById(id);
     if (b) setTimeout(() => showToast(`${b.icon} New badge: ${b.name}`, 'success'), 600 * i);
   }));
 }

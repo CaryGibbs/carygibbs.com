@@ -3,10 +3,10 @@
 // XP, levels, badges, streaks
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261214b';
-import { logEvent } from './log.js?v=20261214b';
-import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261214b';
-import { weekInfo, loadWeeklySettings } from './weekly.js?v=20261214b';
+import { db } from './firebase-config.js?v=20261214c';
+import { logEvent } from './log.js?v=20261214c';
+import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261214c';
+import { weekInfo, loadWeeklySettings } from './weekly.js?v=20261214c';
 import {
   doc, getDoc, updateDoc, arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -32,20 +32,55 @@ export const LEVELS = [
   { level: 6, name: 'Legend',    xpRequired: 2500, icon: '🏆', colour: '#ff6b6b' },
 ];
 
+/* ── Endless levels: deep-water ranks (FB-116, Dec 2026) ─────
+   After Legend, levels never stop. Every 5 levels is a new rank, going
+   deeper into the sea, each with its own ring colour; inside a rank the
+   levels are numbered (Reef Diver I to V). Kraken is the last rank and
+   keeps counting (Kraken 6, 7, …). Level 7 is at 3,000 XP; each level
+   after needs 100 XP more than the one before, up to 2,000 a level. */
+export const RANKS = [
+  { name: 'Reef Diver',      icon: '🐠', colour: '#14b8a6' },
+  { name: 'Kelp Ranger',     icon: '🌿', colour: '#22a05a' },
+  { name: 'Deep Diver',      icon: '🤿', colour: '#2563eb' },
+  { name: 'Trench Explorer', icon: '🦑', colour: '#7c3aed' },
+  { name: 'Abyss Voyager',   icon: '🐋', colour: '#0f3d6e' },
+  { name: 'Kraken',          icon: '🐙', colour: '#c026d3' },
+];
+const RANK_START = LEVELS.length + 1;   // level 7
+const RANK_SIZE = 5;
+const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+const levelGap = n => Math.min(2000, 500 + 100 * (n - RANK_START));   // XP from level n to n+1 (n ≥ 7)
+
+const levelCache = {};
+export function levelAt(n) {
+  if (n <= LEVELS.length) return LEVELS[Math.max(1, n) - 1];
+  if (levelCache[n]) return levelCache[n];
+  const xpRequired = n === RANK_START ? 3000 : levelAt(n - 1).xpRequired + levelGap(n - 1);
+  const r = Math.min(RANKS.length - 1, Math.floor((n - RANK_START) / RANK_SIZE));
+  const rank = RANKS[r];
+  const step = n - RANK_START - r * RANK_SIZE;   // 0-based within the rank (Kraken keeps going)
+  const last = r === RANKS.length - 1;
+  const name = last ? (step === 0 ? rank.name : `${rank.name} ${step + 1}`) : `${rank.name} ${ROMAN[step]}`;
+  return (levelCache[n] = { level: n, name, icon: rank.icon, colour: rank.colour, xpRequired, rank: rank.name, rankStart: step === 0 });
+}
+export const rankOf = n => n < RANK_START ? null : RANKS[Math.min(RANKS.length - 1, Math.floor((n - RANK_START) / RANK_SIZE))];
+// The level a rank starts at (0-based rank index)
+export const rankLevel = i => RANK_START + i * RANK_SIZE;
+
 /* ── Level helpers ───────────────────────────────────────── */
 export function getLevelInfo(totalXp) {
-  let current = LEVELS[0];
-  let next    = LEVELS[1];
-  for (let i = LEVELS.length - 1; i >= 0; i--) {
-    if (totalXp >= LEVELS[i].xpRequired) {
-      current = LEVELS[i];
-      next    = LEVELS[i + 1] || null;
-      break;
-    }
+  totalXp = Math.max(0, totalXp || 0);
+  let n = 1;
+  if (totalXp >= levelAt(RANK_START).xpRequired) {
+    n = RANK_START;
+    while (totalXp >= levelAt(n + 1).xpRequired) n++;
+  } else {
+    for (let i = LEVELS.length - 1; i >= 0; i--) if (totalXp >= LEVELS[i].xpRequired) { n = LEVELS[i].level; break; }
   }
+  const current = levelAt(n), next = levelAt(n + 1);
   const xpIntoLevel = totalXp - current.xpRequired;
-  const xpNeeded    = next ? next.xpRequired - current.xpRequired : 0;
-  const progress    = next ? Math.min(100, Math.round((xpIntoLevel / xpNeeded) * 100)) : 100;
+  const xpNeeded    = next.xpRequired - current.xpRequired;
+  const progress    = Math.min(100, Math.round((xpIntoLevel / xpNeeded) * 100));
   return { current, next, xpIntoLevel, xpNeeded, progress };
 }
 
@@ -240,6 +275,7 @@ export const TIERS = {
   2: { name: 'Silver',   colour: '#8a9bb0' },
   3: { name: 'Gold',     colour: '#e0a800' },
   4: { name: 'Platinum', colour: '#7c6cf0' },
+  5: { name: 'Pearl',    colour: '#d9a7c7' },   // repeats past the top tier (FB-116)
 };
 
 export const BADGE_FAMILIES = [
@@ -403,6 +439,90 @@ export const BADGES = [
   B('level_legend',   'levels', 4, 'level', 6, 'Legend',   '🏆', 'Reached Legend level'),
 ];
 
+/* ── Badges that keep going (FB-116, Dec 2026) ───────────────
+   Past a family's top tier, its top badge can be earned again and again:
+   "Centurion ×2" at 200 quizzes, ×3 at 300… These are made on the fly from
+   REPEATS, so there's no end. Ids are `<base>__<n>` (n = 2, 3, …) and are
+   saved in users.badges like any other. They lean on goals, mastery and
+   review rather than sheer volume. `quiet` repeats get a small toast, not
+   the full pop. The Levels family instead gets a badge for each new rank
+   (Reef Diver, Kelp Ranger…), then one every 5 levels as a Kraken. */
+const tx = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+export const REPEATS = {
+  days:     { base: 'days_50',      metric: 'studyDays',      first: 75,   step: 25,   desc: n => `Revised on ${n} different days` },
+  weekly:   { base: 'wgoal_12',     metric: 'weeksMet',       first: 24,   step: 12,   desc: n => `Hit your weekly goal in ${n} weeks` },
+  plan:     { base: 'goal_30',      metric: 'goalsHit',       first: 60,   step: 30,   desc: n => `Hit your daily study goal ${n} times` },
+  time:     { base: 'time_1500',    metric: 'totalMins',      first: 3000, step: 1500, desc: n => `${Math.round(n / 60)} hours of revision in total` },
+  week:     { base: 'week_420',     metric: 'bigWeeks',       first: 2,    step: 1,    desc: n => `7 hours of revision in a week, in ${n} different weeks` },
+  quizzes:  { base: 'quiz_100',     metric: 'quizzes',        first: 200,  step: 100,  desc: n => `Completed ${n} quizzes` },
+  improve:  { base: 'improve_30',   metric: 'improvedTopics', first: 45,   step: 15,   desc: n => `Beat your first score on ${n} topics` },
+  leap:     { base: 'leap_50',      metric: 'bigLeaps',       first: 2,    step: 1,    desc: n => `Improved ${n} topics by 50 points or more` },
+  mastery:  { base: 'master_30',    metric: 'masteredTopics', first: 45,   step: 15,   desc: n => `Scored 80%+ on ${n} different topics` },
+  scores:   { base: 'high_50',      metric: 'highScores',     first: 100,  step: 50,   desc: n => `Scored 80%+ ${n} times` },
+  perfect:  { base: 'perfect_15',   metric: 'perfectScores',  first: 30,   step: 15,   desc: n => `Scored 100% ${n} times` },
+  subjects: { base: 'subjects_6',   metric: 'subjects',       first: 8,    step: 2,    desc: n => `Revised ${n} different subjects` },
+  written:  { base: 'writer_ace',   metric: 'writtenHigh',    first: 10,   step: 5,    desc: n => `Scored 80%+ on ${n} quizzes with written answers` },
+  types:    { base: 'mix_10',       metric: 'fullMixQuizzes', first: 20,   step: 10,   desc: n => `Finished ${n} quizzes with all 5 question types` },
+  mindmaps: { base: 'mindmap_30',   metric: 'mindmaps',       first: 60,   step: 30,   desc: n => `Viewed ${n} mind maps` },
+  learner:  { base: 'learn_300',    metric: 'pointsLearned',  first: 450,  step: 150,  desc: n => `Marked ${n} key points as learnt` },
+  topicsDone: { base: 'topic_done_15', metric: 'topicsLearned', first: 25, step: 10,   desc: n => `Learnt every point in ${n} topics` },
+  sheets:   { base: 'sheet_15',     metric: 'cheatSheets',    first: 30,   step: 15,   desc: n => `Read ${n} different cheat sheets` },
+  review:   { base: 'review_100',   metric: 'reviews',        first: 200,  step: 100,  desc: n => `Finished ${n} reviews` },
+  memory:   { base: 'memory_250',   metric: 'longTerm',       first: 500,  step: 250,  desc: n => `${n} questions remembered for 2 weeks or more` },
+  study:    { base: 'study_600',    metric: 'studyMins',      first: 1200, step: 600,  desc: n => `${Math.round(n / 60)} hours of studying` },
+};
+Object.values(REPEATS).forEach(r => { r.quiet = true; });
+
+const REPEAT_RE = /^(.+)__(\d+)$/;
+// Repeat n (2, 3, …) of a family: the badge object
+function repeatBadge(fam, n) {
+  const r = REPEATS[fam]; if (!r) return null;
+  const base = BADGES.find(b => b.id === r.base); if (!base) return null;
+  const target = r.first + (n - 2) * r.step;
+  return { id: `${r.base}__${n}`, family: fam, tier: 5, metric: r.metric, target, name: `${base.name} ×${n}`, icon: base.icon, desc: r.desc(target), repeat: n, base: r.base, quiet: true };
+}
+// Rank badges for the Levels family: one per new rank, then every 5 levels as a Kraken
+function rankBadge(i) {
+  const lvl = rankLevel(i);
+  const k = Math.min(i, RANKS.length - 1), rank = RANKS[k];
+  const extra = i - (RANKS.length - 1);   // Krakens after the first
+  const name = extra > 0 ? `${rank.name} ×${extra + 1}` : rank.name;
+  return { id: `rank__${i + 1}`, family: 'levels', tier: 5, metric: 'level', target: lvl, name, icon: rank.icon, desc: `Reached level ${lvl}${extra > 0 ? '' : ` and the ${rank.name} rank`}`, rank: true, ringColour: rank.colour };
+}
+// Any badge by id, including repeats and ranks
+export function badgeById(id) {
+  const b = BADGES.find(x => x.id === id); if (b) return b;
+  const rk = /^rank__(\d+)$/.exec(id || '');
+  if (rk) return rankBadge(Number(rk[1]) - 1);
+  const m = REPEAT_RE.exec(id || ''); if (!m) return null;
+  const fam = Object.keys(REPEATS).find(f => REPEATS[f].base === m[1]);
+  return fam ? repeatBadge(fam, Number(m[2])) : null;
+}
+// The earned repeats and rank badges, plus the next one in each chain
+function extraBadges(metrics, saved) {
+  const out = [];
+  // A chain only starts once its top badge is earned
+  const has = id => { const b = BADGES.find(x => x.id === id); return saved.has(id) || (b && (metrics[b.metric] || 0) >= b.target); };
+  Object.keys(REPEATS).forEach(fam => {
+    const r = REPEATS[fam], v = metrics[r.metric] || 0;
+    if (!has(r.base)) return;
+    for (let n = 2; ; n++) {
+      const b = repeatBadge(fam, n); if (!b) break;
+      out.push(b);
+      if (v < b.target && !saved.has(b.id)) break;   // the next to aim for
+      if (n > 500) break;
+    }
+  });
+  const lv = metrics.level || 0;
+  if (has('level_legend')) for (let i = 0; ; i++) {
+    const b = rankBadge(i); out.push(b);
+    if (lv < b.target && !saved.has(b.id)) break;
+    if (i > 500) break;
+  }
+  return out;
+}
+export const isQuietBadge = id => !!badgeById(id)?.quiet;
+
 export const QUESTION_TYPES = ['mcq', 'tf', 'fill', 'match', 'short'];
 
 /* ── Metrics: everything badges are measured against ──────── */
@@ -512,6 +632,7 @@ export function computeMetrics(profile) {
   const pointsLearned = Object.values(profile.learned || {}).reduce((a, ids) => a + (ids || []).length, 0);
 
   const gains = Object.values(bestGainByTopic);
+  const weekMins = Object.values(weeks).map(x => Math.floor(x / 60));
   const wk = weekInfo(profile);
   return {
     weekStreak:     wk.bestWeekStreak,  // weekly goal badges count your best run of weeks
@@ -521,8 +642,10 @@ export function computeMetrics(profile) {
     streak:         bestStreak(profile),   // streak badges count your best run
     totalMins:      Math.floor(totalSecs / 60),
     bestWeekMins:   Math.floor(Math.max(0, ...Object.values(weeks)) / 60),
+    bigWeeks:       weekMins.filter(m => m >= 420).length,   // weeks with 7+ hours
     improvedTopics: gains.filter(g => g > 0).length,
     bestLeap:       Math.max(0, ...gains),
+    bigLeaps:       gains.filter(g => g >= 50).length,      // topics improved by 50+ points
     masteredTopics: mastered.size,
     highScores, perfectScores,
     subjects:       subjects.size,
@@ -560,7 +683,7 @@ function examRun(goals) {
 export function badgeProgress(profile) {
   const m = computeMetrics(profile);
   const earned = new Set(profile.badges || []);
-  return BADGES.map(b => {
+  return [...BADGES, ...extraBadges(m, earned)].map(b => {
     const value = Math.min(m[b.metric] || 0, b.target);
     return { ...b, value, earned: earned.has(b.id) || value >= b.target, pct: Math.round(value / b.target * 100) };
   });
@@ -576,7 +699,7 @@ export function checkBadges(profile, newSessionPct, source) {
     ...profile,
     mindmapsViewed: (profile.mindmapsViewed || 0) + (source === 'mindmap' ? 1 : 0),
   });
-  BADGES.forEach(b => {
+  [...BADGES, ...extraBadges(metrics, earned)].forEach(b => {
     if (!earned.has(b.id) && (metrics[b.metric] || 0) >= b.target) {
       earned.add(b.id);
       newlyEarned.push(b.id);

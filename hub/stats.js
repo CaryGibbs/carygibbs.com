@@ -3,11 +3,11 @@
 // Next goals, revision time, time by subject, badge collection.
 // ============================================================
 
-import { BADGE_FAMILIES, TIERS, badgeProgress, studyEntries } from './gamification.js?v=20261214b';
-import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261214b';
-import { inOrder } from './order.js?v=20261214b';
-import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261214b';
-import { pastTests, latestTest } from './paper-insights-core.js?v=20261214b';
+import { BADGE_FAMILIES, TIERS, REPEATS, badgeProgress, studyEntries } from './gamification.js?v=20261214c';
+import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261214c';
+import { inOrder } from './order.js?v=20261214c';
+import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261214c';
+import { pastTests, latestTest } from './paper-insights-core.js?v=20261214c';
 
 /* ── Markup ──────────────────────────────────────────────── */
 // Section ids (goals, time, subjects, badges) are the jump-link targets.
@@ -136,7 +136,7 @@ function renderTests(profile, paper = null) {
   // A test's marked paper: details, fixes, teacher's comments (or add one)
   if (paper) sec.querySelectorAll('[data-tr-open]').forEach(b => b.onclick = async () => {
     const t = rows.find(x => x.key === b.dataset.trOpen); if (!t) return;
-    const m = await import('./paper-insights.js?v=20261214b');
+    const m = await import('./paper-insights.js?v=20261214c');
     m.openPaperInsights({ ...paper, exam: t.e, studentName: profile.name || '',
       onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [t.key]: ins }; renderTests(profile, paper); } });
   });
@@ -187,7 +187,7 @@ function renderGoals(progress, limit) {
         </div>
         <div class="goal-desc">${esc(next.desc)}</div>
         <div class="goal-track"><div class="goal-fill" style="width:${Math.max(next.pct, 3)}%"></div></div>
-        <div class="goal-more">${f.icon} ${esc(f.name)}: ${after ? `${after} harder tier${after !== 1 ? 's' : ''} after this` : 'final tier'}</div>
+        <div class="goal-more">${f.icon} ${esc(f.name)}: ${next.tier === 5 ? 'keeps going, there\'s always another' : after ? `${after} harder tier${after !== 1 ? 's' : ''} after this` : REPEATS[f.id] || f.id === 'levels' ? 'top tier, then it keeps going' : 'final tier'}</div>
       </div>
     </div>`;
   }).join('');
@@ -293,9 +293,18 @@ function openBadge(id) {
 
 function renderBadges(progress) {
   badgeList = progress;
-  const earned = progress.filter(b => b.earned).sort((a, b) => b.tier - a.tier);
+  const allEarned = progress.filter(b => b.earned);
+  // Badges that keep going (×2, ×3…) show once, as the highest earned
+  const chain = b => b.base || (b.rank && /^Kraken ×/.test(b.name) ? 'kraken' : null);
+  const top = {};
+  allEarned.forEach(b => { const k = chain(b); if (k && (!top[k] || b.target > top[k].target)) top[k] = b; });
+  const earned = allEarned.filter(b => {
+    const k = chain(b);
+    if (k) return top[k] === b;
+    return !top[b.id];   // the top tier is replaced by its ×N card
+  }).sort((a, b) => b.tier - a.tier);
   const locked = progress.filter(b => !b.earned);
-  document.getElementById('badge-count').textContent = `${earned.length} / ${progress.length} earned`;
+  document.getElementById('badge-count').textContent = `${allEarned.length} earned`;
 
   let html = `<div class="badge-subhead">Earned (${earned.length})</div>` +
     (earned.length
@@ -496,10 +505,10 @@ async function renderCoverage(profile) {
   const slots = [...document.querySelectorAll('#subject-list .tr-cov')];
   if (!slots.length) return;
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261214b'),
+    import('./firebase-config.js?v=20261214c'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
-  const { hasPlus } = await import('./auth.js?v=20261214b');
+  const { hasPlus } = await import('./auth.js?v=20261214c');
   const plus = hasPlus(profile);
   await Promise.all(slots.map(async slot => {
     const p = slot.dataset.p, sid = slot.dataset.s;
@@ -579,7 +588,7 @@ async function onTopicToggle(e) {
     box.innerHTML = '<div class="tr-note">Loading…</div>';
     try {
       const [{ db }, fs] = await Promise.all([
-        import('./firebase-config.js?v=20261214b'),
+        import('./firebase-config.js?v=20261214c'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
       ]);
       await Promise.all(missed.map(async ([id]) => {

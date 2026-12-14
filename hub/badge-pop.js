@@ -10,10 +10,10 @@
 // Everything stays still for people who prefer reduced motion.
 // ═══════════════════════════════════════════════════════════
 
-import { BADGES, BADGE_FAMILIES, TIERS } from './gamification.js?v=20261214b';
-import { lobeyShows } from './lobey.js?v=20261214b';
+import { badgeById, BADGE_FAMILIES, TIERS } from './gamification.js?v=20261214c';
+import { lobeyShows } from './lobey.js?v=20261214c';
 
-const SVG_URL = 'assets/images/brand/mascot/limpet-reveal.svg?v=20261214b';
+const SVG_URL = 'assets/images/brand/mascot/limpet-reveal.svg?v=20261214c';
 let svgText = null;
 const loadSvg = () => svgText ? Promise.resolve(svgText)
   : fetch(SVG_URL).then(r => r.ok ? r.text() : '').then(t => (svgText = t)).catch(() => '');
@@ -38,6 +38,14 @@ function css() {
   .bp-scrim { position: fixed; inset: 0; z-index: 10000; background: rgba(10, 30, 40, .55); display: grid; place-items: center;
     padding: 20px; opacity: 0; transition: opacity .25s; }
   .bp-scrim.on { opacity: 1; }
+  .bp-quiet { position: fixed; left: 50%; bottom: 24px; z-index: 10001; display: flex; align-items: center; gap: 10px; max-width: min(380px, calc(100% - 32px));
+    padding: 10px 16px 10px 10px; border-radius: 999px; background: var(--color-surface, #fff); color: var(--color-text, #123a4a);
+    box-shadow: 0 10px 30px rgba(0,0,0,.22), 0 0 0 2px var(--tier); font: 600 .88rem var(--font-ui, Inter, system-ui, sans-serif);
+    transform: translate(-50%, 20px); opacity: 0; transition: transform .3s, opacity .3s; }
+  .bp-quiet.on { transform: translate(-50%, 0); opacity: 1; }
+  .bp-quiet-icon { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 1.3rem; flex-shrink: 0;
+    background: radial-gradient(circle at 35% 30%, #fff 0%, var(--tier) 85%); }
+  .bp-quiet small { display: block; font-weight: 500; opacity: .75; font-size: .78rem; }
   .bp-card { position: relative; width: min(360px, 100%); background: var(--color-surface, #fff); color: var(--color-text, #123a4a);
     border-radius: 24px; padding: 18px 22px 22px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.3);
     font-family: var(--font-ui, Inter, system-ui, sans-serif); transform: translateY(16px) scale(.97); transition: transform .3s; }
@@ -128,12 +136,28 @@ let showing = false;
 
 // ids: badge ids just earned. Returns a promise that settles when all are dismissed.
 export function showBadgePops(ids = []) {
-  const list = ids.map(id => BADGES.find(b => b.id === id)).filter(Boolean);
+  const all = ids.map(badgeById).filter(Boolean);
+  // Repeats of a badge already earned (Centurion ×2…) get a small toast, not the full pop
+  const quiet = all.filter(b => b.quiet), list = all.filter(b => !b.quiet);
+  if (quiet.length) quietToast(quiet);
   if (!list.length) return Promise.resolve();
   return new Promise(done => {
     queue.push({ list, done });
     if (!showing) next();
   });
+}
+
+function quietToast(list) {
+  css();
+  const el = document.createElement('div');
+  el.className = 'bp-quiet';
+  el.setAttribute('role', 'status');
+  const b = list[0], tier = TIERS[b.tier] || TIERS[1];
+  el.style.setProperty('--tier', tier.colour);
+  el.innerHTML = `<span class="bp-quiet-icon">${b.icon}</span><span><b>${esc(b.name)}</b>${list.length > 1 ? ` and ${list.length - 1} more` : ''}<small>${esc(b.desc)}</small></span>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('on'));
+  setTimeout(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 400); }, 4200);
 }
 
 async function next() {
