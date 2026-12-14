@@ -84,6 +84,9 @@ let i = 0, answers = [], marks = [], t0 = 0, ms = 0, posted = null, myRoom = roo
 async function boot() {
   if (official) {
     C = { code: official.code, title: official.title, by: '', kind: 'official', questions: official.questions, emoji: official.emoji || '' };
+    // Coming back without a link: the group scoreboard they played on last time
+    if (!myRoom) myRoom = store.get('ll_room_' + C.code, '') || '';
+    else store.set('ll_room_' + C.code, myRoom);
     return intro();
   }
   const code = String(P.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -141,14 +144,31 @@ function intro() {
       <div class="p-meta"><span class="p-chip">${N} questions</span><span class="p-chip">About ${Math.max(1, Math.round(N * 15 / 60))} min</span><span class="p-chip">No sign-up</span></div>
     </div>
     <button type="button" class="p-btn p-btn-main p-btn-wide" id="p-go">${dareLine ? 'Take the challenge' : 'Start'}</button>
-    <div id="p-lead" class="p-small" style="text-align:center;margin-top:12px"></div>`;
+    <div id="p-lead" class="p-small" style="text-align:center;margin-top:12px"></div>
+    <p style="text-align:center;margin:8px 0 0"><a href="#" id="p-see">See the scoreboard</a></p>`;
   document.getElementById('p-go').addEventListener('click', start);
+  document.getElementById('p-see').addEventListener('click', e => { e.preventDefault(); scoreboard(); });
   // Who's ahead (a nudge to play)
   api('challengeBoard', { code: C.code, device: DEVICE, room: myRoom || undefined }).then(d => {
     const b = d.board, el = document.getElementById('p-lead'); if (!el || !b?.total) return;
     const top = b.top[0];
     el.innerHTML = `🏆 ${esc(top.name)} leads with ${top.score}/${N} · ${b.total} played${b.me ? ` · your best ${b.me.score}/${N}` : ''}`;
   }).catch(() => {});
+}
+
+// The live scoreboard, without playing (to check who's ahead later)
+async function scoreboard() {
+  const N = C.questions.length;
+  app.innerHTML = `<div class="p-hero" style="padding-bottom:0"><p class="p-kicker">${esc(C.title)}</p><h1>Scoreboard</h1></div>
+    <div class="p-card"><div id="p-board"><div class="p-spin" aria-label="Loading"></div></div></div>
+    <div class="p-row"><button type="button" class="p-btn p-btn-main" id="p-play">Play</button><button type="button" class="p-btn p-btn-alt" id="p-refresh">Refresh</button></div>`;
+  document.getElementById('p-play').addEventListener('click', start);
+  document.getElementById('p-refresh').addEventListener('click', scoreboard);
+  try {
+    const d = await api('challengeBoard', { code: C.code, device: DEVICE, room: myRoom || undefined });
+    if (!d.board?.total) { document.getElementById('p-board').innerHTML = '<p class="p-muted" style="text-align:center;margin:0">Nobody on it yet. Be the first!</p>'; return; }
+    drawBoard(d.board, N);
+  } catch (e) { document.getElementById('p-board').innerHTML = `<p class="p-err">The scoreboard isn't available right now.</p>`; }
 }
 
 function start() { i = 0; answers = []; marks = []; posted = null; t0 = Date.now(); ask(); }
@@ -244,7 +264,7 @@ function finish() {
     postBox.innerHTML = '<div class="p-spin" aria-label="Saving"></div>';
     try {
       const d = await api('challengePlay', { code: C.code, device: DEVICE, nick, answers, ms, room: myRoom || undefined, via: cameByLink ? 'link' : 'direct' }, true);
-      posted = d; myRoom = d.room || myRoom;
+      posted = d; myRoom = d.room || myRoom; if (official && myRoom) store.set('ll_room_' + C.code, myRoom);
       if (nick) store.set('ll_nick', nick);
       postBox.innerHTML = '';
       drawBoard(d.board, N);
@@ -304,7 +324,11 @@ function drawBoard(b, N) {
   const row = r => `<li class="${r.me ? 'me' : ''}"><span class="pl">${r.place}</span><span class="nm">${esc(r.name)}${r.member ? '<span class="tick" title="On Lobe Limpet">✓</span>' : ''}${r.me ? ' <span class="p-small">(you)</span>' : ''}</span><span class="sc">${r.score}/${N}</span><span class="tm">${r.secs != null ? r.secs + 's' : ''}</span></li>`;
   const meShown = b.top.some(r => r.me);
   el.innerHTML = `<ol class="p-board">${b.top.map(row).join('')}${!meShown && b.me ? `<li style="background:none;justify-content:center;color:var(--p-muted)">…</li>${row(b.me)}` : ''}</ol>
-    <p class="p-board-more">${b.total} played${official ? ' from this link' : ''} · ties go to the fastest</p>`;
+    <p class="p-board-more">${b.total} played${official ? ' from this link' : ''} · ties go to the fastest · <a href="#" class="p-board-refresh">Refresh</a></p>`;
+  el.querySelector('.p-board-refresh')?.addEventListener('click', async e => {
+    e.preventDefault();
+    try { const d = await api('challengeBoard', { code: C.code, device: DEVICE, room: myRoom || undefined }); drawBoard(d.board, N); } catch (x) { toast("Couldn't refresh just now"); }
+  });
 }
 
 // ── Into Lobe Limpet: one clear step ────────────────────────
