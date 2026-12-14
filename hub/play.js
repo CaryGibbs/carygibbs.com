@@ -248,6 +248,11 @@ function finish() {
       if (nick) store.set('ll_nick', nick);
       postBox.innerHTML = '';
       drawBoard(d.board, N);
+      // A shared phone, or a nickname they want to change: post again under a new one
+      if (!signedIn) {
+        postBox.innerHTML = `<p class="p-small" style="margin:0 0 6px">Playing as <b>${esc(nick || 'Player')}</b> · <a href="#" id="p-renick">Not you? Change nickname</a></p>`;
+        document.getElementById('p-renick').addEventListener('click', e => { e.preventDefault(); askNick(''); });
+      }
       setShare();
     } catch (e) {
       if (e.status === 400 && /nickname/i.test(e.message)) return askNick(e.message);
