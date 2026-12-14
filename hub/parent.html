@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261214o"></script>
+  <script src="dev-flag.js?v=20261214p"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261214o">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261214o">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261214o">
-  <link rel="manifest" href="manifest.webmanifest?v=20261214o">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261214p">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261214p">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261214p">
+  <link rel="manifest" href="manifest.webmanifest?v=20261214p">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261214o">
-  <script src="icons.js?v=20261214o"></script>
-  <link rel="stylesheet" href="stats.css?v=20261214o">
+  <link rel="stylesheet" href="theme.css?v=20261214p">
+  <script src="icons.js?v=20261214p"></script>
+  <link rel="stylesheet" href="stats.css?v=20261214p">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -313,7 +313,7 @@
       .home-perks { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
     .home-perk { font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--color-primary-glow); color: var(--color-text); }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261214o">
+  <link rel="stylesheet" href="ui.css?v=20261214p">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -651,44 +651,44 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261214o';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261214o';
-import { openAddTest } from './add-test.js?v=20261214o';
-import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261214o';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261214o';
-import { showPlusUpsell } from './plus.js?v=20261214o';
-import { marksFullThisWeek } from './marks.js?v=20261214o';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261214o';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261214o';
-import { sendStudentSetup } from './mail.js?v=20261214o';
-import { checkPasswordStrength } from './password-check.js?v=20261214o';
-import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261214o';
-import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261214o';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261214o';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261214o';
-import { logEvent } from './log.js?v=20261214o';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261214o';
-import { subjectColour } from './looks.js?v=20261214o';
-import { nextExam } from './plan.js?v=20261214o';
-import { openInviteDialog } from './invite.js?v=20261214o';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261214o';
-import { freshenNames } from './fresh-names.js?v=20261214o';
-import { dueEntries, scheduledCount } from './srs.js?v=20261214o';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261214o';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261214o';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261214o';
-import { openPaper } from './paper.js?v=20261214o';
-import { openPaperInsights, insightsLineHtml, addCss as addPaperInsightsCss } from './paper-insights.js?v=20261214o';
-import { examKeyOf, latestTest } from './paper-insights-core.js?v=20261214o';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261214o';
-import { mountSubjectChooser, levelFromYear, requestSubject } from './subject-setup.js?v=20261214o';
-import { openDeleteAccount } from './account.js?v=20261214o';
-import { openPasswordHelp } from './password-help.js?v=20261214o';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261214o';
-import { workerAction } from './ai.js?v=20261214o';
-import { linksChanged } from './links.js?v=20261214o';
-import { mountCalendar } from './calendar.js?v=20261214o';
-import { mountMyRequests } from './my-requests.js?v=20261214o';
+import { auth, db } from './firebase-config.js?v=20261214p';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261214p';
+import { openAddTest } from './add-test.js?v=20261214p';
+import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261214p';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261214p';
+import { showPlusUpsell } from './plus.js?v=20261214p';
+import { marksFullThisWeek } from './marks.js?v=20261214p';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261214p';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261214p';
+import { sendStudentSetup } from './mail.js?v=20261214p';
+import { checkPasswordStrength } from './password-check.js?v=20261214p';
+import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261214p';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261214p';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261214p';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261214p';
+import { logEvent } from './log.js?v=20261214p';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261214p';
+import { subjectColour } from './looks.js?v=20261214p';
+import { nextExam } from './plan.js?v=20261214p';
+import { openInviteDialog } from './invite.js?v=20261214p';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261214p';
+import { freshenNames } from './fresh-names.js?v=20261214p';
+import { dueEntries, scheduledCount } from './srs.js?v=20261214p';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261214p';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261214p';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261214p';
+import { openPaper } from './paper.js?v=20261214p';
+import { openPaperInsights, insightsLineHtml, addCss as addPaperInsightsCss } from './paper-insights.js?v=20261214p';
+import { examKeyOf, latestTest } from './paper-insights-core.js?v=20261214p';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261214p';
+import { mountSubjectChooser, levelFromYear, requestSubject } from './subject-setup.js?v=20261214p';
+import { openDeleteAccount } from './account.js?v=20261214p';
+import { openPasswordHelp } from './password-help.js?v=20261214p';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261214p';
+import { workerAction } from './ai.js?v=20261214p';
+import { linksChanged } from './links.js?v=20261214p';
+import { mountCalendar } from './calendar.js?v=20261214p';
+import { mountMyRequests } from './my-requests.js?v=20261214p';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -724,7 +724,7 @@ requireAuth((user, profile) => {
     window.location.href = 'login.html'; return;
   }
   parentUid = user.uid;
-  import('./confirm-note.js?v=20261214o').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261214p').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
   // Streak repair / shield rules set by the admin; redraw cards once known
   Promise.all([loadStreakSettings(), loadPlanSettings()]).then(() => { if (Object.keys(childrenData || {}).length) renderChildren(); });
   mountShell(user, profile, { view: 'parent', active: currentSection() === 'students' ? 'children' : 'home' });
@@ -2144,7 +2144,7 @@ window._openProgressModal = async function(uid) {
   const initials = (child.name||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
 
   document.getElementById('progress-title').textContent = `${child.name}'s progress`;
-  import('./friends.js?v=20261214o').then(m => m.mountParentFriends(document.getElementById('progress-friends'), { studentId: uid, first: (child.name || '').split(' ')[0] || 'They', toast: (t, k) => window.showToast && window.showToast(t, k) })).catch(e => console.warn('Friends', e.message));
+  import('./friends.js?v=20261214p').then(m => m.mountParentFriends(document.getElementById('progress-friends'), { studentId: uid, first: (child.name || '').split(' ')[0] || 'They', toast: (t, k) => window.showToast && window.showToast(t, k) })).catch(e => console.warn('Friends', e.message));
   document.getElementById('progress-name').textContent = child.name;
   document.getElementById('progress-avatar').textContent = initials;
   document.getElementById('progress-avatar').style.cssText = `background:${avatarBg}22;color:${avatarBg};width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:800;flex-shrink:0;`;
@@ -2345,6 +2345,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261214o"></script>
+<script src="site.js?v=20261214p"></script>
 </body>
 </html>

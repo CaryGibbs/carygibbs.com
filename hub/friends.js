@@ -16,13 +16,13 @@
 //                         icon, colour, week, pts, prev, friends, at }
 //   users: leaguePearls, leagueSettled (week), leagueWins
 // ═══════════════════════════════════════════════════════════
-import { db } from './firebase-config.js?v=20261214o';
+import { db } from './firebase-config.js?v=20261214p';
 import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261214o';
-import { getLevelInfo, checkBadges } from './gamification.js?v=20261214o';
-import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261214o';
-import { mondayOf, isoDay } from './tide.js?v=20261214o';
-import { lookFor } from './looks.js?v=20261214o';
+import { workerAction } from './ai.js?v=20261214p';
+import { getLevelInfo, checkBadges } from './gamification.js?v=20261214p';
+import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261214p';
+import { mondayOf, isoDay } from './tide.js?v=20261214p';
+import { lookFor } from './looks.js?v=20261214p';
 
 export const PRIZES = [30, 20, 10];
 export const MIN_LEAGUE = 3;
@@ -46,7 +46,11 @@ export async function myFriendCode(uid, profile) {
       await updateDoc(doc(db, 'users', uid), { friendCode: code });
       profile.friendCode = code;
       return code;
-    } catch (e) { /* taken: try another */ }
+    } catch (e) {
+      // Rules not published (or not a student): say so rather than retrying
+      if (e?.code === 'permission-denied' && i > 0) { console.warn('Friend code', e.message); throw new Error("Friends aren't switched on for your account yet. Try again later."); }
+      /* else taken: try another */
+    }
   }
   throw new Error("Couldn't make a code just now. Try again.");
 }
@@ -175,6 +179,11 @@ const CSS = `
 .fl-foot { font-size: 0.76rem; color: var(--color-text-muted); margin-top: 10px; }
 .fl-x { background: none; border: 1px solid var(--color-border); border-radius: 999px; padding: 2px 9px; font: inherit; font-size: 0.74rem; cursor: pointer; color: var(--color-text-muted); }
 .fl-code { font-family: ui-monospace, Menlo, monospace; font-size: 1.6rem; font-weight: 800; letter-spacing: .08em; text-align: center; padding: 10px; border-radius: 12px; background: var(--color-surface-2); margin: 8px 0; }
+.fl-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(10,12,20,0.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.fl-modal { background: var(--color-surface); color: var(--color-text); border-radius: 18px; padding: 18px 20px 20px; width: 100%; max-width: 420px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.fl-mhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.fl-mhead h2 { font-family: var(--font-heading); font-size: 1.15rem; margin: 0; }
+.fl-mclose { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--color-text-muted); padding: 4px 8px; }
 .fl-won { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #ffcf3f 22%, var(--color-surface)); margin-bottom: 10px; font-family: var(--font-ui); font-weight: 700; font-size: 0.9rem; }
 @media (max-width: 560px) { .fl-row { grid-template-columns: 24px 36px 1fr auto; } .fl-lvl { display: none; } }
 `;
@@ -224,7 +233,7 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
     if (using && !preview) myCard = await saveCard(uid, profile, { pairs }).catch(e => { console.warn('League card', e.message); return null; });
     const cards = await friendCards(friendIds);
     if (!preview && friendIds.length) won = won || await settle(uid, profile, cards, friendIds).catch(e => { console.warn('League prize', e.message); return null; });
-    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261214o').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
+    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261214p').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
     const me = myCard || { name: shortName(profile.name), pts: profile.league?.week === week ? profile.league.pts : 0 };
     const rows = ranked([{ uid, name: me.name, pts: me.pts || 0, card: myCard || me },
       ...friendIds.map(id => ({ uid: id, name: cards[id]?.name || '', fallback: pairs.find(p => p.members.includes(id))?.names?.[id], pts: ptsFor(cards[id], week), card: cards[id] }))]);
@@ -268,9 +277,10 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
     const link = friendLink(code);
     const text = `Race me on Lobe Limpet! Add me as a friend with my code ${code}: ${link}`;
     const wrap = document.createElement('div');
-    wrap.className = 'modal-overlay open';
-    wrap.innerHTML = `<div class="modal" style="max-width:420px">
-      <div class="modal-header"><h2>Share my friend code</h2><button class="modal-close" aria-label="Close">✕</button></div>
+    wrap.className = 'fl-overlay';
+    wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', 'Share my friend code');
+    wrap.innerHTML = `<div class="fl-modal">
+      <div class="fl-mhead"><h2>Share my friend code</h2><button class="fl-mclose" aria-label="Close">✕</button></div>
       <p class="fl-sub">Give this to friends you know. They add it in their Friends league, or open your link to sign up.</p>
       <div class="fl-code">${esc(code)}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
@@ -278,7 +288,8 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
       </div></div>`;
     document.body.appendChild(wrap);
     const close = () => wrap.remove();
-    wrap.querySelector('.modal-close').onclick = close;
+    wrap.querySelector('.fl-mclose').onclick = close;
+    document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); } });
     wrap.onclick = e => { if (e.target === wrap) close(); };
     wrap.querySelector('[data-s="copy"]').onclick = async () => { try { await navigator.clipboard.writeText(text); toast('Copied', 'success'); } catch (e) { prompt('Copy this:', text); } };
     wrap.querySelector('[data-s="share"]').onclick = async () => {
