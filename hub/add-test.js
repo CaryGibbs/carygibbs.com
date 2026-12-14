@@ -16,14 +16,14 @@
 // role: 'parent' (adding for their students) or 'student' (for themselves).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261214f';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261214f';
-import { openSubjectBuilder } from './subject-builder.js?v=20261214f';
-import { emojiFor, SUBJECTS } from './make-revision.js?v=20261214f';
-import { isLanguageSubject } from './spelling.js?v=20261214f';
-import { schoolYearOptions, findYearPack, ensureYearPack, setSchoolYear } from './school-year.js?v=20261214f';
-import { genericTopicName } from './names.js?v=20261214f';
-import { logEvent } from './log.js?v=20261214f';
+import { db } from './firebase-config.js?v=20261214g';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261214g';
+import { openSubjectBuilder } from './subject-builder.js?v=20261214g';
+import { emojiFor, SUBJECTS } from './make-revision.js?v=20261214g';
+import { isLanguageSubject } from './spelling.js?v=20261214g';
+import { schoolYearOptions, findYearPack, ensureYearPack, setSchoolYear } from './school-year.js?v=20261214g';
+import { genericTopicName } from './names.js?v=20261214g';
+import { logEvent } from './log.js?v=20261214g';
 import { doc, getDoc, getDocs, addDoc, updateDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -246,7 +246,7 @@ export async function openAddTest({ role = 'parent', uid, students = [], student
       <p><strong>${esc(st.name)}</strong> · ${esc(when)}</p>
       <ul>${st.subjects.map(n => { const x = st.subj[n]; const t = x.topics.filter(t => x.ticked.has(t.id));
         return `<li><strong>${esc(n)}</strong>${x.date ? ` (${esc(fmtDay(x.date))})` : ''}: ${t.length ? t.map(t => esc(t.name)).join(', ') : '<em>the whole subject</em>'}</li>`; }).join('')}</ul>
-      <p class="tw-hint">Everything is in <strong>${esc(st.pack.name)}</strong>${role === 'student' ? ', in your hub' : `, in ${esc(first)}'s hub`}. The test goes in ${role === 'student' ? 'your' : 'their'} study plan, and ${role === 'student' ? 'your' : 'their'} hub shows it under <strong>Coming up</strong> with <strong>Revise for this test</strong>.</p>
+      <p class="tw-hint">Everything is in <strong>${esc(st.pack.name)}</strong>${role === 'student' ? ', on your Home page' : `, on ${esc(first)}'s Home page`}. The test goes in ${role === 'student' ? 'your' : 'their'} study plan, and ${role === 'student' ? 'your' : 'their'} hub shows it under <strong>Coming up</strong> with <strong>Revise for this test</strong>.</p>
       ${st.subjects.some(n => !st.subj[n].topics.length) ? `<p class="at-warn">${st.subjects.filter(n => !st.subj[n].topics.length).map(esc).join(', ')} ${st.subjects.filter(n => !st.subj[n].topics.length).length === 1 ? 'has' : 'have'} no topics yet, so there's nothing to revise there until you add some.</p>` : ''}
     </div><div class="tw-msg" id="at-msg"></div>`;
     $('#at-foot').innerHTML = `<button class="btn btn-secondary" data-go="back">← Back</button><button class="btn btn-primary" data-go="save">Save the test</button>`;

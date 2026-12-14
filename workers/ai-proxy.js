@@ -2713,7 +2713,7 @@ async function subjectRequestEmail(env, user, body, origin) {
       const what = `${r.board ? `${r.board} ` : ''}${r.level && r.level !== 'Other' ? `${r.level} ` : ''}${r.subject}`;
       const role = r.role === 'teacher' ? 'teacher' : student || r.role === 'parent' ? 'parent' : 'student';
       const how = r.status !== 'done' ? ''
-        : role === 'student' ? 'You can add it from <strong>Add revision</strong> on your hub.'
+        : role === 'student' ? 'You can add it from <strong>Add revision</strong> on your Home page.'
         : role === 'teacher' ? 'You can add it to a class from <strong>My classes</strong>.'
         : `You can give it to ${escH(sName || 'your student')} from <strong>Subjects you asked for</strong> on your home page.`;
       const T = {
@@ -2725,7 +2725,7 @@ async function subjectRequestEmail(env, user, body, origin) {
         heading: T.heading,
         paras: [
           `Hi ${escH(firstName(asker.name) || 'there')},`,
-          ...(student ? [`You asked for ${escH(what)} for ${escH(sName)} when you set up their subjects. ${escH(sName.replace(/^your student$/, 'They'))} will see this on their hub too.`] : []),
+          ...(student ? [`You asked for ${escH(what)} for ${escH(sName)} when you set up their subjects. ${escH(sName.replace(/^your student$/, 'They'))} will see this on their Home page too.`] : []),
           ...String(r.msg).trim().split(/\n{2,}/).map(p => escH(p).replace(/\n/g, '<br>')),
           ...(how ? [how] : []),
         ],
@@ -4719,7 +4719,7 @@ async function sendNudge(env, user, body) {
   // Old nudge records tidy themselves away (Firestore TTL on expireAt, if set up)
   await fsCommit(tok, [{ update: { name: `${DOCS}/nudges/${sid}_${today}`, fields: { expireAt: tsv(new Date(Date.now() + 30 * 86400000)), delivery: { stringValue: delivery } } },
     updateMask: { fieldPaths: ['expireAt', 'delivery'] } }]).catch(() => {});
-  await workerLog(tok, user.uid, me, 'student.nudge', `Nudge sent (${{ phone: 'hub and phone', later: 'hub now, phone after school', app: 'hub' }[delivery]}), ${message.length} characters`, { name: st.name || first, id: sid });
+  await workerLog(tok, user.uid, me, 'student.nudge', `Nudge sent (${{ phone: 'Home page and phone', later: 'Home page now, phone after school', app: 'Home page' }[delivery]}), ${message.length} characters`, { name: st.name || first, id: sid });
   return { ok: true, delivery };
 }
 

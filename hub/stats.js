@@ -3,11 +3,11 @@
 // Next goals, revision time, time by subject, badge collection.
 // ============================================================
 
-import { BADGE_FAMILIES, TIERS, REPEATS, badgeProgress, studyEntries } from './gamification.js?v=20261214f';
-import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261214f';
-import { inOrder } from './order.js?v=20261214f';
-import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261214f';
-import { pastTests, latestTest } from './paper-insights-core.js?v=20261214f';
+import { BADGE_FAMILIES, TIERS, REPEATS, badgeProgress, studyEntries } from './gamification.js?v=20261214g';
+import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261214g';
+import { inOrder } from './order.js?v=20261214g';
+import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261214g';
+import { pastTests, latestTest } from './paper-insights-core.js?v=20261214g';
 
 /* ── Markup ──────────────────────────────────────────────── */
 // Section ids (goals, time, subjects, badges) are the jump-link targets.
@@ -70,6 +70,15 @@ export function renderStats(profile, { goalLimit = 6, paper = null } = {}) {
   return progress.filter(b => b.earned && !saved.has(b.id)).map(b => b.id);
 }
 
+// The follow-up quiz on a marked test's areas to work on (same as practiseHref in paper-insights.js)
+function followHref(ins) {
+  if (!ins?.packId || !ins?.subjectId) return '';
+  const ids = (ins.focus || []).filter(t => t.id).map(t => t.id);
+  const use = ids.length ? ids : (ins.getting || []).filter(t => t.id).map(t => t.id);
+  if (!use.length) return '';
+  return `quiz.html?${new URLSearchParams({ groupId: ins.packId, subjectId: ins.subjectId, subjectName: ins.subject || 'Quiz', topics: use.join(','), test: `${ins.exam || 'Test'}: areas to work on` })}`;
+}
+
 /* ── Test results: past exams with a result or a marked paper (paper-insights.js) ──
    A recent test (last 30 days, or its areas to work on still in focus) moves the
    section to the top of Progress, with the newest shown large. */
@@ -90,6 +99,7 @@ function renderTests(profile, paper = null) {
       ${(i?.focus || []).length ? `<div class="tr-fl"><b class="f">To work on${focusOn ? ' · in focus' : ''}</b><span>${chips(i.focus, 'f')}</span></div>` : ''}
       ${lost.length ? `<div class="tr-l"><b>Marks lost</b> ${lost.map(x => `${x.marks} ${esc(String(x.name).toLowerCase())}`).join(' · ')}</div>` : ''}
       ${i?.tip ? `<div class="tr-l"><b>Tip</b> ${esc(i.tip)}</div>` : ''}
+      ${paper && !paper.adult && focusOn && followHref(i) ? `<a class="tr-follow" href="${esc(followHref(i))}"><span aria-hidden="true">🎯</span> Test follow-up: practise ${(i.focus || []).length ? 'the areas to work on' : 'the ones getting there'}</a>` : ''}
       ${paper ? `<button type="button" class="tr-go" data-tr-open="${esc(t.key)}">${i ? 'See the details, fixes and teacher\'s comments' : 'Add the marked paper'} ›</button>` : ''}`;
   };
   // One line for a closed test: what to work on, or what's going well
@@ -136,7 +146,7 @@ function renderTests(profile, paper = null) {
   // A test's marked paper: details, fixes, teacher's comments (or add one)
   if (paper) sec.querySelectorAll('[data-tr-open]').forEach(b => b.onclick = async () => {
     const t = rows.find(x => x.key === b.dataset.trOpen); if (!t) return;
-    const m = await import('./paper-insights.js?v=20261214f');
+    const m = await import('./paper-insights.js?v=20261214g');
     m.openPaperInsights({ ...paper, exam: t.e, studentName: profile.name || '',
       onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [t.key]: ins }; renderTests(profile, paper); } });
   });
@@ -231,9 +241,9 @@ const BADGE_HOW = {
   pointsLearned:  { unit: ['point', 'points'],              tip: 'Tap a key point on a subject map to learn about it, then mark it as learnt.' },
   topicsLearned:  { unit: ['topic', 'topics'],              tip: 'Learn every key point in a topic on its subject map.' },
   cheatSheets:    { unit: ['cheat sheet', 'cheat sheets'],  tip: 'Open the one-page cheat sheet for a topic.' },
-  reviews:        { unit: ['review', 'reviews'],            tip: 'Do "Review today" in your hub when questions are due.' },
+  reviews:        { unit: ['review', 'reviews'],            tip: 'Do your reviews on Today when questions are due.' },
   repairsDone:    { unit: ['time', 'times'],                tip: 'If a run of days in a row ends, revise for an hour the next day to win it back.' },
-  goalsHit:       { unit: ['day', 'days'],                  tip: 'Reach your daily study goal (shown in your hub under Goals).' },
+  goalsHit:       { unit: ['day', 'days'],                  tip: "Reach your daily study goal (the ring on Today's plan)." },
   examRun:        { unit: ['day in a row', 'days in a row'], tip: 'During an exam push, hit your daily goal every day for a week.' },
   shieldsUsed:    { unit: ['time', 'times'],                tip: 'You earn a shield for every 7 days in a row (you can hold 2). If you then miss a day, a shield keeps your run of days going.' },
   longTerm:       { unit: ['question', 'questions'],        tip: 'Keep getting the same questions right in "Review today" over several weeks.' },
@@ -505,10 +515,10 @@ async function renderCoverage(profile) {
   const slots = [...document.querySelectorAll('#subject-list .tr-cov')];
   if (!slots.length) return;
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261214f'),
+    import('./firebase-config.js?v=20261214g'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
-  const { hasPlus } = await import('./auth.js?v=20261214f');
+  const { hasPlus } = await import('./auth.js?v=20261214g');
   const plus = hasPlus(profile);
   await Promise.all(slots.map(async slot => {
     const p = slot.dataset.p, sid = slot.dataset.s;
@@ -588,7 +598,7 @@ async function onTopicToggle(e) {
     box.innerHTML = '<div class="tr-note">Loading…</div>';
     try {
       const [{ db }, fs] = await Promise.all([
-        import('./firebase-config.js?v=20261214f'),
+        import('./firebase-config.js?v=20261214g'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
       ]);
       await Promise.all(missed.map(async ([id]) => {

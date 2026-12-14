@@ -12,10 +12,10 @@
 // No security-rules change: owners already update their own pack.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261214f';
-import { updateStudentPacks } from './packs.js?v=20261214f';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261214f';
-import { logEvent } from './log.js?v=20261214f';
+import { db } from './firebase-config.js?v=20261214g';
+import { updateStudentPacks } from './packs.js?v=20261214g';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261214g';
+import { logEvent } from './log.js?v=20261214g';
 import {
   doc, getDoc, getDocs, updateDoc, setDoc, addDoc, deleteDoc, collection, query, where, deleteField, getCountFromServer, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -60,7 +60,7 @@ export async function packHolders({ packId, role, uid }) {
     // A student's own pack: in their own hub
     const me = (await getDoc(doc(db, 'users', uid)).catch(() => null))?.data() || {};
     const groupIds = me.groupIds || (me.groupId ? [me.groupId] : []);
-    if (groupIds.includes(packId)) out.users.push({ id: uid, full: 'your hub', groupIds });
+    if (groupIds.includes(packId)) out.users.push({ id: uid, full: 'your Home page', groupIds });
   } else if (role === 'admin') {
     const snap = await getDocs(query(collection(db, 'users'), where('groupIds', 'array-contains', packId))).catch(() => null);
     snap?.forEach(d => out.users.push({ id: d.id, full: d.data().name || 'Student', groupIds: d.data().groupIds || [] }));

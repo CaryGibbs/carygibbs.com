@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261214f"></script>
+  <script src="dev-flag.js?v=20261214g"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261214f">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261214f">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261214f">
-  <link rel="manifest" href="manifest.webmanifest?v=20261214f">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261214g">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261214g">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261214g">
+  <link rel="manifest" href="manifest.webmanifest?v=20261214g">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261214f">
-  <script src="icons.js?v=20261214f"></script>
-  <script src="help-sheet.js?v=20261214f" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261214g">
+  <script src="icons.js?v=20261214g"></script>
+  <script src="help-sheet.js?v=20261214g" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -510,7 +510,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261214f">
+  <link rel="stylesheet" href="ui.css?v=20261214g">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -526,6 +526,8 @@
 </div>
 
 <div class="page">
+  <!-- What kind of revision this is, why, and the way back (kinds.js) -->
+  <div id="kind-slot"></div>
 
   <!-- Loading -->
   <div class="screen active" id="screen-loading">
@@ -584,7 +586,7 @@
       <div class="results-icon" id="noq-icon"><i data-icon="inbox"></i></div>
       <h2 id="noq-title">No questions yet</h2>
       <p id="noq-text">This topic doesn't have any questions yet. Ask your admin to add some!</p>
-      <a href="hub.html" class="btn btn-primary">← Back to hub</a>
+      <a href="hub.html" class="btn btn-primary">← Home</a>
     </div>
   </div>
 
@@ -785,7 +787,7 @@
         <button class="btn btn-primary" onclick="restartQuiz()"><i data-icon="refresh-cw"></i> Try again</button>
         <button class="btn btn-secondary" id="btn-change-types" onclick="changeTypes()"><i data-icon="sliders-horizontal"></i> Change question types</button>
         <a href="profile.html" class="btn btn-secondary"><i data-icon="user"></i> My profile</a>
-        <a href="hub.html" class="btn btn-secondary" id="res-back">← Hub</a>
+        <a href="hub.html" class="btn btn-secondary" id="res-back">← Home</a>
       </div>
     </div>
   </div>
@@ -804,26 +806,27 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261214f';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261214f';
-import { marksLeft, marksLeftText } from './marks.js?v=20261214f';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261214f';
-import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261214f';
-import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261214f';
-import { showPlusUpsell } from './plus.js?v=20261214f';
-import { askClaude, jsonOf } from './ai.js?v=20261214f';
-import { awardXp, getLevelInfo, LEVELS, badgeById } from './gamification.js?v=20261214f';
-import { logEvent } from './log.js?v=20261214f';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261214f';
-import { showBadgePops } from './badge-pop.js?v=20261214f';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261214f';
-import { inOrder } from './order.js?v=20261214f';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261214f';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261214f';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261214f';
-import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261214f';
-import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261214f';
-import { hintable, fetchHints, stepsHtml, hintTriesText, HINT_CSS, FREE_HINTS_DEFAULT } from './hints.js?v=20261214f';
+import { auth, db } from './firebase-config.js?v=20261214g';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261214g';
+import { marksLeft, marksLeftText } from './marks.js?v=20261214g';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261214g';
+import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261214g';
+import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261214g';
+import { showPlusUpsell } from './plus.js?v=20261214g';
+import { askClaude, jsonOf } from './ai.js?v=20261214g';
+import { awardXp, getLevelInfo, LEVELS, badgeById } from './gamification.js?v=20261214g';
+import { logEvent } from './log.js?v=20261214g';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261214g';
+import { showBadgePops } from './badge-pop.js?v=20261214g';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261214g';
+import { inOrder } from './order.js?v=20261214g';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261214g';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261214g';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261214g';
+import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261214g';
+import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261214g';
+import { hintable, fetchHints, stepsHtml, hintTriesText, HINT_CSS, FREE_HINTS_DEFAULT } from './hints.js?v=20261214g';
+import { quizKindOf, kindBarHtml, KINDS } from './kinds.js?v=20261214g';
 addChartStyles();
 document.head.insertAdjacentHTML('beforeend', `<style>${HINT_CSS}</style>`);
 import {
@@ -855,6 +858,39 @@ let reviewSubject = '';                                // subject name to file a
 const reviewP = params.get('rp') || '', reviewS = params.get('rs') || '', reviewT = params.get('rt') || '';
 const reviewScoped = reviewMode && !!(reviewP && reviewS);
 let reviewLabel = reviewScoped ? (params.get('rn') || '') : '';
+
+/* ── What kind of revision this is (kinds.js), and the way back ── */
+const testShort = testName.replace(/:\s*areas to work on$/i, '');
+function backTo() {
+  const kind = quizKindOf(params);
+  if (kind === 'followup') return { href: 'hub.html#tests', label: 'Tests' };
+  if (reviewMode || !subjectId) return { href: 'hub.html', label: 'Home' };
+  return { href: `hub.html#subj-${encodeURIComponent(subjectId)}`, label: subjectName };
+}
+function renderKindBar() {
+  const slot = document.getElementById('kind-slot'); if (!slot) return;
+  const kind = diagMode ? 'quiz' : quizKindOf(params, { paper: !!paper && !paper.exam, exam: (typeof examMode !== 'undefined' && examMode) || !!paper?.exam });
+  const what = topicName || (subjectName !== 'Quiz' ? subjectName : '');
+  const why = kind === 'review' ? (reviewLabel ? `Questions from ${reviewLabel} you've met before, back at the right time so you don't forget.` : KINDS.review.line)
+    : kind === 'followup' ? `From ${testShort || 'your test'}: practise the topics it showed you need to work on.`
+    : kind === 'exam' ? (paper && !paper.exam ? `A timed paper${paper.minutes ? `: ${paper.minutes} minutes` : ''}, marked out of a total.` : `Timed, exam-style questions on ${what || 'this subject'}, marked out of a total.`)
+    : diagMode ? `A quick check: one question from each topic in ${subjectName}, to see where you are.`
+    : testName ? `Getting ready for ${testName}.`
+    : what ? `Test yourself on ${what}.` : KINDS.quiz.line;
+  // The trail back (students only; adults have a Back to their dashboard)
+  let trail = [];
+  if (currentProfile && isStudent(currentProfile)) {
+    trail.push({ label: 'Home', href: 'hub.html' });
+    if (kind === 'followup') trail.push({ label: 'Tests', href: 'hub.html#tests' });
+    if (kind === 'review') trail.push({ label: reviewLabel ? `Review · ${reviewLabel}` : 'Review' });
+    else {
+      if (subjectId && subjectName !== 'Quiz') trail.push({ label: subjectName, href: `hub.html#subj-${encodeURIComponent(subjectId)}` });
+      if (topicName && topicName !== subjectName) trail.push({ label: topicName });
+      trail.push({ label: KINDS[kind].label });
+    }
+  }
+  slot.innerHTML = kindBarHtml(kind, { why, trail });
+}
 
 /* ── State ───────────────────────────────────────────────── */
 let questions    = [];
@@ -961,11 +997,12 @@ requireAuth(async (user, profile) => {
   currentUser = user;
   currentProfile = profile;
   await loadMarksLeft();
-  // Set smart back link
-  if (isStudent(profile) && subjectId && !reviewMode) {
+  // Set smart back link: a test follow-up goes back to Tests, a subject quiz to its subject, a review to Home
+  if (isStudent(profile)) {
     const bl = document.getElementById('nav-back-link');
-    if (bl) bl.href = `hub.html#subj-${encodeURIComponent(subjectId)}`;
+    if (bl) { const b = backTo(); bl.href = b.href; bl.textContent = '← ' + b.label; }
   }
+  renderKindBar();
   if (!isStudent(profile)) {
     // An adult looking at content: "Back" returns to their dashboard
     const bl = document.getElementById('nav-back-link');
@@ -1423,6 +1460,7 @@ function setupPaper(t) {
   const total = questionPool.reduce((n, q) => n + methodMarks(q), 0);
   const minutes = Number(t.paper.minutes) || 30;
   paper = { minutes, name: t.name || topicName, total };
+  renderKindBar();
   const minText = `${minutes} minute${minutes === 1 ? '' : 's'}`;
   const methods = questionPool.filter(q => q.type === 'method').length;
   document.getElementById('type-pick').hidden = true;
@@ -1513,6 +1551,7 @@ function setMode(m) {
   document.getElementById('type-pick').hidden = examMode;
   document.getElementById('exam-pick').hidden = !examMode;
   document.getElementById('nav-title').dataset.mode = m;
+  renderKindBar();
   renderTypeList();   // (Exam mode: also draws the exam settings and the start button)
   if (!examMode) document.getElementById('btn-start-quiz').textContent = 'Start quiz';
 }
@@ -2678,9 +2717,9 @@ window._nextQuestion = function() {
 /* ── Results ─────────────────────────────────────────────── */
 async function showResults() {
   showScreen('results');
-  // Back to this subject's card on the hub (students), with its topics open
+  // Back to where this quiz came from (students): its subject's card with its topics open, Tests, or Home
   const back = document.getElementById('res-back');
-  if (back && subjectId && !reviewMode && isStudent(currentProfile)) { back.href = `hub.html#subj-${encodeURIComponent(subjectId)}`; back.textContent = `← ${subjectName}`; }
+  if (back && isStudent(currentProfile)) { const b = backTo(); back.href = b.href; back.textContent = `← ${b.label}`; }
   if (!isPreview()) syncLobey(currentProfile);
   // A paper is scored in marks; a quiz in questions (unmarked written answers left out)
   let total, pct, got = score, pt = null;
@@ -2923,7 +2962,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261214f');
+    const { openSupport } = await import('./support.js?v=20261214g');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,

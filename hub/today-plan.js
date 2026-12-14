@@ -12,10 +12,14 @@
 // Nothing is saved. See claude/today-plan.md.
 // ============================================================
 
-import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261214f';
-import { activeFocus, focusTopics } from './focus.js?v=20261214f';
-import { practiseHref } from './paper-insights.js?v=20261214f';
-import { upcomingTests } from './tests.js?v=20261214f';
+import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261214g';
+import { activeFocus, focusTopics } from './focus.js?v=20261214g';
+import { practiseHref } from './paper-insights.js?v=20261214g';
+import { upcomingTests } from './tests.js?v=20261214g';
+import { kindBadge } from './kinds.js?v=20261214g';
+
+// Which of the five kinds of revision a step is (kinds.js)
+export const stepKind = s => s.kind === 'review' ? 'review' : s.kind === 'test-focus' ? 'followup' : s.icon === 'book-open' ? 'learn' : 'quiz';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
@@ -134,7 +138,7 @@ export function todayPlanHtml({ steps, head = '', allDoneText = '' }) {
     return `<li class="tp-step${s.done ? ' done' : ''}${s === next ? ' next' : ''}">
       <span class="tp-tick" aria-hidden="true">${s.done ? '<i data-icon="check"></i>' : i + 1}</span>
       <a class="tp-main" href="${esc(s.href || '#')}"${s.href ? '' : ' aria-disabled="true"'}>
-        <span class="tp-title"><i data-icon="${s.icon}"></i> ${esc(s.title)}${s.done ? '<span class="sr-only"> (done)</span>' : ''}</span>
+        <span class="tp-title">${kindBadge(stepKind(s), { small: true })} ${esc(s.title)}${s.done ? '<span class="sr-only"> (done)</span>' : ''}</span>
         <span class="tp-sub">${col ? `<span class="tp-dot" style="background:${col}"></span>` : ''}${esc(s.sub)}${s.mins && !s.done ? ` · ~${s.mins} min` : ''}</span>
       </a>
       ${s.alt && !s.done ? `<a class="tp-alt${s.alt.keep ? ' keep' : ''}" href="${esc(s.alt.href)}">${esc(s.alt.label)}</a>` : ''}
@@ -185,7 +189,7 @@ export const TODAY_CSS = `
 .tp-step.done .tp-tick { background: var(--color-success, #2e9e6a); border-color: var(--color-success, #2e9e6a); color: #fff; }
 .tp-tick .icon { width: 14px; height: 14px; }
 .tp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: inherit; }
-.tp-title { font-family: var(--font-ui); font-weight: 700; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 6px; }
+.tp-title { font-family: var(--font-ui); font-weight: 700; font-size: 0.95rem; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 .tp-title .icon { width: 15px; height: 15px; color: var(--color-text-muted); flex-shrink: 0; }
 .tp-sub { font-size: 0.8rem; color: var(--color-text-muted); }
 .tp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }

@@ -32,10 +32,10 @@
 // No change to users rules (studyProfile is the student's own field).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261214f';
-import { listPacks, flatPackIds } from './packs.js?v=20261214f';
-import { packMeta } from './pack-picker.js?v=20261214f';
-import { logEvent } from './log.js?v=20261214f';
+import { db } from './firebase-config.js?v=20261214g';
+import { listPacks, flatPackIds } from './packs.js?v=20261214g';
+import { packMeta } from './pack-picker.js?v=20261214g';
+import { logEvent } from './log.js?v=20261214g';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -291,7 +291,7 @@ export function mountSubjectChooser(el, opts) {
     return `<div class="sx-r none"><div class="sx-r-h">${esc(label)}<span class="sx-tag">Not here yet</span></div>
       <p>${st.level === 'Other' ? "We don't have a ready-made pack for this yet." : `There's no Lobe Limpet pack for ${esc(pick.subject)}${askBoard(st.level) && pick.board && pick.board !== NOT_SURE ? ` on ${esc(pick.board)}` : ''} yet.`}</p>
       <label class="sx-opt"><input type="checkbox" data-sx-ask="${esc(key)}" ${st.ask[key] === false ? '' : 'checked'}>
-        <span>Request this subject<small>${you ? "We'll tell you on your hub when it's ready." : "We'll show it on their hub when it's ready."} Requests help us choose what to build next.</small></span></label></div>`;
+        <span>Request this subject<small>${you ? "We'll tell you on your Home page when it's ready." : "We'll show it on their Home page when it's ready."} Requests help us choose what to build next.</small></span></label></div>`;
   };
 
   const render = () => {
@@ -467,7 +467,7 @@ export async function openSubjectSetup({ uid, profile, toast = () => {}, preview
       box.querySelector('.sx-lead').remove();
       document.getElementById('sx-title').textContent = ids.length ? `Added ${ids.length} pack${ids.length === 1 ? '' : 's'}` : 'Thanks, noted';
       document.getElementById('sx-body').innerHTML = `<div class="sx">
-        <p style="margin:0 0 4px">We've noted ${asked.length === 1 ? 'this subject' : 'these subjects'}, and we'll tell you on your hub when ${asked.length === 1 ? "it's" : "they're"} ready:</p>
+        <p style="margin:0 0 4px">We've noted ${asked.length === 1 ? 'this subject' : 'these subjects'}, and we'll tell you on your Home page when ${asked.length === 1 ? "it's" : "they're"} ready:</p>
         <ul class="sx-done-list">${asked.map(r => `<li>${esc(r.pick.subject)}${r.pick.board && r.pick.board !== NOT_SURE ? ` (${esc(r.pick.board)})` : ''}</li>`).join('')}</ul>
         <p style="margin:0;color:var(--color-text-muted);font-size:0.88rem">Until then, you can still revise ${asked.length === 1 ? 'it' : 'them'} here:</p>
         <div class="sx-routes">

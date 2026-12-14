@@ -210,6 +210,8 @@ details.tr-topic > summary:hover { background: var(--color-surface-2); }
 .tr-body { margin-top: 4px; }
 .tr-go { display: inline-block; margin-top: 10px; padding: 0; background: none; border: none; cursor: pointer; font-family: var(--font-ui); font-size: 0.84rem; font-weight: 700; color: var(--color-primary); }
 .tr-go:hover { text-decoration: underline; }
+.tr-follow { display: inline-flex; align-items: center; gap: 6px; margin: 10px 12px 0 0; padding: 7px 14px; border-radius: 999px; text-decoration: none; font-family: var(--font-ui); font-size: 0.84rem; font-weight: 800; color: #fff; background: #c2410c; }
+.tr-follow:hover { filter: brightness(1.08); }
 .tr-l b.g { color: #b97a14; }
 
 .tr-fl b.g { color: #b97a14; } .tr-chip.g { border-color: rgba(233,162,59,.6); background: rgba(233,162,59,.1); }

@@ -9,12 +9,12 @@
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261214f';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261214f';
-import { themeColour } from './themes.js?v=20261214f';
+import { db, auth } from './firebase-config.js?v=20261214g';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261214g';
+import { themeColour } from './themes.js?v=20261214g';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings } from './account-settings.js?v=20261214f';
-import { plusPillHtml } from './plus.js?v=20261214f';
+import { openAccountSettings } from './account-settings.js?v=20261214g';
+import { plusPillHtml } from './plus.js?v=20261214g';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -90,7 +90,7 @@ export function mountShell(user, profile, { view, active } = {}) {
       <a class="nav-item" href="teacher-dashboard.html?firststeps=1#home"><span class="nav-icon"><i data-icon="list-checks"></i></span><span>Getting started</span></a>`,
     student: `
       <div class="nav-section-label">My revision</div>
-      <a class="nav-item" href="hub.html"><span class="nav-icon"><i data-icon="house"></i></span><span>My hub</span></a>
+      <a class="nav-item" href="hub.html"><span class="nav-icon"><i data-icon="house"></i></span><span>Home</span></a>
       ${myPacksLink('student', active)}
       <a class="nav-item" href="cards.html"><span class="nav-icon"><i data-icon="layers"></i></span><span>My flashcards</span></a>
       <a class="nav-item" href="profile.html"><span class="nav-icon"><i data-icon="user"></i></span><span>Profile</span></a>`,
@@ -194,7 +194,7 @@ export function setNavCount(id, n) {
 // (the same as "To build" in Admin → Subject requests)
 async function loadRequestsCount() {
   try {
-    const { normSubject } = await import('./subject-setup.js?v=20261214f');
+    const { normSubject } = await import('./subject-setup.js?v=20261214g');
     const snap = await getDocs(query(collection(db, 'subjectRequests'), where('status', '==', 'open')));
     setNavCount('nav-requests-count', new Set(snap.docs.map(d => { const r = d.data(); return `${r.level}|${normSubject(r.subject)}|${r.board || ''}`; })).size);
   } catch (e) { /* rules not published yet, or offline */ }
@@ -229,7 +229,7 @@ async function loadChildShortcuts(user) {
   kids.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   wrap.innerHTML = (kids.length ? '<div class="nav-section-label">View as a student</div>' : '') + kids.map(k => {
     const c = themeColour(k.theme);
-    return `<button class="nav-item nav-sub" data-view-as="${esc(k.id)}" title="Open ${esc(k.name)}'s hub in a new window">
+    return `<button class="nav-item nav-sub" data-view-as="${esc(k.id)}" title="Open ${esc(k.name)}'s Home page in a new window">
       <span class="nav-icon"><span class="nav-dot" style="background:${c}22;color:${c}">${esc((k.name || '?')[0])}</span></span>
       <span>${esc(k.name || 'Student')}</span><i data-icon="external-link" class="nav-trail"></i>
     </button>`;

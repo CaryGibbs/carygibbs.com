@@ -21,16 +21,16 @@
 // (a student's flashcard pack).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261214f';
-import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261214f';
-import { packMeta } from './pack-picker.js?v=20261214f';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261214f';
-import { isLanguageSubject } from './spelling.js?v=20261214f';
-import { yearPackName } from './school-year.js?v=20261214f';
-import { packNameHint, topicNameHint } from './names.js?v=20261214f';
-import { logEvent } from './log.js?v=20261214f';
-import { requestSubject, withRequestedSubject, y6Fits } from './subject-setup.js?v=20261214f';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261214f';
+import { db } from './firebase-config.js?v=20261214g';
+import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261214g';
+import { packMeta } from './pack-picker.js?v=20261214g';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261214g';
+import { isLanguageSubject } from './spelling.js?v=20261214g';
+import { yearPackName } from './school-year.js?v=20261214g';
+import { packNameHint, topicNameHint } from './names.js?v=20261214g';
+import { logEvent } from './log.js?v=20261214g';
+import { requestSubject, withRequestedSubject, y6Fits } from './subject-setup.js?v=20261214g';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261214g';
 import {
   doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -183,7 +183,7 @@ export async function openMakeRevision({ role, uid, presetWho = '', skipPackIds 
         <select id="mr-pack" class="tw-input">${mine.map(p => opt(p.id, p.name || 'Untitled pack', st.pack === p.id)).join('')}${opt(NEW, '＋ A new pack', st.pack === NEW)}</select>
         <input id="mr-pack-new" class="tw-input" value="${esc(st.packName)}" placeholder="Name for the pack, e.g. ${isStudent ? 'Year 9' : 'Sam · Year 9'}" maxlength="60" ${st.pack === NEW ? '' : 'hidden'}>
         <p class="tw-hint mr-packhint" id="mr-packhint" style="margin:4px 0 0;color:#b26a00">${esc(packNameHint(st.pack === NEW ? st.packName : ''))}</p>
-        <p class="tw-hint" style="margin:4px 0 0">${isStudent ? 'A pack holds your subjects for one set of exams. It goes straight into your hub.' : `A pack holds all the subjects for one ${isParent ? 'student' : 'class'} or set of exams.`}</p></div>`}
+        <p class="tw-hint" style="margin:4px 0 0">${isStudent ? 'A pack holds your subjects for one set of exams. It goes straight onto your Home page.' : `A pack holds all the subjects for one ${isParent ? 'student' : 'class'} or set of exams.`}</p></div>`}
       <div class="tw-msg" id="mr-msg"></div>`;
     box.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { readStep1(); st.who = b.dataset.who; pickDefault(); step1(); });
     $('#mr-pack')?.addEventListener('change', e => { st.packTouched = true; st.pack = e.target.value; $('#mr-pack-new').hidden = st.pack !== NEW; if (st.pack === NEW) $('#mr-pack-new').focus(); $('#mr-packhint').textContent = packNameHint(st.pack === NEW ? $('#mr-pack-new').value : ''); });
@@ -241,7 +241,7 @@ export async function openMakeRevision({ role, uid, presetWho = '', skipPackIds 
         </div>`; }).join('')}
       ${!ready.length && !st.asked ? `<div class="mr-ready mr-ask">
           <div><strong>📮 Ask us to make a Lobe Limpet pack for ${esc(course ? `${course} ${st.subject}` : st.subject)}</strong>
-          <small>${st.level ? `We make ready-made packs for whole courses, with notes and questions for every topic. Requests help us decide what to make next${p && !p.self && isParent ? `, and ${esc(p.label)}'s hub will say when it's ready` : p?.self ? `, and your hub will say when it's ready` : ''}.` : 'Choose the level (← Back) so we know which course to make.'}</small></div>
+          <small>${st.level ? `We make ready-made packs for whole courses, with notes and questions for every topic. Requests help us decide what to make next${p && !p.self && isParent ? `, and ${esc(p.label)}'s Home page will say when it's ready` : p?.self ? `, and your Home page will say when it's ready` : ''}.` : 'Choose the level (← Back) so we know which course to make.'}</small></div>
           ${st.level ? `<button class="btn btn-primary" data-ask>Request it</button>` : ''}
         </div>` : ''}
       ${st.asked ? `<div class="mr-ready mr-ask"><div><strong>✓ Requested: ${esc(course ? `${course} ${st.subject}` : st.subject)}</strong>

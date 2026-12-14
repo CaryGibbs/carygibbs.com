@@ -20,13 +20,13 @@
 // Lobe Limpet (official) packs can be read by anyone signed in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261214f';
-import { listPacks, flatPackIds } from './packs.js?v=20261214f';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261214f';
-import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261214f';
-import { studyEntries } from './gamification.js?v=20261214f';
-import { logEvent } from './log.js?v=20261214f';
-import { openSubjectSetup } from './subject-setup.js?v=20261214f';
+import { db } from './firebase-config.js?v=20261214g';
+import { listPacks, flatPackIds } from './packs.js?v=20261214g';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261214g';
+import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261214g';
+import { studyEntries } from './gamification.js?v=20261214g';
+import { logEvent } from './log.js?v=20261214g';
+import { openSubjectSetup } from './subject-setup.js?v=20261214g';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -230,7 +230,7 @@ export function openAddRevision({ uid, profile, toast = () => {}, preview = fals
         <p>Tell us what you're studying and we'll add the matching Lobe Limpet packs, or ask for ones we don't have yet.</p>
         <button class="btn btn-secondary" data-ss="subjects">Your subjects</button></div>
       ${onAddTest ? `<div class="ss-route main"><strong>📝 Got a test coming up?</strong>
-        <p>Say when it is and add the revision list. Everything goes in the right place, and your hub shows what to revise for it.</p>
+        <p>Say when it is and add the revision list. Everything goes in the right place, and Home shows what to revise for it.</p>
         <button class="btn btn-primary" data-ss="test">Add a test</button></div>` : ''}
       <div class="ss-route"><strong>✏️ Make your own pack</strong>
         <p>Your subjects and topics, with notes and quiz questions from your class notes, a revision list, or typed in.</p>

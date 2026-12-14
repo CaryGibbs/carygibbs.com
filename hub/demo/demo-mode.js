@@ -15,7 +15,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  var V = '20261214f';
+  var V = '20261214g';
   var SS = window.sessionStorage;
   var realLocal = null;
   try { realLocal = window.localStorage; } catch (e) { /* blocked */ }
@@ -235,7 +235,7 @@
   // ── Things to try: a short tour of the best bits, ticked off as they're seen ──
   function topicLink(subj, topic) {
     var D = window.__DEMO || {}, k = Object.keys(D).filter(function (x) { return /^content\/demo-y10\/subjects\/[^/]+\/topics\/[^/]+$/.test(x) && D[x].name === topic && x.indexOf(subj) !== -1; })[0];
-    if (!k) return BASE + 'hub.html#revise';
+    if (!k) return BASE + 'hub.html#subjects';
     var parts = k.split('/'), sname = (D['content/demo-y10/subjects/' + parts[3]] || {}).name || '';
     return BASE + 'quiz.html?groupId=demo-y10&subjectId=' + parts[3] + '&subjectName=' + encodeURIComponent(sname) + '&topicId=' + parts[5] + '&topicName=' + encodeURIComponent(topic);
   }
@@ -259,7 +259,7 @@
       { id: 's-today', t: 'Today’s plan', d: 'What to do today, in order, with how long it takes.', href: BASE + 'hub.html#today', on: /hub\.html(#today)?$/ },
       { id: 's-map', t: 'The Chemistry map', d: 'Every topic coloured by how well Sam knows it, in learning order.', href: BASE + 'mindmap.html?groupId=demo-y10&subjectId=demo-chem-s&subjectName=Chemistry', on: /mindmap\.html/ },
       { id: 's-quiz', t: 'Do a quiz', d: 'Rates of reaction: try a written answer and see it marked.', href: topicLink('demo-chem', 'Rates of reaction'), on: /quiz\.html/ },
-      { id: 's-test', t: 'Sam’s test results', d: 'A marked test paper turned into strengths and areas to work on.', href: BASE + 'hub.html#progress', on: /hub\.html#progress/ },
+      { id: 's-test', t: 'Sam’s test results', d: 'A marked test paper turned into strengths and areas to work on.', href: BASE + 'hub.html#tests', on: /hub\.html#tests/ },
       { id: 's-make', t: 'Make a pack from a sheet', d: 'Tap ＋ Make revision, then From a sheet, then the example sheet.', href: BASE + 'admin.html?mine=student', on: /admin\.html\?mine=student/ },
     ];
   }

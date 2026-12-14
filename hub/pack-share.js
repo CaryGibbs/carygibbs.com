@@ -26,11 +26,11 @@
 // redirectByRole (auth.js) opens My packs with it after signing in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261214f';
-import { hasRole } from './auth.js?v=20261214f';
-import { showToast } from './auth.js?v=20261214f';
-import { logEvent } from './log.js?v=20261214f';
-import { showPlusUpsell } from './plus.js?v=20261214f';
+import { db } from './firebase-config.js?v=20261214g';
+import { hasRole } from './auth.js?v=20261214g';
+import { showToast } from './auth.js?v=20261214g';
+import { logEvent } from './log.js?v=20261214g';
+import { showPlusUpsell } from './plus.js?v=20261214g';
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, writeBatch,
   serverTimestamp, getCountFromServer, Timestamp,
@@ -431,7 +431,7 @@ export function openGotPackCode(ctx, prefill = '') {
       <p class="pks-muted" style="margin:4px 0 0">${esc(countsText(d.info))} · shared by ${esc(d.ownerName || 'a parent')}</p>
       ${outlineHtml(d)}
       ${mine ? '<p class="pks-muted" style="margin-top:8px">This is your own pack.</p>'
-        : ctx.plus || free !== 'used' ? `<p class="pks-muted" style="margin-top:8px">You'll get your own copy in My packs${ctx.student ? ', in your hub,' : ' to give to your students'} to change however you like.${ctx.plus ? '' : free === 'free' ? ' <strong>Your family\'s first shared pack is free.</strong> Plus lets you add as many as you like.' : ''}</p>`
+        : ctx.plus || free !== 'used' ? `<p class="pks-muted" style="margin-top:8px">You'll get your own copy in My packs${ctx.student ? ', on your Home page,' : ' to give to your students'} to change however you like.${ctx.plus ? '' : free === 'free' ? ' <strong>Your family\'s first shared pack is free.</strong> Plus lets you add as many as you like.' : ''}</p>`
         : `<p class="pks-muted" style="margin-top:8px">Your family has already added its free shared pack${fam.name ? ` ("${esc(fam.name)}"${fam.by ? `, added by ${esc(fam.by)}` : ''})` : ''}. Plus lets you add as many as you like, each yours to change however you like.</p>`}`;
     found.className = 'pks-found';
     const acts = box.querySelector('.pks-actions');
@@ -447,7 +447,7 @@ export function openGotPackCode(ctx, prefill = '') {
         const r = await addFromCode(code, ctx);
         await ctx.afterAdd?.(r.id);
         closeDialog();
-        showToast(`Added "${r.name}" to My packs: ${countsText(r.info)}.${ctx.student ? ' It\'s in your hub.' : ` Next, give it to a ${ctx.giveLink?.includes('teacher') ? 'class' : 'student'} in ${ctx.giveLink?.includes('teacher') ? 'My classes' : 'My students'}.`}`, 'success');
+        showToast(`Added "${r.name}" to My packs: ${countsText(r.info)}.${ctx.student ? ' It\'s on your Home page.' : ` Next, give it to a ${ctx.giveLink?.includes('teacher') ? 'class' : 'student'} in ${ctx.giveLink?.includes('teacher') ? 'My classes' : 'My students'}.`}`, 'success');
         ctx.onChange?.();
       } catch (err) { setStatus(st, 'Could not add it: ' + err.message, true); e.target.disabled = false; }
     };

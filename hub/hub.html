@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261214f"></script>
+  <script src="dev-flag.js?v=20261214g"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Hub</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261214f">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261214f">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261214f">
-  <link rel="manifest" href="manifest.webmanifest?v=20261214f">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261214g">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261214g">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261214g">
+  <link rel="manifest" href="manifest.webmanifest?v=20261214g">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261214f">
-  <script src="icons.js?v=20261214f"></script>
-  <link rel="stylesheet" href="stats.css?v=20261214f">
+  <link rel="stylesheet" href="theme.css?v=20261214g">
+  <script src="icons.js?v=20261214g"></script>
+  <link rel="stylesheet" href="stats.css?v=20261214g">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -267,7 +267,7 @@
       color: var(--color-text); display: flex; align-items: center; gap: 5px;
     }
 
-    /* ── Tab bar: Today / Revise / Progress, plus More ────── */
+    /* ── Tab bar: Today / Subjects / Tests / Progress, plus More ── */
     html { scroll-behavior: smooth; }
     .jumpbar {
       position: sticky; top: 64px; z-index: 90;
@@ -313,7 +313,9 @@
       .xp-stats { width: 100%; justify-content: space-around; border-top: 1px solid var(--color-border); padding-top: var(--space-sm); }
       .xp-level-num { white-space: nowrap; }
     }
-    @media (max-width: 380px) { .jumpbar .jump-link > i, .jumpbar .jump-link > svg { display: none; } }
+    /* Four tabs and More on a phone: words only, a little tighter */
+    @media (max-width: 520px) { .jumpbar .jump-link > i, .jumpbar .jump-link > svg { display: none; } .jumpbar .jump-link { padding: 6px 8px !important; } .jumpbar .tab-dot { margin-left: 4px; } }
+    @media (max-width: 360px) { .jumpbar .jump-link { padding: 6px 5px !important; font-size: 0.76rem !important; } }
 
     /* ── No group assigned ───────────────────────────────── */
     .no-group-banner {
@@ -333,9 +335,30 @@
     .no-group-banner .join-msg { text-align: center; }
     .join-msg.err { color: #e03131; }
     .join-msg.ok { color: #0ca678; }
+    /* Tests tab (FB: clearer navigation) */
+    .tab-dot[hidden] { display: none !important; }
+    .tab-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary, #e0643f); margin-left: 6px; vertical-align: middle; }
+    .tests-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 2px 16px; }
+    .th-title { font-family: var(--font-ui); font-weight: 800; font-size: 1.1rem; }
+    .th-sub { font-size: 0.85rem; color: var(--color-text-muted); }
+    .th-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tests-empty { color: var(--color-text-muted); font-size: 0.9rem; padding: 16px; border: 1px dashed var(--color-border); border-radius: 14px; }
+    #tests-results .st-section { margin-top: 8px; }
+    .tc-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 16px; padding: 12px 16px; margin-bottom: var(--space-lg, 24px); }
+    .tc-head { font-family: var(--font-ui); font-weight: 800; margin-bottom: 4px; }
+    .tc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--color-border); }
+    .tc-head + .tc-row { border-top: 0; }
+    .tc-row strong { font-family: var(--font-ui); display: block; } .tc-row small { color: var(--color-text-muted); font-size: 0.8rem; }
+    .tc-when { font-family: var(--font-ui); font-weight: 700; font-size: 0.85rem; color: var(--color-primary); white-space: nowrap; }
+    .tc-plan { background: none; border: 0; padding: 6px 0 0; color: var(--color-primary); font: 700 0.85rem var(--font-ui); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+    .tests-peek { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; padding: 10px 14px; margin-bottom: var(--space-lg, 24px); cursor: pointer; font: inherit; color: inherit; }
+    .tests-peek:hover { background: var(--color-surface-2); }
+    .tests-peek b { font-family: var(--font-ui); }
+    .tests-peek .tpk-txt { flex: 1; font-size: 0.88rem; }
+    .tests-peek .tpk-txt small { display: block; color: var(--color-text-muted); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261214f">
-  <link rel="stylesheet" href="looks.css?v=20261214f">
+  <link rel="stylesheet" href="ui.css?v=20261214g">
+  <link rel="stylesheet" href="looks.css?v=20261214g">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -354,14 +377,16 @@
   </div>
 </nav>
 <div class="jumpbar" id="jumpbar" style="display:none;">
-  <div class="hub-tabs" role="tablist" aria-label="Your hub">
+  <div class="hub-tabs" role="tablist" aria-label="Home">
     <button type="button" class="jump-link hub-tab" role="tab" id="tabbtn-today" data-tab="today" aria-controls="tab-today" aria-selected="true"><i data-icon="calendar"></i> Today</button>
-    <button type="button" class="jump-link hub-tab" role="tab" id="tabbtn-revise" data-tab="revise" aria-controls="tab-revise" aria-selected="false" tabindex="-1"><i data-icon="book-open"></i> Revise</button>
+    <button type="button" class="jump-link hub-tab" role="tab" id="tabbtn-subjects" data-tab="subjects" aria-controls="tab-subjects" aria-selected="false" tabindex="-1"><i data-icon="library"></i> Subjects</button>
+    <button type="button" class="jump-link hub-tab" role="tab" id="tabbtn-tests" data-tab="tests" aria-controls="tab-tests" aria-selected="false" tabindex="-1"><i data-icon="file-text"></i> Tests<span class="tab-dot" id="tests-dot" hidden></span></button>
     <button type="button" class="jump-link hub-tab" role="tab" id="tabbtn-progress" data-tab="progress" aria-controls="tab-progress" aria-selected="false" tabindex="-1"><i data-icon="trending-up"></i> Progress</button>
   </div>
   <div class="more-wrap">
     <button type="button" class="jump-link" id="hub-more-btn" aria-haspopup="menu" aria-expanded="false">More ▾</button>
     <div class="more-menu" id="hub-more" role="menu" hidden>
+      <a role="menuitem" href="#" data-whats-what><i data-icon="compass"></i> What's what?</a>
       <a role="menuitem" href="cards.html"><i data-icon="layers"></i> My flashcards</a>
       <a role="menuitem" href="paper-results.html"><i data-icon="printer"></i> Paper quizzes</a>
       <a role="menuitem" href="admin.html?mine=student" data-own-packs><i data-icon="folder"></i> My packs</a>
@@ -383,19 +408,19 @@
   <div id="setup-wrap"></div>
   <div id="top-wrap"></div>
 
-  <!-- Today / Revise / Progress (tabs once the student has started; all shown otherwise) -->
+  <!-- Today / Subjects / Tests / Progress (tabs once the student has started; all shown otherwise) -->
   <section class="hub-panel on" id="tab-today" role="tabpanel" aria-labelledby="tabbtn-today">
     <div id="look-rewards"></div>
     <div id="plan-wrap"></div>
+    <div id="tests-peek"></div>
     <div id="subjects-strip"></div>
-    <div id="result-wrap"></div>
     <div id="first-steps"></div>
     <div id="lobey-streak"></div>
-    <div id="tests-wrap"></div>
     <div id="review-wrap"></div>
-    <button type="button" class="hub-tab-next" id="today-to-revise" hidden><i data-icon="book-open"></i> See all your subjects</button>
+    <button type="button" class="hub-tab-next" id="today-to-subjects" hidden><i data-icon="library"></i> See all your subjects</button>
   </section>
-  <section class="hub-panel on" id="tab-revise" role="tabpanel" aria-labelledby="tabbtn-revise">
+  <section class="hub-panel on" id="tab-subjects" role="tabpanel" aria-labelledby="tabbtn-subjects">
+    <div id="subjects-key"></div>
     <div id="my-requests"></div>
     <div id="pack-wrap"></div>
     <div id="hub-content">
@@ -405,6 +430,17 @@
         </div>
       </div>
     </div>
+  </section>
+  <section class="hub-panel on" id="tab-tests" role="tabpanel" aria-labelledby="tabbtn-tests">
+    <div class="tests-head" id="tests-head" hidden>
+      <div><div class="th-title">Your tests</div><div class="th-sub">Tests coming up, results to add, and what your marked papers showed.</div></div>
+      <div class="th-acts"><button type="button" class="btn btn-secondary btn-sm" onclick="_addTest()"><i data-icon="plus"></i> Add a test</button><button type="button" class="btn btn-ghost btn-sm" onclick="_openPastExams()"><i data-icon="award"></i> Past exams</button></div>
+    </div>
+    <div id="result-wrap"></div>
+    <div id="tests-coming"></div>
+    <div id="tests-wrap"></div>
+    <div id="tests-results"></div>
+    <p class="tests-empty" id="tests-empty" hidden>No tests yet. Add one when you hear about it: your plan works towards it, and afterwards you can add the marked paper to see what to work on.</p>
   </section>
   <section class="hub-panel on" id="tab-progress" role="tabpanel" aria-labelledby="tabbtn-progress">
     <div id="gamification-wrap" style="display:none;">
@@ -457,36 +493,37 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261214f';
-import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole, hasPlus, canUseAI } from './auth.js?v=20261214f';
-import { mountUpcomingTests } from './tests.js?v=20261214f';
-import { mountResultNudge, openPastExams, pastExams } from './exam-results.js?v=20261214f';
-import { openAddTest } from './add-test.js?v=20261214f';
-import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261214f';
-import { getLevelInfo, streakStatus, loadStreakSettings } from './gamification.js?v=20261214f';
-import { statsSectionsHtml, renderStats } from './stats.js?v=20261214f';
-import { freshenNames } from './fresh-names.js?v=20261214f';
-import { findClass, joinClass, cleanCode } from './join-class.js?v=20261214f';
-import { listPacks, samePackIds } from './packs.js?v=20261214f';
-import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261214f';
-import { inOrder } from './order.js?v=20261214f';
-import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261214f';
-import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261214f';
-import { showLinkRequests } from './parent-link.js?v=20261214f';
-import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261214f';
-import { openReviewPicker, reviewUrl, dueCount, dueTree } from './review-pick.js?v=20261214f';
-import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261214f';
-import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261214f';
-import { logEvent } from './log.js?v=20261214f';
-import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261214f';
-import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261214f';
-import { loadCardSets } from './card-sets.js?v=20261214f';
-import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261214f';
-import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES } from './weekly.js?v=20261214f';
-import { mountMyRequests } from './my-requests.js?v=20261214f';
-import { applyLook, lookStartHtml, wireLookStart, lookRewardsHtml, countdownHtml } from './looks.js?v=20261214f';
-import { openSubjectSetup, wantsSetupCard, setupCardHtml, newlyReady, readyCardHtml, addReady, dismissReady, declinedNotes, declinedCardHtml, dismissDeclined } from './subject-setup.js?v=20261214f';
-import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261214f';
+import { auth, db } from './firebase-config.js?v=20261214g';
+import { requireAuth, handleSignOut, showToast, isPreview, isStudent, hasRole, hasPlus, canUseAI } from './auth.js?v=20261214g';
+import { mountUpcomingTests, upcomingTests } from './tests.js?v=20261214g';
+import { mountResultNudge, openPastExams, pastExams, resultsToAsk } from './exam-results.js?v=20261214g';
+import { kindKeyHtml, kindBadge, openWhatsWhat } from './kinds.js?v=20261214g';
+import { openAddTest } from './add-test.js?v=20261214g';
+import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261214g';
+import { getLevelInfo, streakStatus, loadStreakSettings } from './gamification.js?v=20261214g';
+import { statsSectionsHtml, renderStats } from './stats.js?v=20261214g';
+import { freshenNames } from './fresh-names.js?v=20261214g';
+import { findClass, joinClass, cleanCode } from './join-class.js?v=20261214g';
+import { listPacks, samePackIds } from './packs.js?v=20261214g';
+import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261214g';
+import { inOrder } from './order.js?v=20261214g';
+import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261214g';
+import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261214g';
+import { showLinkRequests } from './parent-link.js?v=20261214g';
+import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261214g';
+import { openReviewPicker, reviewUrl, dueCount, dueTree } from './review-pick.js?v=20261214g';
+import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261214g';
+import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261214g';
+import { logEvent } from './log.js?v=20261214g';
+import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261214g';
+import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261214g';
+import { loadCardSets } from './card-sets.js?v=20261214g';
+import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261214g';
+import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES } from './weekly.js?v=20261214g';
+import { mountMyRequests } from './my-requests.js?v=20261214g';
+import { applyLook, lookStartHtml, wireLookStart, lookRewardsHtml, countdownHtml } from './looks.js?v=20261214g';
+import { openSubjectSetup, wantsSetupCard, setupCardHtml, newlyReady, readyCardHtml, addReady, dismissReady, declinedNotes, declinedCardHtml, dismissDeclined } from './subject-setup.js?v=20261214g';
+import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261214g';
 import {
   collection, getDocs, doc, getDoc, updateDoc, query, orderBy
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -519,7 +556,7 @@ let hubLook = 'core';   // the student's look by age (looks.js)
 requireAuth(async (user, profile) => {
   hubProfile = profile; hubUser = user;
   if (isStudent(profile)) { hubLook = applyLook(profile); if (!hasStarted(profile)) document.body.classList.add('lk-fresh'); }
-  import('./confirm-note.js?v=20261214f').then(m => m.showConfirmNote(document.getElementById('notice-wrap'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261214g').then(m => m.showConfirmNote(document.getElementById('notice-wrap'), profile)).catch(() => {});
   await Promise.all([loadStreakSettings(), loadPlanSettings()]);   // admin's streak and study plan rules
   // Allow student, parent, admin — parents/admins can preview hub
   const firstName = (profile.name || 'there').split(' ')[0];
@@ -617,8 +654,8 @@ requireAuth(async (user, profile) => {
     uid: user.uid, profile, preview: isPreview(), toast: showToast, cardSets,
     source: SOURCE_TEXT[packSource(profile, groupId === ALL ? groupIds[0] : groupId)] || '',
     actions: {
-      quiz: () => { const b = firstBtn('goQuiz'); b ? b.click() : showTab('revise', true); },
-      learn: () => { const b = firstBtn('goMindmap'); b ? b.click() : showTab('revise', true); },
+      quiz: () => { const b = firstBtn('goQuiz'); b ? b.click() : showTab('subjects', true); },
+      learn: () => { const b = firstBtn('goMindmap'); b ? b.click() : showTab('subjects', true); },
       cards: () => { location.href = 'cards.html'; },
     },
   });
@@ -1243,6 +1280,9 @@ async function renderGamification(profile, user) {
   // Goals, time, subjects and badges (shared with profile.html)
   document.getElementById('stats-root').innerHTML = statsSectionsHtml();
   document.getElementById('stats-wrap').style.display = 'block';
+  // Test results live on the Tests tab now, with tests coming up and results to add
+  const trSec = document.getElementById('stats-root').querySelector('#tests');
+  if (trSec) document.getElementById('tests-results').appendChild(trSec);
   // Today / Revise / Progress tabs (the bar is the old jump bar), once the
   // sections exist so a link to #badges etc. can open Progress
   const sec = sectionFromHash();
@@ -1255,29 +1295,34 @@ async function renderGamification(profile, user) {
     updateDoc(doc(db, 'users', user.uid), { badges: [...(profile.badges || []), ...owed] }).catch(() => {});
     showToast(`${owed.length} new badge${owed.length !== 1 ? 's' : ''} unlocked!`, 'success');
   }
+  updateTestsTab(profile);
   // Arrived via a link to a section (#goals, #badges...)? Scroll now they're filled in.
   if (sec) setTimeout(() => sec.scrollIntoView(), 50);
 }
 
-/* ── Today / Revise / Progress tabs ───────────────────────── */
+/* ── Today / Subjects / Tests / Progress tabs ─────────────── */
 // Opens on Today every visit, unless a link names a tab or section:
-// #today #revise #progress, #subj-… (back from a quiz) and #hub-content open
-// Revise; #goals #time #subjects #flashcards #badges open Progress.
-const TABS = ['today', 'revise', 'progress'];
+// #today #subjects #tests #progress (#revise, the old name, is Subjects);
+// #subj-… (back from a quiz) and #hub-content open Subjects;
+// #goals #time #subjects-time #flashcards #badges open Progress.
+const TABS = ['today', 'subjects', 'tests', 'progress'];
+const TAB_ALIAS = { revise: 'subjects' };
 function tabFromHash() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (TABS.includes(h)) return h;
-  if (/^subj-/.test(h) || h === 'hub-content') return 'revise';
+  if (TAB_ALIAS[h]) return TAB_ALIAS[h];
+  if (/^subj-/.test(h) || h === 'hub-content') return 'subjects';
   if (sectionFromHash()) return 'progress';
   return 'today';
 }
 function sectionFromHash() {
   const h = decodeURIComponent(location.hash.slice(1));
-  if (!h || TABS.includes(h) || /^subj-/.test(h)) return null;
+  if (!h || TABS.includes(h) || TAB_ALIAS[h] || /^subj-/.test(h)) return null;
   const el = document.getElementById(h);
   return el && el.closest('#tab-progress') ? el : null;
 }
 function showTab(name, focusTop) {
+  name = TAB_ALIAS[name] || name;
   if (!TABS.includes(name)) name = 'today';
   const page = document.querySelector('.page');
   if (!page.classList.contains('tabbed')) { document.getElementById('tab-' + name)?.scrollIntoView({ behavior: 'smooth' }); return; }
@@ -1287,7 +1332,7 @@ function showTab(name, focusTop) {
     btn.setAttribute('aria-selected', on); btn.tabIndex = on ? 0 : -1;
   });
   // Remember the tab in the address (a reload stays put), without a history entry
-  const keep = (/^#subj-/.test(location.hash) && name === 'revise') || (name === 'progress' && sectionFromHash());
+  const keep = (/^#subj-/.test(location.hash) && name === 'subjects') || (name === 'progress' && sectionFromHash());
   if (!keep) history.replaceState(null, '', name === 'today' ? location.pathname + location.search : '#' + name);
   if (focusTop) {
     const bar = document.getElementById('jumpbar');
@@ -1308,19 +1353,59 @@ function initTabs() {
       else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); const n = btns[e.key === 'Home' ? 0 : btns.length - 1]; n.focus(); n.click(); }
     };
   });
-  const toRevise = document.getElementById('today-to-revise');
-  toRevise.hidden = false; toRevise.onclick = () => showTab('revise', true);
-  // More menu (flashcards, paper quizzes, my packs, profile, help, website)
+  const toSubjects = document.getElementById('today-to-subjects');
+  toSubjects.hidden = false; toSubjects.onclick = () => showTab('subjects', true);
+  // The kinds of revision, as a key at the top of Subjects
+  document.getElementById('subjects-key').innerHTML = kindKeyHtml(['learn', 'quiz', 'review']);
+  // More menu (what's what, flashcards, paper quizzes, my packs, profile, help, website)
   const mb = document.getElementById('hub-more-btn'), menu = document.getElementById('hub-more');
   const close = () => { menu.hidden = true; mb.setAttribute('aria-expanded', 'false'); };
   mb.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; mb.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) menu.querySelector('a')?.focus(); };
   document.addEventListener('click', e => { if (!e.target.closest('.more-wrap')) close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { close(); mb.focus(); } });
+  menu.querySelector('[data-whats-what]').onclick = e => { e.preventDefault(); close(); openWhatsWhat(); };
   showTab(tabFromHash());
-  // Back from a quiz (#subj-…): the subject is on Revise, so go to it again now the tabs are on
+  // Back from a quiz (#subj-…): the subject is on Subjects, so go to it again now the tabs are on
   const back = /^#subj-/.test(location.hash) && document.getElementById(decodeURIComponent(location.hash.slice(1)));
   if (back) setTimeout(() => back.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
   window.addEventListener('hashchange', () => showTab(tabFromHash()));
+  // What's what: once, the first time a student sees the tabs (remembered in this browser)
+  const wwKey = 'll_ww_' + (hubUser?.uid || '');
+  let seen = true; try { seen = !!localStorage.getItem(wwKey); } catch (e) { /* storage off: don't nag */ }
+  if (!seen && !isPreview()) setTimeout(() => { openWhatsWhat({ onClose: () => { try { localStorage.setItem(wwKey, '1'); } catch (e) { /* fine */ } } }); }, 900);
+}
+
+/* ── Tests tab: what's on it, the dot on its tab, and the line on Today ── */
+function updateTestsTab(profile) {
+  if (!profile || !isStudent(profile)) return;
+  // Every test still to come (with or without topics chosen), soonest first. A whole-week entry
+  // ("Year 9 assessments") is kept: it's often the only row before the subject papers are added.
+  const today = isoDay();
+  const coming = (profile.plan?.exams || []).filter(e => e && e.start && (e.end || e.start) >= today && !e.skipped)
+    .sort((a, b) => (a.start < b.start ? -1 : 1));
+  const waiting = resultsToAsk(profile);
+  const hasResults = !document.getElementById('tests')?.hidden;
+  document.getElementById('tests-head').hidden = false;
+  document.getElementById('tests-empty').hidden = !!(coming.length || waiting.length || hasResults);
+  // Coming up: every future test, one line each (the card below adds "Revise for this test" for ones with topics)
+  const when = e => { const d = daysBetween(today, e.start); return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`; };
+  const dateOf = e => new Date(e.start + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  document.getElementById('tests-coming').innerHTML = coming.length ? `<div class="tc-card"><div class="tc-head">📅 Coming up</div>
+    ${coming.slice(0, 8).map(e => `<div class="tc-row"><div><strong>${esc(e.name || 'Test')}</strong><small>${esc(dateOf(e))}${e.end && e.end !== e.start ? ` to ${esc(new Date(e.end + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))}` : ''}</small></div><span class="tc-when">${esc(when(e))}</span></div>`).join('')}
+    <button type="button" class="tc-plan" onclick="_openMyPlan()"><i data-icon="calendar"></i> See my plan to the tests</button></div>` : '';
+  const dot = document.getElementById('tests-dot');
+  if (dot) { dot.hidden = !waiting.length; dot.title = waiting.length ? `${waiting.length} test${waiting.length === 1 ? '' : 's'} waiting for a result` : ''; }
+  // Today: one line pointing to the Tests tab when there's something there
+  const peek = document.getElementById('tests-peek');
+  if (!peek) return;
+  const bits = [];
+  if (coming.length && daysBetween(today, coming[0].start) <= 42) {
+    const t = coming[0], days = daysBetween(today, t.start);
+    bits.push(`<b>${esc(t.name || 'Test')}</b> ${days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`}${coming.length > 1 ? ` <small>and ${coming.length - 1} more coming up</small>` : ''}`);
+  }
+  if (waiting.length) bits.push(`<b>${waiting.length} test${waiting.length === 1 ? '' : 's'}</b> waiting for a result`);
+  peek.innerHTML = bits.length ? `<button type="button" class="tests-peek" data-peek><span aria-hidden="true">📝</span><span class="tpk-txt">${bits.join(' · ')}</span><i data-icon="chevron-right"></i></button>` : '';
+  peek.querySelector('[data-peek]')?.addEventListener('click', () => showTab('tests', true));
 }
 
 // The line under "Hey, …": this week's goal once they've started
@@ -1353,6 +1438,6 @@ window.showToast = function(msg, type='info') {
 window.addEventListener('error',function(e){if(e&&e.target&&e.target.tagName==='SCRIPT'||/import|export|module/i.test(String(e&&e.message)))setTimeout(offer,1500);},true);
 setTimeout(function(){var w=document.getElementById('welcome-sub');if(w&&/Loading/.test(w.textContent))offer();},12000);})();
 </script>
-<script src="site.js?v=20261214f"></script>
+<script src="site.js?v=20261214g"></script>
 </body>
 </html>
