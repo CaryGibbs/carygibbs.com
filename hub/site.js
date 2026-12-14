@@ -23,11 +23,32 @@
   try {
     var fr = new URLSearchParams(location.search).get('friend');
     if (fr && /^FR-[A-HJ-NP-Z2-9]{5}$/i.test(fr)) {
-      localStorage.setItem('ll_friend', JSON.stringify({ code: fr.toUpperCase(), at: Date.now() }));
-      var clean2 = new URLSearchParams(location.search); clean2.delete('friend');
+      var from = String(new URLSearchParams(location.search).get('from') || '').replace(/[^A-Za-z\u00C0-\u00FF'-]/g, '').slice(0, 20);
+      localStorage.setItem('ll_friend', JSON.stringify({ code: fr.toUpperCase(), from: from, at: Date.now() }));
+      var clean2 = new URLSearchParams(location.search); clean2.delete('friend'); clean2.delete('from');
       history.replaceState(null, '', location.pathname + (clean2.toString() ? '?' + clean2 : '') + location.hash);
     }
   } catch (e) { /* storage blocked: they can type the code instead */ }
+  // "Milly invited you": a welcome on the website home and sign-in pages
+  // while a friend's invite is waiting (cleared once Home has used it)
+  try {
+    var page = location.pathname.split('/').pop() || 'index.html';
+    var inv = JSON.parse(localStorage.getItem('ll_friend') || 'null');
+    if (inv && inv.code && Date.now() - (inv.at || 0) < 14 * 86400000 && /^(index|login|students)\.html$/.test(page)) {
+      var who = inv.from ? inv.from.replace(/[<>&"]/g, '') : 'A friend';
+      var showInvite = function () {
+        if (document.getElementById('ll-invite')) return;
+        var b = document.createElement('div');
+        b.id = 'll-invite';
+        b.setAttribute('role', 'status');
+        b.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:12px 16px;background:#123a4a;color:#fff;font-family:inherit;font-size:15px;text-align:center;';
+        b.innerHTML = '<span>👋 <b>' + who + '</b> invited you to Lobe Limpet. Sign up free, and you\'ll be in each other\'s friends league.</span>'
+          + (page === 'login.html' ? '' : '<a href="login.html?signup=student" style="background:#ff7a59;color:#fff;font-weight:700;padding:8px 16px;border-radius:999px;text-decoration:none;">Sign up as a student</a>');
+        document.body.insertBefore(b, document.body.firstChild);
+      };
+      if (document.body) showInvite(); else document.addEventListener('DOMContentLoaded', showInvite);
+    }
+  } catch (e) { /* no banner */ }
   // A pack share link (?pack=PK-7KQ2M, pack-share.js): keep the code for 30 days.
   // Signed in already: straight to My packs to see it. Otherwise it's opened
   // after signing in or signing up (redirectByRole in auth.js).
@@ -166,7 +187,7 @@
   if (head) {
     var check = function () {
       Promise.all([
-        import('./firebase-config.js?v=20261214t'),
+        import('./firebase-config.js?v=20261214u'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js')
       ]).then(function (m) {
         m[1].onAuthStateChanged(m[0].auth, function (user) {
@@ -227,7 +248,7 @@
     e.preventDefault();
     try { localStorage.removeItem('ll_home'); } catch (x) {}
     Promise.all([
-      import('./firebase-config.js?v=20261214t'),
+      import('./firebase-config.js?v=20261214u'),
       import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js')
     ]).then(function (m) { return m[1].signOut(m[0].auth); })
       .catch(function () {})
@@ -241,7 +262,7 @@
     var b = e.target.closest && e.target.closest('[data-get-help]');
     if (!b) return;
     e.preventDefault();
-    import('./support.js?v=20261214t').then(function (m) {
+    import('./support.js?v=20261214u').then(function (m) {
       m.openSupport({ topic: b.getAttribute('data-get-help') || '' });
     }).catch(function () { location.href = 'contact.html'; });
   });
@@ -249,7 +270,7 @@
   // ── Beta testers: the "Beta feedback" tab (beta.js does nothing for others) ──
   if (!window.__llBeta) {
     window.__llBeta = true;
-    setTimeout(function () { import('./beta.js?v=20261214t').catch(function () {}); }, 800);
+    setTimeout(function () { import('./beta.js?v=20261214u').catch(function () {}); }, 800);
   }
 
   // ── Enquiry forms (data-enquiry="school" etc.) open over the page ──
@@ -257,20 +278,20 @@
     var b = e.target.closest && e.target.closest('[data-enquiry]');
     if (!b) return;
     e.preventDefault();
-    import('./support.js?v=20261214t').then(function (m) {
+    import('./support.js?v=20261214u').then(function (m) {
       m.openEnquiry(b.getAttribute('data-enquiry'));
     }).catch(function () { location.href = 'contact.html'; });
   });
 
   // ── Help answers open over the page (help-sheet.js) ─────
   var hs = document.createElement('script');
-  hs.src = 'help-sheet.js?v=20261214t';
+  hs.src = 'help-sheet.js?v=20261214u';
   hs.defer = true;
   document.head.appendChild(hs);
 
   // ── Install as an app (service worker + home screen offer) ─
   var pwa = document.createElement('script');
-  pwa.src = 'pwa.js?v=20261214t';
+  pwa.src = 'pwa.js?v=20261214u';
   pwa.defer = true;
   document.head.appendChild(pwa);
 })();
