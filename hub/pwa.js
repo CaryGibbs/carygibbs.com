@@ -55,7 +55,10 @@
       '.ll-install .ll-i-go{background:var(--color-primary,#ff7a59);color:#fff}' +
       '.ll-install .ll-i-no{background:transparent;color:var(--color-text-muted,#3d5d6a)}' +
       '.ll-install .ll-i-x{position:absolute;top:6px;right:8px;background:none;padding:4px 8px;font-size:1.1rem;color:var(--color-text-faint,#888)}' +
-      '.ll-share-ico{display:inline-block;width:14px;height:16px;vertical-align:-2px}';
+      '.ll-share-ico{display:inline-block;width:14px;height:16px;vertical-align:-2px}' +
+      // Wide screens: tuck it into the bottom-right corner, clear of the page column (FB-115)
+      '@media (min-width:900px){.ll-install{left:auto;right:20px;transform:none;width:380px;animation-name:ll-install-in-r}}' +
+      '@keyframes ll-install-in-r{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}';
     document.head.appendChild(s);
   };
 
@@ -114,18 +117,27 @@
     return true;
   }
 
+  // A good moment to offer it (FB-115): one prompt at a time, so not while a
+  // notice is asking for something; and on the student hub only straight after
+  // a finished quiz or review (quiz.html sets ll_just_done for this tab)
+  function goodMoment() {
+    if (document.querySelector('.confirm-note, .plink, #year-check, #ip-card')) return false;
+    if (page === 'hub.html') { try { return !!sessionStorage.getItem('ll_just_done'); } catch (e) { return false; } }
+    return true;
+  }
+
   // Count home-page visits; offer from the second one, after the page has settled
   if (shouldOffer()) {
     var visits = (+get(KEY_VISITS) || 0) + 1;
     set(KEY_VISITS, String(visits));
-    if (visits >= 2) setTimeout(function () { ready = true; if (shouldOffer() && (deferred || isIOS)) show(false); }, 4000);
+    if (visits >= 2) setTimeout(function () { ready = true; if (shouldOffer() && goodMoment() && (deferred || isIOS)) show(false); }, 4000);
   }
   var ready = false; // page has settled and an offer is due
 
   window.addEventListener('beforeinstallprompt', function (ev) {
     ev.preventDefault(); // we offer it ourselves, at a better moment
     deferred = ev;
-    if (ready && shouldOffer()) show(false); // the browser decided late
+    if (ready && shouldOffer() && goodMoment()) show(false); // the browser decided late
   });
   window.addEventListener('appinstalled', function () { deferred = null; close(false); set(KEY_SNOOZE, String(Date.now() + 3650 * 86400000)); });
 

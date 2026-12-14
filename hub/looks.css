@@ -16,20 +16,32 @@ body[data-look="play"] .btn { font-weight: 800; }
 body[data-look="play"] .btn-primary { box-shadow: 0 4px 0 color-mix(in srgb, var(--color-primary) 70%, #000); }
 body[data-look="play"] .btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--color-primary) 70%, #000); }
 
-/* ── Welcome hero: a wave-edged band (play, core) ─────────────── */
-body[data-look="play"] .welcome-banner, body[data-look="core"] .welcome-banner {
+/* ── Welcome hero (FB-115) ────────────────────────────────────
+   Sits in the page column like every other card: same width, same
+   corners, no negative margins, so notices below it never get covered.
+   play: a bright wave-edged band in the theme colour.
+   core: a soft tint of the theme colour (never a black slab, even in
+   the dark-accent Focus theme), text in the normal colours.
+   focus: plain (no band). */
+body[data-look="play"] .welcome-banner {
   background: var(--color-primary); color: var(--color-on-primary);
-  margin: calc(-1 * var(--space-xl)) calc(-1 * var(--space-lg)) var(--space-lg);
-  padding: var(--space-xl) var(--space-lg) 46px;
+  margin: 0 0 var(--space-lg);
+  padding: var(--space-lg) var(--space-lg) 50px;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V12Q350 2 300 12T200 12T100 12T0 12Z'/%3E%3C/svg%3E") bottom / 100% 24px no-repeat, linear-gradient(#000, #000) top / 100% calc(100% - 23px) no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V12Q350 2 300 12T200 12T100 12T0 12Z'/%3E%3C/svg%3E") bottom / 100% 24px no-repeat, linear-gradient(#000, #000) top / 100% calc(100% - 23px) no-repeat;
 }
-@media (min-width: 900px) { body[data-look="play"] .welcome-banner, body[data-look="core"] .welcome-banner { border-radius: 0 0 var(--radius-card) var(--radius-card); } }
-body[data-look="play"] .welcome-banner .welcome-greeting span, body[data-look="core"] .welcome-banner .welcome-greeting span { color: inherit; }
-body[data-look="play"] .welcome-banner .welcome-sub, body[data-look="core"] .welcome-banner .welcome-sub { color: inherit; opacity: 0.85; }
-body[data-look="play"] .welcome-banner .join-toggle, body[data-look="core"] .welcome-banner .join-toggle { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-body[data-look="play"] .welcome-banner a, body[data-look="core"] .welcome-banner a { color: inherit; }
-body[data-look="play"] .welcome-banner { padding-bottom: 50px; }
+body[data-look="play"] .welcome-banner .welcome-greeting span { color: inherit; }
+body[data-look="play"] .welcome-banner .welcome-sub { color: inherit; opacity: 0.85; }
+body[data-look="play"] .welcome-banner .join-toggle { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+body[data-look="play"] .welcome-banner a { color: inherit; }
+body[data-look="core"] .welcome-banner {
+  background: color-mix(in srgb, var(--color-primary) 9%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--color-primary) 20%, var(--color-border));
+  border-radius: var(--radius-card);
+  margin: 0 0 var(--space-lg);
+  padding: var(--space-lg);
+}
 /* The play look greets in Lobey's speech bubble on a first visit */
 body[data-look="play"].lk-fresh .welcome-greeting { font-size: 1.4rem; }
 
