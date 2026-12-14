@@ -3,10 +3,10 @@
 // XP, levels, badges, streaks
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261214i';
-import { logEvent } from './log.js?v=20261214i';
-import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261214i';
-import { weekInfo, loadWeeklySettings } from './weekly.js?v=20261214i';
+import { db } from './firebase-config.js?v=20261214j';
+import { logEvent } from './log.js?v=20261214j';
+import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261214j';
+import { weekInfo, loadWeeklySettings } from './weekly.js?v=20261214j';
 import {
   doc, getDoc, updateDoc, arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -275,7 +275,7 @@ export const TIERS = {
   2: { name: 'Silver',   colour: '#8a9bb0' },
   3: { name: 'Gold',     colour: '#e0a800' },
   4: { name: 'Platinum', colour: '#7c6cf0' },
-  5: { name: 'Pearl',    colour: '#d9a7c7' },   // repeats past the top tier (FB-116)
+  5: { name: 'Coral',    colour: '#f0727f' },   // repeats past the top tier (FB-116; was Pearl until pearls became the currency)
 };
 
 export const BADGE_FAMILIES = [

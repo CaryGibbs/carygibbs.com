@@ -165,7 +165,7 @@ service cloud.firestore {
         return (!hasRole(newData(), 'student') || studentSelfSignupOn())
           && (!hasRole(newData(), 'admin') || adminInvite(newData().get('inviteCode', '')))
           && newData().get('plan', null) != 'plus' && newData().get('tier', null) != 'plus'
-          && !newData().keys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'parentConfirmedAt', 'deleted', 'linkedAdults'])
+          && !newData().keys().hasAny(['parentUid', 'guardianIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'parentConfirmedAt', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy'])
           // Students signing themselves up give an age band; 13 to 15s get at
           // most 7 days before a parent must join
           && (!hasRole(newData(), 'student') || newData().get('ageBand', '') in ['13-15', '16+'])
@@ -176,7 +176,7 @@ service cloud.firestore {
       function studentCreateOK() {
         return newData().get('role', '') == 'student'
           && newData().get('roles', ['student']) == ['student']
-          && !newData().keys().hasAny(['accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults'])
+          && !newData().keys().hasAny(['accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy'])
           && newData().get('plan', null) != 'plus' && newData().get('tier', null) != 'plus'
           && ((newData().get('parentUid', '') == me() && hasRole(userDoc(me()), 'parent'))
               || (newData().get('teacherUid', '') == me() && newData().get('teacherIds', []) == [me()]
@@ -191,6 +191,29 @@ service cloud.firestore {
               && exists(/databases/$(database)/documents/accountNos/$(no))
               && get(/databases/$(database)/documents/accountNos/$(no)).data.uid == uid);
       }
+      // The shell shop (shop.js, FB-16): pearls are earned (10 a level, 5 a
+      // badge) and spent on cosmetic items, one at a time, at these prices.
+      // Keep PRICES in step with CATALOGUE in shop.js (the rules tests check).
+      function shopPrices() {
+        return {'s_kelp': 40, 's_sunset': 50, 's_rose': 50, 's_violet': 70, 's_midnight': 100, 's_pearl': 150,
+                'p_spots': 40, 'p_rings': 60, 'p_zigzag': 80, 'p_waves': 100, 'p_stars': 120,
+                'x_barnacles': 50, 'x_seaweed': 60, 'x_bucket': 80, 'x_starfish': 90, 'x_crab': 120,
+                'f_bubbles': 50, 'f_waves': 80, 'f_shells': 100, 'f_gold': 200,
+                't_regular': 40, 't_crab': 50, 't_fish': 50, 't_seaweed': 70, 't_barnacle': 70, 't_unstick': 150};
+      }
+      // Buying: lastBuy names the item; it's added to shopOwned, its price to
+      // pearlsSpent, and the total spent can't pass what's been earned
+      function shopOK() {
+        let d = newData();
+        let item = d.get('lastBuy', '');
+        let was = resource.data.get('shopOwned', []);
+        return !changedKeys().hasAny(['shopOwned', 'pearlsSpent', 'lastBuy'])
+          || (item is string && item in shopPrices()
+              && !(item in was)
+              && d.get('shopOwned', []) == was.concat([item])
+              && d.get('pearlsSpent', 0) == resource.data.get('pearlsSpent', 0) + shopPrices()[item]
+              && d.get('pearlsSpent', 0) <= (d.get('level', 1) - 1) * 10 + d.get('badges', []).size() * 5);
+      }
       // Editing yourself: can't change plan or who your parents are; can only
       // add admin with a valid admin invite
       function selfUpdateOK() {
@@ -201,6 +224,7 @@ service cloud.firestore {
                                       'deleted',                                        // Recently deleted: the Worker only
                                       'linkedAdults'])                                  // who may read my record: the Worker only
           && accountNoOK()
+          && shopOK()
           && !gainsPlus()
           // Show me how (hintsOff): a parent's setting once a student has a parent
           && (!changedKeys().hasAny(['hintsOff'])
@@ -210,7 +234,7 @@ service cloud.firestore {
       }
       // A parent editing their student: anything except roles, paid plan and teacher links
       function guardianUpdateOK() {
-        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults']) && !gainsPlus();
+        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy']) && !gainsPlus();
       }
       // Accepting an invite that shares this student: add only yourself as a guardian.
       // 🔒 The invite must come from this student's own parent or guardian.

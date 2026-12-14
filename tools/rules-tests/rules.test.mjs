@@ -7,6 +7,7 @@ import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, Timestamp } from 'firebase/firestore';
+import { PRICES, CATALOGUE, pearlsEarned } from '../../hub/shop.js';
 
 const OWNER = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // fixed in the rules
 const DAY = 86400000;
@@ -473,4 +474,33 @@ test('an admin who is also the student\'s guardian can share them', async () => 
   await env.withSecurityRulesDisabled(async ctx => { await updateDoc(doc(ctx.firestore(), 'users/S'), { guardianIds: ['A'] }); });
   await seedInvite('INVG', 'A');
   await assertSucceeds(updateDoc(doc(as('NEWP'), 'users/S'), { guardianIds: ['A', 'NEWP'], lastInvite: 'INVG' }));
+});
+
+// ── The shell shop: pearls can't be made up (FB-16, 14 Dec 2026) ──
+// S at level 5 with 4 badges has earned 4×10 + 4×5 = 60 pearls
+async function seedShopper(extra = {}) {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await updateDoc(doc(ctx.firestore(), 'users/S'), { level: 5, badges: ['a', 'b', 'c', 'd'], ...extra });
+  });
+}
+const buy = (who, owned, spent, item, more = {}) => updateDoc(doc(as(who), 'users/S'), { shopOwned: owned, pearlsSpent: spent, lastBuy: item, ...more });
+test('the shop formula matches the rules (60 pearls at level 5 with 4 badges)', () => { if (pearlsEarned(5, ['a', 'b', 'c', 'd']) !== 60) throw new Error('shop.js formula changed'); });
+test('a student buys an item they can afford', async () => { await seedShopper(); await assertSucceeds(buy('S', ['t_regular'], 40, 't_regular')); });
+test('a student cannot spend more pearls than they have earned', async () => { await seedShopper({ shopOwned: ['t_regular'], pearlsSpent: 40 }); await assertFails(buy('S', ['t_regular', 's_sunset'], 90, 's_sunset')); });
+test('a student cannot pay less than the price', async () => { await seedShopper(); await assertFails(buy('S', ['t_regular'], 10, 't_regular')); });
+test('a student cannot add two items at once', async () => { await seedShopper(); await assertFails(buy('S', ['t_regular', 'p_spots'], 40, 't_regular')); });
+test('a student cannot buy the same item twice', async () => { await seedShopper({ shopOwned: ['t_regular'], pearlsSpent: 40 }); await assertFails(buy('S', ['t_regular', 't_regular'], 80, 't_regular')); });
+test('a student cannot give back pearls they have spent', async () => { await seedShopper({ shopOwned: ['t_regular'], pearlsSpent: 40 }); await assertFails(updateDoc(doc(as('S'), 'users/S'), { pearlsSpent: 0 })); });
+test('a student cannot add an item without paying', async () => { await seedShopper(); await assertFails(updateDoc(doc(as('S'), 'users/S'), { shopOwned: ['f_gold'] })); });
+test('level unlocks are not for sale', async () => { await seedShopper(); await assertFails(buy('S', ['s_reef'], 0, 's_reef')); });
+test('a parent cannot buy for their student', async () => { await seedShopper(); await assertFails(buy('P', ['t_regular'], 40, 't_regular')); });
+test('a student can wear what they like (shown only if owned)', async () => { await seedShopper(); await assertSucceeds(updateDoc(doc(as('S'), 'users/S'), { limpet: { shell: 's_sand', pattern: 'p_plain', on: true } })); });
+test('signing up with shop items is refused', () => assertFails(setDoc(doc(as('NEW'), 'users/NEW'), { role: 'parent', roles: ['parent'], shopOwned: ['f_gold'], pearlsSpent: 0 })));
+test('every shop price in shop.js is the price in the rules', async () => {
+  const priced = CATALOGUE.filter(c => c.price);
+  if (Object.keys(PRICES).length !== priced.length) throw new Error('PRICES out of step');
+  for (const it of priced) {
+    await seedShopper({ level: 100, shopOwned: [], pearlsSpent: 0 });
+    await assertSucceeds(buy('S', [it.id], it.price, it.id));
+  }
 });

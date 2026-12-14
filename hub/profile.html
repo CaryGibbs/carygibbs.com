@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261214i"></script>
+  <script src="dev-flag.js?v=20261214j"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — My Profile</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261214i">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261214i">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261214i">
-  <link rel="manifest" href="manifest.webmanifest?v=20261214i">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261214j">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261214j">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261214j">
+  <link rel="manifest" href="manifest.webmanifest?v=20261214j">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261214i">
-  <script src="icons.js?v=20261214i"></script>
-  <link rel="stylesheet" href="stats.css?v=20261214i">
+  <link rel="stylesheet" href="theme.css?v=20261214j">
+  <script src="icons.js?v=20261214j"></script>
+  <link rel="stylesheet" href="stats.css?v=20261214j">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -57,6 +57,8 @@
       border: 2px solid var(--color-bg);
     }
     .profile-info { flex: 1; }
+    .profile-title { font-family: var(--font-ui); font-size: 0.85rem; font-weight: 700; color: var(--color-primary); margin: -2px 0 6px; letter-spacing: .02em; }
+    .profile-avatar.lp { background: none !important; box-shadow: none !important; }
     .profile-name { font-family: var(--font-heading); font-size: 1.6rem; font-weight: 800; margin-bottom: 4px; }
     .profile-level-row {
       display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md);
@@ -156,8 +158,8 @@
     .card-length-opt span { font-size: 0.78rem; color: var(--color-text-muted); }
     .card-length-opt.on { border-color: var(--color-primary); box-shadow: 0 0 0 3px var(--color-primary-glow); }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261214i">
-  <link rel="stylesheet" href="looks.css?v=20261214i">
+  <link rel="stylesheet" href="ui.css?v=20261214j">
+  <link rel="stylesheet" href="looks.css?v=20261214j">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -179,6 +181,7 @@
     </div>
     <div class="profile-info">
       <div class="profile-name" id="profile-name">Loading…</div>
+      <div class="profile-title" id="profile-title" hidden></div>
       <div class="profile-level-row">
         <span class="profile-level-badge" id="profile-level-badge">🌱</span>
         <span class="profile-level-name" id="profile-level-name">Beginner</span>
@@ -199,6 +202,12 @@
     <div class="stat-card"><div class="stat-val" id="stat-quizzes">0</div><div class="stat-label">Quizzes</div></div>
     <div class="stat-card"><div class="stat-val" id="stat-avg">—</div><div class="stat-label">Avg score · all time</div></div>
     <div class="stat-card"><div class="stat-val" id="stat-streak">0</div><div class="stat-label" id="stat-streak-label">This week</div></div>
+  </div>
+
+  <!-- Your limpet: unlocks, pearls and the shell shop (limpet-shop.js) -->
+  <div class="section" id="limpet">
+    <div class="section-title"><i data-icon="sparkles"></i> Your limpet</div>
+    <div id="limpet-shop"></div>
   </div>
 
   <!-- Weekly goal -->
@@ -325,28 +334,30 @@
 </div>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261214i';
-import { requireAuth, handleSignOut, isPreview, isStudent } from './auth.js?v=20261214i';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261214i';
-import { formatAccountNo } from './account-no.js?v=20261214i';
-import { getLevelInfo, LEVELS, RANKS, levelAt, rankLevel, BADGES, currentStreak, streakStatus, bestStreak } from './gamification.js?v=20261214i';
-import { weekInfo, weeklyCardHtml, mountWeeklyGoal, mountPauses, weeksText, WEEKLY_CSS, loadWeeklySettings } from './weekly.js?v=20261214i';
-import { statsSectionsHtml, renderStats } from './stats.js?v=20261214i';
-import { freshenNames } from './fresh-names.js?v=20261214i';
-import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS, themeColour } from './themes.js?v=20261214i';
-import { LENGTHS, lengthOf } from './card-length.js?v=20261214i';
-import { openDeleteAccount } from './account.js?v=20261214i';
-import { plusPillHtml } from './plus.js?v=20261214i';
-import { linksForStudent, removeLinkedParent } from './parent-link.js?v=20261214i';
+import { auth, db } from './firebase-config.js?v=20261214j';
+import { requireAuth, handleSignOut, isPreview, isStudent } from './auth.js?v=20261214j';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261214j';
+import { formatAccountNo } from './account-no.js?v=20261214j';
+import { getLevelInfo, LEVELS, RANKS, levelAt, rankLevel, BADGES, currentStreak, streakStatus, bestStreak } from './gamification.js?v=20261214j';
+import { weekInfo, weeklyCardHtml, mountWeeklyGoal, mountPauses, weeksText, WEEKLY_CSS, loadWeeklySettings } from './weekly.js?v=20261214j';
+import { statsSectionsHtml, renderStats } from './stats.js?v=20261214j';
+import { freshenNames } from './fresh-names.js?v=20261214j';
+import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS, themeColour } from './themes.js?v=20261214j';
+import { LENGTHS, lengthOf } from './card-length.js?v=20261214j';
+import { openDeleteAccount } from './account.js?v=20261214j';
+import { plusPillHtml } from './plus.js?v=20261214j';
+import { linksForStudent, removeLinkedParent } from './parent-link.js?v=20261214j';
 import { doc, getDoc, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { packNames, flatPackIds } from './packs.js?v=20261214i';
-import { openChoosePacks, removeChosenPack, packSource, SOURCE_TEXT } from './student-start.js?v=20261214i';
-import { firstStepsState, saveFirstSteps } from './first-steps.js?v=20261214i';
-import { LOBEY_LEVELS, lobeyLevel, setLobeyLevel, syncLobey, lobeyImg } from './lobey.js?v=20261214i';
-import { LOOKS, autoLook, applyLook } from './looks.js?v=20261214i';
-import { mountReminders } from './reminders.js?v=20261214i';
-import { mountCalendar } from './calendar.js?v=20261214i';
-import { openEmailChange } from './email-change.js?v=20261214i';
+import { packNames, flatPackIds } from './packs.js?v=20261214j';
+import { openChoosePacks, removeChosenPack, packSource, SOURCE_TEXT } from './student-start.js?v=20261214j';
+import { firstStepsState, saveFirstSteps } from './first-steps.js?v=20261214j';
+import { LOBEY_LEVELS, lobeyLevel, setLobeyLevel, syncLobey, lobeyImg } from './lobey.js?v=20261214j';
+import { LOOKS, autoLook, applyLook, lookFor } from './looks.js?v=20261214j';
+import { mountReminders } from './reminders.js?v=20261214j';
+import { mountCalendar } from './calendar.js?v=20261214j';
+import { openEmailChange } from './email-change.js?v=20261214j';
+import { avatarHtml, wornLimpet, titleText, limpetIsPicture } from './shop.js?v=20261214j';
+import { mountLimpetShop } from './limpet-shop.js?v=20261214j';
 
 async function showPacks(user, profile) {
   if (!isStudent(profile)) return;
@@ -460,8 +471,7 @@ function renderThemePicker(user, profile) {
     current = id;
     document.body.setAttribute('data-theme', id);
     grid.querySelectorAll('.theme-swatch').forEach(b => { b.classList.toggle('selected', b === btn); b.setAttribute('aria-pressed', b === btn); });
-    const av = document.getElementById('profile-avatar');
-    if (av) { const c = themeColour(id); av.style.background = c + '22'; av.style.color = c; }
+    profile.theme = id; window._drawHero && window._drawHero();
     if (isPreview()) return; // previewing adult: try it, but don't save
     try {
       await updateDoc(doc(db, 'users', user.uid), { theme: id });
@@ -537,20 +547,21 @@ requireAuth(async (user, profile) => {
   const badges  = profile.badges || [];
   const { current, next, progress, xpIntoLevel, xpNeeded } = getLevelInfo(xp);
 
-  // Avatar
+  // Avatar: their limpet (or initials) in the frame they've chosen. The
+  // default frame is the rank ring (level 7+: the rank's colour).
   const initials = (profile.name||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
-  const avatarBg = themeColour(profile.theme);
   const avatarEl = document.getElementById('profile-avatar');
-  avatarEl.style.background = avatarBg + '22';
-  avatarEl.style.color = avatarBg;
-  document.getElementById('avatar-initials').textContent = initials;
-  document.getElementById('avatar-level').textContent = current.level;
-  // Deep-water ranks (level 7+): a ring in the rank's colour
-  if (current.rank) {
-    avatarEl.style.boxShadow = `0 0 0 4px var(--color-bg), 0 0 0 7px ${current.colour}`;
-    document.getElementById('avatar-level').style.background = current.colour;
-    document.getElementById('avatar-level').style.color = '#fff';
-  }
+  const look = lookFor(profile);
+  const drawHero = () => {
+    avatarEl.classList.add('lp');
+    avatarEl.innerHTML = avatarHtml({ size: 80, initials: esc(initials), colour: themeColour(profile.theme),
+      rankColour: current.rank ? current.colour : null, picture: limpetIsPicture(profile, look), limpet: wornLimpet(profile, current.level) })
+      + `<div class="profile-avatar-level" id="avatar-level"${current.rank ? ` style="background:${current.colour};color:#fff"` : ''}>${current.level}</div>`;
+    const t = titleText(profile, current.level), tEl = document.getElementById('profile-title');
+    tEl.textContent = t; tEl.hidden = !t;
+  };
+  window._drawHero = drawHero;
+  drawHero();
 
   // Hero info
   document.getElementById('profile-name').textContent = profile.name || 'Student';
@@ -625,9 +636,15 @@ requireAuth(async (user, profile) => {
   document.getElementById('stats-root').innerHTML = statsSectionsHtml();
   const owed = renderStats(profile, { paper: { studentUid: user.previewOf || user.uid, me: user.previewOf || user.uid, adult: false, preview: isPreview(), toast: (m, t) => window.showToast && window.showToast(m, t) } });
   if (owed.length && !isPreview()) {
-    updateDoc(doc(db, 'users', user.uid), { badges: [...(profile.badges || []), ...owed] }).catch(() => {});
+    profile.badges = [...(profile.badges || []), ...owed];
+    updateDoc(doc(db, 'users', user.uid), { badges: profile.badges }).catch(() => {});
     showToast(`${owed.length} new badge${owed.length !== 1 ? 's' : ''} unlocked!`, 'success');
   }
+
+  // Your limpet: pearls, unlocks and the shell shop
+  mountLimpetShop(document.getElementById('limpet-shop'), { uid: user.previewOf || user.uid, profile, level: current.level, look,
+    preview: isPreview(), rankColour: current.rank ? current.colour : null, onChange: drawHero });
+  if (location.hash === '#limpet') setTimeout(() => document.getElementById('limpet')?.scrollIntoView({ block: 'start' }), 300);
 
   // Sessions
   const list = document.getElementById('sessions-list');
@@ -666,6 +683,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261214i"></script>
+<script src="site.js?v=20261214j"></script>
 </body>
 </html>
