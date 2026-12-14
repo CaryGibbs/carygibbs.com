@@ -305,7 +305,7 @@ function joinCard(score, N) {
     <p class="p-muted">Lobe Limpet does this for your real subjects: short quizzes from your notes or any topic, so it actually sticks before exams.</p>
     <ul class="p-ticks"><li>GCSEs, A levels and every exam after</li><li>Make your own challenges for friends</li><li>Streaks, your own limpet and a weekly friends league</li></ul>
     <button type="button" class="p-btn p-btn-main p-btn-wide" id="p-join">Save my score · Sign up free</button>
-    <p class="p-small" style="text-align:center;margin:10px 0 0">Takes a minute. No card. Under 13? A parent sets you up.<br>Already on Lobe Limpet? <a href="login.html" id="p-signin">Sign in</a></p>
+    <p class="p-small" style="text-align:center;margin:10px 0 0">Takes a minute. No card. Under 13? A parent sets you up.<br>${C.kind === 'official' ? `A parent? <a href="login.html?signup=parent" id="p-parent">Set up your family</a> · ` : ''}Already on Lobe Limpet? <a href="login.html" id="p-signin">Sign in</a></p>
   </div>`;
 }
 function wireJoin(score, N) {

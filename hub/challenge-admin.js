@@ -21,7 +21,7 @@ export async function loadChallengeAdmin(box, { showToast }) {
   const players = sum('players'), linkPlayers = sum('linkPlayers'), shares = sum('shares');
   box.innerHTML = `<div class="stat-row" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:var(--space-md)">
       ${[['Challenges made', made.length, `${live.length} published`], ['Players', players, `${linkPlayers} from a shared link`], ['Plays', sum('plays'), 'including replays'],
-        ['Shares', shares, shares ? `${(linkPlayers / shares).toFixed(1)} new players per share` : 'none yet'], ['Sign-ups', d.joined || 0, 'from a challenge']]
+        ['Shares', shares, shares ? `${(linkPlayers / shares).toFixed(1)} new players per share` : 'none yet'], ['Sign-ups', d.joined || 0, d.funnel ? `${d.funnel.revisedWeek1} revised in week 1 · ${d.funnel.withParent} with a parent · ${d.funnel.plus} on Plus` : 'from a challenge']]
         .map(([l, n, s]) => `<div class="card" style="padding:12px 16px;min-width:150px"><div style="font-size:0.78rem;color:var(--color-text-muted)">${l}</div><div style="font-size:1.5rem;font-weight:800">${n}</div><div style="font-size:0.75rem;color:var(--color-text-muted)">${s}</div></div>`).join('')}
     </div>
     ${d.usage ? `<p style="color:var(--color-text-muted);font-size:0.85rem;margin:0 0 6px">This month: ${d.usage.made} made, ${(d.usage.input / 1000).toFixed(0)}k tokens in and ${(d.usage.output / 1000).toFixed(0)}k out (kept apart from students' own AI allowance).</p>` : ''}

@@ -785,6 +785,7 @@
 
       <div class="results-actions">
         <button class="btn btn-primary" onclick="restartQuiz()"><i data-icon="refresh-cw"></i> Try again</button>
+        <button class="btn btn-secondary" id="btn-challenge" hidden><i data-icon="zap"></i> Challenge a friend on this</button>
         <button class="btn btn-secondary" id="btn-change-types" onclick="changeTypes()"><i data-icon="sliders-horizontal"></i> Change question types</button>
         <a href="profile.html" class="btn btn-secondary"><i data-icon="user"></i> My profile</a>
         <a href="hub.html" class="btn btn-secondary" id="res-back">← Home</a>
@@ -813,7 +814,7 @@ import { marksOf, marksLabel, writingGuide, markingGuide } from './question-mark
 import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261214x';
 import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261214x';
 import { showPlusUpsell } from './plus.js?v=20261214x';
-import { askClaude, jsonOf } from './ai.js?v=20261214x';
+import { askClaude, jsonOf, workerAction } from './ai.js?v=20261214x';
 import { awardXp, getLevelInfo, LEVELS, badgeById } from './gamification.js?v=20261214x';
 import { logEvent } from './log.js?v=20261214x';
 import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261214x';
@@ -2715,6 +2716,34 @@ window._nextQuestion = function() {
 };
 
 /* ── Results ─────────────────────────────────────────────── */
+/* ── "Challenge a friend on this" (play.js / challenge.html): a challenge from
+   this quiz's real questions, made by the Worker with no AI. Multiple choice and
+   true/false only, without pictures or charts; this quiz's first, then others
+   from the same topics. Not for reviews, diagnostics or exam papers. ── */
+function challengeRefs() {
+  const ok = q => (q.type === 'mcq' || q.type === 'tf') && !q.imageUrl && !q.chart && q.loc?.p && q.loc?.s && q.loc?.t && q.id;
+  const seen = new Set(), out = [];
+  [...questions, ...questionPool].forEach(q => { if (ok(q) && !seen.has(q.id) && out.length < 14) { seen.add(q.id); out.push({ p: q.loc.p, s: q.loc.s, t: q.loc.t, q: q.id }); } });
+  return out;
+}
+function offerChallenge() {
+  const b = document.getElementById('btn-challenge'); if (!b) return;
+  const refs = (!isPreview() && isStudent(currentProfile) && !reviewMode && !diagMode && !paper) ? challengeRefs() : [];
+  b.hidden = refs.length < 5;
+  if (b.hidden) return;
+  b.onclick = async () => {
+    b.disabled = true; b.innerHTML = '<i data-icon="zap"></i> Making your challenge…';
+    try {
+      const label = topicName || subjectName || 'Revision';
+      const d = await workerAction('challengeFromRevision', { refs, subject: subjectName || '', topic: label, title: `${label} challenge`.slice(0, 50) });
+      location.href = 'challenge.html?made=' + encodeURIComponent(d.challenge.code);
+    } catch (e) {
+      b.disabled = false; b.innerHTML = '<i data-icon="zap"></i> Challenge a friend on this';
+      showToast(e.message, 'error');
+    }
+  };
+}
+
 async function showResults() {
   showScreen('results');
   // Back to where this quiz came from (students): its subject's card with its topics open, Tests, or Home
@@ -2745,6 +2774,7 @@ async function showResults() {
   document.getElementById('stat-wrong-label').textContent = pt ? 'Marks missed' : 'Wrong';
   document.getElementById('stat-total-label').textContent = pt ? 'Answered' : 'Questions';
   renderAnswerReview();
+  offerChallenge();
   if (paper?.exam) renderExamTopics();
   else if (reviewMode) renderReviewTopics();
   else if (diagMode) renderDiagTopics();

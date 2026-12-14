@@ -636,7 +636,7 @@ requireAuth(async (user, profile) => {
   // saved this week's points
   renderHomeStrip();
   // A challenge score from before they signed up (play.js → challenge-claim.js)
-  if (!isPreview() && isStudent(profile)) import('./challenge-claim.js?v=20261214x').then(m => m.claimChallenge(showToast)).catch(() => {});
+  if (!isPreview() && isStudent(profile)) import('./challenge-claim.js?v=20261214x').then(m => m.claimChallenge(showToast, { onSetup: () => setupSubjects(user, profile) })).catch(() => {});
   familyPerks(profile).then(p => { stripState.perks = p; renderHomeStrip(); }).catch(() => {});
   setTimeout(() => mountFriendsLeague(document.getElementById('friends-league'), { uid: user.previewOf || user.uid, profile, preview: isPreview(), toast: showToast,
     onPearls: () => { const pv = document.getElementById('xp-pearls-val'); if (pv) pv.innerHTML = `${pearlIcon(18)} ${pearlBalance(profile, getLevelInfo(profile.xp || 0).current.level).toLocaleString('en-GB')}`; renderHomeStrip(); },

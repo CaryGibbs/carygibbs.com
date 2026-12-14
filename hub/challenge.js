@@ -22,7 +22,7 @@ function toast(msg) {
   document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
 }
 
-let me = null, profile = null, level = 'mixed', draft = null, removed = new Set();
+let me = null, profile = null, level = 'mixed', mode = 'topic', draft = null, removed = new Set();
 
 onAuthStateChanged(auth, async user => {
   if (!user) return signedOut();
@@ -33,6 +33,11 @@ onAuthStateChanged(auth, async user => {
     app.innerHTML = `<div class="p-hero"><h1>Challenges are for students</h1><p class="p-muted">Sign in with a student account to make one. Anyone can play a challenge from its link.</p></div>
       <a class="p-btn p-btn-alt p-btn-wide" href="christmas-quiz.html">Play the Christmas quiz</a>`;
     return;
+  }
+  const made = new URLSearchParams(location.search).get('made');
+  if (made && /^[A-HJ-NP-Z2-9]{6}$/.test(made)) {
+    history.replaceState(null, '', location.pathname);
+    try { const d = await workerAction('challengeGet', { code: made }); if (d.ok) { shared({ ...d.challenge, of: d.challenge.questions.length }); loadMine(); return; } } catch (e) { /* fall through to the form */ }
   }
   form();
   loadMine();
@@ -51,39 +56,61 @@ function signedOut() {
 }
 
 // ── Make ────────────────────────────────────────────────────
-function form(err = '') {
+function form(err = '', keep = {}) {
   app.innerHTML = `<div class="p-hero" style="text-align:left;padding-left:0"><p class="p-kicker">Make a challenge</p><h1>What should we quiz your friends on?</h1></div>
+    <div class="p-seg" role="tablist" style="margin:0 0 12px">
+      <button type="button" data-m="topic" class="${mode === 'topic' ? 'on' : ''}">Any topic</button>
+      <button type="button" data-m="notes" class="${mode === 'notes' ? 'on' : ''}">From my notes</button>
+    </div>
     <div class="p-card">
+      ${mode === 'notes' ? `
+      <label class="p-small" for="c-topic" style="display:block;font-weight:700;color:var(--p-text);margin-bottom:6px">What's it on?</label>
+      <input class="p-input" id="c-topic" maxlength="80" placeholder="e.g. Cell biology, The Cold War, Macbeth Act 1" autocomplete="off">
+      <label class="p-small" for="c-notes" style="display:block;font-weight:700;color:var(--p-text);margin:12px 0 6px">Paste your notes</label>
+      <textarea class="p-input" id="c-notes" rows="7" maxlength="8000" placeholder="Paste class notes or a revision sheet. Questions will only use what's in your notes."></textarea>
+      <p class="p-small" style="margin:8px 0 0">Quiz your friends on what you're revising, so you both learn it. Comes with Family Plus, with 2 free to try each month.</p>` : `
       <label class="p-small" for="c-topic" style="display:block;font-weight:700;color:var(--p-text);margin-bottom:6px">Topic</label>
       <input class="p-input" id="c-topic" maxlength="80" placeholder="e.g. Premier League legends, Taylor Swift albums, capital cities" autocomplete="off">
-      <div class="p-ideas">${IDEAS.map(t => `<button type="button" class="p-idea">${esc(t)}</button>`).join('')}</div>
+      <div class="p-ideas">${IDEAS.map(t => `<button type="button" class="p-idea">${esc(t)}</button>`).join('')}</div>`}
       <div class="p-seg" role="group" aria-label="How hard">${['easy', 'mixed', 'hard'].map(l => `<button type="button" data-l="${l}" class="${l === level ? 'on' : ''}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>
       <p class="p-err" id="c-err">${esc(err)}</p>
       <button type="button" class="p-btn p-btn-main p-btn-wide" id="c-go" style="margin-top:6px">Make my challenge</button>
       <p class="p-small" style="margin:10px 0 0">Keep it to things anyone can look up: sport, music, films, games, places, history, science. Not people you know, your school or your class.</p>
     </div>
+    <p class="p-small" style="text-align:center">Revising? Finish any quiz in Lobe Limpet and tap <b>⚡ Challenge a friend on this</b> to send them the same questions.</p>
     <div id="c-mine"></div>`;
+  app.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.m; form(); }));
+  if (keep.topic) document.getElementById('c-topic').value = keep.topic;
+  if (keep.notes && document.getElementById('c-notes')) document.getElementById('c-notes').value = keep.notes;
   const input = document.getElementById('c-topic');
   app.querySelectorAll('.p-idea').forEach(b => b.addEventListener('click', () => { input.value = b.textContent; input.focus(); }));
   app.querySelectorAll('.p-seg button').forEach(b => b.addEventListener('click', () => { level = b.dataset.l; app.querySelectorAll('.p-seg button').forEach(x => x.classList.toggle('on', x === b)); }));
-  const go = () => make(input.value.trim());
+  const go = () => make(input.value.trim(), document.getElementById('c-notes')?.value.trim() || '');
   document.getElementById('c-go').addEventListener('click', go);
   input.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
   if (mineCache) drawMine(mineCache);
 }
 
-async function make(topic) {
-  if (topic.length < 3) { document.getElementById('c-err').textContent = 'Type a topic first'; return; }
+async function make(topic, notes = '') {
+  if (topic.length < 3) { document.getElementById('c-err').textContent = mode === 'notes' ? 'Say what your notes are on' : 'Type a topic first'; return; }
+  if (mode === 'notes' && notes.length < 80) { document.getElementById('c-err').textContent = 'Paste a bit more of your notes (a paragraph or two at least)'; return; }
   const btn = document.getElementById('c-go');
   btn.disabled = true; btn.innerHTML = 'Writing your questions…';
   const slow = setTimeout(() => { if (btn.isConnected) btn.innerHTML = 'Checking the answers…'; }, 9000);
   try {
-    const d = await workerAction('challengeMake', { topic, level });
+    const d = await workerAction('challengeMake', { topic, level, ...(mode === 'notes' ? { notes } : {}) });
     clearTimeout(slow);
-    if (!d.ok) { form(d.reason); document.getElementById('c-topic').value = topic; return; }
+    if (!d.ok) { form(d.reason, { topic, notes }); if (d.plus) plusNote(); return; }
     draft = d.challenge; removed = new Set();
     review();
-  } catch (e) { clearTimeout(slow); form(e.message); document.getElementById('c-topic').value = topic; }
+  } catch (e) { clearTimeout(slow); form(e.message, { topic, notes }); }
+}
+// Out of free note challenges: what Plus is, and a way to ask a parent
+function plusNote() {
+  const err = document.getElementById('c-err'); if (!err) return;
+  err.insertAdjacentHTML('afterend', `<div class="p-card" style="background:rgba(255,122,89,0.12);border-color:var(--p-coral);margin-top:8px">
+    <b>Family Plus</b><p class="p-small" style="margin:4px 0 8px">Challenges from your notes, plus turning class notes into revision, unlimited marking and more. Parents can see what's included.</p>
+    <a class="p-btn p-btn-alt" href="plus.html">See what Plus adds</a></div>`);
 }
 
 function review() {
