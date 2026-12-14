@@ -199,7 +199,12 @@ function shareUrl(name) {
   u.searchParams.set('s', score);
   return u.toString();
 }
-const shareText = () => `${C.title}: ${marks.filter(Boolean).length}/${marks.length}\n${gridText(true)}\nCan you beat me?`;
+// WhatsApp on a computer (Mac and Windows) shows every emoji in shared text as �,
+// so computers send words only; phones also get the ✅/❌ grid
+const onPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const shareText = () => onPhone
+  ? `${C.title}: ${marks.filter(Boolean).length}/${marks.length}\n${gridText(true)}\nCan you beat me?`
+  : `I got ${marks.filter(Boolean).length}/${marks.length} on ${C.title}. Can you beat me?`;
 
 function finish() {
   ms = Date.now() - t0;
