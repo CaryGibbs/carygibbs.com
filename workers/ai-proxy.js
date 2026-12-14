@@ -5720,7 +5720,7 @@ async function challengeClaim(env, user, body) {
 async function myChallenges(env, user) {
   const tok = await serviceToken(env);
   const list = await fsRunStrict(tok, { from: [{ collectionId: 'challenges' }], where: { fieldFilter: { field: { fieldPath: 'ownerUid' }, op: 'EQUAL', value: { stringValue: user.uid } } }, limit: 200 });
-  return { ok: true, list: list.map(c => ({ code: c.code, title: c.title, topic: c.topic, status: c.status, active: c.active !== false, adminOff: !!c.adminOff, of: (c.questions || []).length,
+  return { ok: true, list: list.map(c => ({ code: c.code, title: c.title, topic: c.topic, kind: c.kind || 'student', subject: c.subject || '', status: c.status, active: c.active !== false, adminOff: !!c.adminOff, of: (c.questions || []).length,
     plays: c.plays || 0, players: c.players || 0, shares: c.shares || 0, signups: c.signups || 0, createdAt: c.createdAt || 0 })).sort((a, b) => b.createdAt - a.createdAt) };
 }
 

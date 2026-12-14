@@ -61,11 +61,14 @@ function signedOut() {
 
 // ── Make ────────────────────────────────────────────────────
 function form(err = '', keep = {}) {
-  app.innerHTML = `<div class="p-hero" style="text-align:left;padding-left:0"><p class="p-kicker">Make a challenge</p><h1>What should we quiz your ${audience === 'friends' ? 'friends' : audience === 'family' ? 'family' : audience === 'class' ? 'class' : 'class or family'} on?</h1></div>
+  const who = audience === 'friends' ? 'friends' : audience === 'family' ? 'family' : audience === 'class' ? 'class' : 'class or family';
+  app.innerHTML = `<div class="p-hero" style="text-align:left;padding-left:0"><p class="p-kicker">${mode === 'notes' ? 'Revision challenge' : 'Fun challenge'}</p>
+      <h1>${mode === 'notes' ? `Quiz your ${who} on what you're learning` : `What should we quiz your ${who} on?`}</h1></div>
     <div class="p-seg" role="tablist" style="margin:0 0 12px">
-      <button type="button" data-m="topic" class="${mode === 'topic' ? 'on' : ''}">Any topic</button>
-      <button type="button" data-m="notes" class="${mode === 'notes' ? 'on' : ''}">From my notes</button>
+      <button type="button" data-m="topic" class="${mode === 'topic' ? 'on' : ''}">🎉 Fun challenge</button>
+      <button type="button" data-m="notes" class="${mode === 'notes' ? 'on' : ''}">📚 Revision challenge</button>
     </div>
+    <p class="p-small" style="margin:-4px 0 12px">${mode === 'notes' ? 'From your own notes. Or finish any quiz in My packs and tap ⚡ to send those questions.' : 'Any topic you like: sport, music, films, places, history. Just for fun.'}</p>
     <div class="p-card">
       ${mode === 'notes' ? `
       <label class="p-small" for="c-topic" style="display:block;font-weight:700;color:var(--p-text);margin-bottom:6px">What's it on?</label>
@@ -180,7 +183,7 @@ function drawMine(list) {
   const live = list.filter(c => c.status === 'live');
   if (!live.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="p-card" style="margin-top:16px"><h2>Your challenges</h2>${live.map(c => `<div class="p-mine" data-code="${esc(c.code)}">
-      <span><b>${esc(c.title)}</b><span class="p-small">${c.adminOff ? 'Turned off by Lobe Limpet' : !c.active ? 'Not sharing' : `${c.players} played · ${c.plays} plays${c.signups ? ` · ${c.signups} joined Lobe Limpet` : ''}`}</span></span>
+      <span><b>${esc(c.title)}</b> <span class="p-chip" style="font-size:0.7rem;padding:2px 8px">${c.kind === 'revision' || c.kind === 'notes' ? '📚 Revision' : '🎉 Fun'}</span><span class="p-small" style="display:block">${c.adminOff ? 'Turned off by Lobe Limpet' : !c.active ? 'Not sharing' : `${c.players} played · ${c.plays} plays${c.signups ? ` · ${c.signups} joined Lobe Limpet` : ''}`}</span></span>
       <span class="p-row" style="flex-wrap:nowrap">${c.active && !c.adminOff ? `<button type="button" class="p-x" data-a="share">Share</button><button type="button" class="p-x" data-a="board">Scores</button>` : ''}
         ${c.adminOff ? '' : `<button type="button" class="p-x" data-a="${c.active ? 'stop' : 'start'}">${c.active ? 'Stop' : 'Share again'}</button>`}</span></div>
       <div class="c-board" data-for="${esc(c.code)}"></div>`).join('')}</div>`;
