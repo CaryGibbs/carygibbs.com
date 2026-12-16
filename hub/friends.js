@@ -22,7 +22,7 @@ import { workerAction } from './ai.js?v=20261214x';
 import { getLevelInfo, checkBadges } from './gamification.js?v=20261214x';
 import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261214x';
 import { mondayOf, isoDay } from './tide.js?v=20261214x';
-import { lookFor } from './looks.js?v=20261214x';
+import { lookFor } from './looks.js?v=20261216a';
 
 export const PRIZES = [30, 20, 10];
 export const MIN_LEAGUE = 3;

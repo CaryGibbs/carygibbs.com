@@ -379,7 +379,7 @@ import { requireAuth, handleSignOut, isPreview, isStudent } from './auth.js?v=20
 import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261214x';
 import { formatAccountNo } from './account-no.js?v=20261214x';
 import { getLevelInfo, LEVELS, RANKS, levelAt, rankLevel, BADGES, currentStreak, streakStatus, bestStreak } from './gamification.js?v=20261214x';
-import { weekInfo, weeklyCardHtml, mountWeeklyGoal, mountPauses, weeksText, WEEKLY_CSS, loadWeeklySettings } from './weekly.js?v=20261214x';
+import { weekInfo, weeklyCardHtml, mountWeeklyGoal, mountPauses, weeksText, WEEKLY_CSS, loadWeeklySettings } from './weekly.js?v=20261216a';
 import { statsSectionsHtml, renderStats } from './stats.js?v=20261214x';
 import { freshenNames } from './fresh-names.js?v=20261214x';
 import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS, themeColour } from './themes.js?v=20261214x';
@@ -391,8 +391,8 @@ import { doc, getDoc, updateDoc, deleteField } from "https://www.gstatic.com/fir
 import { packNames, flatPackIds } from './packs.js?v=20261214x';
 import { openChoosePacks, removeChosenPack, packSource, SOURCE_TEXT } from './student-start.js?v=20261214x';
 import { firstStepsState, saveFirstSteps } from './first-steps.js?v=20261214x';
-import { LOBEY_LEVELS, lobeyLevel, setLobeyLevel, syncLobey, lobeyImg } from './lobey.js?v=20261214x';
-import { LOOKS, autoLook, applyLook, lookFor } from './looks.js?v=20261214x';
+import { LOBEY_LEVELS, lobeyLevel, setLobeyLevel, syncLobey, lobeyImg } from './lobey.js?v=20261216a';
+import { LOOKS, autoLook, applyLook, lookFor } from './looks.js?v=20261216a';
 import { mountReminders } from './reminders.js?v=20261214x';
 import { mountCalendar } from './calendar.js?v=20261214x';
 import { openEmailChange } from './email-change.js?v=20261214x';
@@ -627,12 +627,12 @@ requireAuth(async (user, profile) => {
   if (!document.getElementById('weekly-css')) { const css = document.createElement('style'); css.id = 'weekly-css'; css.textContent = WEEKLY_CSS; document.head.appendChild(css); }
   const drawWeekly = () => {
     const w = weekInfo(profile);
-    document.getElementById('stat-streak').textContent = w.paused ? '⏸' : `${w.done} of ${w.target}`;
+    document.getElementById('stat-streak').textContent = w.paused ? '⏸' : w.goalShort;
     document.getElementById('stat-streak-label').textContent = w.paused
       ? `Paused this week${w.weekStreak ? ` · ${w.weekStreak}-week streak safe` : ''}`
       : w.met
       ? (w.weekStreak >= 2 ? `Goal done · ${weeksText(w.weekStreak)} in a row` : 'This week · goal done ✓')
-      : (w.weekStreak ? `This week · ${w.weekStreak}-week streak` : 'Days this week');
+      : (w.weekStreak ? `This week · ${w.weekStreak}-week streak` : w.kind === 'time' ? 'Time this week' : 'Days this week');
     document.getElementById('weekly-card').innerHTML = weeklyCardHtml(profile, { run: streak, bestRun: bestStreak(profile) });
   };
   await loadWeeklySettings().catch(() => {});

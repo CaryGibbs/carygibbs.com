@@ -17,8 +17,8 @@
 //                               they've done (nothing extra is saved)
 // ============================================================
 
-import { setLobeyFallback, lobeyImg } from './lobey.js?v=20261214x';
-import { weekInfo } from './weekly.js?v=20261214x';
+import { setLobeyFallback, lobeyImg } from './lobey.js?v=20261216a';
+import { weekInfo, minsText } from './weekly.js?v=20261216a';
 import { getLevelInfo, studyEntries } from './gamification.js?v=20261214x';
 import { nextExam, isoDay, daysBetween } from './plan.js?v=20261214x';
 import { topicMastery } from './topic-mastery.js?v=20261214x';
@@ -187,9 +187,12 @@ export function lookRewardsHtml(look, profile = {}, { subjects = [], topics = {}
         ${next ? `<p class="lk-next">Next sticker: <b>${esc(next.name)}</b>. ${esc(next.how)}!</p>` : '<p class="lk-next">You\'ve collected every sticker. Amazing!</p>'}
       </div>
       <div class="lk-panel lk-stars">
-        <div class="lk-panel-h"><h2>This week</h2><span>${Math.min(w.done, w.target)} of ${w.target} days</span></div>
-        <div class="lk-star-row" aria-label="${w.done} of ${w.target} days revised this week">${Array.from({ length: w.target }, (_, i) => `<span class="lk-star${i < w.done ? ' on' : ''}" aria-hidden="true">★</span>`).join('')}</div>
-        <p class="lk-next">${w.met ? 'All your stars this week. Brilliant!' : `Revise on ${w.target} days to fill your stars.`}</p>
+        <div class="lk-panel-h"><h2>This week</h2><span>${w.kind === 'time' ? w.goalText : `${Math.min(w.done, w.target)} of ${w.target} days`}</span></div>
+        ${w.kind === 'time'
+          ? `<div class="lk-star-row" aria-label="${w.goalText} revised this week">${Array.from({ length: 5 }, (_, i) => `<span class="lk-star${i < Math.floor(5 * w.doneMins / Math.max(1, w.targetMins)) ? ' on' : ''}" aria-hidden="true">★</span>`).join('')}</div>
+        <p class="lk-next">${w.met ? 'All your stars this week. Brilliant!' : `Revise for ${minsText(w.targetMins)} this week to fill your stars.`}</p>`
+          : `<div class="lk-star-row" aria-label="${w.done} of ${w.target} days revised this week">${Array.from({ length: w.target }, (_, i) => `<span class="lk-star${i < w.done ? ' on' : ''}" aria-hidden="true">★</span>`).join('')}</div>
+        <p class="lk-next">${w.met ? 'All your stars this week. Brilliant!' : `Revise on ${w.target} days to fill your stars.`}</p>`}
       </div>
     </div>`;
   }
@@ -205,7 +208,7 @@ export function lookRewardsHtml(look, profile = {}, { subjects = [], topics = {}
     const pct = total ? Math.round(covered / total * 100) : 0;
     return `<div class="lk-rewards lk-focus"><div class="lk-figs">
       <div class="lk-fig"><b>${pct}%</b><span>Spec covered</span></div>
-      <div class="lk-fig"><b>${w.done}/${w.target}</b><span>Days this week</span></div>
+      <div class="lk-fig"><b>${w.goalCompact}</b><span>${w.kind === 'time' ? 'Time this week' : 'Days this week'}</span></div>
       <div class="lk-fig"><b>${fresh && !covered ? '–' : weak}</b><span>Weak topics</span></div>
     </div></div>`;
   }
@@ -213,7 +216,7 @@ export function lookRewardsHtml(look, profile = {}, { subjects = [], topics = {}
   const L = getLevelInfo(profile.xp || 0);
   const quizzes = (profile.sessions || []).filter(s => !s.review).length;
   return `<div class="lk-rewards lk-core"><div class="lk-panel">
-    <div class="lk-panel-h"><h2>This week</h2><span>${w.done} of ${w.target} days</span></div>
+    <div class="lk-panel-h"><h2>This week</h2><span>${w.goalText}</span></div>
     <div class="lk-week">${w.weekDays.map(d => `<div class="lk-day${d.revised ? ' on' : ''}${d.today ? ' today' : ''}"><span></span>${d.label}</div>`).join('')}</div>
     <div class="lk-xp"><b>Level ${L.current.level}</b><div class="lk-xp-bar"><span style="width:${Math.max(3, L.progress)}%"></span></div><small>${L.next ? `${L.xpIntoLevel} / ${L.xpNeeded} XP` : 'Top level!'}</small></div>
     ${quizzes ? '' : '<p class="lk-next">1 quiz to your first badge</p>'}

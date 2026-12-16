@@ -92,7 +92,7 @@ export const LINES = {
   caughtUp: ['All caught up. Your brain is nicely stuck!', 'Nothing to review. Gold star from me.'],
   streakRest: ['Your streak is having a nap. One quiz today wakes it up!', 'Shh, your streak is resting. Revise today to start a new one!'],
   weekDone: n => n >= 2 ? [`Weekly goal done: ${n} weeks in a row! That\'s proper sticking power.`, `${n} weeks in a row! Anything more this week is a bonus.`] : ['Weekly goal done! Anything more this week is a bonus.', 'That\'s this week\'s goal hit. Nice work!'],
-  freshWeek: t => [`New week, fresh start: 0 of ${t} so far.`, `A fresh week! ${t} days of revision and it counts.`],
+  freshWeek: (t, kind) => kind === 'time' ? [`New week, fresh start: 0 of ${t} so far.`, `A fresh week! ${t} of revision and it counts.`] : [`New week, fresh start: 0 of ${t} so far.`, `A fresh week! ${t} days of revision and it counts.`],
   weekNudge: n => n === 1 ? ['One more day and this week\'s goal is done.', 'Just one more day to hit this week\'s goal!'] : [`${n} more days to hit this week\'s goal. Today\'s a good one to start.`],
   streak: n => [`${n} days in a row! You\'re on fire (in a good way).`, `${n}-day streak! That\'s proper sticking power.`],
 };

@@ -12,7 +12,7 @@
 
 import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261214x';
 import { getLevelInfo, badgeProgress } from './gamification.js?v=20261214x';
-import { weekInfo, revisionDays, targetFor, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261214x';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261216a';
 import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261214x';
 import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261214x';
 import { dueEntries } from './srs.js?v=20261214x';
@@ -65,7 +65,7 @@ function render() {
       <div class="pp-titles">
         <a class="pp-back" href="#home"><i data-icon="arrow-left"></i> Back to Home</a>
         <h1>${esc(first)}'s progress</h1>
-        <div class="pp-sub">${[year, packs.length ? `Packs: ${packs.map(esc).join(', ')}` : 'No revision packs yet'].filter(Boolean).join(' · ')}</div>
+        <div class="pp-sub">${[year, packs.length ? `Revision packs: ${packs.map(esc).join(', ')}` : 'No revision packs yet'].filter(Boolean).join(' · ')} <button type="button" class="pp-edit" data-manage="packs">${packs.length ? 'Change' : 'Choose packs'}</button></div>
       </div>
       <div class="pp-actions">
         ${kids.length > 1 ? `<div class="pp-switch" role="group" aria-label="Student">${kids.map(k => `<a href="#progress/${esc(k.uid)}/${esc(S.tab)}" class="${k.uid === S.uid ? 'on' : ''}"${k.uid === S.uid ? ' aria-current="page"' : ''}>${esc((k.name || '').split(' ')[0] || 'Student')}</a>`).join('')}</div>` : ''}
@@ -79,7 +79,7 @@ function render() {
     </div>
     <section class="pp-panel" role="tabpanel" id="pppanel-overview" aria-labelledby="pptab-overview" hidden>${overviewHtml()}</section>
     <section class="pp-panel" role="tabpanel" id="pppanel-subjects" aria-labelledby="pptab-subjects" hidden>
-      <p class="pp-intro">How each subject is going, with time spent and the score trend. Open a subject to see its topics, weakest first, and the questions most often got wrong.</p>
+      <p class="pp-intro">How each subject is going, with time spent and the score trend. Open a subject to see its topics, weakest first, and the questions most often got wrong. <button type="button" class="pp-edit" data-manage="packs">Change revision packs</button></p>
     </section>
     <section class="pp-panel" role="tabpanel" id="pppanel-tests" aria-labelledby="pptab-tests" hidden>${testsTopHtml()}</section>
     <section class="pp-panel" role="tabpanel" id="pppanel-activity" aria-labelledby="pptab-activity" hidden>
@@ -98,6 +98,7 @@ function render() {
   move('goals', 'rewards'); move('badges', 'rewards');
   root.querySelector('#pppanel-activity').insertAdjacentHTML('beforeend', `<section class="st-section" id="recent">
       <div class="st-title"><i data-icon="clipboard-list"></i> Recent quizzes <small>newest first</small></div>
+      <div class="pp-setting" style="margin-bottom:10px">Show me how hints on wrong answers: <b>${profile.hintsOff ? 'off' : 'on'}</b> <button type="button" class="pp-edit" data-manage="goals">Change</button></div>
       <div class="sessions-list pp-sessions" id="sessions-list"></div></section>`);
   const st = root.querySelector('#subjects .st-title');
   if (st) st.innerHTML = '<i data-icon="library"></i> Subjects, topic by topic';
@@ -105,7 +106,7 @@ function render() {
   renderStats(profile, { goalLimit: 4, paper: { studentUid: S.uid, me: ctx.parentUid, adult: true, toast: ctx.act.toast } });
   // No marked tests yet: say so (renderStats hides the section)
   const tsec = root.querySelector('#tests');
-  if (tsec && tsec.hidden) tsec.insertAdjacentHTML('afterend', `<div class="pp-empty" id="pp-no-results">No test results yet. After a test, add the result or a photo of the marked paper in <b>Manage → Exams and tests</b> to see strengths and areas to work on here.</div>`);
+  if (tsec && tsec.hidden) tsec.insertAdjacentHTML('afterend', `<div class="pp-empty" id="pp-no-results">No test results yet. After a test, add the result or a photo of the marked paper in <b>Manage → Tests</b> to see strengths and areas to work on here. <button type="button" class="pp-edit" data-manage="exams">Add a result</button></div>`);
   renderPlan();
   renderSessions();
   renderWeek();
@@ -133,6 +134,7 @@ function render() {
     const w = e.target.closest('[data-week]'); if (w && !w.disabled) { S.week = Math.max(0, Math.min(maxWeeksBack(), S.week + Number(w.dataset.week))); renderWeek(); return; }
     const n = e.target.closest('[data-nudge]'); if (n) { ctx.act.nudge(S.uid, n.dataset.nudge || ''); return; }
     if (e.target.closest('[data-hide-next]')) { S.hideNext = true; root.querySelector('#pp-next')?.remove(); return; }
+    const m = e.target.closest('[data-manage]'); if (m) { ctx.act.manage(S.uid, m.dataset.manage); return; }
     const p = e.target.closest('[data-plan]'); if (p) { ctx.act.plan(S.uid); return; }
     const t = e.target.closest('[data-addtest]'); if (t) { ctx.act.addTest(S.uid); return; }
   });
@@ -203,9 +205,12 @@ function weekData(profile, monday) {
     });
     days.push({ day, quiz, study, secs: quiz + study, quizzes, revised: revised.has(day) && day <= today, today: day === today, future: day > today });
   }
-  const target = targetFor(profile, monday);
+  const goal = goalFor(profile, monday);
+  const target = goal.days;
   const done = days.filter(d => d.revised).length;
-  return { monday, days, target, done, met: done >= target, total: days.reduce((a, d) => a + d.secs, 0),
+  const total = days.reduce((a, d) => a + d.secs, 0);
+  const mins = weekMinutes(profile, monday, today);   // the same sum the goal uses
+  return { monday, days, goal, target, done, mins, met: goal.kind === 'time' ? mins >= goal.mins : done >= target, total,
     paused: pausedWeeks(profile).has(monday),
     subjects: Object.entries(bySubject).sort((a, b) => b[1] - a[1]) };
 }
@@ -232,8 +237,9 @@ function renderWeek() {
   let status;
   if (w.paused && !w.met) status = `<span class="pp-pill">Paused week</span> It doesn't count against the weekly streak.`;
   else if (w.met) status = `<span class="pp-pill good">Goal hit</span>${n === 0 && wi ? ` ${wi.weekStreak}-week streak${wi.bestWeekStreak > wi.weekStreak ? ` (best ${wi.bestWeekStreak})` : ''}.` : ''}`;
+  else if (n === 0 && wi && wi.kind === 'time') status = `${minsText(wi.neededMins)} more to hit the goal, with ${wi.daysLeft} day${wi.daysLeft === 1 ? '' : 's'} left including today.`;
   else if (n === 0 && wi) status = wi.needed ? `${wi.needed} more day${wi.needed === 1 ? '' : 's'} to hit the goal, with ${wi.daysLeft} day${wi.daysLeft === 1 ? '' : 's'} left including today.` : '';
-  else status = `Goal was ${w.target} day${w.target === 1 ? '' : 's'}.`;
+  else status = `Goal was ${goalLabel(w.goal).replace(' a week', '')}.`;
 
   const cmp = prev.total || w.total ? (n === 0 ? `Last week: ${fmtTime(prev.total)}` : `The week before: ${fmtTime(prev.total)}`) : '';
   const subj = w.subjects.slice(0, 3).map(([name, secs]) => `${esc(name)} ${fmtTime(secs)}`).join(' · ');
@@ -246,14 +252,16 @@ function renderWeek() {
       <button type="button" class="pp-arrow" data-week="-1" ${n === 0 ? 'disabled' : ''} aria-label="Next week"><i data-icon="chevron-right"></i></button>
       ${n > 1 ? `<button type="button" class="pp-today" data-week="-${n}">This week</button>` : ''}
     </div>
-    <div class="pp-big">${w.done > w.target ? `<b>${w.done}</b><span>days${n === 0 ? ' so far' : ''} (goal ${w.target})</span>` : `<b>${w.done} of ${w.target}</b><span>days${n === 0 ? ' so far' : ''}</span>`}<span class="pp-total">${fmtTime(w.total)} in total</span></div>
+    <div class="pp-big">${w.goal.kind === 'time'
+      ? `<b>${minsText(w.mins)} of ${minsText(w.goal.mins)}</b><span>${n === 0 ? 'so far' : 'revised'}</span><span class="pp-total">on ${w.done} day${w.done === 1 ? '' : 's'}</span>`
+      : `${w.done > w.target ? `<b>${w.done}</b><span>days${n === 0 ? ' so far' : ''} (goal ${w.target})</span>` : `<b>${w.done} of ${w.target}</b><span>days${n === 0 ? ' so far' : ''}</span>`}<span class="pp-total">${fmtTime(w.total)} in total</span>`}</div>
     <div class="pp-status">${status}</div>
     <div class="pp-days" role="list" aria-label="Time studied each day">
       ${w.days.map(d => {
         const wd = toDate(d.day).toLocaleDateString('en-GB', { weekday: 'short' });
         const h = d.secs ? Math.max(6, Math.round(d.secs / max * 100)) : 0;
         const label = d.future ? '' : d.secs ? fmtTime(d.secs) : d.revised ? '✓' : '–';
-        const title = d.future ? `${wd} ${short(d.day)}` : `${wd} ${short(d.day)}: ${d.secs ? fmtTime(d.secs) : 'no time logged'}${d.secs ? ` (quizzes ${fmtTime(d.quiz)}, learning ${fmtTime(d.study)})` : ''}${d.quizzes ? `, ${d.quizzes} quiz${d.quizzes === 1 ? '' : 'zes'}` : ''}`;
+        const title = d.future ? `${wd} ${short(d.day)}` : `${wd} ${short(d.day)}: ${d.secs ? fmtTime(d.secs) : 'no time logged'}${d.secs ? ` (quizzes ${fmtTime(d.quiz)}, studying ${fmtTime(d.study)})` : ''}${d.quizzes ? `, ${d.quizzes} quiz${d.quizzes === 1 ? '' : 'zes'}` : ''}`;
         return `<div class="pp-day${d.today ? ' today' : ''}${d.future ? ' future' : ''}${d.revised ? ' revised' : ''}" role="listitem" title="${esc(title)}" aria-label="${esc(title)}">
           <span class="pp-dval">${label}</span>
           <div class="pp-dbar">${h ? `<div class="pp-dstack" style="height:${h}%">${d.study ? `<i class="st" style="flex:${d.study}"></i>` : ''}${d.quiz ? `<i class="qz" style="flex:${d.quiz}"></i>` : ''}</div>` : ''}</div>
@@ -261,8 +269,9 @@ function renderWeek() {
         </div>`;
       }).join('')}
     </div>
-    <div class="pp-legend"><span><i class="qz"></i>Quizzes and reviews</span><span><i class="st"></i>Learning</span>${cmp ? `<span class="pp-cmp">${cmp}</span>` : ''}</div>
-    ${subj ? `<div class="pp-line">Most time on: ${subj}</div>` : `<div class="pp-line pp-muted">No revision logged ${n === 0 ? 'yet this week' : 'this week'}.</div>`}`;
+    <div class="pp-legend"><span><i class="qz"></i>Quizzes and reviews</span><span><i class="st"></i>Studying</span>${cmp ? `<span class="pp-cmp">${cmp}</span>` : ''}</div>
+    ${subj ? `<div class="pp-line">Most time on: ${subj}</div>` : `<div class="pp-line pp-muted">No revision logged ${n === 0 ? 'yet this week' : 'this week'}.</div>`}
+    <div class="pp-setting">Weekly goal: <b>${esc(goalLabel(w.goal))}</b>${n === 0 && wi?.pending ? `, ${esc(wi.pending.label)} from Monday` : ''} <button type="button" class="pp-edit" data-manage="goals">Change goal or pause a week</button></div>`;
 }
 
 // Last 4 weeks against the 4 before, and a small bar for each of the last 8 weeks
@@ -453,7 +462,7 @@ function comingHtml() {
   const list = upcomingExams();
   return `<div class="pp-card">
     <div class="pp-card-h"><h2>Coming up</h2><a href="#progress/${esc(S.uid)}/tests" data-go="tests" class="pp-link">All tests <i data-icon="arrow-right"></i></a></div>
-    ${list.length ? list.slice(0, 3).map(examRowHtml).join('') : `<p class="pp-line pp-muted">No tests added yet.</p><button type="button" class="btn btn-secondary pp-small" data-addtest>📝 Add a test</button>`}
+    ${list.length ? list.slice(0, 3).map(examRowHtml).join('') + `<button type="button" class="pp-edit" data-manage="exams" style="align-self:flex-start">Edit tests</button>` : `<p class="pp-line pp-muted">No tests added yet.</p><button type="button" class="btn btn-secondary pp-small" data-addtest>📝 Add a test</button>`}
   </div>`;
 }
 
@@ -474,7 +483,7 @@ function testsTopHtml() {
   return `<section class="st-section">
     <div class="st-title"><i data-icon="calendar"></i> Coming up <small>${list.length ? `${list.length} test${list.length === 1 ? '' : 's'}` : ''}</small></div>
     ${list.length ? `<div class="pp-exams">${list.map(examRowHtml).join('')}</div>` : `<p class="pp-empty">No tests coming up. Adding a test steps up the daily goal as it gets closer, and shows ${esc(S.first)} what to revise for it.</p>`}
-    <div class="pp-btns"><button type="button" class="btn btn-primary" data-addtest>📝 Add a test</button><button type="button" class="btn btn-secondary" data-plan><i data-icon="calendar"></i> Plan to exams</button></div>
+    <div class="pp-btns"><button type="button" class="btn btn-primary" data-addtest>📝 Add a test</button><button type="button" class="btn btn-secondary" data-manage="exams"><i data-icon="square-pen"></i> Edit tests and add results</button><button type="button" class="btn btn-secondary" data-plan><i data-icon="calendar"></i> Day-by-day plan</button></div>
   </section>`;
 }
 
@@ -486,7 +495,7 @@ function renderPlan() {
   const days = planHistory(profile, 7);
   const met = days.filter(d => d.done).length;
   box.innerHTML = `<div class="plan-week-head"><span><strong>${esc(ps.text)}</strong></span><span>Target ${esc(targetText(ps.L))} · goal hit ${met} of the last 7 days</span>
-      <button type="button" class="btn btn-secondary" style="padding:5px 11px;font-size:0.78rem" data-plan><i data-icon="calendar"></i> Plan to exams</button></div>
+      <span class="pp-btns"><button type="button" class="btn btn-secondary" style="padding:5px 11px;font-size:0.78rem" data-manage="goals"><i data-icon="settings"></i> Change study plan</button><button type="button" class="btn btn-secondary" style="padding:5px 11px;font-size:0.78rem" data-plan><i data-icon="calendar"></i> Day-by-day plan</button></span></div>
     <div class="plan-days">${days.map(d => {
       const h = Math.round(Math.min(1, d.mins / Math.max(1, d.L.mins)) * 100);
       const wd = toDate(d.day).toLocaleDateString('en-GB', { weekday: 'short' });
@@ -538,9 +547,10 @@ function rewardsTopHtml() {
         <small class="pp-muted">${next ? `${xpIntoLevel} of ${xpNeeded} XP to ${esc(next.name)}` : 'Top level'}</small>
       </div>
       <div class="pp-card">
-        <div class="pp-card-k">Weekly goal</div>
+        <div class="pp-card-k">Weekly goal: ${esc(wi.goalLabel)}</div>
         <div class="pp-big"><b>${wi.weekStreak}</b><span>week${wi.weekStreak === 1 ? '' : 's'} in a row</span></div>
         <p class="pp-line">Best run ${wi.bestWeekStreak} week${wi.bestWeekStreak === 1 ? '' : 's'} · ${wi.termDays} days revised ${esc(wi.termName)}</p>
+        <button type="button" class="pp-edit" data-manage="goals">Change the weekly goal</button>
       </div>
     </div>
     <div id="pp-friends"></div>
@@ -670,6 +680,10 @@ function addCss() {
 .pp-small { align-self: flex-start; padding: 7px 12px !important; font-size: .82rem !important; }
 .pp-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .pp-empty { background: var(--color-surface); border: 1px dashed var(--color-border); border-radius: var(--radius-card); padding: 16px 18px; color: var(--color-text-muted); font-size: .88rem; line-height: 1.5; margin: 0 0 12px; }
+.pp-edit { background: none; border: 0; padding: 2px 0; margin-left: 4px; font: 700 .82rem var(--font-ui); color: var(--color-primary); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.pp-edit:hover { color: var(--color-primary-dark); }
+.pp-setting { font-size: .84rem; color: var(--color-text-muted); }
+.pp-setting b { color: var(--color-text); }
 .pp-rgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 .pp-panel .st-section { margin-bottom: 8px; }
 .pp-panel .goal-list { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }

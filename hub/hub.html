@@ -538,10 +538,10 @@ import { logEvent } from './log.js?v=20261214x';
 import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261214x';
 import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261214x';
 import { loadCardSets } from './card-sets.js?v=20261214x';
-import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261214x';
-import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES } from './weekly.js?v=20261214x';
+import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261216a';
+import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES, minsText } from './weekly.js?v=20261216a';
 import { mountMyRequests } from './my-requests.js?v=20261214x';
-import { applyLook, lookStartHtml, wireLookStart, lookRewardsHtml, countdownHtml } from './looks.js?v=20261214x';
+import { applyLook, lookStartHtml, wireLookStart, lookRewardsHtml, countdownHtml } from './looks.js?v=20261216a';
 import { mountCodeBox } from './code-box.js?v=20261216a';
 import { openSubjectSetup, wantsSetupCard, setupCardHtml, newlyReady, readyCardHtml, addReady, dismissReady, declinedNotes, declinedCardHtml, dismissDeclined } from './subject-setup.js?v=20261214x';
 import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261214x';
@@ -1153,9 +1153,9 @@ function renderLobeyStreak(profile, st) {
   const w = weekInfo(profile);
   let html = '';
   if (w.paused) return;   // a paused week: no nudges
-  if (w.met && w.revisedToday && w.done === w.target) html = lobeySays('streak', LINES.weekDone(w.weekStreak), { big: WEEKLY_MILESTONES.includes(w.weekStreak), size: 72, cls: 'compact' });
+  if (w.met && w.metToday) html = lobeySays('streak', LINES.weekDone(w.weekStreak), { big: WEEKLY_MILESTONES.includes(w.weekStreak), size: 72, cls: 'compact' });
   else if (w.revisedToday && STREAK_MILESTONES.includes(st.current)) html = lobeySays('streak', LINES.streak(st.current), { big: true, size: 72, cls: 'compact' });
-  else if (w.done === 0 && w.daysLeft >= 5) html = lobeySays('hello', LINES.freshWeek(w.target), { size: 72, cls: 'compact' });
+  else if ((w.kind === 'time' ? w.doneMins === 0 : w.done === 0) && w.daysLeft >= 5) html = lobeySays('hello', LINES.freshWeek(w.kind === 'time' ? minsText(w.targetMins) : w.target, w.kind), { size: 72, cls: 'compact' });
   else if (!w.met && !w.revisedToday && w.needed === w.daysLeft) html = lobeySays('cheer', LINES.weekNudge(w.needed), { size: 72, cls: 'compact' });
   if (html) wrap.innerHTML = `<div class="lobey-card">${html}</div>`;
 }
@@ -1371,14 +1371,16 @@ async function renderGamification(profile, user) {
   const st = streakStatus(profile);
   const w = weekInfo(profile);
   const valEl = document.getElementById('xp-streak-val');
-  valEl.innerHTML = w.paused ? '⏸' : `${w.done}<span style="font-size:0.6em;opacity:.7">/${w.target}</span> <span style="font-size:0.55em;letter-spacing:1px" aria-hidden="true">${goalDots(w)}</span>`;
-  valEl.title = w.paused ? 'Your weekly goal is paused this week' : `${w.done} of ${w.target} days revised this week`;
+  valEl.innerHTML = w.paused ? '⏸' : w.kind === 'time'
+    ? `${minsText(w.doneMins)}<span style="font-size:0.6em;opacity:.7">/${minsText(w.targetMins)}</span>`
+    : `${w.done}<span style="font-size:0.6em;opacity:.7">/${w.target}</span> <span style="font-size:0.55em;letter-spacing:1px" aria-hidden="true">${goalDots(w)}</span>`;
+  valEl.title = w.paused ? 'Your weekly goal is paused this week' : `${w.goalText} revised this week`;
   renderLobeyStreak(profile, st);
   document.getElementById('xp-streak-label').textContent = w.paused
     ? (w.weekStreak ? `Paused · ${w.weekStreak}-week streak safe` : 'Weekly goal paused')
     : w.met
     ? (w.weekStreak >= 2 ? `Goal done · ${weeksText(w.weekStreak)} in a row` : 'Weekly goal done ✓')
-    : (w.weekStreak ? `This week · ${w.weekStreak}-week streak` : 'Days this week');
+    : (w.weekStreak ? `This week · ${w.weekStreak}-week streak` : w.kind === 'time' ? 'Time this week' : 'Days this week');
   document.getElementById('xp-total-val').textContent   = xp + ' XP';
   document.getElementById('xp-pearls-val').innerHTML = `${pearlIcon(18)} ${pearlBalance(profile, current.level).toLocaleString('en-GB')}`;
 
@@ -1530,8 +1532,8 @@ function welcomeLine(profile) {
   if (!hasStarted(profile)) return "Let's get you started.";
   const w = weekInfo(profile);
   if (w.paused) return 'Your weekly goal is paused this week.';
-  if (w.met) return `Weekly goal done: ${w.done} of ${w.target} days this week. Nice work.`;
-  return `${w.done} of ${w.target} days revised this week.`;
+  if (w.met) return `Weekly goal done: ${w.goalText} this week. Nice work.`;
+  return `${w.goalText} revised this week.`;
 }
 
 // Navigation data for Learn/Quiz buttons: JSON in a data- attribute, read by

@@ -93,11 +93,74 @@ export function targetFor(profile, monday) {
   goalLog(profile).forEach(e => { if (e.from <= monday) t = clampDays(e.days); });
   return t;
 }
-// The parent's minimum (under 16s only; 0 = none)
+// The parent's minimum (under 16s only; 0 = none). weeklyGoalMin is a number of
+// days, or { mins } for a time goal (FB-129, Dec 2026)
 export function goalMin(profile) {
-  const m = Number(profile?.weeklyGoalMin) || 0;
-  return m > 0 && !isOlder(profile) ? clampDays(m) : 0;
+  const m = profile?.weeklyGoalMin;
+  if (isOlder(profile) || (m && typeof m === 'object')) return 0;
+  const n = Number(m) || 0;
+  return n > 0 ? clampDays(n) : 0;
 }
+export function goalMinMins(profile) {
+  const m = profile?.weeklyGoalMin;
+  return !isOlder(profile) && m && typeof m === 'object' && Number(m.mins) > 0 ? clampMins(m.mins) : 0;
+}
+
+/* ── A time goal: minutes a week instead of days (Dec 2026) ───
+   A log entry { from, kind: 'time', mins, days, … } sets a time goal. It keeps
+   `days` (the days goal it replaced) so older code still reads a sensible
+   days goal. All revision time counts: quizzes, reviews and learning. */
+export const TIME_CHOICES = [30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600];
+const clampMins = n => Math.max(15, Math.min(1200, Math.round(Number(n) || 120)));
+export const minsText = m => { m = Math.max(0, Math.round(m || 0)); if (m < 60) return `${m}m`; const h = Math.floor(m / 60), r = m % 60; return r ? `${h}h ${r}m` : `${h}h`; };
+const isTimeEntry = e => e && e.kind === 'time' && Number(e.mins) > 0;
+// The goal for the week starting `monday`: { kind: 'days' | 'time', days, mins }
+export function goalFor(profile, monday) {
+  let g = { kind: 'days', days: defaultFor(monday), mins: 0 };
+  goalLog(profile).forEach(e => {
+    if (e.from > monday) return;
+    g = isTimeEntry(e) ? { kind: 'time', days: clampDays(e.days), mins: clampMins(e.mins) } : { kind: 'days', days: clampDays(e.days), mins: 0 };
+  });
+  return g;
+}
+// "3 days a week" / "2h a week"
+export function goalLabel(g) {
+  return g.kind === 'time' ? `${minsText(g.mins)} a week` : `${g.days} day${g.days === 1 ? '' : 's'} a week`;
+}
+// Minutes revised in the week starting `monday`, up to and including `upto`
+const secsOf = s => typeof s.secondsSpent === 'number' ? s.secondsSpent : (s.minutesSpent || 0) * 60;
+export function weekMinutes(profile, monday, upto = '9999-12-31') {
+  const end = addDays(monday, 6) < upto ? addDays(monday, 6) : upto;
+  let secs = 0;
+  (profile?.sessions || []).forEach(s => { if (!s || !s.date) return; const d = dayKey(s.date); if (d >= monday && d <= end) secs += secsOf(s); });
+  Object.entries(profile?.study || {}).forEach(([d, subs]) => {
+    if (d >= monday && d <= end) secs += Object.values(subs || {}).reduce((a, b) => a + (b > 0 ? b : 0), 0);
+  });
+  return Math.floor(secs / 60);
+}
+// Was the goal hit in the week starting `monday` (counting up to `upto`)?
+export function weekHit(profile, monday, upto = '9999-12-31', days = revisionDays(profile)) {
+  const g = goalFor(profile, monday);
+  if (g.kind === 'time') return weekMinutes(profile, monday, upto) >= g.mins;
+  let n = 0; for (let i = 0; i < 7; i++) { const d = addDays(monday, i); if (d <= upto && days.has(d)) n++; }
+  return n >= g.days;
+}
+// One select for either kind of goal: values "d3" (days) or "t120" (minutes)
+export function goalOptionsHtml(g, { min = 0, minMins = 0 } = {}) {
+  const cur = g.kind === 'time' ? `t${g.mins}` : `d${g.days}`;
+  const lockDays = minMins > 0, lockTime = min > 0;   // a parent's minimum keeps the kind they chose
+  const mins = TIME_CHOICES.includes(g.mins) || g.kind !== 'time' ? TIME_CHOICES : [...TIME_CHOICES, g.mins].sort((a, b) => a - b);
+  return `<optgroup label="Days a week">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="d${n}"${cur === `d${n}` ? ' selected' : ''}${lockDays || n < min ? ' disabled' : ''}>${n} day${n === 1 ? '' : 's'} a week${n === 3 ? ' (a good start)' : n === 5 ? ' (exam season)' : ''}</option>`).join('')}</optgroup>
+    <optgroup label="Time a week">${mins.map(m => `<option value="t${m}"${cur === `t${m}` ? ' selected' : ''}${lockTime || m < minMins ? ' disabled' : ''}>${minsText(m)} a week${m === 120 ? ' (a good start)' : ''}</option>`).join('')}</optgroup>`;
+}
+export function parseGoalValue(v) {
+  const m = /^([dt])(\d+)$/.exec(String(v || ''));
+  if (!m) return null;
+  return m[1] === 't' ? { kind: 'time', mins: clampMins(m[2]), days: 0 } : { kind: 'days', days: clampDays(m[2]), mins: 0 };
+}
+const normGoal = g => (typeof g === 'number' || typeof g === 'string') ? { kind: 'days', days: clampDays(g), mins: 0 }
+  : g && g.kind === 'time' ? { kind: 'time', mins: clampMins(g.mins), days: 0 } : { kind: 'days', days: clampDays(g?.days), mins: 0 };
+const sameGoal = (a, b) => a.kind === b.kind && (a.kind === 'time' ? a.mins === b.mins : a.days === b.days);
 export function isOlder(profile) { return profile?.ageBand === '16+'; }
 export function hasParent(profile) { return !!(profile?.parentUid || (profile?.guardianIds || []).length); }
 
@@ -124,7 +187,8 @@ function termOf(day) {
 export function weekInfo(profile, today = dayKey()) {
   const days = revisionDays(profile);
   const monday = mondayOf(today);
-  const target = targetFor(profile, monday);
+  const goal = goalFor(profile, monday);
+  const target = goal.days;
   const weekDays = [];
   let done = 0;
   for (let i = 0; i < 7; i++) {
@@ -137,17 +201,17 @@ export function weekInfo(profile, today = dayKey()) {
   const daysLeft = gap(today, addDays(monday, 6)) + 1;               // today to Sunday, both counted
   const needed = Math.max(0, target - done);
   const chances = daysLeft - (revisedToday ? 1 : 0);                 // days still to come that could count
-  const met = done >= target;
+  const isTime = goal.kind === 'time';
+  const doneMins = isTime ? weekMinutes(profile, monday, today) : 0;
+  const met = isTime ? doneMins >= goal.mins : done >= target;
+  // Hit today: the goal wasn't met before today's revision
+  const metToday = met && revisedToday && (isTime ? weekMinutes(profile, monday, addDays(today, -1)) < goal.mins : done === target);
 
   // Weeks in a row that hit the goal: last week backwards, plus this week once it's hit
   const sorted = [...days].sort();
   const firstMonday = sorted.length ? mondayOf(sorted[0]) : monday;
   const paused = pausedWeeks(profile);
-  const weekMet = m => {
-    const t = targetFor(profile, m);
-    let n = 0; for (let i = 0; i < 7; i++) if (days.has(addDays(m, i))) n++;
-    return n >= t;
-  };
+  const weekMet = m => weekHit(profile, m, '9999-12-31', days);
   // A paused week that wasn't hit is skipped: it neither breaks nor adds
   let weekStreak = 0;
   for (let m = addDays(monday, -7); m >= firstMonday; m = addDays(m, -7)) {
@@ -173,15 +237,24 @@ export function weekInfo(profile, today = dayKey()) {
   const pausedNow = paused.has(monday) && !met;
   const pauseEntry = pauseList(profile).find(e => e.week === monday) || null;
 
+  const neededMins = isTime && !pausedNow ? Math.max(0, goal.mins - doneMins) : 0;
+  const pend = pendingEntry ? (isTimeEntry(pendingEntry) ? { kind: 'time', mins: clampMins(pendingEntry.mins), days: clampDays(pendingEntry.days) } : { kind: 'days', days: clampDays(pendingEntry.days), mins: 0 }) : null;
   return {
-    target, done, met, needed: pausedNow ? 0 : needed, daysLeft, revisedToday,
-    onTrack: met || pausedNow || needed <= chances,
+    kind: goal.kind, goal, targetMins: goal.mins, doneMins, neededMins, metToday,
+    target, done, met, needed: pausedNow || isTime ? 0 : needed, daysLeft, revisedToday,
+    onTrack: met || pausedNow || (isTime ? true : needed <= chances),
+    // Ready-made wording for either kind of goal
+    goalShort: isTime ? `${minsText(doneMins)} of ${minsText(goal.mins)}` : `${done} of ${target}`,
+    goalText: isTime ? `${minsText(doneMins)} of ${minsText(goal.mins)}` : `${done} of ${target} days`,
+    goalCompact: isTime ? `${minsText(doneMins)}/${minsText(goal.mins)}` : `${done}/${target}`,
+    goalUnit: isTime ? 'revised this week' : 'days revised',
+    goalLabel: goalLabel(goal),
     paused: pausedNow, pausedBy: pausedNow ? (pauseEntry?.by || null) : null,
     upcomingPauses: [...paused].filter(m => m > monday).sort(),
     weekDays, weekStreak, bestWeekStreak, weeksMet,
     termDays, termName: term.name,
-    pending: pendingEntry ? { days: clampDays(pendingEntry.days), from: pendingEntry.from, by: pendingEntry.by } : null,
-    min: goalMin(profile),
+    pending: pend ? { ...pend, label: goalLabel(pend), from: pendingEntry.from, by: pendingEntry.by } : null,
+    min: goalMin(profile), minMins: goalMinMins(profile),
     setBy: current?.by || null,
     lastChange,
   };
@@ -189,6 +262,7 @@ export function weekInfo(profile, today = dayKey()) {
 
 // "2 of 3 days" as filled and empty circles (extra days past the goal as +N)
 export function goalDots(info) {
+  if (info.kind === 'time') { const n = Math.min(5, Math.floor(5 * info.doneMins / Math.max(1, info.targetMins))); return '●'.repeat(n) + '○'.repeat(5 - n); }
   const filled = Math.min(info.done, info.target);
   const extra = Math.max(0, info.done - info.target);
   return '●'.repeat(filled) + '○'.repeat(info.target - filled) + (extra ? ` +${extra}` : '');
@@ -202,39 +276,52 @@ export function studentGoalChange(profile, withinDays = 7) {
   const e = goalLog(profile).filter(x => x.by === 'student' && x.at && Date.now() - x.at <= withinDays * DAY).sort((a, b) => a.at - b.at).pop();
   if (!e) return null;
   const first = String(profile?.name || 'Your student').split(' ')[0];
-  const from = e.prev ? `from ${e.prev} to ${e.days}` : `to ${e.days}`;
+  const now = isTimeEntry(e) ? { kind: 'time', mins: Number(e.mins) } : { kind: 'days', days: e.days };
+  const was = e.prevKind === 'time' ? { kind: 'time', mins: Number(e.prevMins) } : e.prev ? { kind: 'days', days: e.prev } : null;
+  const from = was ? `from ${goalLabel(was)} to ${goalLabel(now)}` : `to ${goalLabel(now)}`;
   const start = e.from <= mondayOf() ? 'this week' : `from ${dateText(e.from)}`;
-  return { text: `${first} changed their weekly goal ${from} day${e.days === 1 ? '' : 's'} a week (${start})`, at: e.at };
+  return { text: `${first} changed their weekly goal ${from} (${start})`, at: e.at };
 }
 
 /* ── Changing the goal ────────────────────────────────────── */
 // The new weeklyGoal value for a change to `days`, and when it starts
-export function planGoalChange(profile, days, { by, byName = '' } = {}) {
-  days = clampDays(days);
+// goal: a number of days, or { kind: 'days', days } / { kind: 'time', mins }
+export function planGoalChange(profile, goal, { by, byName = '' } = {}) {
+  const g = normGoal(goal);
   const today = dayKey(), monday = mondayOf(today);
   const info = weekInfo(profile, today);
   const from = info.done === 0 ? monday : addDays(monday, 7);
-  const prev = info.pending ? info.pending.days : info.target;
+  const prevGoal = info.pending ? info.pending : info.goal;
+  const prev = prevGoal.days || info.target;
   const log = goalLog(profile).filter(e => e.from < from);
   // Same as what's already in force from then: nothing to add
-  const inForce = log.length ? clampDays(log[log.length - 1].days) : defaultFor(from);
-  if (inForce !== days || log.length === 0) log.push({ from, days, by, byName: String(byName).slice(0, 60), prev, at: Date.now() });
-  return { weeklyGoal: { ...(profile?.weeklyGoal || {}), log: log.slice(-30) }, from, prev, startsNow: from === monday };
+  const inForce = log.length ? (isTimeEntry(log[log.length - 1]) ? { kind: 'time', mins: clampMins(log[log.length - 1].mins) } : { kind: 'days', days: clampDays(log[log.length - 1].days) }) : { kind: 'days', days: defaultFor(from) };
+  if (!sameGoal(inForce, g) || log.length === 0) {
+    const e = { from, days: g.kind === 'time' ? (prevGoal.days || info.target) : g.days, by, byName: String(byName).slice(0, 60), prev, at: Date.now() };
+    if (g.kind === 'time') { e.kind = 'time'; e.mins = g.mins; }
+    if (prevGoal.kind === 'time') { e.prevKind = 'time'; e.prevMins = prevGoal.mins; }
+    log.push(e);
+  }
+  return { weeklyGoal: { ...(profile?.weeklyGoal || {}), log: log.slice(-30) }, from, prev, prevGoal, goal: g, startsNow: from === monday };
 }
 
 // Save a change. as = 'student' | 'parent'. A parent's goal for an under
 // 16 is also their minimum. Returns { from, startsNow }.
-export async function saveWeeklyGoal(uid, profile, days, { as, byName = '', studentName = '' } = {}) {
-  days = clampDays(days);
-  if (as === 'student' && days < goalMin(profile)) throw new Error(`Your parent or carer set a minimum of ${goalMin(profile)} days a week.`);
-  const ch = planGoalChange(profile, days, { by: as, byName });
+export async function saveWeeklyGoal(uid, profile, goal, { as, byName = '', studentName = '' } = {}) {
+  const g = normGoal(goal);
+  if (as === 'student') {
+    const min = goalMin(profile), minMins = goalMinMins(profile);
+    if (min && (g.kind !== 'days' || g.days < min)) throw new Error(`Your parent or carer set a minimum of ${min} day${min === 1 ? '' : 's'} a week.`);
+    if (minMins && (g.kind !== 'time' || g.mins < minMins)) throw new Error(`Your parent or carer set a minimum of ${minsText(minMins)} a week.`);
+  }
+  const ch = planGoalChange(profile, g, { by: as, byName });
   const updates = { weeklyGoal: ch.weeklyGoal };
-  if (as === 'parent') updates.weeklyGoalMin = isOlder(profile) ? null : days;
+  if (as === 'parent') updates.weeklyGoalMin = isOlder(profile) ? null : g.kind === 'time' ? { mins: g.mins } : g.days;
   await updateDoc(doc(db, 'users', uid), updates);
   Object.assign(profile, updates);
   logEvent('student.weekly_goal', {
     target: studentName || profile.name || '', targetId: uid,
-    detail: `Weekly goal ${ch.prev} → ${days} days${ch.startsNow ? ' (this week)' : ` (from ${ch.from})`}${as === 'parent' && !isOlder(profile) ? ', as the minimum' : ''}`,
+    detail: `Weekly goal ${goalLabel(ch.prevGoal)} → ${goalLabel(g)}${ch.startsNow ? ' (this week)' : ` (from ${ch.from})`}${as === 'parent' && !isOlder(profile) ? ', as the minimum' : ''}`,
   });
   return ch;
 }
@@ -265,8 +352,7 @@ export function pauseChoices(profile, today = dayKey()) {
   if (gap(monday, today) <= 1) out.push(lastMon);
   for (let i = 0; i <= PAUSE_AHEAD_WEEKS; i++) out.push(addDays(monday, 7 * i));
   return out.map(week => {
-    let n = 0; for (let i = 0; i < 7; i++) { const d = addDays(week, i); if (d <= today && days.has(d)) n++; }
-    const hit = week <= monday && n >= targetFor(profile, week);
+    const hit = week <= monday && weekHit(profile, week, today, days);
     return { week, label: weekLabel(week), paused: map.has(week), by: map.get(week)?.by || null, hit, past: week < monday };
   }).filter(c => !(c.past && c.hit && !c.paused));   // last week was hit: nothing to save
 }
@@ -356,22 +442,24 @@ export function mountWeeklyGoal(el, { uid, profile, readOnly = false, onSaved } 
   if (!el) return;
   const draw = () => {
     const info = weekInfo(profile);
-    const shown = info.pending ? info.pending.days : info.target;
-    const min = info.min;
-    const opts = [1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}"${n === shown ? ' selected' : ''}${n < min ? ' disabled' : ''}>${n} day${n === 1 ? '' : 's'} a week${n === 3 ? ' (a good start)' : n === 5 ? ' (exam season)' : ''}</option>`).join('');
+    const shown = info.pending || info.goal;
+    const min = info.min, minMins = info.minMins;
+    const opts = goalOptionsHtml(shown, { min, minMins });
     const notes = [];
-    if (info.pending) notes.push(`Changes to ${info.pending.days} days from Monday ${dateText(info.pending.from).replace(/^\w+ /, '')}. This week stays at ${info.target}.`);
+    if (info.pending) notes.push(`Changes to ${info.pending.label} from Monday ${dateText(info.pending.from).replace(/^\w+ /, '')}. This week stays at ${info.goalLabel}.`);
     if (min) notes.push(`Your parent or carer set a minimum of ${min} day${min === 1 ? '' : 's'} a week. You can always aim higher.`);
+    else if (minMins) notes.push(`Your parent or carer set a minimum of ${minsText(minMins)} a week. You can always aim higher.`);
     else if (info.setBy === 'parent') notes.push('Your parent or carer set this goal. You can change it, and they\'ll see that you did.');
     else if (hasParent(profile)) notes.push('If you change it, your parent or carer will see the new goal.');
     el.innerHTML = `
-      <p class="card-length-help">How many days a week you aim to revise. Hit it and the week counts towards your weekly streak, so a day off never undoes your effort. A change starts straight away if you haven't revised yet this week, otherwise next Monday.</p>
+      <p class="card-length-help">How much you aim to revise each week: a number of days, or a total time (quizzes, reviews and learning all count). Hit it and the week counts towards your weekly streak, so a day off never undoes your effort. A change starts straight away if you haven't revised yet this week, otherwise next Monday.</p>
       <select class="field" id="weekly-goal-select" style="max-width:320px"${readOnly ? ' disabled' : ''}>${opts}</select>
       <div class="card-length-help" id="weekly-goal-note" style="margin-top:8px;margin-bottom:0">${notes.join(' ')}</div>`;
     const sel = el.querySelector('#weekly-goal-select');
     if (readOnly) return;
     sel.onchange = async () => {
-      const n = Number(sel.value);
+      const n = parseGoalValue(sel.value);
+      if (!n) return;
       sel.disabled = true;
       try {
         const ch = await saveWeeklyGoal(uid, profile, n, { as: 'student', byName: profile.name || '' });
@@ -393,6 +481,8 @@ export function weeklyCardHtml(profile, { run = 0, bestRun = 0 } = {}) {
   let line;
   if (w.paused) line = `Paused this week${w.weekStreak ? `: your ${w.weekStreak}-week streak is safe` : ''}. Revise if you can, and it still counts.`;
   else if (w.met) line = `Weekly goal done${w.weekStreak >= 2 ? `: ${weeksText(w.weekStreak)} in a row` : ''}. Anything more is a bonus.`;
+  else if (w.kind === 'time' && !w.doneMins) line = `New week, fresh start: 0 of ${minsText(w.targetMins)} so far.`;
+  else if (w.kind === 'time') line = `${minsText(w.neededMins)} more to hit this week's goal.`;
   else if (w.done === 0) line = `New week, fresh start: 0 of ${w.target} so far.`;
   else line = `${w.needed} more day${w.needed === 1 ? '' : 's'} to hit this week's goal.`;
   const stats = [
@@ -404,7 +494,7 @@ export function weeklyCardHtml(profile, { run = 0, bestRun = 0 } = {}) {
   if (bestRun >= 2) stats.push([`${bestRun} days`, 'best run in a row']);
   if (w.upcomingPauses.length) stats.push([w.upcomingPauses.map(weekLabel).join(', '), 'paused ahead']);
   return `<div class="wg-card">
-    <div class="wg-top"><div><div class="wg-big">${w.paused ? '⏸ Paused' : `${w.done} of ${w.target} days`}</div><div class="wg-line">${line}</div></div>
+    <div class="wg-top"><div><div class="wg-big">${w.paused ? '⏸ Paused' : w.goalText}</div><div class="wg-line">${line}</div></div>
     <div class="wg-days">${dots}</div></div>
     <div class="wg-stats">${stats.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
   </div>`;

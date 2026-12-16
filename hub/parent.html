@@ -434,7 +434,7 @@
     <div class="mtabs" role="tablist" aria-label="Manage sections">
       <button type="button" role="tab" id="mtab-packs" data-mtab="packs" aria-controls="mpanel-packs">Revision packs</button>
       <button type="button" role="tab" id="mtab-goals" data-mtab="goals" aria-controls="mpanel-goals">Goals and plan</button>
-      <button type="button" role="tab" id="mtab-exams" data-mtab="exams" aria-controls="mpanel-exams">Exams and tests</button>
+      <button type="button" role="tab" id="mtab-exams" data-mtab="exams" aria-controls="mpanel-exams">Tests</button>
       <button type="button" role="tab" id="mtab-account" data-mtab="account" aria-controls="mpanel-account">Account</button>
       <button type="button" role="tab" id="mtab-family" data-mtab="family" aria-controls="mpanel-family">Family</button>
     </div>
@@ -476,7 +476,7 @@
     </div>
     <div class="mpanel" role="tabpanel" id="mpanel-exams" aria-labelledby="mtab-exams">
       <div class="form-group plan-edit">
-        <label>Exams and tests</label>
+        <label>Tests</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 6px">
           <button type="button" class="btn btn-primary" id="btn-manage-add-test" style="padding:7px 12px;font-size:0.82rem">📝 Add a test with its topics</button>
           <button type="button" class="btn btn-secondary" id="btn-add-exam" style="padding:7px 12px;font-size:0.82rem"><i data-icon="plus"></i> Add exam dates</button>
@@ -611,16 +611,16 @@ import { saveEmailIndex, checkAccount } from './email-index.js?v=20261214x';
 import { sendStudentSetup } from './mail.js?v=20261214x';
 import { checkPasswordStrength } from './password-check.js?v=20261214x';
 import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261214x';
-import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261214x';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, goalOptionsHtml, parseGoalValue, goalLabel, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261216a';
 import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261214x';
 import { mountShell, refreshShellChildren } from './shell.js?v=20261215a';
 import { logEvent } from './log.js?v=20261214x';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261214x';
-import { subjectColour } from './looks.js?v=20261214x';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261216a';
+import { subjectColour } from './looks.js?v=20261216a';
 import { nextExam } from './plan.js?v=20261214x';
 import { openInviteDialog } from './invite.js?v=20261214x';
 import { fmtTime } from './stats.js?v=20261214x';
-import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261216a';
+import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261216b';
 import { freshenNames } from './fresh-names.js?v=20261214x';
 import { dueEntries, scheduledCount } from './srs.js?v=20261214x';
 import { MODES, LEVELS, levelFor, goalStatus, planSummary, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261214x';
@@ -961,7 +961,7 @@ function showProgress(fresh) {
         const box = document.getElementById('notify-message');
         if (msg && box && !document.getElementById('btn-send-notify').disabled) { box.value = msg; window._updateNotifyPreview(); }
       },
-      manage: id => window._openManageModal(id),
+      manage: (id, tab) => window._openManageModal(id, tab || 'packs'),
       viewAs: id => window._viewAs(id),
       addTest: id => window.openAddTestFor(id),
       plan: id => window.openPlanFor(id),
@@ -1126,10 +1126,10 @@ function renderHome() {
       <div class="wk-name"><span class="act-dot" style="background:${c}22;color:${c}">${esc((k.name || '?').split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase())}</span><div>${esc(k.name || '')}<small style="display:block;font-weight:400;font-size:0.75rem;color:var(--color-text-muted)">${(() => { const ps = planSummary(k), g = goalStatus(k); return `${esc(ps.text)} · today ${g.done ? '✓ goal hit' : `${Math.min(g.mins, g.L.mins)}/${g.L.mins} min`}`; })()}</small><small style="display:block;font-weight:400;font-size:0.75rem;color:var(--color-text-muted)">Last active ${lastActiveText(w.lastInfo, 'never')}</small></div></div>
       <div class="wk-stat"><b>${fmtTime(w.secs)}</b><span>this week</span></div>
       <div class="wk-stat"><b>${w.quizzes}${w.avg !== null ? ` <small style="font-size:0.75rem;color:var(--color-text-muted)">· ${w.avg}%</small>` : ''}</b><span>quizzes</span></div>
-      <div class="wk-stat" title="${wg.paused ? 'Weekly goal paused this week' : goalDots(wg)}"><b>${wg.paused ? '⏸' : `${wg.done} of ${wg.target}`}</b><span>${streakSub}</span></div>
+      <div class="wk-stat" title="${wg.paused ? 'Weekly goal paused this week' : goalDots(wg)}"><b>${wg.paused ? '⏸' : wg.goalShort}</b><span>${streakSub}</span></div>
       <div class="wk-stat"><b>${due}</b><span>reviews due</span></div>
       <div class="wk-actions">${btn('Progress', `openProgressModal('${k.uid}')`)}${packsOf(k).length ? btn('Manage', `openManageModal('${k.uid}')`) : btn('Choose packs', `openManageAt('${k.uid}','packs')`, true)}${moreMenu([
-        ['📝 Add a test', `openAddTestFor('${k.uid}')`], ['🗓️ Study plan, day by day', `openPlanFor('${k.uid}')`],
+        ['📝 Add a test', `openAddTestFor('${k.uid}')`], ['🗓️ Day-by-day plan', `openPlanFor('${k.uid}')`],
         ...(packsOf(k).length ? [['🖨️ Print notes, cards or a quiz', `openPaperFor('${k.uid}')`]] : []), ['👁️ View as ' + esc(k.first), `viewAs('${k.uid}')`]], 'btn btn-secondary')}</div>
     </div>`;
   }).join('');
@@ -1183,7 +1183,7 @@ function studentCardHtml(f) {
       <div class="pc-who"><b>${esc(k.first)}</b>${level ? `<small>${esc(level)}</small>` : ''}</div>
       <span class="pc-pill ${st.cls}">${st.text}</span></div>
     <div class="pc-figs">
-      <div class="pc-fig" title="${wg.paused ? 'Weekly goal paused' : goalDots(wg)}"><b>${wg.paused ? '⏸' : `${wg.done} of ${wg.target}`}</b><span>days revised</span></div>
+      <div class="pc-fig" title="${wg.paused ? 'Weekly goal paused' : goalDots(wg)}"><b>${wg.paused ? '⏸' : wg.goalShort}</b><span>${wg.goalUnit}</span></div>
       <div class="pc-fig"><b>${w.quizzes}</b><span>quiz${w.quizzes === 1 ? '' : 'zes'} this week</span></div>
       ${ex ? `<div class="pc-fig" title="${esc(ex.name || 'Exam')}"><b>${exDays === 0 ? 'Today' : exDays}</b><span>${exDays === 0 ? '' : `day${exDays === 1 ? '' : 's'} `}to ${esc(ex.name || 'exams')}</span></div>`
         : `<div class="pc-fig"><b>${due}</b><span>reviews due</span></div>`}
@@ -1191,7 +1191,7 @@ function studentCardHtml(f) {
     <p class="pc-line">${line}</p>
     <div class="pc-acts">${primary}${moreMenu([
       [packsOf(k).length ? '⚙️ Manage' : '📦 Choose packs', packsOf(k).length ? `openManageModal('${k.uid}')` : `openManageAt('${k.uid}','packs')`],
-      ['📝 Add a test', `openAddTestFor('${k.uid}')`], ['🗓️ Study plan, day by day', `openPlanFor('${k.uid}')`],
+      ['📝 Add a test', `openAddTestFor('${k.uid}')`], ['🗓️ Day-by-day plan', `openPlanFor('${k.uid}')`],
       ...(packsOf(k).length ? [['🖨️ Print notes, cards or a quiz', `openPaperFor('${k.uid}')`]] : []), ['👁️ View as ' + esc(k.first), `viewAs('${k.uid}')`]], 'btn btn-ghost')}</div>
   </div>`;
 }
@@ -1324,14 +1324,14 @@ function renderChildren() {
         <div class="child-stats">
           <div class="child-stat"><div class="child-stat-val">${quizCount}</div><div class="child-stat-label">Quizzes</div></div>
           <div class="child-stat"><div class="child-stat-val">${avgScore !== null ? avgScore+'%' : '—'}</div><div class="child-stat-label">Avg score · all time</div></div>
-          <div class="child-stat" title="Days revised this week against their weekly goal"><div class="child-stat-val">${wgc.paused ? '⏸' : `${wgc.done}/${wgc.target}`}</div><div class="child-stat-label">${wgc.paused ? 'Paused' : wgc.met ? 'Weekly goal ✓' : 'This week'}${wgc.weekStreak ? ` · ${wgc.weekStreak}-wk streak` : ''}</div></div>
+          <div class="child-stat" title="${wgc.kind === 'time' ? 'Time revised' : 'Days revised'} this week against their weekly goal"><div class="child-stat-val">${wgc.paused ? '⏸' : wgc.goalCompact}</div><div class="child-stat-label">${wgc.paused ? 'Paused' : wgc.met ? 'Weekly goal ✓' : 'This week'}${wgc.weekStreak ? ` · ${wgc.weekStreak}-wk streak` : ''}</div></div>
         </div>
         <div class="child-week">
           <span><i data-icon="clock"></i> Today <strong>${fmtTime(todaySecs)}</strong></span>
           <span>This week <strong>${fmtTime(weekSecs)}</strong></span>
           <span>Last active <strong>${lastLabel}</strong></span>
           ${scheduledCount(child) ? `<span><i data-icon="repeat"></i> Review due <strong>${dueEntries(child).length}</strong></span>` : ''}
-          <span>🗓️ Weekly goal <strong>${wgc.pending ? `${wgc.target} → ${wgc.pending.days}` : wgc.target} day${(wgc.pending ? wgc.pending.days : wgc.target) === 1 ? '' : 's'}</strong>${wgc.paused ? ' · paused this week' : wgc.upcomingPauses.length ? ` · paused ${esc(wgc.upcomingPauses.map(pauseWeekText).join(', '))}` : ''}</span>
+          <span>🗓️ Weekly goal <strong>${esc(wgc.pending ? `${wgc.goalLabel} → ${wgc.pending.label}` : wgc.goalLabel)}</strong>${wgc.paused ? ' · paused this week' : wgc.upcomingPauses.length ? ` · paused ${esc(wgc.upcomingPauses.map(pauseWeekText).join(', '))}` : ''}</span>
         </div>
         ${latestTestHtml(child, uid)}
       </div>
@@ -1731,16 +1731,17 @@ function initManageExtras() {
   {
     const stu = childrenData[managingChildId] || {};
     const wgm = weekInfo(stu);
-    const shown = wgm.pending ? wgm.pending.days : wgm.target;
+    const shown = wgm.pending || wgm.goal;
     const wsel = document.getElementById('manage-weekly');
-    wsel.innerHTML = [1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}"${n === shown ? ' selected' : ''}>${n} day${n === 1 ? '' : 's'} a week${n === WEEKLY_DEFAULT ? ' (a good start)' : n === 5 ? ' (exam season)' : ''}</option>`).join('');
-    wsel.dataset.was = String(shown);
+    wsel.innerHTML = goalOptionsHtml(shown);   // days a week, or time a week
+    wsel.dataset.was = wsel.value;
     const first = String(stu.name || 'They').split(' ')[0];
     const notes = [isOlder(stu)
       ? `${first} is 16 or over, so they can change it too. You'll see here and in the Sunday email if they do.`
       : `This is also the minimum: ${first} can aim higher but not lower. You'll see here and in the Sunday email if they change it.`];
     notes.push('A change starts this week if they haven\'t revised yet this week, otherwise next Monday.');
-    if (wgm.pending) notes.unshift(`Changing from ${wgm.target} to ${wgm.pending.days} days on Monday${wgm.pending.by === 'student' ? ` (${first} chose this)` : ''}.`);
+    notes.unshift(`Days a week, or a total time a week (quizzes, reviews and learning all count).`);
+    if (wgm.pending) notes.unshift(`Changing from ${wgm.goalLabel} to ${wgm.pending.label} on Monday${wgm.pending.by === 'student' ? ` (${first} chose this)` : ''}.`);
     document.getElementById('manage-weekly-hint').textContent = notes.join(' ');
     // Paused weeks (holiday, illness): saved with Save
     if (!document.getElementById('weekly-css')) { const css = document.createElement('style'); css.id = 'weekly-css'; css.textContent = WEEKLY_CSS; document.head.appendChild(css); }
@@ -1990,7 +1991,7 @@ window._saveChild = async function() {
     const wsel = document.getElementById('manage-weekly');
     if (wsel.value && wsel.value !== wsel.dataset.was) {
       const me = shellProfile?.name || '';
-      await saveWeeklyGoal(managingChildId, childrenData[managingChildId], Number(wsel.value), { as: 'parent', byName: me, studentName: name });
+      await saveWeeklyGoal(managingChildId, childrenData[managingChildId], parseGoalValue(wsel.value), { as: 'parent', byName: me, studentName: name });
       liveStats[managingChildId] = { ...(liveStats[managingChildId] || {}), weeklyGoal: childrenData[managingChildId].weeklyGoal, weeklyGoalMin: childrenData[managingChildId].weeklyGoalMin };
     }
     // Paused weeks
@@ -2020,6 +2021,8 @@ window._saveChild = async function() {
     const n = (check?.exams || []).length;
     const first = n ? check.exams.map(e => e.start).sort()[0] : null;
     showToast(`Saved. ${name.split(' ')[0]}'s plan: ${n ? `${n} set${n === 1 ? '' : 's'} of exams, the first on ${new Date(first + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'no exams set'}.`, 'success');
+    // On their Progress page: show the new settings straight away
+    if (currentSection() === 'progress') { const y = window.scrollY; lastProgressUid = null; showSection(); window.scrollTo(0, y); }
   } catch(e) { showErr('manage-error', 'Failed to save. Please try again.'); }
   finally { btn.classList.remove('loading'); }
 };

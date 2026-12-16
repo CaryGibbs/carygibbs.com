@@ -2287,7 +2287,7 @@ import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings
 import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261214x';
 import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, SHARE_KINDS, DEFAULT_SHARE_TEXTS, getReferralSettings, normCode } from './referral.js?v=20261214x';
 import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261214x';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261214x';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261216a';
 import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261214x';
 import { freshenNames } from './fresh-names.js?v=20261214x';
 import { dueEntries } from './srs.js?v=20261214x';
@@ -7165,7 +7165,7 @@ function renderAllStudents() {
         <td data-l="Looked after by">${who.length ? who.join('<br>') : '<span class="as-sub">Independent</span>'}</td>
         <td data-l="Packs" class="as-packs">${u.packNames.length ? u.packNames.map(esc).join('<br>') : '<span class="as-quiet">None</span>'}</td>
         ${isPrivateStudent(u) ? `<td data-l="This week" class="as-num as-quiet" colspan="3">Hidden · tap Progress to see</td>` : `<td data-l="This week" class="as-num">${fmtTime(u.wk.secs)}<span class="as-sub">${u.wk.quizzes} quiz${u.wk.quizzes === 1 ? '' : 'zes'}${u.wk.avg !== null ? ` · ${u.wk.avg}%` : ''}</span></td>
-        <td data-l="Weekly goal" class="as-num">${u.wg.done}/${u.wg.target}${u.wg.met ? ' ✓' : u.wg.paused ? ' ⏸' : ''}<span class="as-sub">${u.wg.weekStreak}-week streak</span></td>
+        <td data-l="Weekly goal" class="as-num">${u.wg.goalCompact}${u.wg.met ? ' ✓' : u.wg.paused ? ' ⏸' : ''}<span class="as-sub">${u.wg.weekStreak}-week streak</span></td>
         <td data-l="Reviews due" class="as-num">${u.due}</td>`}
         <td data-l="Last active" class="as-num${u.wk.last < weekAgo ? ' as-quiet' : ''}">${lastActiveText(u.wk.lastInfo)}</td>
         <td class="actions">
@@ -7244,7 +7244,7 @@ async function openStudentProgress(uid) {
       <div class="as-stat"><b>${lvl.icon || ''} ${lvl.level}</b><span>Level · ${u.xp || 0} XP</span></div>
       <div class="as-stat"><b>${sessions.length}</b><span>Quizzes taken</span></div>
       <div class="as-stat"><b>${allAvg !== null ? allAvg + '%' : '—'}</b><span>Average · all time</span></div>
-      <div class="as-stat"><b>${u.wg.done}/${u.wg.target}</b><span>Weekly goal${u.wg.paused ? ' (paused this week)' : ''} · ${u.wg.weekStreak}-week streak${u.streak >= 2 ? ` · ${u.streak} days in a row` : ''}</span></div>
+      <div class="as-stat"><b>${u.wg.goalCompact}</b><span>Weekly goal${u.wg.paused ? ' (paused this week)' : ''} · ${u.wg.weekStreak}-week streak${u.streak >= 2 ? ` · ${u.streak} days in a row` : ''}</span></div>
     </div>
     ${statsSectionsHtml()}
     <section class="st-section">

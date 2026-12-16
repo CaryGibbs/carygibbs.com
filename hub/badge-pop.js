@@ -11,7 +11,7 @@
 // ═══════════════════════════════════════════════════════════
 
 import { badgeById, BADGE_FAMILIES, TIERS } from './gamification.js?v=20261214x';
-import { lobeyShows } from './lobey.js?v=20261214x';
+import { lobeyShows } from './lobey.js?v=20261216a';
 
 const SVG_URL = 'assets/images/brand/mascot/limpet-reveal.svg?v=20261214x';
 let svgText = null;

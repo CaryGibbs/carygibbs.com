@@ -3112,7 +3112,8 @@ async function usersForWeekly(tok) {
 
 /* ── Weekly goal (same sums as hub/weekly.js: keep in step) ──
    Goal = days a week (default 3), from weeklyGoal.log entries
-   { from: Monday, days, by, prev, at }. A week counts when the goal is
+   { from: Monday, days, by, prev, at }, or a time a week when an entry has
+   kind: 'time' and mins (all revision time counts: quizzes, reviews, learning). A week counts when the goal is
    hit; the weekly streak is weeks in a row that counted. Paused weeks
    (weeklyGoal.pauses [{ week: Monday, by, at }], holiday or illness) that
    weren't hit are skipped: they neither break nor add to the streak. */
@@ -3134,17 +3135,31 @@ function weeklyFor(st, today) {
   if (st.lastRevisionDate) days.add(londonDay(new Date(st.lastRevisionDate)));
   const log = ((st.weeklyGoal && st.weeklyGoal.log) || []).filter(e => e && e.from && e.days).sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : (a.at || 0) - (b.at || 0)));
   const clamp = n => Math.max(1, Math.min(7, Math.round(Number(n) || WEEKLY_DEFAULT)));
-  const targetFor = mon => { let t = weeklyDefaultFor(mon); log.forEach(e => { if (e.from <= mon) t = clamp(e.days); }); return t; };
+  const isTime = e => e && e.kind === 'time' && Number(e.mins) > 0;
+  const clampMins = n => Math.max(15, Math.min(1200, Math.round(Number(n) || 120)));
+  const goalFor = mon => { let g = { kind: 'days', days: weeklyDefaultFor(mon), mins: 0 }; log.forEach(e => { if (e.from <= mon) g = isTime(e) ? { kind: 'time', days: clamp(e.days), mins: clampMins(e.mins) } : { kind: 'days', days: clamp(e.days), mins: 0 }; }); return g; };
+  const targetFor = mon => goalFor(mon).days;
   const countWeek = (mon, upto = '9999') => { let n = 0; for (let i = 0; i < 7; i++) { const d = dayAdd(mon, i); if (d <= upto && days.has(d)) n++; } return n; };
+  // Minutes revised in a week (quizzes, reviews and learning), up to `upto`
+  const minsWeek = (mon, upto = '9999') => {
+    const end = dayAdd(mon, 6) < upto ? dayAdd(mon, 6) : upto;
+    let secs = 0;
+    (st.sessions || []).forEach(s => { if (!s || !s.date) return; const d = londonDay(new Date(s.date)); if (d >= mon && d <= end) secs += typeof s.secondsSpent === 'number' ? s.secondsSpent : (s.minutesSpent || 0) * 60; });
+    Object.entries(st.study || {}).forEach(([d, subs]) => { if (d >= mon && d <= end) secs += Object.values(subs || {}).reduce((a, b) => a + (b > 0 ? b : 0), 0); });
+    return Math.floor(secs / 60);
+  };
+  const hitWeek = (mon, upto) => { const g = goalFor(mon); return g.kind === 'time' ? minsWeek(mon, upto) >= g.mins : countWeek(mon, upto) >= g.days; };
   const monday = mondayOfDay(today);
-  const target = targetFor(monday), done = countWeek(monday, today), met = done >= target;
+  const goal = goalFor(monday);
+  const target = goal.days, done = countWeek(monday, today), doneMins = goal.kind === 'time' ? minsWeek(monday, today) : 0;
+  const met = goal.kind === 'time' ? doneMins >= goal.mins : done >= target;
   const first = [...days].sort()[0];
   const firstMon = first ? mondayOfDay(first) : monday;
   const pauseList = ((st.weeklyGoal && st.weeklyGoal.pauses) || []).filter(e => e && /^\d{4}-\d{2}-\d{2}$/.test(e.week || ''));
   const paused = new Set(pauseList.map(e => e.week));
   let weekStreak = 0;
   for (let m = dayAdd(monday, -7); m >= firstMon; m = dayAdd(m, -7)) {
-    if (countWeek(m) >= targetFor(m)) { weekStreak++; continue; }
+    if (hitWeek(m)) { weekStreak++; continue; }
     if (paused.has(m)) continue;
     break;
   }
@@ -3154,17 +3169,19 @@ function weeklyFor(st, today) {
   // The student's own change in the last 7 days (their parent hears about it)
   const DAYMS = 86400000;
   const ch = log.filter(e => e.by === 'student' && e.at && Date.now() - Number(e.at) <= 7 * DAYMS).sort((a, b) => a.at - b.at).pop() || null;
-  const change = ch ? { days: clamp(ch.days), prev: ch.prev ? clamp(ch.prev) : null, from: ch.from, startsThisWeek: ch.from <= monday } : null;
+  const change = ch ? { days: clamp(ch.days), prev: ch.prev ? clamp(ch.prev) : null, from: ch.from, startsThisWeek: ch.from <= monday,
+    mins: isTime(ch) ? clampMins(ch.mins) : 0, prevMins: ch.prevKind === 'time' ? clampMins(ch.prevMins) : 0 } : null;
   // The student's own pauses in the last 7 days (this week, last week or ahead)
   const pauses = pauseList.filter(e => e.by === 'student' && e.at && Date.now() - Number(e.at) <= 7 * DAYMS && e.week >= dayAdd(monday, -7)).map(e => e.week).sort();
-  return { target, done, met, needed: pausedNow ? 0 : Math.max(0, target - done), daysLeft, revisedToday: days.has(today), weekStreak, change, paused: pausedNow, pauses };
+  return { kind: goal.kind, mins: goal.mins, doneMins, target, done, met, needed: pausedNow || goal.kind === 'time' ? 0 : Math.max(0, target - done), daysLeft, revisedToday: days.has(today), weekStreak, change, paused: pausedNow, pauses };
 }
 const pauseText = (name, weeks, today) => {
   const mon = mondayOfDay(today);
   const label = w => w === mon ? 'this week' : w === dayAdd(mon, -7) ? 'last week' : w === dayAdd(mon, 7) ? 'next week' : `the week of ${dayLabel(w, { day: 'numeric', month: 'long' })}`;
   return `${name} paused their weekly goal for ${listAnd(weeks.map(label))} (holiday or illness). A paused week doesn't break their weekly streak.`;
 };
-const goalChangeText = (name, c) => `${name} changed their weekly goal ${c.prev ? `from ${c.prev} to ${c.days}` : `to ${c.days}`} day${c.days === 1 ? '' : 's'} a week${c.startsThisWeek ? '' : `, starting ${dayLabel(c.from, { weekday: 'long', day: 'numeric', month: 'long' })}`}.`;
+const goalWords = (days, mins) => mins ? `${fmtMins(mins)} a week` : `${days} day${days === 1 ? '' : 's'} a week`;
+const goalChangeText = (name, c) => `${name} changed their weekly goal ${c.prev || c.prevMins ? `from ${goalWords(c.prev, c.prevMins)} ` : ''}to ${goalWords(c.days, c.mins)}${c.startsThisWeek ? '' : `, starting ${dayLabel(c.from, { weekday: 'long', day: 'numeric', month: 'long' })}`}.`;
 
 // One student's week, ending on `today` (a London day)
 function studentWeek(st, today) {
@@ -3310,7 +3327,7 @@ function studentCard(st, w, today) {
   const g = w.goal;
   const fourth = g.paused
     ? tile('Paused', `weekly goal<br>${g.weekStreak ? `${g.weekStreak}-week streak safe` : 'this week'}`, '#123a4a')
-    : tile(`${Math.min(g.done, g.target)} of ${g.target}`, `weekly goal<br>${g.met ? (g.weekStreak >= 2 ? `✓ ${g.weekStreak} weeks running` : '✓ hit') : g.weekStreak ? `${g.weekStreak}-week streak` : '&nbsp;'}`, g.met ? '#1d7a4f' : '#123a4a');
+    : tile(g.kind === 'time' ? `${fmtMins(g.doneMins)} of ${fmtMins(g.mins)}` : `${Math.min(g.done, g.target)} of ${g.target}`, `weekly goal<br>${g.met ? (g.weekStreak >= 2 ? `✓ ${g.weekStreak} weeks running` : '✓ hit') : g.weekStreak ? `${g.weekStreak}-week streak` : '&nbsp;'}`, g.met ? '#1d7a4f' : '#123a4a');
   const lines = [];
   if (g.change) lines.push(`<strong style="color:#123a4a;">Weekly goal:</strong> ${escH(goalChangeText(firstName(st.name) || 'Your student', g.change))}`);
   if (g.pauses && g.pauses.length) lines.push(`<strong style="color:#123a4a;">Weekly goal:</strong> ${escH(pauseText(firstName(st.name) || 'Your student', g.pauses, today))}`);
@@ -3344,7 +3361,7 @@ ${tip ? `<tr><td style="padding:${lines.length ? 0 : 10}px 18px 18px;"><table ro
 </table></td></tr>`;
 }
 function studentText(st, w, today) {
-  const out = [`${firstName(st.name) || 'Your student'}: ${fmtMins(w.mins)} revising on ${w.days} of 7 days, ${w.quizzes} quiz${w.quizzes === 1 ? '' : 'zes'}${w.avg !== null ? ` (${w.avg}% average)` : ''}, weekly goal ${w.goal.paused ? 'paused' : `${Math.min(w.goal.done, w.goal.target)} of ${w.goal.target} days`}${w.goal.met ? ' (hit)' : ''}${w.goal.weekStreak >= 2 ? `, ${w.goal.weekStreak} weeks in a row` : ''}${w.waiting ? `, ${w.waiting} reviews waiting` : ''}.`];
+  const out = [`${firstName(st.name) || 'Your student'}: ${fmtMins(w.mins)} revising on ${w.days} of 7 days, ${w.quizzes} quiz${w.quizzes === 1 ? '' : 'zes'}${w.avg !== null ? ` (${w.avg}% average)` : ''}, weekly goal ${w.goal.paused ? 'paused' : (w.goal.kind === 'time' ? `${fmtMins(w.goal.doneMins)} of ${fmtMins(w.goal.mins)}` : `${Math.min(w.goal.done, w.goal.target)} of ${w.goal.target} days`)}${w.goal.met ? ' (hit)' : ''}${w.goal.weekStreak >= 2 ? `, ${w.goal.weekStreak} weeks in a row` : ''}${w.waiting ? `, ${w.waiting} reviews waiting` : ''}.`];
   if (w.goal.change) out.push(goalChangeText(firstName(st.name) || 'Your student', w.goal.change));
   if (w.goal.pauses && w.goal.pauses.length) out.push(pauseText(firstName(st.name) || 'Your student', w.goal.pauses, today));
   if (w.good.length) out.push(`Going well: ${w.good.map(t => `${t.name} (${t.pct}%)`).join(', ')}`);
