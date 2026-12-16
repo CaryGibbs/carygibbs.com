@@ -15,6 +15,11 @@
 // after the result. The score waits in this browser (ll_challenge) and is
 // put on their name once they've signed up (challenge-claim.js on Home).
 // ============================================================
+// RULE (Cary, 16 Dec 2026): challenge plays never count as revision. Nothing
+// here writes sessions, study time, XP, streaks, Tide Tasks, league points or
+// the weekly goal; the Worker (challengePlay) only writes challengePlays and the
+// challenge's own stats. Keep it that way (weekly.js and weeklyFor in the Worker
+// count sessions and study time only).
 const PROXY = 'https://curly-recipe-8b84.clasp-hub-app.workers.dev';
 const LIVE = /(^|\.)lobelimpet\.com$/.test(location.hostname);
 const SITE = LIVE ? 'https://lobelimpet.com/' : location.origin + location.pathname.replace(/[^/]*$/, '');

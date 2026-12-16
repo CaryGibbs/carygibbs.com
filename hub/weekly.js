@@ -23,6 +23,7 @@
 //                 no limit, and sees a student's pause.
 //   weeklyGoalMin the parent's minimum for an under 16 (students can't
 //                 change this field: firestore.rules)
+// Challenges and the Christmas quiz (play.js) never count: they save no sessions.
 // Weeks run Monday to Sunday. Before any goal is set it's 3 days.
 // The Worker has its own copy of the sums (weeklyFor in ai-proxy.js)
 // for the Sunday email and reminders: keep the two in step.
