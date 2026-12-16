@@ -198,16 +198,7 @@
     .group-chip-add { color: var(--color-primary); border: 1px dashed var(--color-primary); border-radius: var(--radius-pill); padding: 2px 10px; font-family: var(--font-ui); font-size: 0.75rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
     .group-chip-add:hover { background: var(--color-primary-glow); }
 
-    /* ── Progress modal ──────────────────────────────────── */
-    .progress-modal { max-width: 860px; }
-    .progress-modal .st-section { scroll-margin-top: 0; }
-    .progress-modal .goal-list { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-    .progress-modal .badges-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-    .progress-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: var(--space-lg); }
-    .progress-tab { font-family: var(--font-ui); font-size: 0.8rem; font-weight: 700; color: var(--color-text); background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--radius-pill); padding: 6px 12px; cursor: pointer; }
-    .progress-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
-    .progress-xp { margin-left: auto; text-align: right; font-family: var(--font-ui); font-size: 0.8rem; color: var(--color-text-muted); }
-    .progress-xp strong { display: block; font-family: var(--font-heading); font-size: 1rem; color: var(--color-text); }
+    /* ── Progress page: parent-progress.js (FB-129) ───────── */
     .session-types { font-size: 0.72rem; color: var(--color-text-muted); }
     .child-test { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; width: 100%; text-align: left; font: inherit; cursor: pointer; margin: 0 0 var(--space-md);
       background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface)); border: 1px solid color-mix(in srgb, var(--color-primary) 30%, transparent); border-radius: 12px; padding: 9px 12px; color: var(--color-text); }
@@ -258,12 +249,6 @@
     .home-tests .child-test .ct-main { font-size: 1rem; }
     .child-week { font-family: var(--font-ui); font-size: 0.78rem; color: var(--color-text-muted); margin: -4px 0 var(--space-md); display: flex; gap: var(--space-md); flex-wrap: wrap; }
     .child-week strong { color: var(--color-text); }
-    .progress-header-info { display: flex; align-items: center; gap: var(--space-md); margin-bottom: var(--space-lg); padding-bottom: var(--space-lg); border-bottom: 1px solid var(--color-border); }
-    .progress-avatar { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; flex-shrink: 0; }
-    .progress-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-sm); margin-bottom: var(--space-lg); }
-    .progress-stat { background: var(--color-surface-2); border-radius: var(--radius-card); padding: var(--space-md); text-align: center; }
-    .progress-stat-val { font-family: var(--font-heading); font-size: 1.6rem; font-weight: 800; color: var(--color-primary); }
-    .progress-stat-label { font-family: var(--font-ui); font-size: 0.72rem; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
     .sessions-list { display: flex; flex-direction: column; gap: var(--space-sm); max-height: 360px; overflow-y: auto; }
     .session-row { background: var(--color-surface-2); border-radius: var(--radius-button); padding: 10px var(--space-md); display: flex; align-items: center; justify-content: space-between; }
     .session-topic { font-family: var(--font-ui); font-size: 0.88rem; font-weight: 600; }
@@ -282,9 +267,6 @@
       .topnav { padding: 0 var(--space-md); }
       .page { padding: var(--space-lg) var(--space-md); }
       .nav-user { display: none; }
-      .progress-stats-grid { grid-template-columns: repeat(2, 1fr); }
-      .modal.progress-modal { padding: var(--space-lg) var(--space-md); }
-      .progress-xp { display: none; }
     }
     /* Add a student: two steps, footer pinned to the bottom of the window */
     .add-steps { display: flex; gap: 6px; margin: -4px 0 14px; }
@@ -378,6 +360,9 @@
     <div id="pending-links"></div>
     <div class="children-grid" id="children-grid"></div>
   </section>
+
+  <!-- ── A STUDENT'S PROGRESS (#progress/<student>[/<tab>]; parent-progress.js) ── -->
+  <section id="parent-progress" hidden></section>
   </div>
 </main>
 
@@ -557,45 +542,6 @@
   </div>
 </div>
 
-<!-- ── PROGRESS MODAL ───────────────────────────────────── -->
-<div class="modal-overlay" id="modal-progress">
-  <div class="modal progress-modal">
-    <div class="modal-header">
-      <h2 id="progress-title">Progress</h2>
-      <button class="modal-close" onclick="closeModal('modal-progress')" aria-label="Close"><i data-icon="x"></i></button>
-    </div>
-    <div class="progress-header-info">
-      <div class="progress-avatar" id="progress-avatar"></div>
-      <div>
-        <div style="font-family:var(--font-heading);font-size:1.05rem;font-weight:700;" id="progress-name"></div>
-        <div style="font-size:0.82rem;color:var(--color-text-muted);" id="progress-groups"></div>
-      </div>
-      <div class="progress-xp" id="progress-xp"></div>
-    </div>
-    <div class="progress-stats-grid">
-      <div class="progress-stat"><div class="progress-stat-val" id="stat-level">—</div><div class="progress-stat-label">Level</div></div>
-      <div class="progress-stat"><div class="progress-stat-val" id="stat-quizzes">0</div><div class="progress-stat-label">Quizzes taken</div></div>
-      <div class="progress-stat"><div class="progress-stat-val" id="stat-avg">—</div><div class="progress-stat-label">Avg score · all time</div></div>
-      <div class="progress-stat"><div class="progress-stat-val" id="stat-streak">0</div><div class="progress-stat-label" id="stat-streak-label">Weekly goal</div></div>
-    </div>
-    <div class="plan-week" id="progress-plan"></div>
-    <div id="progress-friends"></div>
-    <div class="progress-tabs">
-      <button class="progress-tab" data-jump="tests" id="ptab-tests" hidden><i data-icon="file-text"></i> Tests</button>
-      <button class="progress-tab" data-jump="goals"><i data-icon="target"></i> Goals</button>
-      <button class="progress-tab" data-jump="time"><i data-icon="clock"></i> Time</button>
-      <button class="progress-tab" data-jump="subjects"><i data-icon="library"></i> By subject</button>
-      <button class="progress-tab" data-jump="badges"><i data-icon="award"></i> Badges</button>
-      <button class="progress-tab" data-jump="recent"><i data-icon="clipboard-list"></i> Recent quizzes</button>
-    </div>
-    <div id="progress-stats-root"></div>
-    <section class="st-section" id="recent">
-      <div class="st-title"><i data-icon="clipboard-list"></i> Recent quizzes</div>
-      <div class="sessions-list" id="sessions-list"></div>
-    </section>
-  </div>
-</div>
-
 <!-- ── SEND A NUDGE ─────────────────────────────────────── -->
 <div class="modal-overlay" id="modal-notify">
   <div class="modal">
@@ -673,10 +619,11 @@ import { lobeyImg, lobeySays } from './lobey.js?v=20261214x';
 import { subjectColour } from './looks.js?v=20261214x';
 import { nextExam } from './plan.js?v=20261214x';
 import { openInviteDialog } from './invite.js?v=20261214x';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261214x';
+import { fmtTime } from './stats.js?v=20261214x';
+import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261216a';
 import { freshenNames } from './fresh-names.js?v=20261214x';
 import { dueEntries, scheduledCount } from './srs.js?v=20261214x';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, planHistory, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261214x';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261214x';
 import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261214x';
 import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261214x';
 import { openPaper } from './paper.js?v=20261214x';
@@ -919,6 +866,7 @@ function loadChildren() {
   onSnapshot(collection(db, 'users', parentUid, 'children'), snap => {
     childrenData = {};
     snap.forEach(d => { childrenData[d.id] = { ...d.data(), ...(liveStats[d.id] || {}) }; });
+    childrenLoaded = true;
     renderChildren();
     if (shellUser) refreshShellChildren(shellUser, shellProfile);
     refreshFromChildRecords();
@@ -955,14 +903,71 @@ async function refreshFromChildRecords() {
 
 /* ── Home / My students sections (#home, #students) ─────────── */
 let homeName = '';
-function currentSection() { return location.hash.replace('#', '') === 'students' ? 'students' : 'home'; }
+// #progress/<student>[/<tab>] is a student's Progress page (FB-129)
+function currentSection() {
+  const h = location.hash.replace('#', '');
+  if (/^progress\/[A-Za-z0-9_-]{1,64}/.test(h)) return 'progress';
+  return h === 'students' ? 'students' : 'home';
+}
+function progressRoute() { const [, uid = '', tab = ''] = location.hash.replace('#', '').split('/'); return { uid, tab }; }
+let lastSection = null, lastProgressUid = null, progressWaiting = false, childrenLoaded = false;
 function showSection() {
   const sec = currentSection();
   document.getElementById('parent-home').hidden = sec !== 'home';
   document.getElementById('parent-students').hidden = sec !== 'students';
-  document.getElementById('crumb-current').textContent = sec === 'home' ? 'Home' : 'My students';
-  document.querySelectorAll('[data-ph]').forEach(a => a.classList.toggle('active', a.dataset.ph === sec));
-  window.scrollTo(0, 0);
+  document.getElementById('parent-progress').hidden = sec !== 'progress';
+  document.getElementById('crumb-current').textContent = sec === 'home' ? 'Home' : sec === 'students' ? 'My students' : 'Progress';
+  document.querySelectorAll('[data-ph]').forEach(a => a.classList.toggle('active', a.dataset.ph === (sec === 'progress' ? 'students' : sec)));
+  const fresh = sec !== lastSection;
+  if (sec === 'progress') showProgress(fresh);
+  else { progressWaiting = false; lastProgressUid = null; closeProgressPage(); }
+  // Switching tabs on the same page keeps the scroll; anything else starts at the top
+  if (fresh || sec !== 'progress' || progressRoute().uid !== lastProgressUid) window.scrollTo(0, 0);
+  lastSection = sec;
+}
+// The student's page: wait for my students to load first (a link straight to the page)
+function showProgress(fresh) {
+  const { uid, tab } = progressRoute();
+  const child = childrenData[uid];
+  const root = document.getElementById('parent-progress');
+  if (!child && childrenLoaded) {
+    progressWaiting = false;
+    root.innerHTML = '<div class="pp"><p class="pp-loading" style="padding:40px 0;color:var(--color-text-muted)">That student isn\'t in your family. <a href="#home">Back to Home</a></p></div>';
+    return;
+  }
+  if (!child) {
+    progressWaiting = true;
+    if (!root.querySelector('.pp')) root.innerHTML = '<div class="pp"><div class="pp-loading" style="padding:40px 0;color:var(--color-text-muted)">Loading progress…</div></div>';
+    return;
+  }
+  progressWaiting = false;
+  const first = (child.name || 'Student').split(' ')[0];
+  document.getElementById('crumb-current').textContent = `${first}'s progress`;
+  const reload = fresh || uid !== lastProgressUid;
+  lastProgressUid = uid;
+  openProgressPage(root, {
+    uid, child, tab, reload, parentUid,
+    kids: Object.entries(childrenData).map(([id, c]) => ({ uid: id, name: c.name || '' })).sort((a, b) => a.name.localeCompare(b.name)),
+    packNames: packsOf(child).map(packName),
+    load: async id => {
+      const snap = await getDoc(doc(db, 'users', id)).catch(() => null);
+      const p = snap?.data() || null;
+      if (p) await freshenNames(p);   // subjects renamed since show their current name
+      return p;
+    },
+    act: {
+      nudge: (id, msg) => {
+        window._openNotifyModal(id);
+        const box = document.getElementById('notify-message');
+        if (msg && box && !document.getElementById('btn-send-notify').disabled) { box.value = msg; window._updateNotifyPreview(); }
+      },
+      manage: id => window._openManageModal(id),
+      viewAs: id => window._viewAs(id),
+      addTest: id => window.openAddTestFor(id),
+      plan: id => window.openPlanFor(id),
+      toast: (t, k) => showToast(t, k),
+    },
+  });
 }
 window.addEventListener('hashchange', showSection);
 
@@ -1264,6 +1269,7 @@ function openTestFrom(btn) {
 }
 document.addEventListener('click', ev => { const b = ev.target.closest?.('.child-test'); if (b) openTestFrom(b); });
 function renderChildren() {
+  if (progressWaiting && currentSection() === 'progress') setTimeout(showSection, 0);
   renderHome();
   const grid  = document.getElementById('children-grid');
   const count = Object.keys(childrenData).length;
@@ -1677,23 +1683,6 @@ window.openPlanFor = (uid) => {
   openPlanCalendar(child, { uid, name: (child.name || '').split(' ')[0], editable: true,
     onChange: p => { childrenData[uid].plan = p.plan; liveStats[uid] = { ...(liveStats[uid] || {}), plan: p.plan }; renderChildren(); } });
 };
-
-/* ── Study plan week (in the Progress window) ─────────────── */
-function renderPlanWeek(profile) {
-  const box = document.getElementById('progress-plan');
-  if (!box) return;
-  const ps = planSummary(profile);
-  const days = planHistory(profile, 7);
-  const met = days.filter(d => d.done).length;
-  box.innerHTML = `<div class="plan-week-head"><span><strong>${esc(ps.text)}</strong></span><span>Target ${esc(targetText(ps.L))} · goal hit ${met} of the last 7 days</span>
-      <button class="btn btn-secondary" style="padding:5px 11px;font-size:0.78rem" onclick="openPlanFor('${esc(profile.__uid || '')}')"><i data-icon="calendar"></i> Plan to exams</button></div>
-    <div class="plan-days">${days.map(d => {
-      const h = Math.round(Math.min(1, d.mins / Math.max(1, d.L.mins)) * 100);
-      const wd = new Date(d.day + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' });
-      return `<div class="plan-day${d.done ? ' met' : ''}" title="${wd}: ${d.mins} min, ${d.quizzes} quiz${d.quizzes === 1 ? '' : 'zes'} (target ${d.L.mins} min, ${d.L.label})">
-        <div class="bar"><i style="height:${h}%"></i></div><span class="mark">${d.done ? '✓' : d.mins ? d.mins + 'm' : '–'}</span><br>${d.today ? 'Today' : wd}</div>`;
-    }).join('')}</div>`;
-}
 
 /* ── Study plan editor (in Manage student) ────────────────── */
 let managePlan = { mode: 'auto', exams: [] };
@@ -2141,91 +2130,9 @@ window._resetProgress = async function() {
   } finally { btn.classList.remove('loading'); }
 };
 
-/* ── Progress modal ──────────────────────────────────────── */
-window._openProgressModal = async function(uid) {
-  const child = childrenData[uid];
-  const avatarBg = themeColour(child.theme);
-  const initials = (child.name||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
-
-  document.getElementById('progress-title').textContent = `${child.name}'s progress`;
-  import('./friends.js?v=20261214x').then(m => m.mountParentFriends(document.getElementById('progress-friends'), { studentId: uid, first: (child.name || '').split(' ')[0] || 'They', toast: (t, k) => window.showToast && window.showToast(t, k) })).catch(e => console.warn('Friends', e.message));
-  document.getElementById('progress-name').textContent = child.name;
-  document.getElementById('progress-avatar').textContent = initials;
-  document.getElementById('progress-avatar').style.cssText = `background:${avatarBg}22;color:${avatarBg};width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:800;flex-shrink:0;`;
-
-  const groupIds = child.groupIds || (child.groupId ? [child.groupId] : []);
-  const groupNames = groupIds.map(packName);
-  document.getElementById('progress-groups').textContent = groupNames.length ? groupNames.join(', ') : 'No packs assigned';
-
-  // Load the child's full record (sessions, XP, badges, streak)
-  const snap = await getDoc(doc(db, 'users', uid)).catch(() => null);
-  const profile = snap?.data() || {};
-  if (!profile.sessions && child.sessions) profile.sessions = child.sessions;
-  await freshenNames(profile);
-  const sessions = (profile.sessions || []).slice().reverse();
-
-  const quizCount = sessions.length;
-  const avgScore  = quizCount ? Math.round(sessions.reduce((a,s)=>a+(s.pct||0),0)/quizCount) : null;
-  const { current, next, xpIntoLevel, xpNeeded } = getLevelInfo(profile.xp || 0);
-
-  document.getElementById('stat-level').textContent   = `${current.icon} ${current.level}`;
-  document.getElementById('stat-quizzes').textContent = quizCount;
-  document.getElementById('stat-avg').textContent     = avgScore !== null ? avgScore+'%' : '—';
-  const wgp = weekInfo(profile);
-  document.getElementById('stat-streak').textContent  = wgp.paused ? '⏸ Paused' : `${wgp.done} of ${wgp.target}`;
-  document.getElementById('stat-streak-label').textContent = `${wgp.paused ? `Paused this week (${wgp.done} of ${wgp.target} days)` : 'Days this week'}${wgp.met ? ' · goal hit ✓' : ''} · ${wgp.weekStreak}-week streak (best ${wgp.bestWeekStreak}) · ${wgp.termDays} days ${wgp.termName}`;
-  document.getElementById('progress-xp').innerHTML =
-    `<strong>${current.name} · ${profile.xp || 0} XP</strong>${next ? `${xpIntoLevel} / ${xpNeeded} to ${next.name}` : 'Top level'}`;
-
-  // Study plan: this week, target vs what they did
-  profile.__uid = uid;
-  renderPlanWeek(profile);
-
-  // Same goals, time, subject and badge views the child sees on their hub
-  document.getElementById('progress-stats-root').innerHTML = statsSectionsHtml();
-  renderStats(profile, { goalLimit: 4, paper: { studentUid: uid, me: parentUid, adult: true, toast: showToast } });
-  // Tests: first in the jump links when there are any (renderStats shows the section)
-  const tSec = document.getElementById('tests'), tBtn = document.getElementById('ptab-tests');
-  if (tBtn) tBtn.hidden = !tSec || tSec.hidden;
-
-  const typeNames = { mcq:'Multiple choice', tf:'True/false', fill:'Fill blank', match:'Match pairs', short:'Written' };
-  const list = document.getElementById('sessions-list');
-  if (!sessions.length) {
-    list.innerHTML = `<div class="no-sessions">No quiz sessions yet. Encourage ${esc(child.name.split(' ')[0])} to try a quiz!</div>`;
-  } else {
-    list.innerHTML = sessions.slice(0,30).map(s => {
-      const pct = s.pct || 0;
-      const cls = pct >= 80 ? 'score-good' : pct >= 50 ? 'score-mid' : 'score-low';
-      const date = s.date ? new Date(s.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}) : '';
-      const secs = typeof s.secondsSpent === 'number' ? s.secondsSpent : (s.minutesSpent || 0) * 60;
-      const meta = [date, s.subject && s.topic && s.subject !== s.topic ? s.subject : '', secs ? fmtTime(secs) : '', `${s.score ?? '?'}/${s.total ?? '?'} correct`].filter(Boolean).join(' · ');
-      const types = (s.types || []).map(t => typeNames[t] || t).join(', ');
-      // Show me how (FB-75): worked through wrong answers a step at a time
-      const hu = s.hints?.used || 0, hh = s.hints?.helped || 0;
-      const hints = hu ? `💡 Worked through ${hu} question${hu === 1 ? '' : 's'} with Show me how${hh ? `, and got ${hh === hu ? (hu === 1 ? 'it' : 'them all') : hh} right after` : ''}` : '';
-      return `<div class="session-row">
-        <div>
-          <div class="session-topic">${esc(s.topic||s.subject||'Quiz')}</div>
-          <div class="session-meta">${esc(meta)}</div>
-          ${types ? `<div class="session-types">${esc(types)}</div>` : ''}
-          ${hints ? `<div class="session-types">${esc(hints)}</div>` : ''}
-        </div>
-        <div class="session-score ${cls}">${pct}%</div>
-      </div>`;
-    }).join('');
-  }
-
-  // Jump buttons scroll within the modal
-  const modalEl = document.querySelector('#modal-progress .modal');
-  document.querySelectorAll('#modal-progress .progress-tab').forEach(btn => {
-    btn.onclick = () => {
-      const target = document.getElementById(btn.dataset.jump);
-      if (target) modalEl.scrollTo({ top: modalEl.scrollTop + target.getBoundingClientRect().top - modalEl.getBoundingClientRect().top - 12, behavior: 'smooth' });
-    };
-  });
-  modalEl.scrollTop = 0;
-  document.getElementById('modal-progress').classList.add('open');
-};
+/* ── Progress page (FB-129): parent.html#progress/<student>[/<tab>] ── */
+// Everything that opened the old Progress window now opens the page
+window._openProgressModal = (uid, tab = '') => { location.hash = `progress/${uid}${tab ? '/' + tab : ''}`; };
 
 /* ── Notify modal ────────────────────────────────────────── */
 // "Send a nudge": a short encouraging message on their hub, and their phone

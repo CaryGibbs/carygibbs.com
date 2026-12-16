@@ -1,0 +1,692 @@
+// ============================================================
+// Lobe Limpet: a student's Progress, as a page for parents (FB-129, Dec 2026)
+// parent.html#progress/<student>[/<tab>]
+//
+// Overview answers three questions first: is the student doing enough
+// (a week at a time, with the time studied each day, and earlier weeks
+// one tap back), how's it going (last 4 weeks against the 4 before) and
+// what needs attention, then one suggested next step. The detail sits in
+// tabs: Subjects and topics, Tests, Activity, Rewards. The detail tabs
+// reuse the student's own Progress sections (stats.js), moved into place.
+// ============================================================
+
+import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261214x';
+import { getLevelInfo, badgeProgress } from './gamification.js?v=20261214x';
+import { weekInfo, revisionDays, targetFor, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261214x';
+import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261214x';
+import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261214x';
+import { dueEntries } from './srs.js?v=20261214x';
+
+export const TABS = [
+  { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
+  { id: 'subjects', label: 'Subjects and topics', icon: 'library' },
+  { id: 'tests', label: 'Tests', icon: 'file-text' },
+  { id: 'activity', label: 'Activity', icon: 'clock' },
+  { id: 'rewards', label: 'Rewards', icon: 'award' },
+];
+const DAY = 86400000;
+const WEEKS_BACK = 52;          // how far back the week arrows go (at most)
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const secsOf = s => typeof s.secondsSpent === 'number' ? s.secondsSpent : (s.minutesSpent || 0) * 60;
+const isReview = s => !!s.review || s.topic === 'Review today';
+const avg = l => l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : null;
+const toDate = day => new Date(day + 'T12:00:00');
+const short = day => toDate(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+let S = null;   // the page on screen: { root, uid, profile, child, ctx, first, week, tab, hideNext }
+
+/* ── Open (or switch tab on) the page ─────────────────────────
+   ctx: { uid, child, kids: [{ uid, name }], packNames: [names], tab, reload,
+          parentUid, act: { nudge(uid, msg), manage(uid), viewAs(uid), addTest(uid), plan(uid), toast } } */
+export async function openProgressPage(root, ctx) {
+  const tab = TABS.some(t => t.id === ctx.tab) ? ctx.tab : 'overview';
+  if (S && S.root === root && S.uid === ctx.uid && !ctx.reload && root.querySelector('.pp')) { showTab(tab); return; }
+  addCss();
+  const first = (ctx.child?.name || 'Your student').split(' ')[0];
+  S = { root, uid: ctx.uid, ctx, child: ctx.child || {}, first, week: 0, tab, hideNext: false, profile: null };
+  root.innerHTML = `<div class="pp"><div class="pp-loading">Loading ${esc(first)}'s progress…</div></div>`;
+  const profile = await ctx.load(ctx.uid).catch(() => null);
+  if (!S || S.uid !== ctx.uid) return;          // moved on while loading
+  S.profile = profile || {};
+  if (!S.profile.sessions && S.child.sessions) S.profile.sessions = S.child.sessions;
+  S.profile.__uid = ctx.uid;
+  render();
+  showTab(tab);
+}
+export function closeProgressPage() { S = null; }
+
+function render() {
+  const { root, ctx, first, profile, child } = S;
+  const year = profile.schoolYear || child.schoolYear || '';
+  const packs = (ctx.packNames || []).filter(Boolean);
+  const kids = (ctx.kids || []).filter(k => k.uid);
+  root.innerHTML = `<div class="pp">
+    <div class="pp-head">
+      <div class="pp-titles">
+        <a class="pp-back" href="#home"><i data-icon="arrow-left"></i> Back to Home</a>
+        <h1>${esc(first)}'s progress</h1>
+        <div class="pp-sub">${[year, packs.length ? `Packs: ${packs.map(esc).join(', ')}` : 'No revision packs yet'].filter(Boolean).join(' · ')}</div>
+      </div>
+      <div class="pp-actions">
+        ${kids.length > 1 ? `<div class="pp-switch" role="group" aria-label="Student">${kids.map(k => `<a href="#progress/${esc(k.uid)}/${esc(S.tab)}" class="${k.uid === S.uid ? 'on' : ''}"${k.uid === S.uid ? ' aria-current="page"' : ''}>${esc((k.name || '').split(' ')[0] || 'Student')}</a>`).join('')}</div>` : ''}
+        <button type="button" class="btn btn-secondary" data-act="manage"><i data-icon="settings"></i> Manage</button>
+        <button type="button" class="btn btn-secondary" data-act="viewas"><i data-icon="eye"></i> View as ${esc(first)}</button>
+        <button type="button" class="btn btn-primary" data-act="nudge"><i data-icon="send"></i> Send a nudge</button>
+      </div>
+    </div>
+    <div class="pp-tabs" role="tablist" aria-label="${esc(first)}'s progress">
+      ${TABS.map(t => `<button type="button" role="tab" id="pptab-${t.id}" data-tab="${t.id}" aria-controls="pppanel-${t.id}" aria-selected="false" tabindex="-1">${esc(t.label)}</button>`).join('')}
+    </div>
+    <section class="pp-panel" role="tabpanel" id="pppanel-overview" aria-labelledby="pptab-overview" hidden>${overviewHtml()}</section>
+    <section class="pp-panel" role="tabpanel" id="pppanel-subjects" aria-labelledby="pptab-subjects" hidden>
+      <p class="pp-intro">How each subject is going, with time spent and the score trend. Open a subject to see its topics, weakest first, and the questions most often got wrong.</p>
+    </section>
+    <section class="pp-panel" role="tabpanel" id="pppanel-tests" aria-labelledby="pptab-tests" hidden>${testsTopHtml()}</section>
+    <section class="pp-panel" role="tabpanel" id="pppanel-activity" aria-labelledby="pptab-activity" hidden>
+      <div class="plan-week" id="pp-plan"></div>
+    </section>
+    <section class="pp-panel" role="tabpanel" id="pppanel-rewards" aria-labelledby="pptab-rewards" hidden>${rewardsTopHtml()}</section>
+  </div>`;
+
+  // The student's own Progress sections, each moved into its tab
+  const tmp = document.createElement('div');
+  tmp.innerHTML = statsSectionsHtml();
+  const move = (id, panel) => { const el = tmp.querySelector('#' + id); if (el) root.querySelector('#pppanel-' + panel).appendChild(el); };
+  move('subjects', 'subjects'); move('flashcards', 'subjects');
+  move('tests', 'tests');
+  move('time', 'activity');
+  move('goals', 'rewards'); move('badges', 'rewards');
+  root.querySelector('#pppanel-activity').insertAdjacentHTML('beforeend', `<section class="st-section" id="recent">
+      <div class="st-title"><i data-icon="clipboard-list"></i> Recent quizzes <small>newest first</small></div>
+      <div class="sessions-list pp-sessions" id="sessions-list"></div></section>`);
+  const st = root.querySelector('#subjects .st-title');
+  if (st) st.innerHTML = '<i data-icon="library"></i> Subjects, topic by topic';
+
+  renderStats(profile, { goalLimit: 4, paper: { studentUid: S.uid, me: ctx.parentUid, adult: true, toast: ctx.act.toast } });
+  // No marked tests yet: say so (renderStats hides the section)
+  const tsec = root.querySelector('#tests');
+  if (tsec && tsec.hidden) tsec.insertAdjacentHTML('afterend', `<div class="pp-empty" id="pp-no-results">No test results yet. After a test, add the result or a photo of the marked paper in <b>Manage → Exams and tests</b> to see strengths and areas to work on here.</div>`);
+  renderPlan();
+  renderSessions();
+  renderWeek();
+  mountFriends();
+
+  // Wiring
+  root.querySelector('.pp-actions').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const a = ctx.act;
+    if (b.dataset.act === 'manage') a.manage(S.uid);
+    else if (b.dataset.act === 'viewas') a.viewAs(S.uid);
+    else if (b.dataset.act === 'nudge') a.nudge(S.uid);
+  });
+  const bar = root.querySelector('.pp-tabs');
+  bar.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) goTab(b.dataset.tab); });
+  bar.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const ids = TABS.map(t => t.id), cur = ids.indexOf(document.activeElement?.dataset?.tab); if (cur < 0) return;
+    e.preventDefault();
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? ids.length - 1 : (cur + (e.key === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length;
+    goTab(ids[next]); root.querySelector('#pptab-' + ids[next])?.focus();
+  });
+  root.addEventListener('click', e => {
+    const go = e.target.closest('[data-go]'); if (go) { e.preventDefault(); goTab(go.dataset.go); window.scrollTo(0, 0); return; }
+    const w = e.target.closest('[data-week]'); if (w && !w.disabled) { S.week = Math.max(0, Math.min(maxWeeksBack(), S.week + Number(w.dataset.week))); renderWeek(); return; }
+    const n = e.target.closest('[data-nudge]'); if (n) { ctx.act.nudge(S.uid, n.dataset.nudge || ''); return; }
+    if (e.target.closest('[data-hide-next]')) { S.hideNext = true; root.querySelector('#pp-next')?.remove(); return; }
+    const p = e.target.closest('[data-plan]'); if (p) { ctx.act.plan(S.uid); return; }
+    const t = e.target.closest('[data-addtest]'); if (t) { ctx.act.addTest(S.uid); return; }
+  });
+}
+
+// Tabs change the address, so Back works and a tab can be linked to
+function goTab(tab) {
+  const h = `#progress/${S.uid}/${tab}`;
+  if (location.hash !== h) location.hash = h; else showTab(tab);
+}
+function showTab(tab) {
+  if (!S) return;
+  S.tab = tab;
+  TABS.forEach(t => {
+    const b = S.root.querySelector('#pptab-' + t.id), p = S.root.querySelector('#pppanel-' + t.id), on = t.id === tab;
+    if (!b || !p) return;
+    b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; p.hidden = !on;
+  });
+  S.root.querySelectorAll('.pp-switch a').forEach(a => { a.href = `#progress/${a.href.split('#progress/')[1].split('/')[0]}/${tab}`; });
+}
+
+/* ── Overview ──────────────────────────────────────────────── */
+function overviewHtml() {
+  const { first } = S;
+  return `<div class="pp-grid">
+      <div class="pp-card pp-week" id="pp-week" aria-live="polite"></div>
+      ${goingHtml()}
+      ${attentionHtml()}
+    </div>
+    ${nextStepHtml()}
+    <div class="pp-row">
+      <div class="pp-card pp-subjects">${subjectsTableHtml()}</div>
+      <div class="pp-side">
+        ${comingHtml()}
+        ${rewardsStripHtml()}
+      </div>
+    </div>`;
+}
+
+// How far back the week arrows can go: to the first week with any revision
+function maxWeeksBack() {
+  const days = [...revisionDays(S.profile)].sort();
+  if (!days.length) return 0;
+  const n = Math.round((toDate(mondayOf()) - toDate(mondayOf(days[0]))) / (7 * DAY));
+  return Math.max(0, Math.min(WEEKS_BACK, n));
+}
+
+// One week, Monday to Sunday: days revised against the goal, and the time each day
+function weekData(profile, monday) {
+  const today = dayKey();
+  const revised = revisionDays(profile);
+  const names = profile.studySubjects || {};
+  const bySubject = {};
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const day = addDays(monday, i);
+    let quiz = 0, study = 0, quizzes = 0;
+    (profile.sessions || []).forEach(s => {
+      if (!s?.date || dayKey(s.date) !== day) return;
+      const secs = secsOf(s); quiz += secs; quizzes++;
+      if (!isReview(s)) { const n = s.subject || 'Other'; bySubject[n] = (bySubject[n] || 0) + secs; }
+      else bySubject.Reviews = (bySubject.Reviews || 0) + secs;
+    });
+    Object.entries(profile.study?.[day] || {}).forEach(([sid, secs]) => {
+      if (!(secs > 0)) return;
+      study += secs;
+      const n = names[sid] || 'Other'; bySubject[n] = (bySubject[n] || 0) + secs;
+    });
+    days.push({ day, quiz, study, secs: quiz + study, quizzes, revised: revised.has(day) && day <= today, today: day === today, future: day > today });
+  }
+  const target = targetFor(profile, monday);
+  const done = days.filter(d => d.revised).length;
+  return { monday, days, target, done, met: done >= target, total: days.reduce((a, d) => a + d.secs, 0),
+    paused: pausedWeeks(profile).has(monday),
+    subjects: Object.entries(bySubject).sort((a, b) => b[1] - a[1]) };
+}
+
+function weekTitle(n, monday) {
+  if (n === 0) return 'This week';
+  if (n === 1) return 'Last week';
+  const sun = addDays(monday, 6);
+  const sameMonth = toDate(monday).getMonth() === toDate(sun).getMonth();
+  return `${sameMonth ? toDate(monday).getDate() : short(monday)} to ${short(sun)}`;
+}
+
+function renderWeek() {
+  const box = S.root.querySelector('#pp-week'); if (!box) return;
+  const { profile, first } = S;
+  const n = S.week, back = maxWeeksBack();
+  const monday = addDays(mondayOf(), -7 * n);
+  const w = weekData(profile, monday);
+  const prev = weekData(profile, addDays(monday, -7));
+  const wi = n === 0 ? weekInfo(profile) : null;
+  const max = Math.max(30 * 60, ...w.days.map(d => d.secs));
+  const range = `${short(monday)} to ${short(addDays(monday, 6))}`;
+
+  let status;
+  if (w.paused && !w.met) status = `<span class="pp-pill">Paused week</span> It doesn't count against the weekly streak.`;
+  else if (w.met) status = `<span class="pp-pill good">Goal hit</span>${n === 0 && wi ? ` ${wi.weekStreak}-week streak${wi.bestWeekStreak > wi.weekStreak ? ` (best ${wi.bestWeekStreak})` : ''}.` : ''}`;
+  else if (n === 0 && wi) status = wi.needed ? `${wi.needed} more day${wi.needed === 1 ? '' : 's'} to hit the goal, with ${wi.daysLeft} day${wi.daysLeft === 1 ? '' : 's'} left including today.` : '';
+  else status = `Goal was ${w.target} day${w.target === 1 ? '' : 's'}.`;
+
+  const cmp = prev.total || w.total ? (n === 0 ? `Last week: ${fmtTime(prev.total)}` : `The week before: ${fmtTime(prev.total)}`) : '';
+  const subj = w.subjects.slice(0, 3).map(([name, secs]) => `${esc(name)} ${fmtTime(secs)}`).join(' · ');
+
+  box.innerHTML = `
+    <div class="pp-card-k">Is ${esc(first)} doing enough?</div>
+    <div class="pp-weeknav">
+      <button type="button" class="pp-arrow" data-week="1" ${n >= back ? 'disabled' : ''} aria-label="Previous week"><i data-icon="chevron-right" class="pp-flip"></i></button>
+      <div class="pp-weekname"><b>${esc(weekTitle(n, monday))}</b>${n <= 1 ? `<small>${esc(range)}</small>` : ''}</div>
+      <button type="button" class="pp-arrow" data-week="-1" ${n === 0 ? 'disabled' : ''} aria-label="Next week"><i data-icon="chevron-right"></i></button>
+      ${n > 1 ? `<button type="button" class="pp-today" data-week="-${n}">This week</button>` : ''}
+    </div>
+    <div class="pp-big">${w.done > w.target ? `<b>${w.done}</b><span>days${n === 0 ? ' so far' : ''} (goal ${w.target})</span>` : `<b>${w.done} of ${w.target}</b><span>days${n === 0 ? ' so far' : ''}</span>`}<span class="pp-total">${fmtTime(w.total)} in total</span></div>
+    <div class="pp-status">${status}</div>
+    <div class="pp-days" role="list" aria-label="Time studied each day">
+      ${w.days.map(d => {
+        const wd = toDate(d.day).toLocaleDateString('en-GB', { weekday: 'short' });
+        const h = d.secs ? Math.max(6, Math.round(d.secs / max * 100)) : 0;
+        const label = d.future ? '' : d.secs ? fmtTime(d.secs) : d.revised ? '✓' : '–';
+        const title = d.future ? `${wd} ${short(d.day)}` : `${wd} ${short(d.day)}: ${d.secs ? fmtTime(d.secs) : 'no time logged'}${d.secs ? ` (quizzes ${fmtTime(d.quiz)}, learning ${fmtTime(d.study)})` : ''}${d.quizzes ? `, ${d.quizzes} quiz${d.quizzes === 1 ? '' : 'zes'}` : ''}`;
+        return `<div class="pp-day${d.today ? ' today' : ''}${d.future ? ' future' : ''}${d.revised ? ' revised' : ''}" role="listitem" title="${esc(title)}" aria-label="${esc(title)}">
+          <span class="pp-dval">${label}</span>
+          <div class="pp-dbar">${h ? `<div class="pp-dstack" style="height:${h}%">${d.study ? `<i class="st" style="flex:${d.study}"></i>` : ''}${d.quiz ? `<i class="qz" style="flex:${d.quiz}"></i>` : ''}</div>` : ''}</div>
+          <span class="pp-dname">${d.today ? 'Today' : wd}</span>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="pp-legend"><span><i class="qz"></i>Quizzes and reviews</span><span><i class="st"></i>Learning</span>${cmp ? `<span class="pp-cmp">${cmp}</span>` : ''}</div>
+    ${subj ? `<div class="pp-line">Most time on: ${subj}</div>` : `<div class="pp-line pp-muted">No revision logged ${n === 0 ? 'yet this week' : 'this week'}.</div>`}`;
+}
+
+// Last 4 weeks against the 4 before, and a small bar for each of the last 8 weeks
+function goingHtml() {
+  const { profile, first } = S;
+  const now = Date.now();
+  const q = (profile.sessions || []).filter(s => s?.date && !isReview(s));
+  const recent = q.filter(s => s.date >= now - 28 * DAY), before = q.filter(s => s.date < now - 28 * DAY && s.date >= now - 56 * DAY);
+  const r = avg(recent.map(s => s.pct || 0)), b = avg(before.map(s => s.pct || 0));
+  const weeks = [];
+  for (let i = 7; i >= 0; i--) {
+    const m = addDays(mondayOf(), -7 * i), e = addDays(m, 7);
+    const l = q.filter(s => { const d = dayKey(s.date); return d >= m && d < e; }).map(s => s.pct || 0);
+    weeks.push({ m, v: avg(l), n: l.length });
+  }
+  // Strongest and most improved subject (at least 2 quizzes in each window)
+  const by = {};
+  q.forEach(s => { const n = s.subject || 'Other'; const o = by[n] = by[n] || { r: [], b: [] };
+    if (s.date >= now - 28 * DAY) o.r.push(s.pct || 0); else if (s.date >= now - 56 * DAY) o.b.push(s.pct || 0); });
+  const subs = Object.entries(by).map(([n, o]) => ({ n, r: o.r.length >= 2 ? avg(o.r) : null, d: o.r.length >= 2 && o.b.length >= 2 ? avg(o.r) - avg(o.b) : null }));
+  const strong = subs.filter(x => x.r !== null).sort((x, y) => y.r - x.r)[0];
+  const improved = subs.filter(x => x.d !== null && x.d >= 5).sort((x, y) => y.d - x.d)[0];
+  const lines = [strong ? `Strongest: ${esc(strong.n)} (${strong.r}%).` : '', improved && improved.n !== strong?.n ? `Most improved: ${esc(improved.n)}, up ${improved.d} points.` : ''].filter(Boolean).join(' ');
+
+  if (recent.length < 2) return `<div class="pp-card">
+      <div class="pp-card-k">How's it going?</div>
+      <div class="pp-big"><b>${r === null ? '–' : r + '%'}</b><span>last 4 weeks</span></div>
+      <p class="pp-line pp-muted">Not enough quizzes in the last 4 weeks to show how it's going. Once ${esc(first)} has done a few, the score and its trend show here.</p>
+      <a href="#progress/${esc(S.uid)}/subjects" data-go="subjects" class="pp-link">See every subject <i data-icon="arrow-right"></i></a>
+    </div>`;
+  const diff = b === null ? null : r - b;
+  const chip = diff === null ? '' : diff >= 5 ? `<span class="pp-chip up">up from ${b}%</span>` : diff <= -5 ? `<span class="pp-chip down">down from ${b}%</span>` : `<span class="pp-chip">steady (was ${b}%)</span>`;
+  const label = `Average score each week for the last 8 weeks: ${weeks.map(w => w.v === null ? 'none' : w.v + '%').join(', ')}`;
+  return `<div class="pp-card">
+      <div class="pp-card-k">How's it going?</div>
+      <div class="pp-big"><b>${r}%</b><span>last 4 weeks · ${recent.length} quizzes</span>${chip}</div>
+      <div class="pp-spark" role="img" aria-label="${esc(label)}">
+        ${weeks.map((w, i) => `<div class="pp-sbar${i >= 4 ? ' now' : ''}${w.v === null ? ' none' : ''}" style="height:${w.v === null ? 4 : Math.max(8, w.v)}%" title="Week of ${esc(short(w.m))}: ${w.v === null ? 'no quizzes' : `${w.v}% over ${w.n} quiz${w.n === 1 ? '' : 'zes'}`}"></div>`).join('')}
+      </div>
+      <div class="pp-sparkkey"><span>8 weeks ago</span><span>This week</span></div>
+      ${lines ? `<div class="pp-line">${lines}</div>` : ''}
+      <a href="#progress/${esc(S.uid)}/subjects" data-go="subjects" class="pp-link">See every subject <i data-icon="arrow-right"></i></a>
+    </div>`;
+}
+
+// Things worth a parent's attention, most pressing first: [{ p, text, sub, nudge, kind }]
+function attentionItems() {
+  const { profile, first } = S;
+  const now = Date.now(), today = isoDay();
+  const items = [];
+  // Tests coming up (next 6 weeks), with how much of the test has been revised lately
+  (profile.plan?.exams || []).filter(e => e?.start && (e.end || e.start) >= today).sort((a, b) => (a.start < b.start ? -1 : 1)).slice(0, 2).forEach(e => {
+    const n = daysBetween(today, e.start); if (n > 42) return;
+    const cov = examCoverage(e);
+    items.push({ p: n <= 14 ? 0 : 4, kind: 'exam', exam: e,
+      text: `<b>${esc(e.name || 'Test')}</b> ${n <= 0 ? 'is on now' : n === 1 ? 'is tomorrow' : `in ${n} days`}.`,
+      sub: cov ? `${cov.done} of ${cov.total} topics revised in the last ${STALE_DAYS / 7} weeks.` : '' });
+  });
+  // Behind the study plan
+  const ps = planSummary(profile);
+  const behind = behindPlan(profile);
+  if (behind && ps.level !== 'relaxed') items.push({ p: ps.level === 'push' || ps.level === 'final' ? 0.5 : 2.5, kind: 'plan', text: `Behind ${ps.exam ? 'the exam plan' : 'the study plan'}: ${esc(behind)}.` });
+  // Not revised for a few days
+  const lastDay = [...revisionDays(profile)].sort().pop();
+  const off = lastDay ? daysBetween(lastDay, today) : null;
+  if (off === null) items.push({ p: 1, kind: 'quiet', text: `${esc(first)} hasn't started revising yet.`, nudge: "Got 10 minutes for a quick quiz later?" });
+  else if (off >= 3) items.push({ p: 1, kind: 'quiet', text: `No revision since ${off === 3 ? '3 days ago' : short(lastDay)}.`, nudge: 'Got 10 minutes for a quick quiz later?' });
+  // A shaky topic: 2+ quizzes in the last 4 weeks averaging under 60%
+  const topics = {};
+  (profile.sessions || []).filter(s => s?.date >= now - 28 * DAY && !isReview(s) && (s.topicId || (s.topic && s.topic !== s.subject))).forEach(s => {
+    const k = s.topicId || s.topic; const t = topics[k] = topics[k] || { name: s.topic || 'A topic', subject: s.subject || '', l: [] }; t.l.push(s.pct || 0);
+  });
+  const weak = Object.values(topics).filter(t => t.l.length >= 2).map(t => ({ ...t, a: avg(t.l) })).filter(t => t.a < 60).sort((a, b) => a.a - b.a)[0];
+  if (weak) items.push({ p: 2, kind: 'topic', topic: weak,
+    text: `<b>${esc(weak.name)}</b>${weak.subject ? ` (${esc(weak.subject)})` : ''} is shaky: ${weak.a}% over the last ${weak.l.length} quizzes.`,
+    nudge: `Fancy a quick ${weak.name} quiz today?` });
+  // A subject gone quiet: revised in the last 2 months, but not for 10 days or more
+  const lastBy = {};
+  (profile.sessions || []).filter(s => s?.date && !isReview(s)).forEach(s => { const n = s.subject || ''; if (n) lastBy[n] = Math.max(lastBy[n] || 0, s.date); });
+  const quiet = Object.entries(lastBy).filter(([, t]) => t >= now - 60 * DAY && t < now - 10 * DAY).sort((a, b) => a[1] - b[1])[0];
+  if (quiet && off !== null && off < 10) { const d = Math.floor((now - quiet[1]) / DAY);
+    items.push({ p: 3, kind: 'subject', text: `<b>${esc(quiet[0])}</b> not practised for ${d} days.`, nudge: `Got 10 minutes for some ${quiet[0]} later?` }); }
+  // Reviews piling up
+  const due = dueEntries(profile).length;
+  if (due >= 10) items.push({ p: 3.5, kind: 'reviews', text: `${due} review questions are due.`, nudge: 'Got 10 minutes for your reviews later?' });
+  return items.sort((a, b) => a.p - b.p);
+}
+
+function examCoverage(e) {
+  const ids = e.topicIds || [];
+  if (!e.subjectId || !ids.length) return null;
+  const last = topicLastQuizzed(S.profile, e.subjectId, e.subjectPackId || null);
+  const done = ids.filter(t => last[t] && Date.now() - last[t] <= STALE_DAYS * DAY).length;
+  return { done, total: ids.length };
+}
+
+function attentionHtml() {
+  const items = attentionItems().slice(0, 3);
+  return `<div class="pp-card">
+    <div class="pp-card-k">What needs attention?</div>
+    ${items.length ? `<ul class="pp-att">${items.map(i => `<li class="${i.p <= 1 ? 'hi' : ''}"><span>${i.text}${i.sub ? ` ${esc(i.sub)}` : ''}</span></li>`).join('')}</ul>`
+      : `<p class="pp-line pp-muted">Nothing needs you right now.</p>`}
+  </div>`;
+}
+
+// One suggestion, from the most pressing item that a nudge helps with
+function nextStepHtml() {
+  if (S.hideNext) return '';
+  const { first } = S;
+  const items = attentionItems();
+  const it = items.find(i => i.nudge || i.kind === 'exam');
+  let text, nudge;
+  if (it?.kind === 'exam') {
+    text = `Send ${esc(first)} a nudge to do some revision for ${esc(it.exam.name || 'the test')}.`;
+    nudge = `Got 10 minutes for a quick quiz to get ready for ${it.exam.name || 'your test'}?`;
+    const weak = items.find(i => i.kind === 'topic');
+    if (weak) { text = `Send ${esc(first)} a nudge to try a ${esc(weak.topic.name)} quiz before ${esc(it.exam.name || 'the test')}.`; nudge = weak.nudge; }
+  } else if (it) {
+    text = it.kind === 'topic' ? `Send ${esc(first)} a nudge to try a ${esc(it.topic.name)} quiz.`
+      : it.kind === 'subject' ? `Send ${esc(first)} a nudge to pick ${it.text.match(/<b>(.*?)<\/b>/)?.[1] || 'that subject'} back up.`
+      : it.kind === 'reviews' ? `Send ${esc(first)} a nudge to clear their reviews.`
+      : `Send ${esc(first)} a friendly nudge to get going again.`;
+    nudge = it.nudge;
+  } else {
+    const wk = weekData(S.profile, mondayOf());
+    if (!wk.done) return '';
+    text = wk.met ? `${esc(first)} has hit this week's goal. A quick well done goes a long way.` : `${esc(first)} has been putting the time in this week. Worth a well done.`;
+    nudge = wk.met ? 'Nice work this week 👏' : "Saw you've been putting the time in. Nice one.";
+  }
+  return `<div class="pp-next" id="pp-next">
+    <div><div class="pp-card-k">Suggested next step</div><p>${text}</p></div>
+    <div class="pp-next-btns"><button type="button" class="btn btn-secondary" data-hide-next>Not now</button><button type="button" class="btn btn-primary" data-nudge="${esc(nudge)}"><i data-icon="send"></i> Send a nudge</button></div>
+  </div>`;
+}
+
+// Each subject: last 4 weeks against the 4 before, time, last practised
+function subjectsTableHtml() {
+  const { profile, first } = S;
+  const now = Date.now();
+  const rows = {};
+  const row = n => rows[n] = rows[n] || { quizzes: [], secs: 0, last: 0 };
+  // Newest first, so the score and trend match the Subjects and topics tab (stats.js scoreTrend)
+  (profile.sessions || []).slice().reverse().forEach(s => {
+    if (!s?.date || isReview(s)) return;
+    const o = row(s.subject || 'Other');
+    o.quizzes.push(s);
+    if (s.date >= now - 28 * DAY) o.secs += secsOf(s);
+    o.last = Math.max(o.last, s.date);
+  });
+  const names = profile.studySubjects || {};
+  Object.entries(profile.study || {}).forEach(([day, subs]) => {
+    const t = toDate(day).getTime(); if (!t) return;
+    Object.entries(subs || {}).forEach(([sid, secs]) => { if (!(secs > 0)) return; const o = row(names[sid] || 'Other'); if (t >= now - 28 * DAY) o.secs += secs; o.last = Math.max(o.last, t); });
+  });
+  const list = Object.entries(rows).filter(([, o]) => o.last >= now - 120 * DAY).sort((a, b) => b[1].secs - a[1].secs || b[1].last - a[1].last);
+  const head = `<div class="pp-card-h"><h2>Subjects at a glance</h2><a href="#progress/${esc(S.uid)}/subjects" data-go="subjects" class="pp-link">Topic by topic <i data-icon="arrow-right"></i></a></div>`;
+  if (!list.length) return `${head}<p class="pp-line pp-muted" style="padding:0 18px 18px">Subjects show here once ${esc(first)} has done a quiz or some learning.</p>`;
+  const lastText = t => { const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / DAY); return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 7 ? `${d} days ago` : short(dayKey(t)); };
+  return `${head}<div class="pp-tablewrap"><table class="pp-table">
+    <thead><tr><th scope="col">Subject</th><th scope="col">Recent score</th><th scope="col">Trend</th><th scope="col">Time (4 weeks)</th><th scope="col">Last practised</th></tr></thead>
+    <tbody>${list.map(([n, o]) => {
+      const t = scoreTrend(o.quizzes);
+      const r = t.n ? t.recent : null;
+      const d = t.dir ? t.recent - t.before : null;
+      const trend = d === null ? '<span class="pp-muted">Too early</span>' : t.dir === 'up' ? `<span class="pp-up">Up ${d}</span>` : t.dir === 'down' ? `<span class="pp-down">Down ${-d}</span>` : '<span class="pp-muted">Steady</span>';
+      const stale = now - o.last >= 10 * DAY;
+      return `<tr><th scope="row">${esc(n)}</th><td>${r === null ? '<span class="pp-muted">No quizzes</span>' : `${r}% <small class="pp-muted">${esc(t.basis)}</small>`}</td><td>${trend}</td><td>${o.secs ? fmtTime(o.secs) : '<span class="pp-muted">–</span>'}</td><td${stale ? ' class="pp-down"' : ''}>${lastText(o.last)}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+function upcomingExams() {
+  const today = isoDay();
+  return (S.profile.plan?.exams || []).filter(e => e?.start && (e.end || e.start) >= today).sort((a, b) => (a.start < b.start ? -1 : 1));
+}
+function examRowHtml(e) {
+  const today = isoDay(), n = daysBetween(today, e.start);
+  const cov = examCoverage(e);
+  const pct = cov ? Math.round(cov.done / cov.total * 100) : null;
+  const when = `${toDate(e.start).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} · ${n <= 0 ? 'now' : n === 1 ? 'tomorrow' : `${n} days`}`;
+  return `<div class="pp-exam">
+    <div class="pp-exam-top"><b>${esc(e.name || 'Test')}</b><span>${esc(when)}</span></div>
+    ${cov ? `<div class="pp-cov" role="img" aria-label="${cov.done} of ${cov.total} topics revised lately"><i style="width:${Math.max(3, pct)}%" class="${pct < 50 ? 'low' : ''}"></i></div>
+      <small>${cov.done} of ${cov.total} topics revised in the last ${STALE_DAYS / 7} weeks</small>`
+      : `<small>${e.subjectId ? 'Whole subject' : 'All subjects'}${e.end && e.end !== e.start ? ` · until ${esc(short(e.end))}` : ''}</small>`}
+  </div>`;
+}
+function comingHtml() {
+  const list = upcomingExams();
+  return `<div class="pp-card">
+    <div class="pp-card-h"><h2>Coming up</h2><a href="#progress/${esc(S.uid)}/tests" data-go="tests" class="pp-link">All tests <i data-icon="arrow-right"></i></a></div>
+    ${list.length ? list.slice(0, 3).map(examRowHtml).join('') : `<p class="pp-line pp-muted">No tests added yet.</p><button type="button" class="btn btn-secondary pp-small" data-addtest>📝 Add a test</button>`}
+  </div>`;
+}
+
+function rewardsStripHtml() {
+  const { profile } = S;
+  const { current } = getLevelInfo(profile.xp || 0);
+  const earned = badgeProgress(profile).filter(b => b.earned).length;
+  const wi = weekInfo(profile);
+  return `<div class="pp-card">
+    <div class="pp-card-h"><h2>Rewards</h2><a href="#progress/${esc(S.uid)}/rewards" data-go="rewards" class="pp-link">See all <i data-icon="arrow-right"></i></a></div>
+    <p class="pp-line">${current.icon} Level ${current.level} · ${earned} badge${earned === 1 ? '' : 's'} · ${wi.weekStreak}-week streak</p>
+  </div>`;
+}
+
+/* ── Tests tab (top): what's coming up ─────────────────────── */
+function testsTopHtml() {
+  const list = upcomingExams();
+  return `<section class="st-section">
+    <div class="st-title"><i data-icon="calendar"></i> Coming up <small>${list.length ? `${list.length} test${list.length === 1 ? '' : 's'}` : ''}</small></div>
+    ${list.length ? `<div class="pp-exams">${list.map(examRowHtml).join('')}</div>` : `<p class="pp-empty">No tests coming up. Adding a test steps up the daily goal as it gets closer, and shows ${esc(S.first)} what to revise for it.</p>`}
+    <div class="pp-btns"><button type="button" class="btn btn-primary" data-addtest>📝 Add a test</button><button type="button" class="btn btn-secondary" data-plan><i data-icon="calendar"></i> Plan to exams</button></div>
+  </section>`;
+}
+
+/* ── Activity tab: study plan week and recent quizzes ──────── */
+function renderPlan() {
+  const box = S.root.querySelector('#pp-plan'); if (!box) return;
+  const profile = S.profile;
+  const ps = planSummary(profile);
+  const days = planHistory(profile, 7);
+  const met = days.filter(d => d.done).length;
+  box.innerHTML = `<div class="plan-week-head"><span><strong>${esc(ps.text)}</strong></span><span>Target ${esc(targetText(ps.L))} · goal hit ${met} of the last 7 days</span>
+      <button type="button" class="btn btn-secondary" style="padding:5px 11px;font-size:0.78rem" data-plan><i data-icon="calendar"></i> Plan to exams</button></div>
+    <div class="plan-days">${days.map(d => {
+      const h = Math.round(Math.min(1, d.mins / Math.max(1, d.L.mins)) * 100);
+      const wd = toDate(d.day).toLocaleDateString('en-GB', { weekday: 'short' });
+      return `<div class="plan-day${d.done ? ' met' : ''}" title="${wd}: ${d.mins} min, ${d.quizzes} quiz${d.quizzes === 1 ? '' : 'zes'} (target ${d.L.mins} min, ${d.L.label})">
+        <div class="bar"><i style="height:${h}%"></i></div><span class="mark">${d.done ? '✓' : d.mins ? d.mins + 'm' : '–'}</span><br>${d.today ? 'Today' : wd}</div>`;
+    }).join('')}</div>`;
+}
+
+const TYPE_NAMES = { mcq: 'Multiple choice', tf: 'True/false', fill: 'Fill blank', match: 'Match pairs', short: 'Written' };
+function renderSessions() {
+  const list = S.root.querySelector('#sessions-list'); if (!list) return;
+  const sessions = (S.profile.sessions || []).slice().reverse();
+  if (!sessions.length) { list.innerHTML = `<div class="no-sessions">No quizzes yet. Encourage ${esc(S.first)} to try one!</div>`; return; }
+  list.innerHTML = sessions.slice(0, 30).map((s, i) => {
+    const pct = s.pct || 0;
+    const cls = pct >= 80 ? 'score-good' : pct >= 50 ? 'score-mid' : 'score-low';
+    const date = s.date ? new Date(s.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+    const secs = secsOf(s);
+    const meta = [date, s.subject && s.topic && s.subject !== s.topic ? s.subject : '', secs ? fmtTime(secs) : '', `${s.score ?? '?'}/${s.total ?? '?'} correct`].filter(Boolean).join(' · ');
+    const types = (s.types || []).map(t => TYPE_NAMES[t] || t).join(', ');
+    // Show me how (FB-75): worked through wrong answers a step at a time
+    const hu = s.hints?.used || 0, hh = s.hints?.helped || 0;
+    const hints = hu ? `💡 Worked through ${hu} question${hu === 1 ? '' : 's'} with Show me how${hh ? `, and got ${hh === hu ? (hu === 1 ? 'it' : 'them all') : hh} right after` : ''}` : '';
+    return `<div class="session-row"${i >= 10 ? ' hidden' : ''}>
+      <div>
+        <div class="session-topic">${esc(s.topic || s.subject || 'Quiz')}</div>
+        <div class="session-meta">${esc(meta)}</div>
+        ${types ? `<div class="session-types">${esc(types)}</div>` : ''}
+        ${hints ? `<div class="session-types">${esc(hints)}</div>` : ''}
+      </div>
+      <div class="session-score ${cls}">${pct}%</div>
+    </div>`;
+  }).join('') + (sessions.length > 10 ? `<button type="button" class="st-toggle" id="pp-more-quizzes">Show ${Math.min(30, sessions.length) - 10} more</button>` : '');
+  const more = list.querySelector('#pp-more-quizzes');
+  if (more) more.onclick = () => { list.querySelectorAll('.session-row[hidden]').forEach(r => { r.hidden = false; }); more.remove(); };
+}
+
+/* ── Rewards tab (top): level, streaks, friends ────────────── */
+function rewardsTopHtml() {
+  const { profile, first } = S;
+  const { current, next, xpIntoLevel, xpNeeded } = getLevelInfo(profile.xp || 0);
+  const wi = weekInfo(profile);
+  const pct = next ? Math.min(100, Math.round(xpIntoLevel / Math.max(1, xpNeeded) * 100)) : 100;
+  return `<div class="pp-rgrid">
+      <div class="pp-card">
+        <div class="pp-card-k">Level</div>
+        <div class="pp-big"><b>${current.icon} ${current.level}</b><span>${esc(current.name)} · ${profile.xp || 0} XP</span></div>
+        <div class="pp-cov"><i style="width:${Math.max(3, pct)}%"></i></div>
+        <small class="pp-muted">${next ? `${xpIntoLevel} of ${xpNeeded} XP to ${esc(next.name)}` : 'Top level'}</small>
+      </div>
+      <div class="pp-card">
+        <div class="pp-card-k">Weekly goal</div>
+        <div class="pp-big"><b>${wi.weekStreak}</b><span>week${wi.weekStreak === 1 ? '' : 's'} in a row</span></div>
+        <p class="pp-line">Best run ${wi.bestWeekStreak} week${wi.bestWeekStreak === 1 ? '' : 's'} · ${wi.termDays} days revised ${esc(wi.termName)}</p>
+      </div>
+    </div>
+    <div id="pp-friends"></div>
+    <p class="pp-empty" id="pp-nofriends" hidden>${esc(first)} hasn't added any friends yet. Friends race each other in a weekly league and only see first names, limpets, levels and league points.</p>`;
+}
+function mountFriends() {
+  const box = S.root.querySelector('#pp-friends'), none = S.root.querySelector('#pp-nofriends');
+  const uid = S.uid;
+  import('./friends.js?v=20261214x')
+    .then(m => m.mountParentFriends(box, { studentId: uid, first: S.first, toast: S.ctx.act.toast }))
+    .then(() => { if (S && S.uid === uid && none) none.hidden = !!box.innerHTML.trim(); })
+    .catch(e => console.warn('Friends', e.message));
+}
+
+/* ── Styles ────────────────────────────────────────────────── */
+function addCss() {
+  if (document.getElementById('pp-css')) return;
+  const css = document.createElement('style'); css.id = 'pp-css';
+  css.textContent = `
+.pp { display: flex; flex-direction: column; gap: 20px; }
+.pp-loading { padding: 40px 0; color: var(--color-text-muted); }
+.pp-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
+.pp-titles { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pp-back { font-size: .88rem; color: var(--color-text-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; width: fit-content; }
+.pp-back:hover { color: var(--color-primary); }
+.pp-back svg { width: 15px; height: 15px; }
+.pp h1 { font-family: var(--font-heading); font-size: 1.9rem; font-weight: 800; margin: 2px 0 0; line-height: 1.15; }
+.pp-sub { font-size: .9rem; color: var(--color-text-muted); }
+.pp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pp-actions .btn { padding: 9px 14px; font-size: .86rem; }
+.pp-switch { display: inline-flex; gap: 3px; background: var(--color-surface-2); border-radius: 999px; padding: 3px; }
+.pp-switch a { padding: 7px 13px; border-radius: 999px; font-size: .84rem; font-weight: 600; color: var(--color-text-muted); text-decoration: none; }
+.pp-switch a.on { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-card); }
+.pp-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--color-border); overflow-x: auto; scrollbar-width: none; }
+.pp-tabs::-webkit-scrollbar { display: none; }
+.pp-tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 11px 14px; font: 500 .95rem var(--font-ui); color: var(--color-text-muted); cursor: pointer; white-space: nowrap; }
+.pp-tabs button:hover { color: var(--color-text); }
+.pp-tabs button[aria-selected="true"] { color: var(--color-primary); border-bottom-color: var(--color-primary); font-weight: 700; }
+.pp-tabs button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; border-radius: 6px 6px 0 0; }
+.pp-panel { display: flex; flex-direction: column; gap: 18px; }
+.pp-panel[hidden] { display: none; }
+.pp-intro { color: var(--color-text-muted); font-size: .9rem; margin: 0; }
+.pp-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-shadow: var(--shadow-card); }
+.pp-card-k { font-size: .8rem; font-weight: 700; color: var(--color-text-muted); }
+.pp-card-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.pp-card-h h2 { font-family: var(--font-heading); font-size: 1.05rem; margin: 0; }
+.pp-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 14px; align-items: start; }
+@media (max-width: 1180px) { .pp-grid { grid-template-columns: 1fr 1fr; } .pp-week { grid-column: 1 / -1; } }
+@media (max-width: 680px) { .pp-grid { grid-template-columns: 1fr; } }
+.pp-big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 8px; }
+.pp-big b { font-family: var(--font-heading); font-size: 2rem; font-weight: 800; line-height: 1.1; }
+.pp-big span { font-size: .9rem; color: var(--color-text-muted); }
+.pp-big .pp-total { margin-left: auto; font-weight: 700; color: var(--color-text); }
+.pp-line { font-size: .88rem; line-height: 1.5; margin: 0; }
+.pp-muted { color: var(--color-text-muted); }
+.pp-link { font-size: .86rem; font-weight: 700; color: var(--color-primary); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; width: fit-content; }
+.pp-link svg { width: 14px; height: 14px; }
+.pp-link:hover { text-decoration: underline; }
+.pp-pill { display: inline-block; font-size: .74rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-muted); margin-right: 4px; }
+.pp-pill.good { background: color-mix(in srgb, var(--color-success) 14%, transparent); color: #0b7a55; }
+.pp-status { font-size: .86rem; color: var(--color-text-muted); min-height: 1.3em; }
+.pp-weeknav { display: flex; align-items: center; gap: 6px; }
+.pp-weekname { display: flex; flex-direction: column; min-width: 120px; text-align: center; }
+.pp-weekname b { font-size: .95rem; }
+.pp-weekname small { font-size: .74rem; color: var(--color-text-muted); }
+.pp-arrow { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.pp-arrow svg { width: 18px; height: 18px; }
+.pp-arrow .pp-flip { transform: rotate(180deg); }
+.pp-arrow:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-primary); }
+.pp-arrow:disabled { opacity: .35; cursor: default; }
+.pp-today { margin-left: auto; background: none; border: 0; color: var(--color-primary); font: 700 .82rem var(--font-ui); cursor: pointer; padding: 6px; }
+.pp-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; margin-top: 4px; }
+.pp-day { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.pp-dval { font-size: .74rem; font-weight: 700; white-space: nowrap; min-height: 1.1em; }
+.pp-day:not(.revised) .pp-dval { color: var(--color-text-muted); font-weight: 500; }
+.pp-dbar { width: 100%; max-width: 44px; height: 84px; background: var(--color-surface-2); border-radius: 6px; display: flex; align-items: flex-end; overflow: hidden; }
+.pp-dstack { width: 100%; display: flex; flex-direction: column; }
+.pp-dstack i { display: block; min-height: 2px; }
+.qz { background: var(--color-primary); } .st { background: #7fb3bd; }
+.pp-legend i.qz, .pp-legend i.st { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.pp-dname { font-size: .74rem; color: var(--color-text-muted); }
+.pp-day.today .pp-dname { color: var(--color-primary); font-weight: 700; }
+.pp-day.today .pp-dbar { box-shadow: inset 0 0 0 2px var(--color-primary-glow); }
+.pp-day.future .pp-dbar { background: transparent; border: 1px dashed var(--color-border); }
+.pp-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .76rem; color: var(--color-text-muted); }
+.pp-legend .pp-cmp { margin-left: auto; }
+.pp-spark { display: flex; align-items: flex-end; gap: 5px; height: 56px; }
+.pp-sbar { flex: 1; background: color-mix(in srgb, var(--color-primary) 22%, transparent); border-radius: 3px 3px 0 0; }
+.pp-sbar.now { background: var(--color-primary); }
+.pp-sbar.none { background: var(--color-surface-2); }
+.pp-sparkkey { display: flex; justify-content: space-between; font-size: .72rem; color: var(--color-text-muted); margin-top: -4px; }
+.pp-chip { font-size: .76rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-muted); }
+.pp-chip.up { background: color-mix(in srgb, var(--color-success) 14%, transparent); color: #0b7a55; }
+.pp-chip.down { background: rgba(217,119,6,.14); color: #9a4a06; }
+.pp-up { color: #0b7a55; font-weight: 700; } .pp-down { color: #b45309; font-weight: 700; }
+.pp-att { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pp-att li { display: flex; gap: 10px; font-size: .88rem; line-height: 1.5; padding: 9px 0; border-bottom: 1px solid var(--color-border); }
+.pp-att li:last-child { border-bottom: 0; padding-bottom: 0; }
+.pp-att li:first-child { padding-top: 0; }
+.pp-att li::before { content: ''; flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; background: #a8a29e; }
+.pp-att li.hi::before { background: #d97706; }
+.pp-next { background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface)); border: 1px solid color-mix(in srgb, var(--color-primary) 22%, transparent); border-radius: var(--radius-card); padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.pp-next .pp-card-k { color: var(--color-primary); }
+.pp-next p { margin: 3px 0 0; font-size: .98rem; }
+.pp-next-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.pp-next-btns .btn { padding: 9px 14px; font-size: .86rem; }
+.pp-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.pp-subjects { flex: 999 1 520px; padding: 18px 0 4px; }
+.pp-subjects .pp-card-h { padding: 0 18px; }
+.pp-side { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.pp-tablewrap { overflow-x: auto; }
+.pp-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .88rem; min-width: 520px; }
+.pp-table th, .pp-table td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+.pp-table thead th { font-size: .74rem; font-weight: 700; color: var(--color-text-muted); background: var(--color-surface-2); }
+.pp-table tbody th { font-weight: 700; white-space: normal; }
+.pp-table tbody tr:last-child th, .pp-table tbody tr:last-child td { border-bottom: 0; }
+.pp-exam { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--color-border); }
+.pp-card-h + .pp-exam { border-top: 0; padding-top: 0; }
+.pp-exam-top { display: flex; justify-content: space-between; gap: 10px; font-size: .9rem; }
+.pp-exam-top span { color: var(--color-text-muted); font-size: .82rem; white-space: nowrap; }
+.pp-exam small { font-size: .78rem; color: var(--color-text-muted); }
+.pp-exams { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 6px 18px; margin-bottom: 12px; }
+.pp-exams .pp-exam:first-child { border-top: 0; }
+.pp-cov { height: 6px; border-radius: 3px; background: var(--color-surface-2); overflow: hidden; }
+.pp-cov i { display: block; height: 100%; background: var(--color-primary); border-radius: 3px; }
+.pp-cov i.low { background: #d97706; }
+.pp-small { align-self: flex-start; padding: 7px 12px !important; font-size: .82rem !important; }
+.pp-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.pp-empty { background: var(--color-surface); border: 1px dashed var(--color-border); border-radius: var(--radius-card); padding: 16px 18px; color: var(--color-text-muted); font-size: .88rem; line-height: 1.5; margin: 0 0 12px; }
+.pp-rgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.pp-panel .st-section { margin-bottom: 8px; }
+.pp-panel .goal-list { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.pp-panel .badges-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.pp-sessions { max-height: none; }
+.pp-sessions .session-row[hidden] { display: none; }
+.pp-sessions .st-toggle { align-self: flex-start; }
+@media (max-width: 680px) {
+  .pp h1 { font-size: 1.5rem; }
+  .pp-actions { width: 100%; }
+  .pp-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .pp-big b { font-size: 1.7rem; }
+  .pp-dbar { height: 70px; }
+  .pp-dval { font-size: .68rem; }
+  .pp-next-btns { width: 100%; } .pp-next-btns .btn { flex: 1; justify-content: center; }
+}
+@media print { .pp-actions, .pp-tabs, .pp-next, .pp-back { display: none !important; } }
+`;
+  document.head.appendChild(css);
+}

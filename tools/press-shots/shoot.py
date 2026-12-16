@@ -122,16 +122,13 @@ EXTRA = r"""(function(){
 
 @scenario
 async def parent_progress(b):
+    # The Progress page (FB-129): Overview, then each tab
     ctx, pg = await page_for(b, 'demo-parent', 1280, 860)
-    await pg.goto(f'{HUB}/parent.html'); await settle(pg)
-    await pg.evaluate("window._openProgressModal && window._openProgressModal('demo-sam')"); await settle(pg, 1500)
+    await pg.goto(f'{HUB}/parent.html#progress/demo-sam'); await settle(pg, 2500)
     await pg.screenshot(path=f'{OUT}/parent-progress.png')
-    for sec in ['time', 'subjects', 'badges']:
-        el = await pg.query_selector(f'#progress-stats-root #{sec}')
-        if el:
-            await el.scroll_into_view_if_needed(); await pg.wait_for_timeout(600)
-            await el.screenshot(path=f'{OUT}/parent-progress-{sec}.png')
-        else: print('  no section', sec)
+    for tab in ['subjects', 'tests', 'activity', 'rewards']:
+        await pg.click(f'#pptab-{tab}'); await settle(pg, 900)
+        await pg.screenshot(path=f'{OUT}/parent-progress-{tab}.png', full_page=True)
     await ctx.close()
 
 @scenario
