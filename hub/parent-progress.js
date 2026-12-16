@@ -12,7 +12,7 @@
 
 import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261214x';
 import { getLevelInfo, badgeProgress } from './gamification.js?v=20261214x';
-import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261216a';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261216b';
 import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261214x';
 import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261214x';
 import { dueEntries } from './srs.js?v=20261214x';

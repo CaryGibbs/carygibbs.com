@@ -110,7 +110,7 @@ export function goalMinMins(profile) {
    A log entry { from, kind: 'time', mins, days, … } sets a time goal. It keeps
    `days` (the days goal it replaced) so older code still reads a sensible
    days goal. All revision time counts: quizzes, reviews and learning. */
-export const TIME_CHOICES = [30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480, 600];
+export const TIME_CHOICES = [15, 20, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300, 360, 420, 480, 600, 720, 900, 1200];   // 15 minutes to 20 hours (the Worker allows the same range)
 const clampMins = n => Math.max(15, Math.min(1200, Math.round(Number(n) || 120)));
 export const minsText = m => { m = Math.max(0, Math.round(m || 0)); if (m < 60) return `${m}m`; const h = Math.floor(m / 60), r = m % 60; return r ? `${h}h ${r}m` : `${h}h`; };
 const isTimeEntry = e => e && e.kind === 'time' && Number(e.mins) > 0;
