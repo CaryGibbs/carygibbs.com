@@ -149,6 +149,27 @@ async def main():
             ls = await pg.evaluate("(() => { localStorage.setItem('zz_test', '1'); return window.__llRealLocal.getItem('zz_test'); })()")
             check(ls is None, 'browser storage is throwaway')
 
+            print('Revision made in practice mode is real (parent); quiz-type writes stay practice')
+            res = await pg.evaluate("""(async () => {
+              const f = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+              const { db } = await import('./firebase-config.js?v=20261216p');
+              const r = await f.addDoc(f.collection(db, 'content'), { name: 'Sam flashcards', ownerUid: 'demo-sam', visibility: 'private', studentMade: true });
+              await f.setDoc(f.doc(db, 'content/' + r.id + '/subjects/s1'), { name: 'Chem', createdAt: f.serverTimestamp() });
+              await f.updateDoc(f.doc(db, 'users', 'demo-sam'), { myPackId: r.id, packIds: f.arrayUnion(r.id), xp: 99999 });
+              const real = JSON.parse(sessionStorage.getItem('testreal:fs') || '{}');
+              const cp = JSON.parse(sessionStorage.getItem('llpr:demo-sam:fs') || '{}');
+              return { id: r.id, realPack: !!real['content/' + r.id], realSub: !!real['content/' + r.id + '/subjects/s1'],
+                realMy: real['users/demo-sam']?.myPackId, realPackIds: real['users/demo-sam']?.packIds || [], realXp: real['users/demo-sam']?.xp,
+                copyMy: cp['users/demo-sam']?.myPackId, copyXp: cp['users/demo-sam']?.xp, copyHasPack: !!cp['content/' + r.id] };
+            })()""")
+            check(res['realPack'] and res['realSub'], 'new pack and subject saved for real')
+            check(res['realMy'] == res['id'] and res['id'] in res['realPackIds'], 'Sam’s myPackId and packIds saved for real')
+            check(res['realXp'] != 99999 and res['copyXp'] == 99999, f'XP stays practice only (real {res["realXp"]}, practice {res["copyXp"]})')
+            check(res['copyMy'] == res['id'] and not res['copyHasPack'], 'practice copy kept in step, content not copied')
+            bar = await pg.locator('#llpr-bar').inner_text()
+            check('Revision you make or snap is' in bar, 'bar says revision is kept')
+            await pg.evaluate("sessionStorage.setItem('__realWrites', '[]')")
+
             print('Start again and Exit')
             await pg.locator('#llpr-bar .llpr-restart').click(); await pg.wait_for_timeout(3000)
             cp2 = await pg.evaluate("JSON.parse(sessionStorage.getItem('llpr:demo-sam:fs') || '{}')['users/demo-sam'] || {}")
@@ -182,6 +203,15 @@ async def main():
             bar = await pg.locator('#llpr-bar').inner_text() if await pg.locator('#llpr-bar').count() else ''
             check('Viewing as Sam' in bar, 'teacher can practise as a student in their class')
             check('settings' not in bar.lower(), 'no settings button for a teacher')
+            res = await pg.evaluate("""(async () => {
+              const f = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+              const { db } = await import('./firebase-config.js?v=20261216p');
+              const r = await f.addDoc(f.collection(db, 'content'), { name: 'T pack', ownerUid: 'demo-sam', visibility: 'private', studentMade: true });
+              await f.updateDoc(f.doc(db, 'users', 'demo-sam'), { myPackId: r.id });
+              return JSON.parse(sessionStorage.getItem('__realWrites') || '[]');
+            })()""")
+            check(res == [], f'teacher: revision made in practice is not saved ({res})')
+            check('Revision you make' not in bar, 'teacher bar says nothing is saved')
             await ctx.close()
 
             print('16+ student who signed up herself: see settings only')
@@ -216,7 +246,7 @@ async def main():
 
             print('Sam sees the note on Home and can dismiss it')
             ctx, pg, errs = await new_page(b, uid='demo-sam')
-            await pg.goto(f'{HUB}/login.html'); await pg.evaluate(f"sessionStorage.setItem('testreal:fs', {json.dumps(journal)})")
+            await pg.goto(f'{HUB}/robots.txt'); await pg.evaluate(f"sessionStorage.setItem('testreal:fs', {json.dumps(journal)})")
             await pg.goto(f'{HUB}/hub.html'); await pg.wait_for_timeout(3500)
             card = pg.locator('.stn-card')
             check(await card.count() == 1 and 'Alex changed your settings' in await card.inner_text(), 'note shown')

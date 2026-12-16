@@ -18,12 +18,22 @@ service firebase.storage {
       return firestore.get(/databases/(default)/documents/content/$(packId)).data.get('ownerUid', '') == request.auth.uid;
     }
 
+    // A pack a student owns, and I'm their parent or guardian (practice mode,
+    // "View as", Dec 2026); not a student aged 16 or over who signed up themselves
+    function forMyStudent(packId) {
+      let owner = firestore.get(/databases/(default)/documents/content/$(packId)).data.get('ownerUid', '');
+      let s = firestore.get(/databases/(default)/documents/users/$(owner)).data;
+      return owner != ''
+        && (s.get('parentUid', '') == request.auth.uid || request.auth.uid in s.get('guardianIds', []))
+        && s.get('ageBand', '') != '16+';
+    }
+
     match /content/{packId}/{allPaths=**} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && (isAdmin() || ownsPack(packId))
+      allow write: if request.auth != null && (isAdmin() || ownsPack(packId) || forMyStudent(packId))
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(png|jpeg|gif|webp)');
-      allow delete: if request.auth != null && (isAdmin() || ownsPack(packId));
+      allow delete: if request.auth != null && (isAdmin() || ownsPack(packId) || forMyStudent(packId));
     }
     // Pictures in the news email (Admin → News email → Insert a picture).
     // Email apps load them through the download link Storage gives out.

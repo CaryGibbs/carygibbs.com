@@ -9,6 +9,13 @@
 // So a quiz, XP, reviews, a weekly goal or a changed theme all look real
 // while practising, but nothing reaches the student's account.
 // Anything the adult isn't allowed to read just comes back empty.
+//
+// The exception (Dec 2026): when the adult is the student's parent or
+// guardian (not for a 16+ student who signed up themselves) or an admin,
+// revision they make or snap as the student is real: anything in content/
+// (packs, subjects, topics, questions, notes, flashcard sets) and the
+// student's pack and test fields (REAL_FIELDS). auth.js switches this on
+// (LL_PRACTICE.realCreate) once it knows who the adult is.
 // ============================================================
 import * as R from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 export * from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
@@ -19,6 +26,17 @@ const KEY = 'llpr:' + STUDENT + ':fs';
 const ss = (() => { try { return window.sessionStorage; } catch (e) { return null; } })();
 
 export const Timestamp = R.Timestamp;
+
+// ── What's real in practice mode (see above) ──
+const REAL_FIELDS = ['groupIds', 'groupId', 'packIds', 'selfPackIds', 'ownPackIds', 'myPackId', 'plan', 'examInsights'];
+const realOn = () => window.LL_PRACTICE?.realCreate === true;
+const realContent = path => realOn() && /^content\//.test(path);
+const studentPath = path => path === 'users/' + STUDENT;
+let toldReal = false;
+function tellReal() {
+  if (toldReal) return; toldReal = true;
+  window.LL_PRACTICE?.note?.('Saved to their account: revision you make or snap in practice mode is kept. Quizzes, scores and settings still aren\u2019t.');
+}
 let DB = null;   // the real Firestore instance
 export function initializeFirestore(app, opts) { DB = R.initializeFirestore(app, opts); return DB; }
 export function getFirestore(app) { DB = R.getFirestore(app); return DB; }
@@ -214,7 +232,26 @@ function deepMerge(a, b) {
   }
   return out;
 }
+// Practice sentinels → the real SDK's, for a real write
+function toReal(v) {
+  if (v === DEL) return R.deleteField();
+  if (v === TS) return R.serverTimestamp();
+  if (v?.__llpr === 'union') return R.arrayUnion(...v.v);
+  if (v?.__llpr === 'remove') return R.arrayRemove(...v.v);
+  if (v?.__llpr === 'inc') return R.increment(v.n);
+  if (v instanceof R.Timestamp || v === null || typeof v !== 'object') return v;
+  if (Array.isArray(v)) return v.map(toReal);
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toReal(x)]));
+}
+// A real update from { key or 'a.b' or FieldPath-joined: value }
+function realUpdateArgs(data) {
+  const a = [];
+  for (const [k, v] of Object.entries(data)) { a.push(k.includes('\u0000') ? new R.FieldPath(...k.split('\u0000')) : k, toReal(v)); }
+  return a;
+}
+
 export async function setDoc(ref, data, opts) {
+  if (realContent(ref.path)) { copy.delete(ref.path); tellReal(); return R.setDoc(ref, toReal(data), opts || {}); }
   let next;
   if (opts?.merge || opts?.mergeFields) next = deepMerge(await base(ref), data);
   else next = resolve(data);
@@ -226,6 +263,40 @@ export async function updateDoc(ref, data, ...more) {
     for (let i = 0; i < a.length; i += 2) o[a[i] instanceof FieldPath ? a[i].segs.join('\u0000') : a[i]] = a[i + 1];
     data = o;
   }
+  if (realContent(ref.path)) {
+    copy.delete(ref.path); tellReal();
+    const [k0, v0, ...rest] = realUpdateArgs(data);
+    return R.updateDoc(ref, k0, v0, ...rest);
+  }
+  // The student's own record: pack and test fields are real, the rest practice
+  if (realOn() && studentPath(ref.path)) {
+    const real = {}, prac = {};
+    for (const [k, v] of Object.entries(data)) (REAL_FIELDS.includes(k.split(/\u0000|\./)[0]) ? real : prac)[k] = v;
+    // (a page tidying a field to the value it already has isn't a change: no real write)
+    if (Object.keys(real).length) {
+      const now = await R.getDoc(ref).then(x => x.data() || {}).catch(() => ({}));
+      for (const [k, v] of Object.entries(real)) {
+        if (v && typeof v === 'object' && (v.__llpr || v === DEL || v === TS)) continue;
+        const cur = (k.includes('\u0000') ? k.split('\u0000') : k.split('.')).reduce((a, x) => a?.[x], now);
+        if (same(cur, v)) delete real[k];
+      }
+    }
+    // packIds on its own is the page tidying a derived list (Home does it on
+    // opening): practice only. With a pack change it goes along for real.
+    if (Object.keys(real).length && Object.keys(real).every(k => k.split(/\u0000|\./)[0] === 'packIds')) { Object.assign(prac, real); for (const k in real) delete real[k]; }
+    if (Object.keys(real).length) {
+      const [k0, v0, ...rest] = realUpdateArgs(real);
+      await R.updateDoc(ref, k0, v0, ...rest);
+      tellReal();
+      if (copy.has(ref.path) && copy.get(ref.path)) {          // keep this window's copy in step
+        const out = clone(copy.get(ref.path));
+        for (const [k, v] of Object.entries(real)) setPath(out, k.includes('\u0000') ? k.split('\u0000') : k.split('.'), v);
+        copy.set(ref.path, out); changed(ref.path);
+      }
+    }
+    if (!Object.keys(prac).length) return;
+    data = prac;
+  }
   const cur = await base(ref);
   if (cur === null) { const e = new Error('No document to update (practice mode)'); e.code = 'not-found'; throw e; }
   const out = clone(cur);
@@ -233,7 +304,10 @@ export async function updateDoc(ref, data, ...more) {
   copy.set(ref.path, out); changed(ref.path);
 }
 export async function addDoc(col, data) { const r = R.doc(col); await setDoc(r, data); return r; }
-export async function deleteDoc(ref) { copy.set(ref.path, null); changed(ref.path); }
+export async function deleteDoc(ref) {
+  if (realContent(ref.path)) { copy.delete(ref.path); tellReal(); return R.deleteDoc(ref); }
+  copy.set(ref.path, null); changed(ref.path);
+}
 export function writeBatch() {
   const ops = [];
   const b = {

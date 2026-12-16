@@ -129,13 +129,14 @@ function showPracticeBar(student, viewer, viewerProfile) {
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const acc = settingsAccess(viewer.uid, viewerProfile, student);
   const teacherOnly = hasRole(viewerProfile, 'teacher') && !acc.show;
+  const real = window.LL_PRACTICE?.realCreate === true;
   const ai = teacherOnly ? 'AI marking and hints use your AI allowance.' : hasRole(viewerProfile, 'admin') && !acc.guardian ? 'AI marking and hints use your AI allowance.' : 'AI marking and hints use your family’s AI allowance.';
   const bar = document.createElement('div');
   bar.id = 'llpr-bar';
   bar.setAttribute('role', 'region');
   bar.setAttribute('aria-label', 'Practice mode');
   bar.innerHTML = `<span class="llpr-who"><span class="llpr-tag">Practice mode</span><span><i data-icon="eye"></i> Viewing as ${esc(first)}</span></span>
-    <span class="llpr-sub" title="${esc(ai)}">Try anything: nothing here is saved to ${esc(first)}’s account.</span>
+    <span class="llpr-sub" title="${esc(ai)}">${real ? `Quizzes, scores and settings aren’t saved. Revision you make or snap is.` : `Try anything: nothing here is saved to ${esc(first)}’s account.`}</span>
     <span class="llpr-btns">
       ${acc.show ? `<button type="button" class="llpr-settings">${acc.canSet ? `Change ${esc(first)}’s settings` : `See ${esc(first)}’s settings`}</button>` : ''}
       <button type="button" class="llpr-restart" title="Back to ${esc(first)}’s real account, forgetting what you tried here">Start again</button>
@@ -159,7 +160,9 @@ function showPracticeBar(student, viewer, viewerProfile) {
   try {
     if (!sessionStorage.getItem('llpr:told')) {
       sessionStorage.setItem('llpr:told', '1');
-      setTimeout(() => window.LL_PRACTICE?.note?.(`You’re seeing exactly what ${first} sees. Try anything: quizzes, settings, rewards. Nothing is saved, and nothing is sent. ${ai}`), 700);
+      setTimeout(() => window.LL_PRACTICE?.note?.(real
+        ? `You’re seeing exactly what ${first} sees. Quizzes, scores, rewards and settings here are practice only. Revision you make or snap (packs, flashcards, tests and marked papers) is saved to ${first}’s account. ${ai}`
+        : `You’re seeing exactly what ${first} sees. Try anything: quizzes, settings, rewards. Nothing is saved, and nothing is sent. ${ai}`), 700);
     }
   } catch (e) {}
 }
@@ -280,6 +283,10 @@ async function startPractice(user) {
     clearPractice(); window.location.replace(viewerProfile && viewsOf(viewerProfile).length ? VIEW_HOME_OF(viewerProfile) : 'login.html'); return null;
   }
   _practice = { viewer, viewerProfile, student: { id: P.studentUid, ...student } };
+  // Revision made or snapped here is real for their parents and guardians (not a
+  // 16+ student who signed up themselves) and admins; for teachers it's practice too
+  P.realCreate = settingsAccess(viewer.uid, viewerProfile, student).canSet === true;
+  _practice.realCreate = P.realCreate;
   setLogActor(viewer.uid, viewerProfile, hasRole(viewerProfile, 'admin') ? 'admin' : hasRole(viewerProfile, 'teacher') && !hasRole(viewerProfile, 'parent') ? 'teacher' : 'parent');
   const go = () => showPracticeBar(_practice.student, viewer, viewerProfile);
   document.body ? go() : document.addEventListener('DOMContentLoaded', go);

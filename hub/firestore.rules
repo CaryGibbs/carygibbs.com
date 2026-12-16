@@ -25,7 +25,9 @@ rules_version = '2';
 //     and own packs they can read (not library packs).
 //   Students' own packs (flashcards, and packs made in My packs,
 //   admin.html?mine=student; marked studentMade): their parents and
-//   teachers can read them too, not change them. Students can't offer
+//   teachers can read them too. Their parents and guardians can also make
+//   and change them, as the student, from practice mode (View as, Dec 2026),
+//   except for a student aged 16 or over who signed up themselves. Students can't offer
 //   them for the library. Sets shared with a class live under the teacher's
 //   class (sharedSets): members and the teacher read them.
 //   Private packs given to a student also need the pack's owner to be one
@@ -449,6 +451,21 @@ service cloud.firestore {
         && (d.get('studentMade', false) == true || hasRole(userDoc(d.ownerUid), 'student'))
         && (guardianOf(userDoc(d.ownerUid)) || teacherOf(userDoc(d.ownerUid)));
     }
+    // A student's parent or guardian making revision as them in practice mode
+    // ("View as", Dec 2026): packs the student owns (their flashcards and the
+    // packs they make) can be made and changed by the people who look after
+    // them, except for a student aged 16 or over who signed up themselves.
+    function guardsStudent(id) {
+      return id is string && id != '' && exists(/databases/$(database)/documents/users/$(id))
+        && hasRole(userDoc(id), 'student') && guardianOf(userDoc(id))
+        && userDoc(id).get('ageBand', '') != '16+';
+    }
+    function forMyStudent(d) { return guardsStudent(d.get('ownerUid', '')); }
+    // ...without changing who owns it, where it lives or anything to do with the library
+    function guardianPackEditOK() {
+      return forMyStudent(resource.data) && !libraryPack(resource.data)
+        && !changedKeys().hasAny(['ownerUid', 'visibility', 'studentMade', 'libraryStatus', 'libraryNote', 'libraryApprovedAt', 'sourcePackId', 'sharedFrom', 'sharedBy', 'libraryPackId']);
+    }
     function canReadPack(d, p) { return signedIn() && (officialPack(d) || libraryPack(d) || ownsPack(d) || isAdmin() || givenPack(d, p) || studentPackOfMine(d)); }
     // An owner editing their own (non-library) pack: can't change who owns it or
     // where it lives, can only ask for library review (or withdraw), and can
@@ -467,7 +484,8 @@ service cloud.firestore {
     }
 
     function canWriteInPack(p) {
-      return isAdmin() || (ownsPack(packDoc(p)) && (!libraryPack(packDoc(p)) || request.method == 'delete'));
+      return isAdmin() || (ownsPack(packDoc(p)) && (!libraryPack(packDoc(p)) || request.method == 'delete'))
+        || (forMyStudent(packDoc(p)) && !libraryPack(packDoc(p)));
     }
     // Free sample topics: in a Lobe Limpet (official) pack, a topic marked
     // plusOnly opens its questions and notes only to people with Plus (and
@@ -514,9 +532,14 @@ service cloud.firestore {
       allow create: if safeId(p) && (isAdmin() || (signedIn()
         && (hasRole(userDoc(me()), 'parent') || hasRole(userDoc(me()), 'teacher') || hasRole(userDoc(me()), 'student'))
         && request.resource.data.ownerUid == me()
-        && request.resource.data.visibility == 'private'));
-      allow update: if isAdmin() || ownerEditOK();
-      allow delete: if isAdmin() || ownsPack(resource.data);
+        && request.resource.data.visibility == 'private')
+        // a parent making one as their student (practice mode)
+        || (signedIn() && forMyStudent(request.resource.data)
+            && request.resource.data.visibility == 'private'
+            && request.resource.data.get('studentMade', false) == true
+            && request.resource.data.get('libraryStatus', '') == ''));
+      allow update: if isAdmin() || ownerEditOK() || guardianPackEditOK();
+      allow delete: if isAdmin() || ownsPack(resource.data) || forMyStudent(resource.data);
 
       // Subjects, topics, questions and notes inside the pack. Spelled out
       // level by level (not one {rest=**}) so a topic's questions and notes

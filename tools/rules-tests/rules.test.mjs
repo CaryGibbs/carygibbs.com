@@ -587,3 +587,29 @@ test('a 16+ student with a linked parent chooses Show me how themselves', async 
   await assertSucceeds(updateDoc(doc(as('X'), 'users/X'), { hintsOff: true }));
 });
 test('an admin can change a 16+ student\'s settings (support)', () => assertSucceeds(updateDoc(doc(as('A'), 'users/X'), { look: 'core' })));
+
+// ── Revision made as the student in practice mode (Dec 2026) ──
+// A student's own packs (studentMade, owned by the student): their parent or
+// guardian can make and change them, not for a 16+ student who signed up
+// themselves, and never to change who owns them or offer them for the library.
+const sPack = (owner = 'S', extra = {}) => ({ name: 'My pack', ownerUid: owner, visibility: 'private', studentMade: true, ...extra });
+test('a parent makes a pack as their student', () => assertSucceeds(setDoc(doc(as('P'), 'content/sp1'), sPack())));
+test('another family\'s parent cannot make a pack as someone else\'s student', () => assertFails(setDoc(doc(as('Q'), 'content/sp2'), sPack())));
+test('a teacher cannot make a pack as their student', () => assertFails(setDoc(doc(as('T'), 'content/sp3'), sPack())));
+test('a parent cannot make one already offered to the library', () => assertFails(setDoc(doc(as('P'), 'content/sp4'), sPack('S', { libraryStatus: 'pending' }))));
+test('a parent cannot make a pack as a 16+ student who signed up themselves', async () => {
+  await env.withSecurityRulesDisabled(async ctx => { await updateDoc(doc(ctx.firestore(), 'users/X'), { guardianIds: ['P'] }); });
+  await assertFails(setDoc(doc(as('P'), 'content/sp5'), sPack('X')));
+});
+test('a parent edits their student\'s pack and adds topics', async () => {
+  await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'content/sp6'), sPack()); });
+  await assertSucceeds(updateDoc(doc(as('P'), 'content/sp6'), { name: 'Renamed' }));
+  await assertSucceeds(setDoc(doc(as('P'), 'content/sp6/subjects/chem'), { name: 'Chemistry' }));
+  await assertSucceeds(setDoc(doc(as('P'), 'content/sp6/subjects/chem/topics/t1'), { name: 'Atoms' }));
+  await assertSucceeds(setDoc(doc(as('P'), 'content/sp6/subjects/chem/topics/t1/questions/q1'), { question: 'What is an atom?' }));
+  await assertFails(updateDoc(doc(as('P'), 'content/sp6'), { ownerUid: 'P' }));
+  await assertFails(updateDoc(doc(as('P'), 'content/sp6'), { libraryStatus: 'pending' }));
+  await assertFails(updateDoc(doc(as('Q'), 'content/sp6'), { name: 'Not mine' }));
+  await assertSucceeds(deleteDoc(doc(as('P'), 'content/sp6')));
+});
+test('a parent still cannot change another adult\'s own pack', () => assertFails(updateDoc(doc(as('P'), 'content/packQ'), { name: 'x' })));
