@@ -271,7 +271,9 @@ function renderWeek() {
     </div>
     <div class="pp-legend"><span><i class="qz"></i>Quizzes and reviews</span><span><i class="st"></i>Studying</span>${cmp ? `<span class="pp-cmp">${cmp}</span>` : ''}</div>
     ${subj ? `<div class="pp-line">Most time on: ${subj}</div>` : `<div class="pp-line pp-muted">No revision logged ${n === 0 ? 'yet this week' : 'this week'}.</div>`}
-    <div class="pp-setting">Weekly goal: <b>${esc(goalLabel(w.goal))}</b>${n === 0 && wi?.pending ? `, ${esc(wi.pending.label)} from Monday` : ''} <button type="button" class="pp-edit" data-manage="goals">Change goal or pause a week</button></div>`;
+    <div class="pp-setting">${n === 0 && wi?.pending
+      ? `Weekly goal this week: <b>${esc(goalLabel(w.goal))}</b>. Changing to <b>${esc(wi.pending.label)}</b> from Monday ${esc(short(wi.pending.from))}, as ${esc(first)} had already revised this week.`
+      : `Weekly goal: <b>${esc(goalLabel(w.goal))}</b>`} <button type="button" class="pp-edit" data-manage="goals">Change goal or pause a week</button></div>`;
 }
 
 // Last 4 weeks against the 4 before, and a small bar for each of the last 8 weeks
@@ -341,8 +343,14 @@ function attentionItems() {
   else if (off >= 3) items.push({ p: 1, kind: 'quiet', text: `No revision since ${off === 3 ? '3 days ago' : short(lastDay)}.`, nudge: 'Got 10 minutes for a quick quiz later?' });
   // A shaky topic: 2+ quizzes in the last 4 weeks averaging under 60%
   const topics = {};
+  const CHOSEN = /^\d+ of \d+ topics?: /;   // quiz.html names a quiz on chosen topics "2 of 12 topics: Coasts, Rivers"
   (profile.sessions || []).filter(s => s?.date >= now - 28 * DAY && !isReview(s) && (s.topicId || (s.topic && s.topic !== s.subject))).forEach(s => {
-    const k = s.topicId || s.topic; const t = topics[k] = topics[k] || { name: s.topic || 'A topic', subject: s.subject || '', l: [] }; t.l.push(s.pct || 0);
+    let name = s.topic || 'A topic', k = s.topicId || s.topic;
+    if (CHOSEN.test(name)) {
+      if (!(Array.isArray(s.tids) && s.tids.length === 1) || /^1 of/.test(name) === false) return;   // several topics: not one topic's score
+      name = name.replace(CHOSEN, ''); k = s.tids[0];
+    }
+    const t = topics[k] = topics[k] || { name, subject: s.subject || '', l: [] }; t.l.push(s.pct || 0);
   });
   const weak = Object.values(topics).filter(t => t.l.length >= 2).map(t => ({ ...t, a: avg(t.l) })).filter(t => t.a < 60).sort((a, b) => a.a - b.a)[0];
   if (weak) items.push({ p: 2, kind: 'topic', topic: weak,
