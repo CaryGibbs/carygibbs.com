@@ -232,6 +232,21 @@ export function latestTest(profile, days = 30, now = Date.now()) {
     return now - Math.max(dayMs, x.at) < days * 86400000 || Number(x.ins?.focusUntil) > now;
   });
   if (!t) return null;
+  return withPrev(t, list);
+}
+// The test before it in the same subject, and the change since
+function withPrev(t, list) {
   const prev = t.subjectId && t.pct !== null ? list.find(x => x !== t && x.subjectId === t.subjectId && x.pct !== null && x.day <= t.day) : null;
   return { ...t, prev: prev || null, delta: prev ? Math.round((t.pct - prev.pct) * 100) : null };
+}
+// The latest round of tests, not just the newest one (Dec 2026): schools often test several
+// subjects over the same week or two, so this is every test within `span` days of the newest
+// recent one, plus any older one whose areas to work on are still in focus. Latest first.
+export function recentTests(profile, { days = 30, span = 14, now = Date.now() } = {}) {
+  const list = pastTests(profile);
+  const latest = latestTest(profile, days, now);
+  if (!latest) return [];
+  const from = new Date(latest.day + 'T12:00:00').getTime() - span * 86400000;
+  return list.filter(x => new Date(x.day + 'T12:00:00').getTime() >= from || Number(x.ins?.focusUntil) > now)
+    .map(x => withPrev(x, list));
 }

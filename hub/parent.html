@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261216q"></script>
+  <script src="dev-flag.js?v=20261216r"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261216q">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261216q">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261216q">
-  <link rel="manifest" href="manifest.webmanifest?v=20261216q">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261216r">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261216r">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261216r">
+  <link rel="manifest" href="manifest.webmanifest?v=20261216r">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261216q">
-  <script src="icons.js?v=20261216q"></script>
-  <link rel="stylesheet" href="stats.css?v=20261216q">
+  <link rel="stylesheet" href="theme.css?v=20261216r">
+  <script src="icons.js?v=20261216r"></script>
+  <link rel="stylesheet" href="stats.css?v=20261216r">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -235,6 +235,21 @@
     .child-test .ct-main { font-size: 0.9rem; min-width: 0; } .child-test .ct-sub { font-size: 0.78rem; color: var(--color-text-muted); align-self: center; white-space: nowrap; }
     .child-test .ct-delta { font-family: var(--font-ui); font-size: 0.74rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--color-surface-2); }
     .child-test .ct-delta.up { color: #0d8a7c; background: rgba(13,138,124,.14); } .child-test .ct-delta.down { color: #b4502f; background: rgba(217,87,63,.12); }
+    /* Several recent tests on a student's card (Dec 2026) */
+    .child-tests { margin: 12px 0 0; padding: 8px 10px 6px; border-radius: 12px; color: var(--color-text);
+      background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface)); border: 1px solid color-mix(in srgb, var(--color-primary) 30%, transparent); }
+    .child-tests .cts-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 0 2px 4px; }
+    .child-tests .ct-k { font-family: var(--font-ui); font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-primary); }
+    .child-tests .cts-sum { font-size: 0.78rem; color: var(--color-text-muted); }
+    .child-tests .ct-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
+      background: var(--color-surface); border: 1px solid transparent; border-radius: 9px; padding: 6px 9px; margin: 3px 0; }
+    .child-tests .ct-row:hover, .child-tests .ct-row:focus-visible { border-color: var(--color-primary); }
+    .child-tests .ct-main { font-size: 0.86rem; min-width: 0; } .child-tests .ct-sub { font-size: 0.76rem; color: var(--color-text-muted); white-space: nowrap; }
+    .child-tests .ct-delta { font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--color-surface-2); }
+    .child-tests .ct-delta.up { color: #0d8a7c; background: rgba(13,138,124,.14); } .child-tests .ct-delta.down { color: #b4502f; background: rgba(217,87,63,.12); }
+    .child-tests .cts-more { display: block; padding: 4px 2px 2px; font-size: 0.8rem; font-weight: 700; color: var(--color-primary); text-decoration: none; }
+    .child-tests .cts-more:hover { text-decoration: underline; }
+    @media (max-width: 480px) { .child-tests .ct-row { grid-template-columns: 1fr; } }
     /* ── Student cards (Dec 2026): is my student on track? ── */
     .pc-cards { display: grid; grid-template-columns: repeat(var(--pc-cols, 2), minmax(0, 1fr)); gap: 14px; margin-bottom: var(--space-lg); }
     @media (max-width: 1100px) { .pc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -330,7 +345,7 @@
       .home-perks { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
     .home-perk { font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--color-primary-glow); color: var(--color-text); }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261216q">
+  <link rel="stylesheet" href="ui.css?v=20261216r">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -653,50 +668,50 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261216q';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261216q';
-import { openAddTest } from './add-test.js?v=20261216q';
-import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261216q';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261216q';
-import { showPlusUpsell } from './plus.js?v=20261216q';
-import { mountCodeBox } from './code-box.js?v=20261216q';
-import { marksFullThisWeek } from './marks.js?v=20261216q';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261216q';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261216q';
-import { sendStudentSetup } from './mail.js?v=20261216q';
-import { checkPasswordStrength } from './password-check.js?v=20261216q';
-import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261216q';
-import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, goalOptionsHtml, parseGoalValue, goalLabel, minsText, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261216q';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261216q';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261216q';
-import { logEvent } from './log.js?v=20261216q';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261216q';
-import { subjectColour, LOOKS, autoLook } from './looks.js?v=20261216q';
-import { LOBEY_LEVELS } from './lobey.js?v=20261216q';
-import { settingChanges, noteFields, ownSettings } from './student-settings.js?v=20261216q';
-import { nextExam } from './plan.js?v=20261216q';
-import { openInviteDialog } from './invite.js?v=20261216q';
-import { fmtTime } from './stats.js?v=20261216q';
-import { writePracticeQuestions } from './fix-tests.js?v=20261216q';
-import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261216q';
-import { freshenNames } from './fresh-names.js?v=20261216q';
-import { dueEntries, scheduledCount } from './srs.js?v=20261216q';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261216q';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261216q';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261216q';
-import { openPaper } from './paper.js?v=20261216q';
-import { packKindOf, packTagHtml, addPackTagCss } from './pack-kinds.js?v=20261216q';
-import { openPaperInsights, insightsLineHtml, addCss as addPaperInsightsCss } from './paper-insights.js?v=20261216q';
-import { examKeyOf, latestTest } from './paper-insights-core.js?v=20261216q';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261216q';
-import { mountSubjectChooser, levelFromYear, requestSubject } from './subject-setup.js?v=20261216q';
-import { openDeleteAccount } from './account.js?v=20261216q';
-import { openPasswordHelp } from './password-help.js?v=20261216q';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261216q';
-import { workerAction } from './ai.js?v=20261216q';
-import { linksChanged } from './links.js?v=20261216q';
-import { mountCalendar } from './calendar.js?v=20261216q';
-import { mountMyRequests } from './my-requests.js?v=20261216q';
+import { auth, db } from './firebase-config.js?v=20261216r';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261216r';
+import { openAddTest } from './add-test.js?v=20261216r';
+import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261216r';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261216r';
+import { showPlusUpsell } from './plus.js?v=20261216r';
+import { mountCodeBox } from './code-box.js?v=20261216r';
+import { marksFullThisWeek } from './marks.js?v=20261216r';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261216r';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261216r';
+import { sendStudentSetup } from './mail.js?v=20261216r';
+import { checkPasswordStrength } from './password-check.js?v=20261216r';
+import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261216r';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, goalOptionsHtml, parseGoalValue, goalLabel, minsText, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261216r';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261216r';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261216r';
+import { logEvent } from './log.js?v=20261216r';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261216r';
+import { subjectColour, LOOKS, autoLook } from './looks.js?v=20261216r';
+import { LOBEY_LEVELS } from './lobey.js?v=20261216r';
+import { settingChanges, noteFields, ownSettings } from './student-settings.js?v=20261216r';
+import { nextExam } from './plan.js?v=20261216r';
+import { openInviteDialog } from './invite.js?v=20261216r';
+import { fmtTime } from './stats.js?v=20261216r';
+import { writePracticeQuestions } from './fix-tests.js?v=20261216r';
+import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261216r';
+import { freshenNames } from './fresh-names.js?v=20261216r';
+import { dueEntries, scheduledCount } from './srs.js?v=20261216r';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261216r';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261216r';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261216r';
+import { openPaper } from './paper.js?v=20261216r';
+import { packKindOf, packTagHtml, addPackTagCss } from './pack-kinds.js?v=20261216r';
+import { openPaperInsights, insightsLineHtml, addCss as addPaperInsightsCss } from './paper-insights.js?v=20261216r';
+import { examKeyOf, recentTests } from './paper-insights-core.js?v=20261216r';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261216r';
+import { mountSubjectChooser, levelFromYear, requestSubject } from './subject-setup.js?v=20261216r';
+import { openDeleteAccount } from './account.js?v=20261216r';
+import { openPasswordHelp } from './password-help.js?v=20261216r';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261216r';
+import { workerAction } from './ai.js?v=20261216r';
+import { linksChanged } from './links.js?v=20261216r';
+import { mountCalendar } from './calendar.js?v=20261216r';
+import { mountMyRequests } from './my-requests.js?v=20261216r';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -732,7 +747,7 @@ requireAuth((user, profile) => {
     window.location.href = 'login.html'; return;
   }
   parentUid = user.uid;
-  import('./confirm-note.js?v=20261216q').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261216r').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
   // Streak repair / shield rules set by the admin; redraw cards once known
   Promise.all([loadStreakSettings(), loadPlanSettings()]).then(() => { if (Object.keys(childrenData || {}).length) renderChildren(); });
   mountShell(user, profile, { view: 'parent', active: currentSection() === 'students' ? 'children' : 'home' });
@@ -1345,16 +1360,40 @@ window.toggleMore = btn => {
 };
 document.addEventListener('click', e => { if (!e.target.closest('.more-wrap')) closeMores(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMores(); });
-// The newest test on a student's card (last 30 days, or still being worked on): opens its marked paper
+// The latest round of tests on a student's card (Dec 2026: was the newest test only, which hid the
+// rest when a school tests every subject in the same fortnight). One test: as before. Several: a
+// short summary, then a row each (up to 4) that opens its marked paper, and a link to the rest.
+const testRes = t => t.e.result || (t.ins && t.ins.of ? `${t.ins.got}/${t.ins.of}` : '');
+const testDelta = t => t.delta !== null ? ` <span class="ct-delta ${t.delta > 0 ? 'up' : t.delta < 0 ? 'down' : ''}">${t.delta > 0 ? '▲' : t.delta < 0 ? '▼' : '='} ${Math.abs(t.delta)}%</span>` : '';
+function testSub(t) {
+  const i = t.ins, nFocus = (i?.focus || []).length, nGet = (i?.getting || []).length, inFocus = Number(i?.focusUntil) > Date.now();
+  return i ? (nFocus ? `${nFocus} to work on${inFocus ? ', in focus' : ''}` : nGet ? `${nGet} getting there${inFocus ? ', in focus' : ''}` : (i.strengths || []).length ? 'All going well' : 'See the paper') : 'Add the marked paper';
+}
 function latestTestHtml(child, uid, withName = false) {
-  const t = latestTest(child); if (!t) return '';
-  const i = t.ins, nFocus = (i?.focus || []).length, nGet = (i?.getting || []).length;
-  const res = t.e.result || (i && i.of ? `${i.got}/${i.of}` : '');
-  return `<button type="button" class="child-test" data-test-uid="${esc(uid)}" data-test-key="${esc(t.key)}">
-    <span class="ct-k">📄 ${withName ? `${esc((child.name || 'Student').split(' ')[0])}'s latest test` : 'Latest test'}</span>
-    <span class="ct-main"><strong>${esc(t.e.name || 'Test')}</strong>${res ? ` · ${esc(res)}` : ''}${t.delta !== null ? ` <span class="ct-delta ${t.delta > 0 ? 'up' : t.delta < 0 ? 'down' : ''}">${t.delta > 0 ? '▲' : t.delta < 0 ? '▼' : '='} ${Math.abs(t.delta)}%</span>` : ''}</span>
-    <span class="ct-sub">${i ? (nFocus ? `${nFocus} to work on${Number(i.focusUntil) > Date.now() ? ', in focus' : ''}` : nGet ? `${nGet} getting there${Number(i.focusUntil) > Date.now() ? ', in focus' : ''}` : (i.strengths || []).length ? 'All going well' : 'See the paper') : 'Add the marked paper'} ›</span>
+  const list = recentTests(child); if (!list.length) return '';
+  const first = esc((child.name || 'Student').split(' ')[0]);
+  if (list.length === 1) {
+    const t = list[0], res = testRes(t);
+    return `<button type="button" class="child-test" data-test-uid="${esc(uid)}" data-test-key="${esc(t.key)}">
+    <span class="ct-k">📄 ${withName ? `${first}'s latest test` : 'Latest test'}</span>
+    <span class="ct-main"><strong>${esc(t.e.name || 'Test')}</strong>${res ? ` · ${esc(res)}` : ''}${testDelta(t)}</span>
+    <span class="ct-sub">${testSub(t)} ›</span>
   </button>`;
+  }
+  // Several: average of the ones with a mark, and how many have areas to work on
+  const marked = list.filter(t => t.pct !== null);
+  const avg = marked.length ? Math.round(100 * marked.reduce((a, t) => a + t.pct, 0) / marked.length) : null;
+  const toWork = list.filter(t => (t.ins?.focus || []).length).length;
+  const waiting = list.filter(t => !t.ins).length;
+  const bits = [avg !== null ? `average ${avg}%` : '', toWork ? `${toWork} with topics to work on` : '', waiting ? `${waiting} paper${waiting === 1 ? '' : 's'} to add` : ''].filter(Boolean);
+  const SHOW = 4, more = list.length - SHOW;
+  return `<div class="child-tests">
+    <div class="cts-h"><span class="ct-k">📄 ${withName ? `${first}'s recent tests` : 'Recent tests'} · ${list.length}</span>${bits.length ? `<span class="cts-sum">${bits.join(' · ')}</span>` : ''}</div>
+    ${list.slice(0, SHOW).map(t => { const res = testRes(t); return `<button type="button" class="ct-row" data-test-uid="${esc(uid)}" data-test-key="${esc(t.key)}">
+      <span class="ct-main"><strong>${esc(t.e.name || 'Test')}</strong>${res ? ` · ${esc(res)}` : ''}${testDelta(t)}</span>
+      <span class="ct-sub">${testSub(t)} ›</span></button>`; }).join('')}
+    ${more > 0 ? `<a class="cts-more" href="#progress/${esc(uid)}/tests">See all ${list.length} in ${first}'s Tests ›</a>` : `<a class="cts-more" href="#progress/${esc(uid)}/tests">All of ${first}'s tests ›</a>`}
+  </div>`;
 }
 function openTestFrom(btn) {
   const uid = btn.dataset.testUid, child = childrenData[uid]; if (!child) return;
@@ -1364,7 +1403,7 @@ function openTestFrom(btn) {
     onSaved: (plan, ins) => { child.plan = plan; child.examInsights = { ...(child.examInsights || {}), [examKeyOf(ex)]: ins };
       liveStats[uid] = { ...(liveStats[uid] || {}), plan, examInsights: child.examInsights }; renderChildren(); } });
 }
-document.addEventListener('click', ev => { const b = ev.target.closest?.('.child-test'); if (b) openTestFrom(b); });
+document.addEventListener('click', ev => { const b = ev.target.closest?.('.child-test, .ct-row'); if (b) openTestFrom(b); });
 function renderChildren() {
   if (progressWaiting && currentSection() === 'progress') setTimeout(showSection, 0);
   if (childrenLoaded && currentSection() === 'progress' && !childrenData[progressRoute().uid]) { manageDirty = false; homeManageBox(); location.hash = 'students'; }
@@ -2392,6 +2431,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261216q"></script>
+<script src="site.js?v=20261216r"></script>
 </body>
 </html>
