@@ -127,6 +127,14 @@
     .manage-modal .mpanels { flex: 1; min-height: 0; overflow-y: auto; margin: 0 calc(-1 * var(--space-xl)); padding: 0 var(--space-xl); }
     @media (max-width: 600px) { #modal-manage { padding-top: 16px; } .manage-modal { height: calc(100vh - 32px); height: calc(100dvh - 32px); max-height: none; } }
     .manage-modal .modal-header { margin-bottom: var(--space-sm); }
+    /* Manage on the student's page: the Settings tab (Dec 2026) */
+    .manage-modal.inline { max-width: none; width: 100%; height: auto; max-height: none; overflow: visible; transform: none !important; animation: none;
+      box-shadow: var(--shadow-card) !important; border: 1px solid var(--color-border); border-radius: var(--radius-card) !important; background: var(--color-surface); padding: 6px 24px 0; }
+    .manage-modal.inline .modal-header { display: none; }
+    .manage-modal.inline .mtabs { margin: 0 -24px var(--space-lg); padding: 0 12px; }
+    .manage-modal.inline .mpanels { overflow: visible; margin: 0; padding: 0 0 var(--space-md); }
+    .manage-modal.inline .manage-foot { position: sticky; bottom: 0; z-index: 5; margin: 0 -24px; padding: 12px 24px; border-radius: 0 0 var(--radius-card) var(--radius-card); box-shadow: 0 -6px 16px rgba(28,25,23,0.06); }
+    @media (max-width: 600px) { .manage-modal.inline { padding: 4px 16px 0; } .manage-modal.inline .mtabs { margin: 0 -16px var(--space-md); } .manage-modal.inline .manage-foot { margin: 0 -16px; padding: 12px 16px; } }
     .mtabs { display: flex; gap: 2px; border-bottom: 1px solid var(--color-border); margin: 0 calc(-1 * var(--space-xl)) var(--space-lg); padding: 0 var(--space-lg); overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
     .mtabs::-webkit-scrollbar { display: none; }
     .mtabs button { flex-shrink: 0; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 11px 12px; font: 600 0.88rem var(--font-ui); color: var(--color-text-muted); cursor: pointer; white-space: nowrap; }
@@ -199,6 +207,17 @@
     .group-chip-add:hover { background: var(--color-primary-glow); }
 
     /* ── Progress page: parent-progress.js (FB-129) ───────── */
+    .stu-list { display: flex; flex-direction: column; gap: 10px; max-width: 900px; }
+    .stu-row { display: grid; grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 14px 18px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); text-decoration: none; color: var(--color-text); }
+    .stu-row:hover { border-color: var(--color-primary); }
+    .stu-row:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+    .stu-av { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-family: var(--font-heading); }
+    .stu-who, .stu-fig { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .stu-who b { font-size: 1.02rem; } .stu-fig b { font-size: 0.9rem; font-weight: 600; }
+    .stu-who small, .stu-fig small { font-size: 0.8rem; color: var(--color-text-muted); }
+    .stu-go { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 0.86rem; color: var(--color-primary); }
+    .stu-go svg { width: 16px; height: 16px; }
+    @media (max-width: 640px) { .stu-row { grid-template-columns: auto 1fr auto; } .stu-fig { grid-column: 2 / 4; grid-row: 2; } }
     .session-types { font-size: 0.72rem; color: var(--color-text-muted); }
     .child-test { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; width: 100%; text-align: left; font: inherit; cursor: pointer; margin: 0 0 var(--space-md);
       background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface)); border: 1px solid color-mix(in srgb, var(--color-primary) 30%, transparent); border-radius: 12px; padding: 9px 12px; color: var(--color-text); }
@@ -347,7 +366,7 @@
     <div class="panel-header">
       <div>
         <div class="panel-title">My students</div>
-        <div class="panel-subtitle">Manage accounts, choose revision packs and track progress.</div>
+        <div class="panel-subtitle">Open a student to see how they're doing and change their settings.</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-secondary" onclick="openInvite()"><i data-icon="user-plus"></i> Invite a parent</button>
@@ -541,7 +560,7 @@
     </div>
     </div>
     <div class="modal-footer manage-foot"><span class="manage-foot-note">Changes on any tab save together.</span>
-      <button class="btn btn-ghost" onclick="closeModal('modal-manage')">Cancel</button>
+      <button class="btn btn-ghost" onclick="cancelManage()">Undo changes</button>
       <button class="btn btn-primary" id="btn-save-child" onclick="saveChild()">Save changes</button>
     </div>
   </div>
@@ -595,6 +614,7 @@
   function openInvite(fromManage) { window._openInvite && window._openInvite(fromManage); }
   function resetProgress()       { window._resetProgress && window._resetProgress(); }
   function openProgressModal(id) { window._openProgressModal && window._openProgressModal(id); }
+  function cancelManage()        { window._cancelManage && window._cancelManage(); }
   function viewAs(id)            { window._viewAs && window._viewAs(id); }
   function openNotifyModal(id)   { window._openNotifyModal && window._openNotifyModal(id); }
   function sendNotification()    { window._sendNotification && window._sendNotification(); }
@@ -618,14 +638,14 @@ import { checkPasswordStrength } from './password-check.js?v=20261214x';
 import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261214x';
 import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, goalOptionsHtml, parseGoalValue, goalLabel, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261216c';
 import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261214x';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261215a';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261216a';
 import { logEvent } from './log.js?v=20261214x';
 import { lobeyImg, lobeySays } from './lobey.js?v=20261216a';
 import { subjectColour } from './looks.js?v=20261216a';
 import { nextExam } from './plan.js?v=20261214x';
 import { openInviteDialog } from './invite.js?v=20261214x';
 import { fmtTime } from './stats.js?v=20261214x';
-import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261216c';
+import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261216e';
 import { freshenNames } from './fresh-names.js?v=20261214x';
 import { dueEntries, scheduledCount } from './srs.js?v=20261214x';
 import { MODES, LEVELS, levelFor, goalStatus, planSummary, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261214x';
@@ -744,9 +764,10 @@ window.goPack = (packId, start) => {
 // Manage student, opened on a tab: packs · goals · exams · account · family
 // ('exams' also starts a new exam row, as before)
 window.openManageAt = (uid, where) => {
+  if (where === 'exams') pendingAddExam = true;   // a new exam row once Settings → Tests is showing
   window._openManageModal(uid, where === 'exams' ? 'exams' : where);
-  if (where === 'exams') setTimeout(() => { document.getElementById('btn-add-exam')?.click(); manageDirty = false; }, 80);
 };
+let pendingAddExam = false;
 /* ── Manage student: tabs, and a check before closing with unsaved changes ── */
 const MTABS = ['packs', 'goals', 'exams', 'account', 'family'];
 let manageDirty = false;
@@ -760,10 +781,10 @@ function showManageTab(tab, focus = false) {
   const b = document.getElementById('mtab-' + tab);
   b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   if (focus) b.focus();
-  document.querySelector('#modal-manage .mpanels').scrollTop = 0;
+  document.querySelector('.manage-modal .mpanels').scrollTop = 0;
 }
 {
-  const bar = document.querySelector('#modal-manage .mtabs');
+  const bar = document.querySelector('.manage-modal .mtabs');
   bar.addEventListener('click', e => { const b = e.target.closest('[data-mtab]'); if (b) showManageTab(b.dataset.mtab); });
   bar.addEventListener('keydown', e => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
@@ -773,7 +794,7 @@ function showManageTab(tab, focus = false) {
     showManageTab(MTABS[next], true);
   });
   // Anything a person changes (not the separate Share box) counts as unsaved
-  const m = document.getElementById('modal-manage');
+  const m = document.querySelector('.manage-modal');   // wherever it is (the Settings tab)
   const mark = e => { if (e.isTrusted && !e.target.closest('#mpanel-family')) manageDirty = true; };
   m.addEventListener('input', mark); m.addEventListener('change', mark);
   m.addEventListener('click', e => { if (e.isTrusted && e.target.closest('#manage-theme-grid, #manage-exams button, #btn-add-exam')) manageDirty = true; });
@@ -823,7 +844,7 @@ function parentSteps(kids) {
       // They have my pack already, it just has no questions yet: step 3 is the fix
       text: needing && packsOf(needing).length
         ? `${esc(needing.first)} has ${packsOf(needing).length === 1 ? 'your pack' : 'your packs'}, but there are no quiz questions in ${packsOf(needing).length === 1 ? 'it' : 'them'} yet. Make questions (step 3) and this ticks itself off.`
-        : `Tick the pack in Manage, so it's there when ${firstName} signs in.`,
+        : `Tick the pack in their Settings, so it's there when ${firstName} signs in.`,
       done: kids.length > 0 && kids.every(k => packsOf(k).some(usablePack)),
       doneText: kids.length === 1 ? `${firstName} has a pack to revise from.` : 'Everyone has a pack to revise from.',
       actions: first ? [{ label: `Choose packs for ${esc(needing.first)}`, primary: !packsOf(needing).length, act: () => openManageAt(needing.uid, 'packs') }] : [] },
@@ -914,9 +935,16 @@ function currentSection() {
   if (/^progress\/[A-Za-z0-9_-]{1,64}/.test(h)) return 'progress';
   return h === 'students' ? 'students' : 'home';
 }
-function progressRoute() { const [, uid = '', tab = ''] = location.hash.replace('#', '').split('/'); return { uid, tab }; }
-let lastSection = null, lastProgressUid = null, progressWaiting = false, childrenLoaded = false;
+function progressRoute() { const [, uid = '', tab = '', sub = ''] = location.hash.replace('#', '').split('/'); return { uid, tab, sub }; }
+let lastSection = null, lastProgressUid = null, progressWaiting = false, childrenLoaded = false, lastHash = location.hash;
 function showSection() {
+  // Leaving Settings with changes not saved: check first
+  const was = lastHash; lastHash = location.hash;
+  const leavingSettings = /^#progress\/[^/]+\/settings/.test(was || '') && (location.hash.split('/').slice(0, 3).join('/') !== was.split('/').slice(0, 3).join('/'));
+  if (leavingSettings && manageDirty) {
+    if (!confirm('You have changes in Settings that aren\'t saved. Leave without saving?')) { history.replaceState(null, '', was); lastHash = was; return; }
+    manageDirty = false;
+  }
   const sec = currentSection();
   document.getElementById('parent-home').hidden = sec !== 'home';
   document.getElementById('parent-students').hidden = sec !== 'students';
@@ -925,7 +953,11 @@ function showSection() {
   document.querySelectorAll('[data-ph]').forEach(a => a.classList.toggle('active', a.dataset.ph === (sec === 'progress' ? 'students' : sec)));
   const fresh = sec !== lastSection;
   if (sec === 'progress') showProgress(fresh);
-  else { progressWaiting = false; lastProgressUid = null; closeProgressPage(); }
+  else { progressWaiting = false; lastProgressUid = null; homeManageBox(); closeProgressPage(); }
+  // The student's name in the sidebar is the page you're on
+  const onUid = sec === 'progress' ? progressRoute().uid : '';
+  document.querySelectorAll('[data-student]').forEach(a => a.classList.toggle('active', a.dataset.student === onUid));
+  if (onUid) document.querySelectorAll('[data-ph]').forEach(a => a.classList.remove('active'));
   // Switching tabs on the same page keeps the scroll; anything else starts at the top
   if (fresh || sec !== 'progress' || progressRoute().uid !== lastProgressUid) window.scrollTo(0, 0);
   lastSection = sec;
@@ -947,9 +979,11 @@ function showProgress(fresh) {
   }
   progressWaiting = false;
   const first = (child.name || 'Student').split(' ')[0];
-  document.getElementById('crumb-current').textContent = `${first}'s progress`;
+  document.getElementById('crumb-current').textContent = child.name || first;
   const reload = fresh || uid !== lastProgressUid;
+  if (reload) homeManageBox();
   lastProgressUid = uid;
+  const settingsNow = () => { const r = progressRoute(); if (r.tab === 'settings' && r.uid === uid && currentSection() === 'progress') mountManageInline(uid, r.sub); };
   openProgressPage(root, {
     uid, child, tab, reload, parentUid,
     kids: Object.entries(childrenData).map(([id, c]) => ({ uid: id, name: c.name || '' })).sort((a, b) => a.name.localeCompare(b.name)),
@@ -970,9 +1004,11 @@ function showProgress(fresh) {
       viewAs: id => window._viewAs(id),
       addTest: id => window.openAddTestFor(id),
       plan: id => window.openPlanFor(id),
+      print: id => window.openPaperFor(id),
+      paper: id => { location.href = `paper-results.html?for=${encodeURIComponent(id)}`; },
       toast: (t, k) => showToast(t, k),
     },
-  });
+  }).then(settingsNow);
 }
 window.addEventListener('hashchange', showSection);
 
@@ -1072,10 +1108,10 @@ function renderHome() {
     }
     // The student changed their weekly goal in the last 7 days
     const gc = studentGoalChange(k);
-    if (gc) items.push({ p: 2, emoji: '🗓️', text: esc(gc.text), sub: wg.min ? `Your minimum is ${wg.min} day${wg.min === 1 ? '' : 's'} a week. You can change the goal in Manage.` : 'You can change it in Manage.', act: btn('Manage', `openManageAt('${k.uid}','goals')`) });
+    if (gc) items.push({ p: 2, emoji: '🗓️', text: esc(gc.text), sub: wg.min ? `Your minimum is ${wg.min} day${wg.min === 1 ? '' : 's'} a week. You can change the goal in their Settings.` : 'You can change it in Manage.', act: btn('Settings', `openManageAt('${k.uid}','goals')`) });
     // The student paused their weekly goal (holiday, illness) in the last 7 days
     const pc = studentPauseChange(k);
-    if (pc) items.push({ p: 2.1, emoji: '⏸', text: esc(pc.text), sub: 'A paused week doesn\'t break their weekly streak. You can unpause it in Manage.', act: btn('Manage', `openManageAt('${k.uid}','goals')`) });
+    if (pc) items.push({ p: 2.1, emoji: '⏸', text: esc(pc.text), sub: 'A paused week doesn\'t break their weekly streak. You can unpause it in their Settings.', act: btn('Settings', `openManageAt('${k.uid}','goals')`) });
     // Free AI marks used up this week (no Plus): Plus gives unlimited marking
     if (marksFullThisWeek(k) && !hasPlus(shellProfile || {})) items.push({ p: 2.8, emoji: '✍️', text: `${esc(k.first)} has used this week's free marks`, sub: 'Written answers are self-checked until Monday. Plus gives unlimited, examiner-style marking.', act: btn('See Plus', `location.href='plus.html'`) });
     if (due >= 10) items.push({ p: 3, emoji: '🔁', text: `${esc(k.first)} has ${due} reviews due`, sub: 'Reviews make what they learnt stick.', act: btn('View as', `viewAs('${k.uid}')`) });
@@ -1133,7 +1169,7 @@ function renderHome() {
       <div class="wk-stat"><b>${w.quizzes}${w.avg !== null ? ` <small style="font-size:0.75rem;color:var(--color-text-muted)">· ${w.avg}%</small>` : ''}</b><span>quizzes</span></div>
       <div class="wk-stat" title="${wg.paused ? 'Weekly goal paused this week' : goalDots(wg)}"><b>${wg.paused ? '⏸' : wg.goalShort}</b><span>${streakSub}</span></div>
       <div class="wk-stat"><b>${due}</b><span>reviews due</span></div>
-      <div class="wk-actions">${btn('Progress', `openProgressModal('${k.uid}')`)}${packsOf(k).length ? btn('Manage', `openManageModal('${k.uid}')`) : btn('Choose packs', `openManageAt('${k.uid}','packs')`, true)}${moreMenu([
+      <div class="wk-actions">${btn('Progress', `openProgressModal('${k.uid}')`)}${packsOf(k).length ? btn('Settings', `openManageModal('${k.uid}')`) : btn('Choose packs', `openManageAt('${k.uid}','packs')`, true)}${moreMenu([
         ['📝 Add a test', `openAddTestFor('${k.uid}')`], ['🗓️ Day-by-day plan', `openPlanFor('${k.uid}')`],
         ...(packsOf(k).length ? [['🖨️ Print notes, cards or a quiz', `openPaperFor('${k.uid}')`]] : []), ['👁️ View as ' + esc(k.first), `viewAs('${k.uid}')`]], 'btn btn-secondary')}</div>
     </div>`;
@@ -1195,7 +1231,7 @@ function studentCardHtml(f) {
     </div>
     <p class="pc-line">${line}</p>
     <div class="pc-acts">${primary}${moreMenu([
-      [packsOf(k).length ? '⚙️ Manage' : '📦 Choose packs', packsOf(k).length ? `openManageModal('${k.uid}')` : `openManageAt('${k.uid}','packs')`],
+      [packsOf(k).length ? '⚙️ Settings' : '📦 Choose packs', packsOf(k).length ? `openManageModal('${k.uid}')` : `openManageAt('${k.uid}','packs')`],
       ['📝 Add a test', `openAddTestFor('${k.uid}')`], ['🗓️ Day-by-day plan', `openPlanFor('${k.uid}')`],
       ...(packsOf(k).length ? [['🖨️ Print notes, cards or a quiz', `openPaperFor('${k.uid}')`]] : []), ['👁️ View as ' + esc(k.first), `viewAs('${k.uid}')`]], 'btn btn-ghost')}</div>
   </div>`;
@@ -1275,6 +1311,7 @@ function openTestFrom(btn) {
 document.addEventListener('click', ev => { const b = ev.target.closest?.('.child-test'); if (b) openTestFrom(b); });
 function renderChildren() {
   if (progressWaiting && currentSection() === 'progress') setTimeout(showSection, 0);
+  if (childrenLoaded && currentSection() === 'progress' && !childrenData[progressRoute().uid]) { manageDirty = false; homeManageBox(); location.hash = 'students'; }
   renderHome();
   const grid  = document.getElementById('children-grid');
   const count = Object.keys(childrenData).length;
@@ -1286,68 +1323,22 @@ function renderChildren() {
     return;
   }
 
-  grid.innerHTML = '';
-  Object.entries(childrenData).forEach(([uid, child]) => {
-    const initials = (child.name||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
-    const avatarBg = themeColour(child.theme);
-    const groupIds = child.groupIds || (child.groupId ? [child.groupId] : []);
-    const groupNames = groupIds.map(packName);
-    const groupsHtml = groupNames.length
-      ? groupNames.map(n => `<span class="group-chip">${esc(n)}</span>`).join('')
-      : `<span class="no-group-chip">No packs yet</span>`;
-    // Making their own pack is one tap from the card, not buried in Manage
-    const makeChip = `<a class="group-chip-add" href="${makePackHref(uid)}" title="Make a pack from their class notes or topics"><i data-icon="plus"></i> Make a pack</a>`;
-    const sessions = child.sessions || [];
-    const quizCount = sessions.length;
-    const avgScore  = quizCount ? Math.round(sessions.reduce((a,s) => a + (s.pct||0), 0) / quizCount) : null;
-    const wgc       = weekInfo(child);
-    const secsOf = x => typeof x.secondsSpent === 'number' ? x.secondsSpent : (x.minutesSpent || 0) * 60;
-    const now = new Date();
-    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    // Quiz time plus study time (Learn screen: map, learn panel, cards, cheat sheets)
-    const study = studyEntries(child);
-    const todaySecs = sessions.filter(x => (x.date || 0) >= startToday).reduce((a, x) => a + secsOf(x), 0)
-                    + study.filter(e => e.date >= startToday).reduce((a, e) => a + e.secs, 0);
-    const weekSecs  = sessions.filter(x => (x.date || 0) >= startToday - 6 * 86400000).reduce((a, x) => a + secsOf(x), 0)
-                    + study.filter(e => e.date >= startToday - 6 * 86400000).reduce((a, e) => a + e.secs, 0);
-    const lastStudy = study.reduce((m, e) => Math.max(m, e.date), 0);
-    const lastDate  = Math.max(lastStudy, sessions.reduce((m, x) => Math.max(m, x.date || 0), 0));
-    const lastLabel = lastDate ? lastActiveText(lastActive(child)) : 'never';
-
-    const card = document.createElement('div');
-    card.className = 'child-card';
-    card.innerHTML = `
-      <div class="child-card-header">
-        <div class="child-avatar" style="background:${avatarBg}22;color:${avatarBg}">${esc(initials)}</div>
-        <div class="child-info">
-          <div class="child-name">${esc(child.name)}</div>
-          <div class="child-email">${esc(child.email)}</div>
-        </div>
-      </div>
-      <div class="child-card-body">
-        <div class="child-groups">${groupsHtml}${makeChip}</div>
-        <div class="child-stats">
-          <div class="child-stat"><div class="child-stat-val">${quizCount}</div><div class="child-stat-label">Quizzes</div></div>
-          <div class="child-stat"><div class="child-stat-val">${avgScore !== null ? avgScore+'%' : '—'}</div><div class="child-stat-label">Avg score · all time</div></div>
-          <div class="child-stat" title="${wgc.kind === 'time' ? 'Time revised' : 'Days revised'} this week against their weekly goal"><div class="child-stat-val">${wgc.paused ? '⏸' : wgc.goalCompact}</div><div class="child-stat-label">${wgc.paused ? 'Paused' : wgc.met ? 'Weekly goal ✓' : 'This week'}${wgc.weekStreak ? ` · ${wgc.weekStreak}-wk streak` : ''}</div></div>
-        </div>
-        <div class="child-week">
-          <span><i data-icon="clock"></i> Today <strong>${fmtTime(todaySecs)}</strong></span>
-          <span>This week <strong>${fmtTime(weekSecs)}</strong></span>
-          <span>Last active <strong>${lastLabel}</strong></span>
-          ${scheduledCount(child) ? `<span><i data-icon="repeat"></i> Review due <strong>${dueEntries(child).length}</strong></span>` : ''}
-          <span>🗓️ Weekly goal <strong>${esc(wgc.pending ? `${wgc.goalLabel} → ${wgc.pending.label}` : wgc.goalLabel)}</strong>${wgc.paused ? ' · paused this week' : wgc.upcomingPauses.length ? ` · paused ${esc(wgc.upcomingPauses.map(pauseWeekText).join(', '))}` : ''}</span>
-        </div>
-        ${latestTestHtml(child, uid)}
-      </div>
-      <div class="child-card-actions">
-        <button class="child-action-btn" onclick="openProgressModal('${uid}')"><i data-icon="chart-column"></i> Progress</button>
-        <button class="child-action-btn" onclick="openNotifyModal('${uid}')"><i data-icon="send"></i> Send a nudge</button>
-        <button class="child-action-btn" onclick="openManageModal('${uid}')"><i data-icon="settings"></i> Manage</button>
-        ${moreMenu([['🖨️ Print notes, cards or a quiz', `openPaperFor('${uid}')`], ['📝 Log paper quiz results', `location.href='paper-results.html?for=${encodeURIComponent(uid)}'`], [`👁️ View as ${esc(child.name.split(' ')[0])}`, `viewAs('${uid}')`]], 'child-action-btn')}
-      </div>`;
-    grid.appendChild(card);
-  });
+  // One row per student: everything else is on their page (Dec 2026)
+  grid.className = 'stu-list';
+  grid.innerHTML = Object.entries(childrenData).sort((a, b) => (a[1].name || '').localeCompare(b[1].name || '')).map(([uid, child]) => {
+    const initials = (child.name || '?').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+    const c = themeColour(child.theme);
+    const packs = packsOf(child).length;
+    const wg = weekInfo(child);
+    const lastDate = Math.max(studyEntries(child).reduce((m, e) => Math.max(m, e.date), 0), (child.sessions || []).reduce((m, x) => Math.max(m, x.date || 0), 0));
+    const goal = wg.paused ? 'Weekly goal paused' : `${wg.goalText} this week${wg.met ? ' ✓' : ''}`;
+    return `<a class="stu-row" href="#progress/${esc(uid)}">
+      <span class="stu-av" style="background:${c}22;color:${c}">${esc(initials)}</span>
+      <span class="stu-who"><b>${esc(child.name || 'Student')}</b><small>${[child.schoolYear, packs ? `${packs} revision pack${packs === 1 ? '' : 's'}` : 'No revision packs yet'].filter(Boolean).map(esc).join(' · ')}</small></span>
+      <span class="stu-fig"><b>${esc(goal)}</b><small>Last active ${esc(lastDate ? lastActiveText(lastActive(child)) : 'never')}</small></span>
+      <span class="stu-go">Open <i data-icon="chevron-right"></i></span>
+    </a>`;
+  }).join('');
 }
 
 /* ── Group checkbox helper ───────────────────────────────── */
@@ -1911,7 +1902,8 @@ window.answerYear = async (uid, yes) => {
 };
 
 /* ── Manage child ────────────────────────────────────────── */
-window._openManageModal = function(uid, tab = 'packs') {
+// Fill Manage for a student. It lives on their page now, as the Settings tab (Dec 2026)
+function fillManage(uid, tab = 'packs') {
   managingChildId = uid;
   const child = childrenData[uid];
   document.getElementById('manage-title').textContent = child.name || 'Student';
@@ -1950,8 +1942,33 @@ window._openManageModal = function(uid, tab = 'packs') {
   renderGuardians(uid);
   const currentGroupIds = child.groupIds || (child.groupId ? [child.groupId] : []);
   renderGroupChecks('manage-group-list', currentGroupIds, uid);
-  document.getElementById('modal-manage').classList.add('open');
+}
+// Everything that used to open the Manage window opens the student's Settings tab
+window._openManageModal = (uid, tab = 'packs') => {
+  const h = `#progress/${uid}/settings/${tab || 'packs'}`;
+  if (location.hash !== h) location.hash = h; else showSection();
 };
+const manageOverlay = document.getElementById('modal-manage');
+const manageBox = manageOverlay.querySelector('.manage-modal');
+let manageFor = null;
+// Back to its hidden overlay before the page is redrawn (it would be lost with the old page)
+function homeManageBox() { if (manageBox.parentElement !== manageOverlay) manageOverlay.appendChild(manageBox); manageFor = null; }
+function mountManageInline(uid, section) {
+  const panel = document.getElementById('pppanel-settings'); if (!panel) return;
+  manageOverlay.classList.remove('open');
+  if (manageBox.parentElement !== panel) panel.appendChild(manageBox);
+  manageBox.classList.add('inline');
+  if (manageFor !== uid) { fillManage(uid, section || 'packs'); manageFor = uid; }
+  else if (section) showManageTab(section);
+  if (pendingAddExam) { pendingAddExam = false; showManageTab('exams'); setTimeout(() => { document.getElementById('btn-add-exam')?.click(); manageDirty = false; }, 60); }
+}
+// Cancel on the page: put back what's saved
+window._cancelManage = () => {
+  if (manageDirty && !confirm('Undo the changes you haven\'t saved?')) return;
+  if (manageFor) { const t = document.querySelector('#modal-manage .mtabs [aria-selected="true"], .manage-modal .mtabs [aria-selected="true"]')?.dataset.mtab; fillManage(manageFor, t || 'packs'); }
+  manageDirty = false;
+};
+window.addEventListener('beforeunload', e => { if (manageDirty && manageFor) { e.preventDefault(); e.returnValue = ''; } });
 
 window._selectManageTheme = t => { manageTheme = t; };
 
@@ -2031,7 +2048,7 @@ window._saveChild = async function() {
     const first = n ? check.exams.map(e => e.start).sort()[0] : null;
     showToast(`Saved. ${name.split(' ')[0]}'s plan: ${n ? `${n} set${n === 1 ? '' : 's'} of exams, the first on ${new Date(first + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'no exams set'}.`, 'success');
     // On their Progress page: show the new settings straight away
-    if (currentSection() === 'progress') { const y = window.scrollY; lastProgressUid = null; showSection(); window.scrollTo(0, y); }
+    if (currentSection() === 'progress') { const y = window.scrollY; lastProgressUid = null; manageDirty = false; showSection(); window.scrollTo(0, y); }
   } catch(e) { showErr('manage-error', 'Failed to save. Please try again.'); }
   finally { btn.classList.remove('loading'); }
 };
@@ -2111,6 +2128,7 @@ window._confirmRemoveChild = async function() {
     logEvent('student.delete', { target: 'A deleted student', detail: 'Account deleted (Recently deleted, 14 days)' });
     delete childrenData[id];
     renderChildren();
+    if (currentSection() === 'progress') { homeManageBox(); location.hash = 'students'; }
   }, onRestored: () => showToast(`${name}'s account is back.`, 'success') });   // the list updates itself
 };
 
@@ -2137,6 +2155,7 @@ window._resetProgress = async function() {
     logEvent('student.reset', { target: child.name, targetId: managingChildId, detail: 'XP, badges, streak and quiz history cleared' });
     document.getElementById('modal-manage').classList.remove('open');
     showToast(`${first}'s progress has been reset.`, 'success');
+    if (currentSection() === 'progress') { lastProgressUid = null; showSection(); }
   } catch(e) {
     showErr('manage-error', 'Reset failed. Please try again.');
   } finally { btn.classList.remove('loading'); }

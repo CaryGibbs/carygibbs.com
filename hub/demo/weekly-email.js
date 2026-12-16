@@ -265,7 +265,7 @@ async function weeklyEmail(env, parent, students, today) {
 ${students.map(s => studentCard(s.st, s.w, today)).join('\n')}
 <tr><td style="padding:4px 28px 8px;">
   <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;"><tr><td style="background:#123a4a;border-radius:10px;">
-    <a href="${site}/parent.html" style="display:inline-block;padding:14px 26px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;">See full progress</a></td></tr></table>
+    <a href="${site}/parent.html${students.length === 1 && students[0].st.id ? `#progress/${encodeURIComponent(students[0].st.id)}` : '#students'}" style="display:inline-block;padding:14px 26px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;">${students.length === 1 ? `See ${escH(firstName(students[0].st.name) || 'their')}'s page` : 'See full progress'}</a></td></tr></table>
   <p style="margin:0 0 16px;font-size:15px;line-height:1.55;">The Lobe Limpet team</p>
 </td></tr>
 <tr><td style="padding:8px 28px 26px;border-top:1px solid #e3ecee;">
@@ -274,7 +274,7 @@ ${students.map(s => studentCard(s.st, s.w, today)).join('\n')}
 <p style="margin:14px 0 0;font-size:12px;color:#7d97a1;font-family:Arial,sans-serif;">Lobe Limpet · Knowledge that sticks.</p>
 </td></tr></table></body></html>`;
   const text = [`Your week in revision (${range})`, `${firstName(parent.name) ? `Hi ${firstName(parent.name)}, here's` : `Here's`} how ${who} got on this week.`,
-    ...students.map(s => studentText(s.st, s.w, today)), `See full progress: ${site}/parent.html`, 'The Lobe Limpet team',
+    ...students.map(s => studentText(s.st, s.w, today)), `See full progress: ${site}/parent.html${students.length === 1 && students[0].st.id ? `#progress/${encodeURIComponent(students[0].st.id)}` : '#students'}`, 'The Lobe Limpet team',
     `Turn off these emails: ${unsub}`].join('\n\n');
   let subject = `${firsts.length > 3 ? 'Your students' : who}'s week on Lobe Limpet`.replace(/s's week/, "s' week");
   subject = subject[0].toUpperCase() + subject.slice(1);

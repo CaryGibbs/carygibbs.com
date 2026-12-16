@@ -64,7 +64,7 @@ export async function mountReminders(box, uid, profile) {
   const render = async (msg = '') => {
     let html;
     if (!remindersAllowed(profile)) {
-      html = `<p class="card-length-help">Your parent or carer can turn on reminders for you: they tick "Allow reminders" in Manage student on their page.</p>`;
+      html = `<p class="card-length-help">Your parent or carer can turn on reminders for you: they tick "Allow reminders" in your Settings (Goals and plan) on their parent page.</p>`;
     } else if (!supported() || (isIOS() && !installed())) {
       html = `<p class="card-length-help">${isIOS()
         ? 'On iPhone and iPad, reminders work in the Lobe Limpet app: tap Share, then <strong>Add to Home Screen</strong>, open Lobe Limpet from your home screen and come back here.'

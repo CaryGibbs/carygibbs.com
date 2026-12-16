@@ -126,7 +126,7 @@ async def parent_progress(b):
     ctx, pg = await page_for(b, 'demo-parent', 1280, 860)
     await pg.goto(f'{HUB}/parent.html#progress/demo-sam'); await settle(pg, 2500)
     await pg.screenshot(path=f'{OUT}/parent-progress.png')
-    for tab in ['subjects', 'tests', 'activity', 'rewards']:
+    for tab in ['subjects', 'tests', 'activity', 'rewards', 'settings']:
         await pg.click(f'#pptab-{tab}'); await settle(pg, 900)
         await pg.screenshot(path=f'{OUT}/parent-progress-{tab}.png', full_page=True)
     await ctx.close()

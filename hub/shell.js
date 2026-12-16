@@ -222,7 +222,7 @@ async function loadSupportCount() {
   } catch (e) { /* rules not published yet, or offline */ }
 }
 
-// "View as" shortcuts for each of the user's students
+// Each of the user's students: their page (progress and settings) on parent.html (Dec 2026)
 async function loadChildShortcuts(user) {
   const wrap = document.getElementById('shell-children');
   if (!wrap) return;
@@ -230,14 +230,14 @@ async function loadChildShortcuts(user) {
   const kids = [];
   snap?.forEach(d => kids.push({ id: d.id, ...d.data() }));
   kids.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-  wrap.innerHTML = (kids.length ? '<div class="nav-section-label">View as a student</div>' : '') + kids.map(k => {
+  const onPage = /parent\.html$/.test(location.pathname) ? (location.hash.match(/^#progress\/([^/]+)/) || [])[1] : null;
+  wrap.innerHTML = (kids.length ? '<div class="nav-section-label">Your students</div>' : '') + kids.map(k => {
     const c = themeColour(k.theme);
-    return `<button class="nav-item nav-sub" data-view-as="${esc(k.id)}" title="Open ${esc(k.name)}'s Home page in a new window">
+    return `<a class="nav-item nav-sub${onPage === k.id ? ' active' : ''}" href="parent.html#progress/${esc(k.id)}" data-student="${esc(k.id)}" title="${esc(k.name)}: progress and settings">
       <span class="nav-icon"><span class="nav-dot" style="background:${c}22;color:${c}">${esc((k.name || '?')[0])}</span></span>
-      <span>${esc(k.name || 'Student')}</span><i data-icon="external-link" class="nav-trail"></i>
-    </button>`;
+      <span>${esc(k.name || 'Student')}</span>
+    </a>`;
   }).join('');
-  wrap.querySelectorAll('[data-view-as]').forEach(b => b.onclick = () => openViewAs(b.dataset.viewAs));
 }
 
 // Keep the sidebar's student list fresh after adding/removing a student

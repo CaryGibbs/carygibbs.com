@@ -250,7 +250,7 @@
     ];
     if (view === 'parent') return [
       { id: 'p-home', t: 'Sam’s week at a glance', d: 'Revision time, the weekly goal and what needs your attention.', href: BASE + 'parent.html', on: /parent\.html$/ },
-      { id: 'p-progress', t: 'Sam’s progress', d: 'His week day by day, how it’s going and what needs you, then each subject topic by topic.', href: BASE + 'parent.html#progress/demo-sam', on: /parent\.html#progress\// },
+      { id: 'p-progress', t: 'Sam’s page', d: 'His week day by day, how it’s going and what needs you, each subject topic by topic, and his settings.', href: BASE + 'parent.html#progress/demo-sam', on: /parent\.html#progress\// },
       { id: 'p-email', t: 'Read Alex’s Sunday email', d: 'The summary parents get every Sunday at 6pm.', href: DEMO_HOME + 'email.html', on: /demo\/email\.html/ },
       { id: 'p-nudge', t: 'Send Sam a nudge', d: 'A short, encouraging message to their phone.', href: BASE + 'parent.html?nudge=demo-sam', on: /nudge=/ },
       { id: 'p-make', t: 'Make revision from a sheet', d: 'Tap ＋ Make revision, then From a sheet, then the example sheet.', href: BASE + 'admin.html?mine=parent', on: /admin\.html\?mine=parent/ },

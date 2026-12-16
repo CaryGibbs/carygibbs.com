@@ -23,6 +23,7 @@ export const TABS = [
   { id: 'tests', label: 'Tests', icon: 'file-text' },
   { id: 'activity', label: 'Activity', icon: 'clock' },
   { id: 'rewards', label: 'Rewards', icon: 'award' },
+  { id: 'settings', label: 'Settings', icon: 'settings' },   // Manage, on the page (parent.html mounts it)
 ];
 const DAY = 86400000;
 const WEEKS_BACK = 52;          // how far back the week arrows go (at most)
@@ -40,7 +41,7 @@ let S = null;   // the page on screen: { root, uid, profile, child, ctx, first, 
           parentUid, act: { nudge(uid, msg), manage(uid), viewAs(uid), addTest(uid), plan(uid), toast } } */
 export async function openProgressPage(root, ctx) {
   const tab = TABS.some(t => t.id === ctx.tab) ? ctx.tab : 'overview';
-  if (S && S.root === root && S.uid === ctx.uid && !ctx.reload && root.querySelector('.pp')) { showTab(tab); return; }
+  if (S && S.root === root && S.uid === ctx.uid && !ctx.reload && root.querySelector('.pp')) { showTab(tab); return false; }
   addCss();
   const first = (ctx.child?.name || 'Your student').split(' ')[0];
   S = { root, uid: ctx.uid, ctx, child: ctx.child || {}, first, week: 0, tab, hideNext: false, profile: null };
@@ -52,8 +53,10 @@ export async function openProgressPage(root, ctx) {
   S.profile.__uid = ctx.uid;
   render();
   showTab(tab);
+  return true;
 }
 export function closeProgressPage() { S = null; }
+export function progressTab() { return S ? S.tab : null; }
 
 function render() {
   const { root, ctx, first, profile, child } = S;
@@ -64,18 +67,24 @@ function render() {
     <div class="pp-head">
       <div class="pp-titles">
         <a class="pp-back" href="#home"><i data-icon="arrow-left"></i> Back to Home</a>
-        <h1>${esc(first)}'s progress</h1>
+        <h1>${esc(first)}</h1>
         <div class="pp-sub">${[year, packs.length ? `Revision packs: ${packs.map(esc).join(', ')}` : 'No revision packs yet'].filter(Boolean).join(' · ')} <button type="button" class="pp-edit" data-manage="packs">${packs.length ? 'Change' : 'Choose packs'}</button></div>
       </div>
       <div class="pp-actions">
         ${kids.length > 1 ? `<div class="pp-switch" role="group" aria-label="Student">${kids.map(k => `<a href="#progress/${esc(k.uid)}/${esc(S.tab)}" class="${k.uid === S.uid ? 'on' : ''}"${k.uid === S.uid ? ' aria-current="page"' : ''}>${esc((k.name || '').split(' ')[0] || 'Student')}</a>`).join('')}</div>` : ''}
-        <button type="button" class="btn btn-secondary" data-act="manage"><i data-icon="settings"></i> Manage</button>
         <button type="button" class="btn btn-secondary" data-act="viewas"><i data-icon="eye"></i> View as ${esc(first)}</button>
+        <div class="more-wrap"><button type="button" class="btn btn-secondary" aria-haspopup="menu" aria-expanded="false" onclick="toggleMore(this)">More ▾</button>
+          <div class="more-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-act="addtest">📝 Add a test</button>
+            <button type="button" role="menuitem" data-act="plan">🗓️ Day-by-day plan</button>
+            <button type="button" role="menuitem" data-act="print">🖨️ Print notes, cards or a quiz</button>
+            <button type="button" role="menuitem" data-act="paper">📝 Log paper quiz results</button>
+          </div></div>
         <button type="button" class="btn btn-primary" data-act="nudge"><i data-icon="send"></i> Send a nudge</button>
       </div>
     </div>
     <div class="pp-tabs" role="tablist" aria-label="${esc(first)}'s progress">
-      ${TABS.map(t => `<button type="button" role="tab" id="pptab-${t.id}" data-tab="${t.id}" aria-controls="pppanel-${t.id}" aria-selected="false" tabindex="-1">${esc(t.label)}</button>`).join('')}
+      ${TABS.map(t => `<button type="button" role="tab" id="pptab-${t.id}" data-tab="${t.id}" aria-controls="pppanel-${t.id}" aria-selected="false" tabindex="-1"${t.id === 'settings' ? ' class="pp-tab-settings"' : ''}>${t.id === 'settings' ? '<i data-icon="settings"></i> ' : ''}${esc(t.label)}</button>`).join('')}
     </div>
     <section class="pp-panel" role="tabpanel" id="pppanel-overview" aria-labelledby="pptab-overview" hidden>${overviewHtml()}</section>
     <section class="pp-panel" role="tabpanel" id="pppanel-subjects" aria-labelledby="pptab-subjects" hidden>
@@ -86,6 +95,7 @@ function render() {
       <div class="plan-week" id="pp-plan"></div>
     </section>
     <section class="pp-panel" role="tabpanel" id="pppanel-rewards" aria-labelledby="pptab-rewards" hidden>${rewardsTopHtml()}</section>
+    <section class="pp-panel" role="tabpanel" id="pppanel-settings" aria-labelledby="pptab-settings" hidden></section>
   </div>`;
 
   // The student's own Progress sections, each moved into its tab
@@ -116,9 +126,13 @@ function render() {
   root.querySelector('.pp-actions').addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = ctx.act;
-    if (b.dataset.act === 'manage') a.manage(S.uid);
-    else if (b.dataset.act === 'viewas') a.viewAs(S.uid);
+    if (window.closeMores) window.closeMores();
+    if (b.dataset.act === 'viewas') a.viewAs(S.uid);
     else if (b.dataset.act === 'nudge') a.nudge(S.uid);
+    else if (b.dataset.act === 'addtest') a.addTest(S.uid);
+    else if (b.dataset.act === 'plan') a.plan(S.uid);
+    else if (b.dataset.act === 'print') a.print(S.uid);
+    else if (b.dataset.act === 'paper') a.paper(S.uid);
   });
   const bar = root.querySelector('.pp-tabs');
   bar.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) goTab(b.dataset.tab); });
@@ -153,6 +167,9 @@ function showTab(tab) {
     if (!b || !p) return;
     b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; p.hidden = !on;
   });
+  // On a phone the tab bar scrolls sideways: keep the open tab in view
+  const bar = S.root.querySelector('.pp-tabs'), on = S.root.querySelector('#pptab-' + tab);
+  if (bar && on && (on.offsetLeft < bar.scrollLeft || on.offsetLeft + on.offsetWidth > bar.scrollLeft + bar.clientWidth)) bar.scrollLeft = Math.max(0, on.offsetLeft - 16);
   S.root.querySelectorAll('.pp-switch a').forEach(a => { a.href = `#progress/${a.href.split('#progress/')[1].split('/')[0]}/${tab}`; });
 }
 
@@ -597,6 +614,8 @@ function addCss() {
 .pp-tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 11px 14px; font: 500 .95rem var(--font-ui); color: var(--color-text-muted); cursor: pointer; white-space: nowrap; }
 .pp-tabs button:hover { color: var(--color-text); }
 .pp-tabs button[aria-selected="true"] { color: var(--color-primary); border-bottom-color: var(--color-primary); font-weight: 700; }
+.pp-tabs .pp-tab-settings { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.pp-tabs .pp-tab-settings svg { width: 16px; height: 16px; }
 .pp-tabs button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; border-radius: 6px 6px 0 0; }
 .pp-panel { display: flex; flex-direction: column; gap: 18px; }
 .pp-panel[hidden] { display: none; }
