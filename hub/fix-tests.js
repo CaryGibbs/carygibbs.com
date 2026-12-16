@@ -1,5 +1,5 @@
 // ============================================================
-// Lobe Limpet: Fix my tests (Dec 2026)
+// Lobe Limpet: Boost weaker areas (was "Fix my tests", Dec 2026)
 // A deep dive on the topics a student's marked test papers showed they
 // were weakest in (users.examInsights: focus = to work on, getting =
 // getting there). Each topic has a short route:
@@ -98,7 +98,7 @@ export function stepHref(t, step) {
   const base = { groupId: t.packId, subjectId: t.subjectId, subjectName: t.subject || 'Subject' };
   if (step === 'notes') return url('mindmap.html', { ...base, scope: t.id, view: 'outline' });
   if (step === 'cards') return url('mindmap.html', { ...base, scope: t.id, view: 'cards' });
-  return url('quiz.html', { ...base, topicId: t.id, topicName: t.name, test: step === 'check' ? `Fix my tests: check back on ${t.name}` : `Fix my tests: ${t.name}` });
+  return url('quiz.html', { ...base, topicId: t.id, topicName: t.name, test: step === 'check' ? `Boost: check back on ${t.name}` : step === 'again' ? `Boost: keep ${t.name} strong` : `Boost: ${t.name}` });
 }
 const STEP_TEXT = { notes: 'Read the notes', cards: 'Go through the cards', quiz: 'Take the quiz', check: 'Check back' };
 
@@ -113,7 +113,7 @@ export function nextFixStep(profile, now = Date.now()) {
   const ready = t.next !== 'check' || t.checkFrom <= now;
   return { t, step: t.next, ready, readyOn: ready ? null : t.checkFrom,
     title: `${STEP_TEXT[t.next]}: ${t.name}`,
-    sub: `Fix my tests · ${sum.fixed} of ${sum.total} topic${sum.total === 1 ? '' : 's'} fixed${t.tests[0] ? ` · from ${t.tests[0].exam}` : ''}`,
+    sub: `Boost weaker areas · ${sum.fixed} of ${sum.total} topic${sum.total === 1 ? '' : 's'} boosted${t.tests[0] ? ` · from ${t.tests[0].exam}` : ''}`,
     href: stepHref(t, t.next) };
 }
 
@@ -148,7 +148,7 @@ export async function startDeepDive(uid, profile, { keys, until = '', by, byName
   const { db, doc, updateDoc } = await fs();
   const was = profile.fixTests || {};
   const fixTests = { keys: [...new Set(keys)].slice(0, 20), from: was.keys && !was.stoppedAt ? (was.from || Date.now()) : Date.now(), until: until || null,
-    by, byName: String(byName).slice(0, 60), at: Date.now(), steps: was.steps || {}, stoppedAt: null };
+    by, byName: String(byName).slice(0, 60), at: Date.now(), steps: was.steps || {}, qs: was.qs || {}, stoppedAt: null };
   await updateDoc(doc(db, 'users', uid), { fixTests });
   profile.fixTests = fixTests;
   return fixTests;
@@ -161,45 +161,102 @@ export async function stopDeepDive(uid, profile) {
 }
 
 /* ── The card (student Tests tab, and the parent's view of it) ──
-   opts: { adult, first, preview, canWrite: key => bool (practice questions), aiNote } */
+   opts: { adult, first, preview, canWrite: t => bool (practice questions) }
+   Topics are grouped: ready to do now, waiting for the check back, fixed.
+   Each row says in plain words what happens next. */
+const nextText = (t, now, adult, first) => {
+  const who = adult ? first : 'You';
+  if (t.fixed) return `Boosted: ${t.check.pct}% on the check back${t.check.at ? ` (${dayText(t.check.at)})` : ''}. ${adult ? `${first} can keep it strong with another quiz any time` : 'Keep it strong: quiz again any time'}, and it stays in ${adult ? 'their' : 'your'} reviews.`;
+  if (t.next === 'check') {
+    if (t.checkFrom > now) return `Next: a check-back quiz from ${dayText(t.checkFrom)}`;
+    return t.check ? `Check back scored ${t.check.pct}%: needs another go (${FIX_PCT}% boosts it)` : 'Next: the check-back quiz, ready now';
+  }
+  return { notes: 'Next: read the notes', cards: 'Next: go through the cards', quiz: 'Next: take the quiz' }[t.next] + (adult ? '' : '');
+};
 export function fixCardHtml(profile, { adult = false, first = 'They', preview = false, now = Date.now(), canWrite = null } = {}) {
   const dive = deepDive(profile);
   const list = fixTopics(profile, { now });
   if (!list.length && !dive) return '';
   const sum = fixSummary(list);
-  const you = adult ? first : 'you';
   const until = dive?.until ? new Date(dive.until + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
   const tests = testsWithWork(profile, { keys: dive ? dive.keys : null, now });
+  const F = esc(first), her = adult ? `${F}'s` : 'your';
+  const testNames = tests.map(x => esc(x.ins.exam || 'a test'));
+  const testsText = testNames.length > 3 ? `${testNames.slice(0, 3).join(', ')} and ${testNames.length - 3} more` : testNames.join(', ');
+  // How it works: for parents, who does what. Open until something's been fixed.
+  const how = adult
+    ? `<details class="fx-how"${sum.fixed ? '' : ' open'}><summary>How this works</summary><div class="fx-how-g">
+        <div><b>What ${F} does</b><span>Works through each topic: reads the notes, goes through the cards, takes a quiz, then a check-back quiz ${CHECK_DAYS} days later. ${F} sees this on their Tests tab, and the next step is in Today's plan every day, straight after reviews.</span></div>
+        <div><b>What comes first</b><span>Topics marked "to work on" before "getting there", newest test first. A check back comes up as soon as it's due.</span></div>
+        <div><b>When a topic is boosted</b><span>${FIX_PCT}% or more on the check-back quiz. Under that, it stays on the list for another go. Boosted topics can still be practised, and stay in ${F}'s reviews.</span></div>
+        <div><b>What you can do</b><span>Keep an eye on this list, send a nudge about a topic, and for topics in packs you made, add practice questions in the style of the test.</span></div>
+      </div></details>`
+    : `<details class="fx-how"${sum.fixed || list.some(t => t.quiz) ? '' : ' open'}><summary>How this works</summary><div class="fx-how-g">
+        <div><b>For each topic</b><span>Read the notes, go through the cards, take a quiz, then a quick check-back quiz ${CHECK_DAYS} days later. Know it already? Go straight to the quiz.</span></div>
+        <div><b>Where it shows</b><span>Here, and as step 2 of Today's plan each day (straight after reviews). Topics marked "to work on" come before "getting there", newest test first. Check backs come up when they're due.</span></div>
+        <div><b>Boosted</b><span>${FIX_PCT}% or more on the check back. Still a gap or two? Quiz again any time: boosted topics stay in your reviews too.</span></div>
+      </div></details>`;
   const head = dive
-    ? `<div class="fx-k">🎯 Fix my tests${adult ? '' : ''}</div>
-       <div class="fx-h">${sum.fixed} of ${sum.total} topic${sum.total === 1 ? '' : 's'} fixed${until ? ` · aim to finish by ${esc(until)}` : ''}</div>
-       <div class="fx-bar" role="img" aria-label="${sum.fixed} of ${sum.total} topics fixed"><i style="width:${sum.total ? Math.max(3, Math.round(sum.fixed / sum.total * 100)) : 0}%"></i></div>
-       <p class="fx-sub">From ${tests.map(x => esc(x.ins.exam || 'a test')).join(', ') || 'your tests'}. ${adult ? `Started by ${dive.by === 'student' ? esc(first) : 'you'}.` : ''} Each topic: notes, cards, a quiz, then a quick check back ${CHECK_DAYS} days later. ${FIX_PCT}% on the check back and it's fixed.</p>`
-    : `<div class="fx-k">🎯 Fix my tests</div>
-       <div class="fx-h">${sum.total - sum.fixed} topic${sum.total - sum.fixed === 1 ? '' : 's'} from ${adult ? `${esc(first)}'s` : 'your'} marked tests to put right${sum.fixed ? ` <small>(${sum.fixed} already fixed)</small>` : ''}</div>
-       <p class="fx-sub">A deep dive takes ${you} through each one: the notes, the cards, a quiz, then a quick check back ${CHECK_DAYS} days later. It keeps these tests in ${adult ? 'their' : 'your'} plan until they're fixed.</p>`;
+    ? `<div class="fx-k">🚀 Boost weaker areas</div>
+       <div class="fx-h">${adult ? `${F} is boosting` : "You're boosting"} ${sum.total} weaker topic${sum.total === 1 ? '' : 's'} from ${her} tests</div>
+       <div class="fx-meta"><b>${sum.fixed} of ${sum.total} boosted</b>${until ? ` · aiming to finish by ${esc(until)}` : ''}${adult ? ` · started by ${dive.by === 'student' ? F : 'you'}` : ''}</div>
+       <div class="fx-bar" role="img" aria-label="${sum.fixed} of ${sum.total} topics boosted"><i style="width:${sum.total ? Math.max(3, Math.round(sum.fixed / sum.total * 100)) : 0}%"></i></div>
+       <p class="fx-sub">The weakest topics from ${testsText || 'the marked tests'}.</p>`
+    : `<div class="fx-k">🚀 Boost weaker areas</div>
+       <div class="fx-h">${sum.total - sum.fixed} topic${sum.total - sum.fixed === 1 ? '' : 's'} from ${her} marked tests to boost${sum.fixed ? ` <small>(${sum.fixed} already boosted)</small>` : ''}</div>
+       <p class="fx-sub">${adult ? `Start a deep dive and ${F} gets a short route through each topic, with the next step in Today's plan every day until they're boosted.` : "Start a deep dive and you'll get a short route through each topic, with the next step in Today's plan every day until they're boosted."}</p>`;
   const stepPill = (t, s, label) => {
     const done = s === 'notes' ? t.notes : s === 'cards' ? t.cards : s === 'quiz' ? !!t.quiz : t.fixed;
-    const isNext = t.next === s;
+    const skipped = (s === 'notes' || s === 'cards') && !done && !!t.quiz;
     const wait = s === 'check' && t.quiz && !t.fixed && t.checkFrom > now;
+    const isNext = t.next === s && !wait;
     const extra = s === 'quiz' && t.quiz ? ` ${t.quiz.pct}%` : s === 'check' && t.check ? ` ${t.check.pct}%` : wait ? ` from ${dayText(t.checkFrom)}` : '';
-    const cls = `fx-step${done ? ' done' : ''}${isNext && !wait ? ' next' : ''}${wait ? ' wait' : ''}`;
+    const cls = `fx-step${done ? ' done' : ''}${isNext ? ' next' : ''}${wait ? ' wait' : ''}${skipped ? ' skip' : ''}`;
     const text = `${done ? '✓ ' : ''}${label}${extra}`;
-    if (adult || preview || wait || (s === 'check' && !t.quiz)) return `<span class="${cls}">${esc(text)}</span>`;
-    return `<a class="${cls}" href="${esc(stepHref(t, s))}" data-fx-step="${s}" data-fx-key="${esc(t.key)}">${esc(text)}</a>`;
+    const title = skipped ? ' title="Skipped: went straight to the quiz"' : '';
+    if (adult || preview || wait || (s === 'check' && !t.quiz)) return `<span class="${cls}"${title}>${esc(text)}</span>`;
+    return `<a class="${cls}" href="${esc(stepHref(t, s))}" data-fx-step="${s}" data-fx-key="${esc(t.key)}"${title}>${esc(text)}</a>`;
   };
-  const rows = list.map(t => `<div class="fx-row${t.fixed ? ' fixed' : ''}">
-      <div class="fx-top"><div><b>${esc(t.name)}</b><small>${esc(t.subject)} · ${t.level === 'work' ? 'to work on' : 'getting there'} in ${esc(t.tests.map(x => x.exam).join(', '))}</small></div>
-        <span class="fx-state">${t.fixed ? 'Fixed ✓' : t.quiz ? (t.check ? `Check back ${t.check.pct}%: try again` : 'Quiz done') : t.notes || t.cards ? 'Started' : 'Not started'}</span></div>
-      <div class="fx-steps">${stepPill(t, 'notes', '1 Notes')}${stepPill(t, 'cards', '2 Cards')}${stepPill(t, 'quiz', '3 Quiz')}${stepPill(t, 'check', '4 Check back')}</div>
-      ${adult && !t.fixed && canWrite && canWrite(t) ? `<button type="button" class="fx-ai" data-fx-ai="${esc(t.key)}">✨ Write practice questions like the test</button>` : ''}
-    </div>`).join('');
+  const qs = profile?.fixTests?.qs || {};
+  const row = t => {
+    const q = qs[t.key];
+    const parentActs = adult ? `<div class="fx-racts">
+        <button type="button" class="fx-btn" data-fx-nudge="${esc(t.key)}">💬 Nudge ${F}</button>
+        ${!t.fixed && canWrite && canWrite(t) ? (q
+          ? `<span class="fx-done">✓ ${q.n} practice question${q.n === 1 ? '' : 's'} added ${esc(dayText(q.at))}, in ${F}'s quizzes on this topic</span><button type="button" class="fx-btn" data-fx-ai="${esc(t.key)}">Add more</button>`
+          : `<button type="button" class="fx-btn" data-fx-ai="${esc(t.key)}" title="About 8 questions aimed at where marks were lost on the paper, added to this topic in your pack">✨ Add practice questions like the test</button>`) : ''}
+      </div>` : !adult && (q || (t.fixed && !preview)) ? `<div class="fx-racts">${q ? `<span class="fx-done">✨ ${q.n} new practice question${q.n === 1 ? '' : 's'} added for this topic</span>` : ''}${t.fixed && !preview
+        ? `<a class="fx-btn" href="${esc(stepHref(t, 'again'))}">Quiz again</a><a class="fx-btn" href="${esc(stepHref(t, 'notes'))}">Notes</a>` : ''}</div>` : '';
+    return `<div class="fx-row${t.fixed ? ' fixed' : ''}">
+      <div class="fx-top"><div><b>${esc(t.name)}</b><small>${esc(t.subject)} · ${t.level === 'work' ? 'to work on' : 'getting there'} in ${esc(t.tests.map(x => x.exam).join(', '))}</small></div></div>
+      <div class="fx-next${t.fixed ? ' ok' : ''}">${esc(nextText(t, now, adult, first))}</div>
+      <div class="fx-steps">${stepPill(t, 'notes', 'Notes')}${stepPill(t, 'cards', 'Cards')}${stepPill(t, 'quiz', 'Quiz')}${stepPill(t, 'check', 'Check back')}</div>
+      ${parentActs}
+    </div>`;
+  };
+  const ready = list.filter(t => !t.fixed && !(t.next === 'check' && t.checkFrom > now));
+  const waiting = list.filter(t => !t.fixed && t.next === 'check' && t.checkFrom > now);
+  const fixed = list.filter(t => t.fixed);
+  const group = (title, sub, l) => l.length ? `<div class="fx-g"><div class="fx-gh">${title} <span>${l.length}</span></div>${sub ? `<p class="fx-gsub">${sub}</p>` : ''}${l.map(row).join('')}</div>` : '';
+  const rows = group(adult ? `Ready for ${F} to do now` : 'Ready to do now', '', ready)
+    + group('Waiting for the check back', `The check-back quiz opens ${CHECK_DAYS} days after the first quiz, to see if it has stuck.`, waiting)
+    + group('Boosted', adult ? `${F} can still practise these to close any gaps left.` : 'Still a gap or two? Quiz again or look at the notes any time.', fixed);
   const next = !adult ? nextFixStep(profile, now) : null;
   const go = next && next.ready && !preview ? `<a class="btn btn-primary fx-go" href="${esc(next.href)}" data-fx-step="${next.step}" data-fx-key="${esc(next.t.key)}">${esc(next.title)}</a>` : '';
   const acts = adult
-    ? `<div class="fx-acts">${dive ? `<button type="button" class="btn btn-secondary btn-sm" data-fx-setup>Change the deep dive</button><button type="button" class="btn btn-ghost btn-sm" data-fx-stop>End it</button>` : `<button type="button" class="btn btn-primary btn-sm" data-fx-setup>Start a deep dive</button>`}</div>`
+    ? `<div class="fx-acts">${dive ? `<button type="button" class="btn btn-secondary btn-sm" data-fx-setup>Change tests or date</button><button type="button" class="btn btn-ghost btn-sm" data-fx-stop>End the deep dive</button>` : `<button type="button" class="btn btn-primary btn-sm" data-fx-setup>Start a deep dive</button>`}</div>`
     : `<div class="fx-acts">${go}${!dive && !preview ? `<button type="button" class="btn ${go ? 'btn-secondary' : 'btn-primary'} btn-sm" data-fx-start>Start a deep dive</button>` : ''}</div>`;
-  return `<div class="fx-card" id="fix-my-tests">${head}${acts}<div class="fx-list">${rows || `<p class="fx-sub">No topics to work on in the chosen tests.</p>`}</div></div>`;
+  return `<div class="fx-card" id="fix-my-tests">${head}${how}${acts}<div class="fx-list">${rows || `<p class="fx-sub">No topics to work on in the chosen tests.</p>`}</div></div>`;
+}
+
+// Practice questions written for a topic: kept on the deep dive so the row can say so
+export async function notePractice(uid, profile, key, n) {
+  const { db, doc, updateDoc, FieldPath } = await fs();
+  const was = profile.fixTests?.qs?.[key];
+  const rec = { n: (was && was.n || 0) + n, at: Date.now() };
+  await updateDoc(doc(db, 'users', uid), new FieldPath('fixTests', 'qs', key), rec);
+  profile.fixTests = profile.fixTests || {};
+  profile.fixTests.qs = { ...(profile.fixTests.qs || {}), [key]: rec };
 }
 
 // The form to start or change a deep dive: which tests, and a finish date
@@ -269,22 +326,38 @@ export const FIX_CSS = `
 .fx-sub { font-size: .86rem; color: var(--color-text-muted); line-height: 1.5; margin: 6px 0 0; }
 .fx-bar { height: 8px; border-radius: 4px; background: var(--color-surface-2); overflow: hidden; }
 .fx-bar i { display: block; height: 100%; background: var(--color-success, #0e9f6e); border-radius: 4px; }
+.fx-meta { font-size: .9rem; color: var(--color-text); margin: 0 0 8px; }
+.fx-how { margin: 12px 0 0; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-2); }
+.fx-how summary { cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: .88rem; color: var(--color-text); }
+.fx-how-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 18px; padding: 0 14px 12px; }
+.fx-how-g b { display: block; font-size: .85rem; color: var(--color-text); margin-bottom: 2px; }
+.fx-how-g span { font-size: .84rem; color: var(--color-text-muted); line-height: 1.45; }
+.fx-g { margin-top: 14px; }
+.fx-gh { font-family: var(--font-heading); font-weight: 800; font-size: .95rem; color: var(--color-text); padding-bottom: 6px; }
+.fx-gh span { display: inline-block; min-width: 22px; padding: 0 7px; border-radius: 999px; background: var(--color-surface-2); font-size: .78rem; text-align: center; margin-left: 4px; color: var(--color-text-muted); }
+.fx-gsub { font-size: .8rem; color: var(--color-text-muted); margin: -2px 0 4px; }
+.fx-next { font-size: .86rem; font-weight: 700; color: var(--color-primary); margin-top: 4px; }
+.fx-next.ok { color: var(--color-success, #0e9f6e); }
+.fx-step.skip { opacity: .5; text-decoration: line-through; }
+.fx-racts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.fx-btn { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 999px; padding: 5px 12px; font: 600 .82rem var(--font-ui); color: var(--color-text); cursor: pointer; }
+.fx-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.fx-btn:disabled { opacity: .6; cursor: wait; }
+.fx-done { font-size: .82rem; font-weight: 600; color: var(--color-success, #0e9f6e); }
 .fx-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
 .fx-list { display: flex; flex-direction: column; margin-top: 8px; }
 .fx-row { padding: 12px 0; border-top: 1px solid var(--color-border); }
-.fx-row.fixed { opacity: .7; }
+.fx-row.fixed .fx-steps { opacity: .7; }
+a.fx-btn { text-decoration: none; }
 .fx-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
 .fx-top b { display: block; color: var(--color-text); }
 .fx-top small { font-size: .78rem; color: var(--color-text-muted); }
-.fx-state { font-size: .76rem; font-weight: 700; color: var(--color-text-muted); white-space: nowrap; }
-.fx-row.fixed .fx-state { color: var(--color-success, #0e9f6e); }
 .fx-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .fx-step { font-size: .8rem; font-weight: 600; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--color-border); color: var(--color-text-muted); text-decoration: none; background: var(--color-surface); }
 a.fx-step:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .fx-step.done { background: color-mix(in srgb, var(--color-success, #0e9f6e) 14%, transparent); border-color: transparent; color: var(--color-text); }
 .fx-step.next { border-color: var(--color-primary); color: var(--color-primary); font-weight: 800; }
 .fx-step.wait { border-style: dashed; }
-.fx-ai { margin-top: 8px; background: none; border: 0; padding: 0; font: 700 .82rem var(--font-ui); color: var(--color-primary); cursor: pointer; text-decoration: underline; }
 .fx-setup { margin: 12px 0 4px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-2); display: flex; flex-direction: column; gap: 8px; }
 .fx-test { display: flex; gap: 8px; align-items: flex-start; font-size: .88rem; cursor: pointer; }
 .fx-test input { margin-top: 3px; }
@@ -321,11 +394,18 @@ export function wireFixCard(box, opts) {
       try { await stopDeepDive(uid, profile); toast('Deep dive ended', 'info'); opts.onChange && opts.onChange(); } catch (err) { toast('Could not save. Please try again.', 'error'); }
       return;
     }
+    const nu = e.target.closest('[data-fx-nudge]');
+    if (nu && opts.onNudge) { const t = fixTopics(profile).find(x => x.key === nu.dataset.fxNudge); if (t) opts.onNudge(t); return; }
     const ai = e.target.closest('[data-fx-ai]');
     if (ai && opts.onWrite) {
       const t = fixTopics(profile).find(x => x.key === ai.dataset.fxAi); if (!t) return;
-      ai.disabled = true; const was = ai.textContent; ai.textContent = 'Writing questions… (about a minute)';
-      try { await opts.onWrite(t); } finally { ai.disabled = false; ai.textContent = was; }
+      ai.disabled = true; const was = ai.textContent; ai.textContent = '✨ Writing questions… about a minute';
+      let n = 0;
+      try { n = await opts.onWrite(t); } finally { ai.disabled = false; ai.textContent = was; }
+      if (n) {
+        await notePractice(uid, profile, t.key, n).catch(err => console.warn('Practice note not saved', err.message));
+        opts.onChange && opts.onChange();
+      }
     }
   };
 }

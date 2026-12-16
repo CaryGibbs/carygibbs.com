@@ -200,9 +200,9 @@ function deepDiveFor(st, sessions) {
 }
 function fixLine(fx, html) {
   const e = html ? escH : (x => x);
-  const body = fx.fixed === fx.total ? `all ${fx.total} topics fixed. Well done!`
-    : `${fx.fixed} of ${fx.total} topics fixed${fx.until ? `, aiming to finish by ${dayLabel(fx.until, { weekday: 'long', day: 'numeric', month: 'long' })}` : ''}. Still to do: ${e(fx.left.join(', '))}${fx.total - fx.fixed > fx.left.length ? ' and more' : ''}.`;
-  return html ? `<strong style="color:#123a4a;">Test deep dive:</strong> ${body}` : `Test deep dive: ${body}`;
+  const body = fx.fixed === fx.total ? `all ${fx.total} topics boosted. Well done!`
+    : `${fx.fixed} of ${fx.total} topics boosted${fx.until ? `, aiming to finish by ${dayLabel(fx.until, { weekday: 'long', day: 'numeric', month: 'long' })}` : ''}. Still to do: ${e(fx.left.join(', '))}${fx.total - fx.fixed > fx.left.length ? ' and more' : ''}.`;
+  return html ? `<strong style="color:#123a4a;">Boosting weaker areas:</strong> ${body}` : `Boosting weaker areas: ${body}`;
 }
 
 // One line about a marked test paper: its result, what went well, what to work on and practice since
@@ -212,7 +212,7 @@ function paperLine(p, first, html) {
   const parts = [`${e(p.exam)}${p.result ? `, ${e(p.result)}` : ''}.`];
   if (p.strengths.length && p.isNew) parts.push(`Went well: ${e(p.strengths.join(', '))}.`);
   if (p.focus.length) parts.push(`${p.focusLabel || 'To work on'}: ${e(p.focus.join(', '))}.`);
-  if (p.inFocus) parts.push(p.practised ? `${e(first)} has practised these ${p.practised === 1 ? 'once' : `${p.practised} times`} since.` : `Not practised yet: it's in Fix my tests on ${e(first)}'s Tests tab.`);
+  if (p.inFocus) parts.push(p.practised ? `${e(first)} has practised these ${p.practised === 1 ? 'once' : `${p.practised} times`} since.` : `Not practised yet: it's in Boost weaker areas on ${e(first)}'s Tests tab.`);
   return html ? `<strong style="color:#123a4a;">${head}</strong> ${parts.join(' ')}` : `${head} ${parts.join(' ')}`;
 }
 

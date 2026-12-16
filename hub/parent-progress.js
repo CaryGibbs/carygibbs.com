@@ -16,7 +16,7 @@ import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mond
 import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261214x';
 import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261214x';
 import { dueEntries } from './srs.js?v=20261214x';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary } from './fix-tests.js?v=20261216a';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary } from './fix-tests.js?v=20261216c';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -387,10 +387,10 @@ function attentionItems() {
   const fx = fixTopics(profile), fs = fixSummary(fx);
   const toTests = `<a href="#progress/${esc(S.uid)}/tests" data-go="tests" class="pp-link">${deepDive(profile) ? 'See the deep dive' : 'Start a deep dive'}</a>`;
   if (deepDive(profile) && fs.total) items.push({ p: fs.fixed === fs.total ? 5 : 2.2, kind: 'fix',
-    text: fs.fixed === fs.total ? `Test deep dive: all ${fs.total} topics fixed. 🎉 ${toTests}` : `Test deep dive: <b>${fs.fixed} of ${fs.total}</b> topics fixed. ${toTests}`,
-    nudge: fs.fixed === fs.total ? '' : `Got 15 minutes for the next step of Fix my tests?` });
+    text: fs.fixed === fs.total ? `Boosting weaker areas: all ${fs.total} topics boosted. 🎉 ${toTests}` : `Boosting weaker areas: <b>${fs.fixed} of ${fs.total}</b> topics boosted. ${toTests}`,
+    nudge: fs.fixed === fs.total ? '' : `Got 15 minutes to boost one of your weaker areas?` });
   else if (fs.total - fs.fixed > 0) items.push({ p: 2.4, kind: 'fix',
-    text: `<b>${fs.total - fs.fixed} topic${fs.total - fs.fixed === 1 ? '' : 's'}</b> from marked tests still to put right. ${toTests}` });
+    text: `<b>${fs.total - fs.fixed} topic${fs.total - fs.fixed === 1 ? '' : 's'}</b> from marked tests to boost. ${toTests}` });
   // Reviews piling up
   const due = dueEntries(profile).length;
   if (due >= 10) items.push({ p: 3.5, kind: 'reviews', text: `${due} review questions are due.`, nudge: 'Got 10 minutes for your reviews later?' });
@@ -540,9 +540,14 @@ function renderFix() {
   box.innerHTML = html || `<div class="pp-empty">Once a marked test paper is added, the topics ${esc(S.first)} lost most marks on show here, with a deep dive to work through them.</div>`;
   wireFixCard(box, { uid: S.uid, profile: S.profile, adult: true, by: 'parent', byName: S.ctx.parentName || '', toast: S.ctx.act.toast,
     onChange: () => renderFix(),
+    onNudge: t => {
+      const step = t.next === 'check' ? `the check-back quiz on ${t.name}` : t.next === 'quiz' ? `the ${t.name} quiz` : `${t.name} (Boost weaker areas)`;
+      S.ctx.act.nudge(S.uid, `Got 10 minutes for ${step} today?`);
+    },
     onWrite: async t => {
       const n = await S.ctx.act.writeQuestions(t, S.profile);
-      if (n) S.ctx.act.toast(`${n} practice questions added to ${t.name}. They're in its quizzes from now on.`, 'success');
+      if (n) S.ctx.act.toast(`${n} practice questions added to ${t.name}. They'll come up in ${S.first}'s quizzes on it.`, 'success');
+      return n;
     } });
 }
 
