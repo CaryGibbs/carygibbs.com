@@ -15,7 +15,7 @@
 import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261214x';
 import { activeFocus, focusTopics } from './focus.js?v=20261216a';
 import { practiseHref } from './paper-insights.js?v=20261214x';
-import { deepDive, nextFixStep, fixTopics, boostedToday } from './fix-tests.js?v=20261216d';
+import { deepDive, nextFixStep, fixTopics, boostedToday, stepHref } from './fix-tests.js?v=20261216d';
 import { upcomingTests } from './tests.js?v=20261214x';
 import { kindBadge } from './kinds.js?v=20261214x';
 
@@ -91,13 +91,25 @@ export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, r
     // and says what's next time (still clickable for more)
     const did = boostedToday(profile);
     const day = d => new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    const t = fix.t, where = t.subject ? `${t.name} (${t.subject})` : t.name;
+    const sameTopic = did && did.key === t.key;
+    // A link beside the step: notes before a quiz, a quiz instead of notes, or another boost once today's is done
+    const notesAlt = { label: 'Notes first', href: stepHref(t, 'notes'), keep: true, fx: { step: 'notes', key: t.key } };
+    const alt = !fix.ready ? null
+      : did ? { label: sameTopic ? 'Keep going' : 'Boost another', href: fix.href, keep: true, fx: { step: fix.step, key: t.key } }
+      : fix.step === 'notes' ? { label: 'Quiz instead', href: stepHref(t, 'quiz'), keep: true }
+      : fix.step === 'cards' ? { label: 'Notes', href: stepHref(t, 'notes'), keep: true, fx: { step: 'notes', key: t.key } }
+      : notesAlt;
     const step = did
-      ? { title: `Boosted ${did.name} today`, sub: fix.ready ? `Next time: ${fix.title.charAt(0).toLowerCase() + fix.title.slice(1)}` : `Next: check back on ${fix.t.name} from ${day(fix.readyOn)}`, done: true }
+      // One boost a day is the plan: once a weaker area has been worked on today, this step is done.
+      // The sub line names the next topic in full, so it doesn't read as part of today's one.
+      ? { title: `${did.subject ? did.subject + ': ' : ''}${did.name} boosted today`,
+          sub: fix.ready ? (sameTopic ? `Its next step: ${fix.title.split(': ')[0].toLowerCase()}` : `Up next in Boost weaker areas: ${where}`) : `Next: check back on ${where} from ${day(fix.readyOn)}`, done: true }
       : fix.ready
         ? { title: fix.title, sub: fix.sub, done: false }
-        : { title: `Check back on ${fix.t.name}`, sub: `Ready ${day(fix.readyOn)}: nothing to boost today`, done: true };
+        : { title: `Check back on ${t.name}`, sub: `Ready ${day(fix.readyOn)}: nothing to boost today`, done: true };
     steps.push({ kind: 'fix-tests', icon: !did && (fix.step === 'notes' || fix.step === 'cards') ? 'book-open' : 'target', ...step,
-      mins: fix.step === 'cards' ? 6 : 8, href: fix.ready ? fix.href : '', fixStep: fix.step, fixKey: fix.t.key });
+      mins: fix.step === 'cards' ? 6 : 8, href: fix.ready ? fix.href : '', fixStep: fix.step, fixKey: t.key, ...(alt ? { alt } : {}) });
   }
   const ins = fix ? null : activeFocus(profile).find(x => practiseHref(x));
   if (ins) {
@@ -152,13 +164,13 @@ export function todayPlanHtml({ steps, head = '', tail = '', allDoneText = '', g
   const left = steps.filter(s => !s.done).reduce((a, s) => a + (s.mins || 0), 0);
   const rows = steps.map((s, i) => {
     const col = s.status ? STATUS[s.status]?.colour : '';
-    return `<li class="tp-step${s.done ? ' done' : ''}${s === next ? ' next' : ''}">
+    return `<li class="tp-step${s.done ? ' done' : ''}${s === next ? ' next' : ''}${s.kind === 'fix-tests' ? ' tp-fix' : ''}">
       <span class="tp-tick" aria-hidden="true">${s.done ? '<i data-icon="check"></i>' : i + 1}</span>
       <a class="tp-main" href="${esc(s.href || '#')}"${s.href ? '' : ' aria-disabled="true"'}${s.fixStep ? ` data-fx-step="${esc(s.fixStep)}" data-fx-key="${esc(s.fixKey)}"` : ''}>
         <span class="tp-title">${kindBadge(stepKind(s), { small: true })} ${esc(s.title)}${s.done ? '<span class="sr-only"> (done)</span>' : ''}</span>
         <span class="tp-sub">${col ? `<span class="tp-dot" style="background:${col}"></span>` : ''}${esc(s.sub)}${s.mins && !s.done ? ` · ~${s.mins} min` : ''}</span>
       </a>
-      ${s.alt && !s.done ? `<a class="tp-alt${s.alt.keep ? ' keep' : ''}" href="${esc(s.alt.href)}">${esc(s.alt.label)}</a>` : ''}
+      ${s.alt && (!s.done || (s.kind === 'fix-tests' && s.alt.keep)) ? `<a class="tp-alt${s.alt.keep ? ' keep' : ''}" href="${esc(s.alt.href)}"${s.alt.fx ? ` data-fx-step="${esc(s.alt.fx.step)}" data-fx-key="${esc(s.alt.fx.key)}"` : ''}>${esc(s.alt.label)}</a>` : ''}
     </li>`;
   }).join('');
   const start = next
@@ -202,6 +214,8 @@ export const TODAY_CSS = `
 .tp-step.next { outline: 2px solid var(--color-primary); }
 .tp-step.done { opacity: 0.6; }
 .tp-step.done .tp-title { text-decoration: line-through; }
+.tp-step.done.tp-fix { opacity: 0.85; }
+.tp-step.done.tp-fix .tp-title { text-decoration: none; }
 .tp-tick { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--color-border); display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-ui); font-weight: 800; font-size: 0.8rem; color: var(--color-text-muted); }
 .tp-step.next .tp-tick { border-color: var(--color-primary); color: var(--color-primary); }
 .tp-step.done .tp-tick { background: var(--color-success, #2e9e6a); border-color: var(--color-success, #2e9e6a); color: #fff; }
@@ -237,7 +251,8 @@ export const TODAY_CSS = `
   .today-plan .plan-count b { display: inline; font-size: 1.3rem; }
   .ss-row { grid-template-columns: 1fr 16px; grid-template-areas: "name go" "bar go" "next go"; gap: 4px 10px; }
   .ss-name { grid-area: name; } .ss-bar { grid-area: bar; } .ss-next { grid-area: next; } .ss-go { grid-area: go; }
-  .tp-alt { display: none; }
-  .tp-alt.keep { display: inline-block; }
+  .tp-step { flex-wrap: wrap; row-gap: 6px; }
+  .tp-step .tp-main { flex: 1 1 calc(100% - 52px); }
+  .tp-alt, .tp-alt.keep { display: inline-block; margin-left: 40px; }
 }
 `;
