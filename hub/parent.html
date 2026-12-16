@@ -342,6 +342,7 @@
         <button class="btn btn-primary" onclick="openAddTestFor()">📝 Add a test</button>
       </div>
     </div>
+    <div id="home-code"></div>
     <div class="pc-cards" id="home-tiles"></div>
     <div id="home-milestone"></div>
     <div id="home-coming"></div>
@@ -657,6 +658,7 @@ import { openAddTest } from './add-test.js?v=20261214x';
 import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261214x';
 import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261214x';
 import { showPlusUpsell } from './plus.js?v=20261214x';
+import { mountCodeBox } from './code-box.js?v=20261216a';
 import { marksFullThisWeek } from './marks.js?v=20261214x';
 import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261214x';
 import { saveEmailIndex, checkAccount } from './email-index.js?v=20261214x';
@@ -735,6 +737,8 @@ requireAuth((user, profile) => {
     if (profile.ambassador === true) bits.push('<span class="home-perk" title="Your students unlock the Founding Family limpet frame, title and shell">🌟 Founding ambassador</span>');
     if (profile.betaTester === true) bits.push('<span class="home-perk" title="Your students unlock the Beta Crew limpet title">🧪 Beta Crew</span>');
     if (pk && bits.length) { pk.innerHTML = bits.join(''); pk.hidden = false; } }
+  // "Got a code?": a challenge from the family chat, or a shared pack
+  mountCodeBox(document.getElementById('home-code'), { sub: 'Sent a challenge or pack code? Type it here to play the quiz or add the pack.', packHref: 'admin.html?mine=parent' });
   showSection();
   // "Getting started" (sidebar or Help) brings the checklist back
   if (askedToShow()) {

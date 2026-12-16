@@ -542,6 +542,7 @@ import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobe
 import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES } from './weekly.js?v=20261214x';
 import { mountMyRequests } from './my-requests.js?v=20261214x';
 import { applyLook, lookStartHtml, wireLookStart, lookRewardsHtml, countdownHtml } from './looks.js?v=20261214x';
+import { mountCodeBox } from './code-box.js?v=20261216a';
 import { openSubjectSetup, wantsSetupCard, setupCardHtml, newlyReady, readyCardHtml, addReady, dismissReady, declinedNotes, declinedCardHtml, dismissDeclined } from './subject-setup.js?v=20261214x';
 import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261214x';
 import {
@@ -1098,8 +1099,14 @@ function renderHomeStrip() {
     ${t?.tasks?.length ? `<button type="button" class="hs-item${t.full ? '' : ''}" data-hs="tide"><span class="hs-ico">🌊</span>${t.full ? 'Full tide!' : `${t.doneN} of ${t.tasks.length}`} <small>Tide Tasks</small></button>` : ''}
     ${league}
     <a class="hs-item" href="challenge.html" title="Make a quiz on anything and challenge your friends"><span class="hs-ico">⚡</span>Challenge <small>quiz your friends</small></a>
+    <button type="button" class="hs-item" data-hs="code" aria-expanded="false" title="Play a challenge someone sent you"><span class="hs-ico">🔢</span>Got a code? <small>play it</small></button>
     ${xmasQuizOn() ? `<a class="hs-item" href="christmas-quiz.html" title="Play the Christmas quiz, then challenge your friends"><span class="hs-ico">🎄</span>Christmas quiz</a>` : ''}
-  </div>`;
+  </div><div id="hs-code" hidden></div>`;
+  box.querySelector('[data-hs="code"]')?.addEventListener('click', e => {
+    const c = document.getElementById('hs-code'), open = c.hidden;
+    c.hidden = !open; e.currentTarget.setAttribute('aria-expanded', String(open));
+    if (open) mountCodeBox(c, { sub: 'Sent a challenge or pack code? Type it here.', packHref: 'admin.html?mine=student', autofocus: true });
+  });
   box.querySelector('[data-hs="friends"]')?.addEventListener('click', () => showTab('friends', true));
   box.querySelector('[data-hs="tide"]')?.addEventListener('click', () => {
     const el = document.querySelector('.tide-tasks'); if (!el) return;

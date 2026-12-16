@@ -11,6 +11,7 @@ import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/f
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 import { workerAction } from './ai.js?v=20261214x';
 import { readDocument } from './doc-text.js?v=20261214x';
+import { mountCodeBox } from './code-box.js?v=20261216a';
 
 const app = document.getElementById('make');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -38,6 +39,9 @@ onAuthStateChanged(auth, async user => {
       <a class="p-btn p-btn-alt p-btn-wide" href="christmas-quiz.html">Play the Christmas quiz</a>`;
     return;
   }
+  // Got a code from someone else? Play it from here too
+  const packView = roles.has('student') ? 'student' : roles.has('parent') ? 'parent' : roles.has('teacher') ? 'teacher' : 'parent';
+  mountCodeBox(document.getElementById('c-code'), { look: 'play', title: 'Got a code? Play someone else\u2019s challenge', packHref: 'admin.html?mine=' + packView });
   // Who they'll send it to (wording only)
   audience = roles.has('student') ? 'friends' : roles.has('teacher') && !roles.has('parent') ? 'class' : roles.has('teacher') ? 'class or family' : 'family';
   const made = new URLSearchParams(location.search).get('made');
