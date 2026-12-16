@@ -44,7 +44,7 @@ export async function openProgressPage(root, ctx) {
   if (S && S.root === root && S.uid === ctx.uid && !ctx.reload && root.querySelector('.pp')) { showTab(tab); return false; }
   addCss();
   const first = (ctx.child?.name || 'Your student').split(' ')[0];
-  S = { root, uid: ctx.uid, ctx, child: ctx.child || {}, first, week: 0, tab, hideNext: false, profile: null };
+  S = { root, uid: ctx.uid, ctx, child: ctx.child || {}, first, week: 0, tab, hideNext: false, profile: null, packs: {} };
   root.innerHTML = `<div class="pp"><div class="pp-loading">Loading ${esc(first)}'s progress…</div></div>`;
   const profile = await ctx.load(ctx.uid).catch(() => null);
   if (!S || S.uid !== ctx.uid) return;          // moved on while loading
@@ -68,7 +68,7 @@ function render() {
       <div class="pp-titles">
         <a class="pp-back" href="#home"><i data-icon="arrow-left"></i> Back to Home</a>
         <h1>${esc(first)}</h1>
-        <div class="pp-sub">${[year, packs.length ? `Revision packs: ${packs.map(esc).join(', ')}` : 'No revision packs yet'].filter(Boolean).join(' · ')} <button type="button" class="pp-edit" data-manage="packs">${packs.length ? 'Change' : 'Choose packs'}</button></div>
+        <div class="pp-sub" id="pp-packline">${[year, packs.length ? `Revision packs: ${packs.map(esc).join(', ')}` : 'No revision packs yet'].filter(Boolean).join(' · ')} <button type="button" class="pp-edit" data-manage="packs">${packs.length ? 'Change' : 'Choose packs'}</button></div>
       </div>
       <div class="pp-actions">
         ${kids.length > 1 ? `<div class="pp-switch" role="group" aria-label="Student">${kids.map(k => `<a href="#progress/${esc(k.uid)}/${esc(S.tab)}" class="${k.uid === S.uid ? 'on' : ''}"${k.uid === S.uid ? ' aria-current="page"' : ''}>${esc((k.name || '').split(' ')[0] || 'Student')}</a>`).join('')}</div>` : ''}
@@ -121,6 +121,7 @@ function render() {
   renderSessions();
   renderWeek();
   mountFriends();
+  loadPackKinds().then(showPackKinds).catch(e => console.warn('Pack kinds', e.message));
 
   // Wiring
   root.querySelector('.pp-actions').addEventListener('click', e => {
@@ -438,12 +439,13 @@ function subjectsTableHtml() {
   const { profile, first } = S;
   const now = Date.now();
   const rows = {};
-  const row = n => rows[n] = rows[n] || { quizzes: [], secs: 0, last: 0 };
+  const row = n => rows[n] = rows[n] || { quizzes: [], secs: 0, last: 0, packs: new Set() };
   // Newest first, so the score and trend match the Subjects and topics tab (stats.js scoreTrend)
   (profile.sessions || []).slice().reverse().forEach(s => {
     if (!s?.date || isReview(s)) return;
     const o = row(s.subject || 'Other');
     o.quizzes.push(s);
+    if (s.groupId) o.packs.add(s.groupId);
     if (s.date >= now - 28 * DAY) o.secs += secsOf(s);
     o.last = Math.max(o.last, s.date);
   });
@@ -452,7 +454,9 @@ function subjectsTableHtml() {
     const t = toDate(day).getTime(); if (!t) return;
     Object.entries(subs || {}).forEach(([sid, secs]) => { if (!(secs > 0)) return; const o = row(names[sid] || 'Other'); if (t >= now - 28 * DAY) o.secs += secs; o.last = Math.max(o.last, t); });
   });
-  const list = Object.entries(rows).filter(([, o]) => o.last >= now - 120 * DAY).sort((a, b) => b[1].secs - a[1].secs || b[1].last - a[1].last);
+  // Flashcard sets after revision packs; within each, most time first
+  const isCards = o => o.packs.size > 0 && [...o.packs].every(id => id === profile.myPackId);
+  const list = Object.entries(rows).filter(([, o]) => o.last >= now - 120 * DAY).sort((a, b) => isCards(a[1]) - isCards(b[1]) || b[1].secs - a[1].secs || b[1].last - a[1].last);
   const head = `<div class="pp-card-h"><h2>Subjects at a glance</h2><a href="#progress/${esc(S.uid)}/subjects" data-go="subjects" class="pp-link">Topic by topic <i data-icon="arrow-right"></i></a></div>`;
   if (!list.length) return `${head}<p class="pp-line pp-muted" style="padding:0 18px 18px">Subjects show here once ${esc(first)} has done a quiz or some learning.</p>`;
   const lastText = t => { const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / DAY); return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 7 ? `${d} days ago` : short(dayKey(t)); };
@@ -464,7 +468,7 @@ function subjectsTableHtml() {
       const d = t.dir ? t.recent - t.before : null;
       const trend = d === null ? '<span class="pp-muted">Too early</span>' : t.dir === 'up' ? `<span class="pp-up">Up ${d}</span>` : t.dir === 'down' ? `<span class="pp-down">Down ${-d}</span>` : '<span class="pp-muted">Steady</span>';
       const stale = now - o.last >= 10 * DAY;
-      return `<tr><th scope="row">${esc(n)}</th><td>${r === null ? '<span class="pp-muted">No quizzes</span>' : `${r}% <small class="pp-muted">${esc(t.basis)}</small>`}</td><td>${trend}</td><td>${o.secs ? fmtTime(o.secs) : '<span class="pp-muted">–</span>'}</td><td${stale ? ' class="pp-down"' : ''}>${lastText(o.last)}</td></tr>`;
+      return `<tr><th scope="row">${esc(n)}${packTagsHtml([...o.packs])}</th><td>${r === null ? '<span class="pp-muted">No quizzes</span>' : `${r}% <small class="pp-muted">${esc(t.basis)}</small>`}</td><td>${trend}</td><td>${o.secs ? fmtTime(o.secs) : '<span class="pp-muted">–</span>'}</td><td${stale ? ' class="pp-down"' : ''}>${lastText(o.last)}</td></tr>`;
     }).join('')}</tbody></table></div>`;
 }
 
@@ -591,6 +595,67 @@ function mountFriends() {
     .catch(e => console.warn('Friends', e.message));
 }
 
+/* ── Where each pack comes from (Dec 2026) ──────────────────
+   Lobe Limpet pack, your own pack, one the student made, their
+   flashcards, from their teacher, shared, or another parent's. */
+async function loadPackKinds() {
+  const p = S.profile, uid = S.uid;
+  const classIds = new Set(Object.values(p.classPacks || {}).flat());
+  const ids = new Set([...(p.packIds || []), ...(p.groupIds || []), ...classIds, ...(p.myPackId ? [p.myPackId] : []),
+    ...(p.sessions || []).map(x => x && x.groupId).filter(Boolean)]);
+  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261214x'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const out = {};
+  await Promise.all([...ids].map(async id => {
+    const sn = await fs.getDoc(fs.doc(db, 'content', id)).catch(() => null);
+    out[id] = packKind(id, sn && sn.exists() ? sn.data() : null, classIds);
+  }));
+  if (S && S.uid === uid) S.packs = out;
+}
+function packKind(id, d, classIds) {
+  const first = S.first;
+  if (id === S.profile.myPackId) return { k: 'cards', label: `${first}'s flashcards`, name: (d && d.name) || 'Flashcards' };
+  if (!d) return null;
+  if (d.visibility === 'official' || !d.ownerUid) return { k: 'official', label: 'Lobe Limpet pack', name: d.name || 'Pack' };
+  if (d.visibility === 'library') return { k: 'library', label: 'Shared pack', name: d.name || 'Pack' };
+  if (classIds.has(id)) return { k: 'teacher', label: 'From their teacher', name: d.name || 'Pack' };
+  if (d.ownerUid === S.ctx.parentUid) return { k: 'mine', label: 'Your own pack', name: d.name || 'Pack' };
+  if (d.ownerUid === S.uid) return { k: 'student', label: `Made by ${first}`, name: d.name || 'Pack' };
+  return { k: 'other', label: 'Made by another parent', name: d.name || 'Pack' };
+}
+function packTagsHtml(ids) {
+  const seen = new Set();
+  return ids.map(id => S.packs[id]).filter(x => x && !seen.has(x.k) && seen.add(x.k))
+    .map(x => `<span class="pp-ptag pp-ptag-${x.k}">${esc(x.label)}</span>`).join('');
+}
+function showPackKinds() {
+  if (!S || !S.root) return;
+  const p = S.profile;
+  // Header: each pack with where it's from, and their flashcards
+  const line = S.root.querySelector('#pp-packline');
+  if (line) {
+    const classIds = Object.values(p.classPacks || {}).flat();
+    const ids = [...new Set([...(p.groupIds || (p.groupId ? [p.groupId] : [])), ...classIds])].filter(id => id !== p.myPackId && S.packs[id]);
+    const year = p.schoolYear || S.child.schoolYear || '';
+    const chips = ids.map(id => `<span class="pp-pchip">${esc(S.packs[id].name)} <span class="pp-ptag pp-ptag-${S.packs[id].k}">${esc(S.packs[id].label)}</span></span>`);
+    if (p.myPackId && S.packs[p.myPackId]) chips.push(`<span class="pp-pchip"><span class="pp-ptag pp-ptag-cards">${esc(S.packs[p.myPackId].label)}</span></span>`);
+    line.innerHTML = `${year ? `<span>${esc(year)} ·</span>` : ''}${chips.length ? `<span>Revision packs:</span>${chips.join('')}` : '<span>No revision packs yet</span>'}<button type="button" class="pp-edit" data-manage="packs">${chips.length ? 'Change' : 'Choose packs'}</button>`;
+    line.classList.add('pp-packs');
+  }
+  // Overview table
+  const tbl = S.root.querySelector('.pp-subjects');
+  if (tbl) tbl.innerHTML = subjectsTableHtml();
+  // Subjects and topics tab: a tag on each subject (stats.js rows carry their pack)
+  const byName = {};
+  (p.sessions || []).forEach(x => { if (x && x.groupId && x.subject) (byName[x.subject] = byName[x.subject] || new Set()).add(x.groupId); });
+  S.root.querySelectorAll('#subjects details.subject-row').forEach(row => {
+    const nameEl = row.querySelector('.subject-name');
+    if (!nameEl || nameEl.querySelector('.pp-ptag')) return;
+    const pid = row.querySelector('.tr-cov')?.dataset.p;
+    const ids = pid ? [pid] : [...(byName[(nameEl.firstChild?.textContent || '').trim()] || [])];
+    if (ids.length) nameEl.insertAdjacentHTML('beforeend', packTagsHtml(ids));
+  });
+}
+
 /* ── Styles ────────────────────────────────────────────────── */
 function addCss() {
   if (document.getElementById('pp-css')) return;
@@ -712,6 +777,16 @@ function addCss() {
 .pp-edit:hover { color: var(--color-primary-dark); }
 .pp-setting { font-size: .84rem; color: var(--color-text-muted); }
 .pp-setting b { color: var(--color-text); }
+.pp-ptag { display: inline-block; vertical-align: 2px; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font: 600 .7rem var(--font-ui); white-space: nowrap; background: var(--color-surface-2); color: var(--color-text-muted); }
+.pp-ptag-official { background: color-mix(in srgb, var(--color-primary) 12%, transparent); color: var(--color-primary); }
+.pp-ptag-mine { background: rgba(217,119,6,.12); color: #9a4a06; }
+.pp-ptag-student { background: rgba(124,58,237,.10); color: #6d28d9; }
+.pp-ptag-cards { background: rgba(37,99,235,.10); color: #1d4ed8; }
+.pp-ptag-teacher { background: rgba(14,159,110,.12); color: #0b7a55; }
+.pp-packs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pp-pchip { display: inline-flex; align-items: center; color: var(--color-text); font-size: .88rem; }
+.pp-pchip .pp-ptag { margin-left: 6px; }
+.pp-pchip > .pp-ptag:first-child { margin-left: 0; }
 .pp-rgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 .pp-panel .st-section { margin-bottom: 8px; }
 .pp-panel .goal-list { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
