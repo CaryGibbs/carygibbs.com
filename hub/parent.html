@@ -244,6 +244,8 @@
     .pc-fig span { display: block; font-size: 0.75rem; line-height: 1.3; color: var(--color-text-muted); margin-top: 2px; }
     .pc-line { font-size: 0.88rem; color: var(--color-text-muted); margin: 12px 0 0; line-height: 1.45; flex: 1; }
     .pc-line b { color: var(--color-text); font-weight: 600; }
+    .pc-card .child-test { margin: 12px 0 0; padding: 8px 12px; }
+    .pc-card .child-test .ct-main { font-size: 0.86rem; }
     .pc-acts { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
     .pc-acts > .btn { flex: 1; justify-content: center; padding: 11px 12px; }
     .pc-acts > .btn { min-width: 0; white-space: nowrap; }
@@ -337,13 +339,13 @@
         <div class="home-perks" id="home-perks" hidden></div>
       </div>
       <div class="home-quick">
-        <button class="btn btn-secondary" onclick="location.hash='students'"><i data-icon="users"></i> My students</button>
+        <button class="btn btn-ghost" id="btn-home-code" aria-expanded="false" aria-controls="home-code" onclick="toggleHomeCode()">⚡ Got a code?</button>
         <button class="btn btn-secondary" onclick="openAddModal()"><i data-icon="plus"></i> Add student</button>
         <a class="btn btn-secondary" href="admin.html?mine=parent&start=newpack"><i data-icon="folder"></i> Make a pack</a>
         <button class="btn btn-primary" onclick="openAddTestFor()">📝 Add a test</button>
       </div>
     </div>
-    <div id="home-code"></div>
+    <div id="home-code" hidden></div>
     <div class="pc-cards" id="home-tiles"></div>
     <div id="home-milestone"></div>
     <div id="home-coming"></div>
@@ -711,6 +713,12 @@ requireAuth((user, profile) => {
     if (pk && bits.length) { pk.innerHTML = bits.join(''); pk.hidden = false; } }
   // "Got a code?": a challenge from the family chat, or a shared pack
   mountCodeBox(document.getElementById('home-code'), { sub: 'Sent a challenge or pack code? Type it here to play the quiz or add the pack.', packHref: 'admin.html?mine=parent' });
+  // Folded away until wanted: "Got a code?" by the buttons opens it
+  window.toggleHomeCode = () => {
+    const box = document.getElementById('home-code'), b = document.getElementById('btn-home-code');
+    box.hidden = !box.hidden; b.setAttribute('aria-expanded', String(!box.hidden));
+    if (!box.hidden) box.querySelector('input')?.focus();
+  };
   showSection();
   // "Getting started" (sidebar or Help) brings the checklist back
   if (askedToShow()) {
@@ -1071,7 +1079,7 @@ function renderHome() {
 
   // ── Latest tests (one per student, if recent or still being worked on) ──
   const testsEl = document.getElementById('home-tests');
-  if (testsEl) testsEl.innerHTML = kids.map(k => latestTestHtml(k, k.uid, true)).join('');
+  if (testsEl) testsEl.innerHTML = '';   // each latest test is in its student's card now
 
   // ── At a glance ──
   const figs = kids.map(k => ({ k, w: weekFigures(k), st: streakStatus(k), wg: weekInfo(k), due: scheduledCount(k) ? dueEntries(k).length : 0 }));
@@ -1217,19 +1225,20 @@ function studentCardHtml(f) {
   else line = `Last revised ${esc(lastActiveText(w.lastInfo, 'a while ago'))}.`;
   if (st.quiet && w.last) line = `Last revised ${esc(agoText(w.last))}. ${line.startsWith('Last revised') ? '' : line}`;
   const primary = st.quiet
-    ? `<button class="btn btn-primary" onclick="openNotifyModal('${k.uid}')">Send a nudge</button><button class="btn btn-secondary" onclick="openProgressModal('${k.uid}')">See progress</button>`
-    : `<button class="btn btn-primary" onclick="openProgressModal('${k.uid}')">See progress</button><button class="btn btn-secondary" onclick="openNotifyModal('${k.uid}')">Send a nudge</button>`;
+    ? `<button class="btn btn-primary" onclick="openNotifyModal('${k.uid}')">Send a nudge</button><button class="btn btn-secondary" onclick="openProgressModal('${k.uid}')">Open ${esc(k.first)}'s page</button>`
+    : `<button class="btn btn-primary" onclick="openProgressModal('${k.uid}')">Open ${esc(k.first)}'s page</button><button class="btn btn-secondary" onclick="openNotifyModal('${k.uid}')">Send a nudge</button>`;
   return `<div class="pc-card" style="--sc:${c};--st:${t}">
     <div class="pc-head"><span class="pc-av" aria-hidden="true">${esc(initials)}</span>
       <div class="pc-who"><b>${esc(k.first)}</b>${level ? `<small>${esc(level)}</small>` : ''}</div>
       <span class="pc-pill ${st.cls}">${st.text}</span></div>
     <div class="pc-figs">
       <div class="pc-fig" title="${wg.paused ? 'Weekly goal paused' : goalDots(wg)}"><b>${wg.paused ? '⏸' : wg.goalShort}</b><span>${wg.paused ? `paused · ${minsText(wg.weekMins)} this week` : `${wg.goalUnit} · ${wg.goalExtra}`}</span></div>
-      <div class="pc-fig"><b>${w.quizzes}</b><span>quiz${w.quizzes === 1 ? '' : 'zes'} this week</span></div>
+      <div class="pc-fig"><b>${due}</b><span>reviews due</span></div>
       ${ex ? `<div class="pc-fig" title="${esc(ex.name || 'Exam')}"><b>${exDays === 0 ? 'Today' : exDays}</b><span>${exDays === 0 ? '' : `day${exDays === 1 ? '' : 's'} `}to ${esc(ex.name || 'exams')}</span></div>`
-        : `<div class="pc-fig"><b>${due}</b><span>reviews due</span></div>`}
+        : `<div class="pc-fig"><b>${w.quizzes}</b><span>quiz${w.quizzes === 1 ? '' : 'zes'} this week</span></div>`}
     </div>
     <p class="pc-line">${line}</p>
+    ${latestTestHtml(k, k.uid)}
     <div class="pc-acts">${primary}${moreMenu([
       [packsOf(k).length ? '⚙️ Settings' : '📦 Choose packs', packsOf(k).length ? `openManageModal('${k.uid}')` : `openManageAt('${k.uid}','packs')`],
       ['📝 Add a test', `openAddTestFor('${k.uid}')`], ['🗓️ Day-by-day plan', `openPlanFor('${k.uid}')`],
