@@ -1,6 +1,7 @@
 // ============================================================
 // LOBE LIMPET: areas to work on from marked test papers (paper-insights.js)
-// For two weeks after a paper is added (examInsights[...].focusUntil), its
+// For two weeks after a paper is added (examInsights[...].focusUntil), or
+// while it's in a Fix my tests deep dive, its
 // areas to work on come first: due reviews on those topics are picked first
 // (srs.js), the subject comes up more in the study plan (plan.js), and the
 // hub shows a "Practise these" card (exam-results.js). No imports, so any
@@ -15,11 +16,19 @@ export function focusTopics(ins) {
 }
 export const focusIsGetting = ins => !(ins?.focus || []).some(t => t && t.id) && focusTopics(ins).length > 0;
 
+// A test in a Fix my tests deep dive (users.fixTests, fix-tests.js) stays in focus
+// until the deep dive ends: stopped, or a week past its finish date
+export function inDeepDive(profile, key, now = Date.now()) {
+  const f = profile?.fixTests;
+  if (!f || f.stoppedAt || !Array.isArray(f.keys) || !f.keys.includes(key)) return false;
+  return !f.until || new Date(f.until + 'T23:59:59').getTime() + 7 * 86400000 > now;
+}
+
 // Insights still being focused on, newest first (only those with topics to focus on)
 export function activeFocus(profile, now = Date.now()) {
   return Object.entries(profile?.examInsights || {})
     .map(([key, ins]) => ({ key, ...ins }))
-    .filter(ins => ins && Number(ins.focusUntil) > now && ins.packId && ins.subjectId && focusTopics(ins).length)
+    .filter(ins => ins && (Number(ins.focusUntil) > now || inDeepDive(profile, ins.key, now)) && ins.packId && ins.subjectId && focusTopics(ins).length)
     .sort((a, b) => (b.at || 0) - (a.at || 0));
 }
 

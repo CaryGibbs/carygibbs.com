@@ -448,6 +448,7 @@
       <div class="th-acts"><button type="button" class="btn btn-secondary btn-sm" onclick="_addTest()"><i data-icon="plus"></i> Add a test</button><button type="button" class="btn btn-ghost btn-sm" onclick="_openPastExams()"><i data-icon="award"></i> Past exams</button></div>
     </div>
     <div id="result-wrap"></div>
+    <div id="tests-fix"></div>
     <div id="tests-coming"></div>
     <div id="tests-wrap"></div>
     <div id="tests-results"></div>
@@ -540,7 +541,8 @@ import { openReviewPicker, reviewUrl, dueCount, dueTree } from './review-pick.js
 import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261214x';
 import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261214x';
 import { logEvent } from './log.js?v=20261214x';
-import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261214x';
+import { fixCardHtml, wireFixCard, addFixCss, stepClick as fixStepClick } from './fix-tests.js?v=20261216a';
+import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261216a';
 import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261214x';
 import { loadCardSets } from './card-sets.js?v=20261214x';
 import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261216a';
@@ -1061,7 +1063,9 @@ function renderTodayPlan({ g, L, pct, parts, sum, toExam, nextFocus, focusLoadin
   const tide = tideToday(profile, { uid: hubUser.previewOf || hubUser.uid, due: dueAll(profile).length });
   stripState.tide = tide; setTimeout(renderHomeStrip, 0);
   if (tide.update && !isPreview()) saveTide(tide);
-  document.getElementById('plan-wrap').innerHTML = todayPlanHtml({ steps, head, tail: tideHtml(tide, { pearlIcon: pearlIcon(14) }),
+  const planWrap = document.getElementById('plan-wrap');
+  if (!planWrap.dataset.fx) { planWrap.dataset.fx = '1'; planWrap.addEventListener('click', e => { if (!isPreview()) fixStepClick(e, hubUser.previewOf || hubUser.uid, hubProfile); }); }
+  planWrap.innerHTML = todayPlanHtml({ steps, head, tail: tideHtml(tide, { pearlIcon: pearlIcon(14) }),
     allDoneText: g.rest ? 'Rest day: nothing planned. Enjoy the break!' : focusLoading ? 'Picking today\'s subject…' : 'All done for today. Anything more is a bonus!' });
   const strip = document.getElementById('subjects-strip');
   const list = Object.values(pictures);
@@ -1517,7 +1521,15 @@ function updateTestsTab(profile) {
   const waiting = resultsToAsk(profile);
   const hasResults = !document.getElementById('tests')?.hidden;
   document.getElementById('tests-head').hidden = false;
-  document.getElementById('tests-empty').hidden = !!(coming.length || waiting.length || hasResults);
+  // Fix my tests (fix-tests.js): the weak topics from marked papers, and the deep dive
+  const fixBox = document.getElementById('tests-fix');
+  if (fixBox) {
+    addFixCss();
+    const draw = () => { fixBox.innerHTML = fixCardHtml(profile, { preview: isPreview() }); };
+    draw();
+    wireFixCard(fixBox, { uid: hubUser.previewOf || hubUser.uid, profile, by: 'student', byName: profile.displayName || '', preview: isPreview(), toast: showToast, onChange: draw });
+  }
+  document.getElementById('tests-empty').hidden = !!(coming.length || waiting.length || hasResults || fixBox?.innerHTML);
   // Coming up: every future test, one line each (the card below adds "Revise for this test" for ones with topics)
   const when = e => { const d = daysBetween(today, e.start); return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`; };
   const dateOf = e => new Date(e.start + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });

@@ -14,7 +14,7 @@ const WEEKLY_CRON = '0 17,18 * * SUN';
 const WORKER_URL = 'https://curly-recipe-8b84.clasp-hub-app.workers.dev';
 const WEEKLY_FIELDS = ['name', 'email', 'role', 'roles', 'parentUid', 'guardianIds', 'sessions', 'study', 'streak',
   'lastRevisionDate', 'shields', 'srs', 'plan', 'planGoals', 'emailPrefs', 'createdAt', 'teacherIds', 'deleted', 'weeklyGoal', 'weeklyGoalMin',
-  'betaTester', 'tier', 'plusUntil', 'plusFrom', 'examInsights',
+  'betaTester', 'tier', 'plusUntil', 'plusFrom', 'examInsights', 'fixTests',
   // ageBand: news and beta updates go to student-only accounts only when it's '16+' (newsAgeOK)
   'ageBand'];
 
@@ -142,7 +142,9 @@ function studentWeek(st, today) {
   // Marked test papers (examInsights): ones added this week, and ones whose
   // areas to work on are still in focus, with how often they've been practised
   const nowMs = Date.now(), weekAgo = nowMs - 7 * 86400000;
-  const papers = Object.values(st.examInsights || {}).filter(i => i && typeof i === 'object' && (Number(i.at) > weekAgo || Number(i.focusUntil) > nowMs))
+  const diveKeys = st.fixTests && !st.fixTests.stoppedAt && Array.isArray(st.fixTests.keys) ? new Set(st.fixTests.keys) : new Set();
+  const inDive = i => Object.entries(st.examInsights || {}).some(([k, v]) => v === i && diveKeys.has(k));
+  const papers = Object.values(st.examInsights || {}).filter(i => i && typeof i === 'object' && (Number(i.at) > weekAgo || Number(i.focusUntil) > nowMs || inDive(i)))
     .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)).slice(0, 2).map(i => {
       // Areas to work on, or if there are none, the topics "getting there" (as the app focuses on)
       const workOn = (Array.isArray(i.focus) ? i.focus : []).filter(t => t && t.id);
@@ -155,9 +157,10 @@ function studentWeek(st, today) {
       return { exam: String(i.exam || 'A test'), subject: String(i.subject || ''), isNew: Number(i.at) > weekAgo,
         result: String(ex?.result || (Number(i.of) > 0 ? `${i.got}/${i.of}` : '')), strengths: names(i.strengths).slice(0, 3),
         focus: names(workOn.length ? i.focus : focusList).slice(0, 3), focusLabel: workOn.length ? 'To work on' : 'Getting there',
-        inFocus: Number(i.focusUntil) > nowMs && focusList.length > 0, practised, tip: String(i.tip || '') };
+        inFocus: (Number(i.focusUntil) > nowMs || inDive(i)) && focusList.length > 0, practised, tip: String(i.tip || '') };
     });
-  return { mins, prevMins, days: days.size, quizzes: quizzes.length, reviews, avg, good, weak, topics, streak, waiting, goal, papers,
+  const fix = deepDiveFor(st, sessions);
+  return { mins, prevMins, days: days.size, quizzes: quizzes.length, reviews, avg, good, weak, topics, streak, waiting, goal, papers, fix,
     lastDay, lastSubject: lastSession?.subject || '', exam, goals, recent: !!lastDay && dayGap(lastDay, today) <= 28 };
 }
 
@@ -169,6 +172,39 @@ function studentWeek(st, today) {
    questions. Adds w.gaps = [{ subject, names, more, never }] (max 2 subjects). */
 const COVER_STALE_DAYS = 21;
 
+// Fix my tests (hub/fix-tests.js): a deep dive on the weak topics from chosen
+// marked papers. A topic is fixed when a quiz on it at least 3 days after the
+// first one since the paper scores 70% or more. null when there's no deep dive.
+function deepDiveFor(st, sessions) {
+  const f = st.fixTests;
+  if (!f || f.stoppedAt || !Array.isArray(f.keys) || !f.keys.length) return null;
+  const map = new Map();
+  f.keys.forEach(k => {
+    const i = st.examInsights?.[k]; if (!i || typeof i !== 'object' || !i.subjectId) return;
+    [...(Array.isArray(i.focus) ? i.focus : []), ...(Array.isArray(i.getting) ? i.getting : [])].forEach(t => {
+      if (!t || !t.id) return;
+      const key = `${i.subjectId}~${t.id}`;
+      const o = map.get(key) || { subjectId: i.subjectId, id: t.id, name: String(t.name || 'Topic'), since: 0 };
+      o.since = Math.max(o.since, Number(i.at) || 0); map.set(key, o);
+    });
+  });
+  const list = [...map.values()].map(o => {
+    const qs = sessions.filter(x => x.date > o.since && !x.review && x.subjectId === o.subjectId && (x.topicId === o.id || (Array.isArray(x.tids) && x.tids.includes(o.id)))).sort((a, b) => a.date - b.date);
+    const first = qs[0];
+    const fixed = !!first && qs.some(x => x.date >= first.date + 3 * 86400000 && (Number(x.pct) || 0) >= 70);
+    return { name: o.name, fixed, started: !!first };
+  });
+  if (!list.length) return null;
+  return { total: list.length, fixed: list.filter(t => t.fixed).length, left: list.filter(t => !t.fixed).map(t => t.name).slice(0, 3),
+    until: typeof f.until === 'string' ? f.until : '' };
+}
+function fixLine(fx, html) {
+  const e = html ? escH : (x => x);
+  const body = fx.fixed === fx.total ? `all ${fx.total} topics fixed. Well done!`
+    : `${fx.fixed} of ${fx.total} topics fixed${fx.until ? `, aiming to finish by ${dayLabel(fx.until, { weekday: 'long', day: 'numeric', month: 'long' })}` : ''}. Still to do: ${e(fx.left.join(', '))}${fx.total - fx.fixed > fx.left.length ? ' and more' : ''}.`;
+  return html ? `<strong style="color:#123a4a;">Test deep dive:</strong> ${body}` : `Test deep dive: ${body}`;
+}
+
 // One line about a marked test paper: its result, what went well, what to work on and practice since
 function paperLine(p, first, html) {
   const e = html ? escH : (x => x);
@@ -176,7 +212,7 @@ function paperLine(p, first, html) {
   const parts = [`${e(p.exam)}${p.result ? `, ${e(p.result)}` : ''}.`];
   if (p.strengths.length && p.isNew) parts.push(`Went well: ${e(p.strengths.join(', '))}.`);
   if (p.focus.length) parts.push(`${p.focusLabel || 'To work on'}: ${e(p.focus.join(', '))}.`);
-  if (p.inFocus) parts.push(p.practised ? `${e(first)} has practised these ${p.practised === 1 ? 'once' : `${p.practised} times`} since.` : `Not practised yet: "Practise these" is on ${e(first)}'s Past exams.`);
+  if (p.inFocus) parts.push(p.practised ? `${e(first)} has practised these ${p.practised === 1 ? 'once' : `${p.practised} times`} since.` : `Not practised yet: it's in Fix my tests on ${e(first)}'s Tests tab.`);
   return html ? `<strong style="color:#123a4a;">${head}</strong> ${parts.join(' ')}` : `${head} ${parts.join(' ')}`;
 }
 
@@ -197,6 +233,7 @@ function studentCard(st, w, today) {
   if (w.weak.length) lines.push(`<strong style="color:#b4502f;">Worth another look:</strong> ${w.weak.map(t => `${escH(t.name)} (${t.pct}%)`).join(', ')}`);
   (w.gaps || []).forEach(g => lines.push(`<strong style="color:#8a6d1f;">Not quizzed in 3 weeks or more (${escH(g.subject)}):</strong> ${escH(g.names.join(', '))}${g.more ? ` and ${g.more} more` : ''}.`));
   (w.papers || []).forEach(p => lines.push(paperLine(p, firstName(st.name) || 'Your student', true)));
+  if (w.fix) lines.push(fixLine(w.fix, true));
   const plan = [];
   if (w.exam) { const n = dayGap(today, w.exam.start); plan.push(n <= 0 ? `${escH(w.exam.name || 'Exams')} now` : n === 1 ? `${escH(w.exam.name || 'Exams')} tomorrow` : `${escH(w.exam.name || 'Exams')} in ${n} days`); }
   if (w.goals !== null && w.days) plan.push(`Daily goal hit on ${w.goals} of 7 days`);
@@ -229,6 +266,7 @@ function studentText(st, w, today) {
   if (w.weak.length) out.push(`Worth another look: ${w.weak.map(t => `${t.name} (${t.pct}%)`).join(', ')}`);
   (w.gaps || []).forEach(g => out.push(`Not quizzed in 3 weeks or more (${g.subject}): ${g.names.join(', ')}${g.more ? ` and ${g.more} more` : ''}.`));
   (w.papers || []).forEach(p => out.push(paperLine(p, firstName(st.name) || 'Your student', false)));
+  if (w.fix) out.push(fixLine(w.fix, false));
   return out.join('\n');
 }
 

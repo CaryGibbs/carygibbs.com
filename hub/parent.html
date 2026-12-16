@@ -662,7 +662,8 @@ import { subjectColour } from './looks.js?v=20261216a';
 import { nextExam } from './plan.js?v=20261214x';
 import { openInviteDialog } from './invite.js?v=20261214x';
 import { fmtTime } from './stats.js?v=20261214x';
-import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261216j';
+import { writePracticeQuestions } from './fix-tests.js?v=20261216a';
+import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261216k';
 import { freshenNames } from './fresh-names.js?v=20261214x';
 import { dueEntries, scheduledCount } from './srs.js?v=20261214x';
 import { MODES, LEVELS, levelFor, goalStatus, planSummary, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261214x';
@@ -1009,7 +1010,7 @@ function showProgress(fresh) {
   lastProgressUid = uid;
   const settingsNow = () => { const r = progressRoute(); if (r.tab === 'settings' && r.uid === uid && currentSection() === 'progress') mountManageInline(uid, r.sub); };
   openProgressPage(root, {
-    uid, child, tab, reload, parentUid,
+    uid, child, tab, reload, parentUid, parentName: shellProfile?.displayName || '',
     kids: Object.entries(childrenData).map(([id, c]) => ({ uid: id, name: c.name || '' })).sort((a, b) => a.name.localeCompare(b.name)),
     packNames: packsOf(child).map(packName),
     load: async id => {
@@ -1026,6 +1027,12 @@ function showProgress(fresh) {
       },
       manage: (id, tab) => window._openManageModal(id, tab || 'packs'),
       viewAs: id => window._viewAs(id),
+      // Fix my tests: practice questions like the marks lost (Plus, or the free try)
+      writeQuestions: async (t, prof) => {
+        if (!canUseAI(shellProfile || {})) { showPlusUpsell('Practice questions written from marked tests'); return 0; }
+        try { return await writePracticeQuestions(t, prof); }
+        catch (e) { showToast(e.message || 'Could not write questions. Please try again.', 'error'); return 0; }
+      },
       addTest: id => window.openAddTestFor(id),
       plan: id => window.openPlanFor(id),
       print: id => window.openPaperFor(id),

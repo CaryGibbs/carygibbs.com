@@ -16,6 +16,7 @@ import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mond
 import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261214x';
 import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261214x';
 import { dueEntries } from './srs.js?v=20261214x';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary } from './fix-tests.js?v=20261216a';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -90,7 +91,7 @@ function render() {
     <section class="pp-panel" role="tabpanel" id="pppanel-subjects" aria-labelledby="pptab-subjects" hidden>
       <p class="pp-intro">How each subject is going, with time spent and the score trend. Open a subject to see its topics, weakest first, and the questions most often got wrong. <button type="button" class="pp-edit" data-manage="packs">Change revision packs</button></p>
     </section>
-    <section class="pp-panel" role="tabpanel" id="pppanel-tests" aria-labelledby="pptab-tests" hidden>${testsTopHtml()}</section>
+    <section class="pp-panel" role="tabpanel" id="pppanel-tests" aria-labelledby="pptab-tests" hidden><div id="pp-fix"></div>${testsTopHtml()}</section>
     <section class="pp-panel" role="tabpanel" id="pppanel-activity" aria-labelledby="pptab-activity" hidden>
       <div class="plan-week" id="pp-plan"></div>
     </section>
@@ -121,7 +122,8 @@ function render() {
   renderSessions();
   renderWeek();
   mountFriends();
-  loadPackKinds().then(showPackKinds).catch(e => console.warn('Pack kinds', e.message));
+  renderFix();
+  loadPackKinds().then(() => { showPackKinds(); renderFix(); }).catch(e => console.warn('Pack kinds', e.message));
 
   // Wiring
   root.querySelector('.pp-actions').addEventListener('click', e => {
@@ -381,6 +383,14 @@ function attentionItems() {
   const quiet = Object.entries(lastBy).filter(([, t]) => t >= now - 60 * DAY && t < now - 10 * DAY).sort((a, b) => a[1] - b[1])[0];
   if (quiet && off !== null && off < 10) { const d = Math.floor((now - quiet[1]) / DAY);
     items.push({ p: 3, kind: 'subject', text: `<b>${esc(quiet[0])}</b> not practised for ${d} days.`, nudge: `Got 10 minutes for some ${quiet[0]} later?` }); }
+  // Fix my tests: topics from marked papers still to put right
+  const fx = fixTopics(profile), fs = fixSummary(fx);
+  const toTests = `<a href="#progress/${esc(S.uid)}/tests" data-go="tests" class="pp-link">${deepDive(profile) ? 'See the deep dive' : 'Start a deep dive'}</a>`;
+  if (deepDive(profile) && fs.total) items.push({ p: fs.fixed === fs.total ? 5 : 2.2, kind: 'fix',
+    text: fs.fixed === fs.total ? `Test deep dive: all ${fs.total} topics fixed. 🎉 ${toTests}` : `Test deep dive: <b>${fs.fixed} of ${fs.total}</b> topics fixed. ${toTests}`,
+    nudge: fs.fixed === fs.total ? '' : `Got 15 minutes for the next step of Fix my tests?` });
+  else if (fs.total - fs.fixed > 0) items.push({ p: 2.4, kind: 'fix',
+    text: `<b>${fs.total - fs.fixed} topic${fs.total - fs.fixed === 1 ? '' : 's'}</b> from marked tests still to put right. ${toTests}` });
   // Reviews piling up
   const due = dueEntries(profile).length;
   if (due >= 10) items.push({ p: 3.5, kind: 'reviews', text: `${due} review questions are due.`, nudge: 'Got 10 minutes for your reviews later?' });
@@ -515,6 +525,25 @@ function testsTopHtml() {
     ${list.length ? `<div class="pp-exams">${list.map(examRowHtml).join('')}</div>` : `<p class="pp-empty">No tests coming up. Adding a test steps up the daily goal as it gets closer, and shows ${esc(S.first)} what to revise for it.</p>`}
     <div class="pp-btns"><button type="button" class="btn btn-primary" data-addtest>📝 Add a test</button><button type="button" class="btn btn-secondary" data-manage="exams"><i data-icon="square-pen"></i> Edit tests and add results</button><button type="button" class="btn btn-secondary" data-plan><i data-icon="calendar"></i> Day-by-day plan</button></div>
   </section>`;
+}
+
+/* ── Tests tab: Fix my tests (fix-tests.js) ─────────────────
+   The weak topics from marked papers, how far each has got, and the
+   deep dive the parent can start, change or end. Practice questions
+   in the style of the lost marks can be written into topics in the
+   parent's own packs (packs they don't own can't be changed). */
+function renderFix() {
+  const box = S.root.querySelector('#pp-fix'); if (!box) return;
+  addFixCss();
+  const canWrite = S.ctx.act.writeQuestions ? t => S.packs?.[t.packId]?.k === 'mine' : null;
+  const html = fixCardHtml(S.profile, { adult: true, first: S.first, canWrite });
+  box.innerHTML = html || `<div class="pp-empty">Once a marked test paper is added, the topics ${esc(S.first)} lost most marks on show here, with a deep dive to work through them.</div>`;
+  wireFixCard(box, { uid: S.uid, profile: S.profile, adult: true, by: 'parent', byName: S.ctx.parentName || '', toast: S.ctx.act.toast,
+    onChange: () => renderFix(),
+    onWrite: async t => {
+      const n = await S.ctx.act.writeQuestions(t, S.profile);
+      if (n) S.ctx.act.toast(`${n} practice questions added to ${t.name}. They're in its quizzes from now on.`, 'success');
+    } });
 }
 
 /* ── Activity tab: study plan week and recent quizzes ──────── */

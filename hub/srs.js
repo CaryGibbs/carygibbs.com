@@ -9,7 +9,7 @@
 // ============================================================
 
 import { db } from './firebase-config.js?v=20261214x';
-import { focusTopicKeys } from './focus.js?v=20261214x';
+import { focusTopicKeys } from './focus.js?v=20261216a';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const INTERVALS = [1, 3, 7, 14, 30, 60];   // days, by box

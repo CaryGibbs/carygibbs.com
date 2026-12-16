@@ -13,13 +13,14 @@
 // ============================================================
 
 import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261214x';
-import { activeFocus, focusTopics } from './focus.js?v=20261214x';
+import { activeFocus, focusTopics } from './focus.js?v=20261216a';
 import { practiseHref } from './paper-insights.js?v=20261214x';
+import { deepDive, nextFixStep, fixTopics } from './fix-tests.js?v=20261216a';
 import { upcomingTests } from './tests.js?v=20261214x';
 import { kindBadge } from './kinds.js?v=20261214x';
 
 // Which of the five kinds of revision a step is (kinds.js)
-export const stepKind = s => s.kind === 'review' ? 'review' : s.kind === 'test-focus' ? 'followup' : s.icon === 'book-open' ? 'learn' : 'quiz';
+export const stepKind = s => s.kind === 'review' ? 'review' : s.kind === 'test-focus' || (s.kind === 'fix-tests' && s.icon !== 'book-open') ? 'followup' : s.icon === 'book-open' ? 'learn' : 'quiz';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
@@ -81,8 +82,21 @@ export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, r
     steps.push({ kind: 'review', icon: 'repeat', title: 'Reviews', sub: 'All caught up', mins: 0, href: '', done: true });
   }
 
-  // 2. A marked test's areas to work on (while in focus)
-  const ins = activeFocus(profile).find(x => practiseHref(x));
+  // 2. Fix my tests (fix-tests.js): during a deep dive, the next step on its route.
+  //    Otherwise a marked test's areas to work on (while in focus)
+  const fix = deepDive(profile) ? nextFixStep(profile) : null;
+  if (fix) {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const topics = fixTopics(profile);
+    topics.forEach(t => usedTopics.add(t.id));
+    const doneToday = topics.some(t => (t.notes > start.getTime()) || (t.cards > start.getTime())
+      || (profile?.sessions || []).some(x => x && x.date >= start.getTime() && x.subjectId === t.subjectId && (x.topicId === t.id || (x.tids || []).includes(t.id))));
+    steps.push({ kind: 'fix-tests', icon: fix.step === 'notes' || fix.step === 'cards' ? 'book-open' : 'target', title: fix.ready ? fix.title : `Check back on ${fix.t.name}`,
+      sub: fix.ready ? fix.sub : `${fix.sub} · ready ${new Date(fix.readyOn).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}`,
+      mins: fix.step === 'notes' ? 8 : fix.step === 'cards' ? 6 : 8, href: fix.ready ? fix.href : '', done: doneToday || !fix.ready,
+      fixStep: fix.step, fixKey: fix.t.key });
+  }
+  const ins = fix ? null : activeFocus(profile).find(x => practiseHref(x));
   if (ins) {
     const list = focusTopics(ins);
     list.forEach(t => usedTopics.add(t.id));
@@ -137,7 +151,7 @@ export function todayPlanHtml({ steps, head = '', tail = '', allDoneText = '' })
     const col = s.status ? STATUS[s.status]?.colour : '';
     return `<li class="tp-step${s.done ? ' done' : ''}${s === next ? ' next' : ''}">
       <span class="tp-tick" aria-hidden="true">${s.done ? '<i data-icon="check"></i>' : i + 1}</span>
-      <a class="tp-main" href="${esc(s.href || '#')}"${s.href ? '' : ' aria-disabled="true"'}>
+      <a class="tp-main" href="${esc(s.href || '#')}"${s.href ? '' : ' aria-disabled="true"'}${s.fixStep ? ` data-fx-step="${esc(s.fixStep)}" data-fx-key="${esc(s.fixKey)}"` : ''}>
         <span class="tp-title">${kindBadge(stepKind(s), { small: true })} ${esc(s.title)}${s.done ? '<span class="sr-only"> (done)</span>' : ''}</span>
         <span class="tp-sub">${col ? `<span class="tp-dot" style="background:${col}"></span>` : ''}${esc(s.sub)}${s.mins && !s.done ? ` · ~${s.mins} min` : ''}</span>
       </a>
@@ -145,7 +159,7 @@ export function todayPlanHtml({ steps, head = '', tail = '', allDoneText = '' })
     </li>`;
   }).join('');
   const start = next
-    ? `<a class="btn btn-primary tp-start" href="${esc(next.href)}"><i data-icon="play"></i> ${steps.some(s => s.done) ? 'Carry on' : 'Start'}${steps.filter(s => !s.done).length > 1 ? ` with step ${steps.indexOf(next) + 1}` : ''}</a>
+    ? `<a class="btn btn-primary tp-start" href="${esc(next.href)}"${next.fixStep ? ` data-fx-step="${esc(next.fixStep)}" data-fx-key="${esc(next.fixKey)}"` : ''}><i data-icon="play"></i> ${steps.some(s => s.done) ? 'Carry on' : 'Start'}${steps.filter(s => !s.done).length > 1 ? ` with step ${steps.indexOf(next) + 1}` : ''}</a>
        ${left ? `<span class="tp-left">About ${left} min${steps.filter(s => !s.done).length > 1 ? ' for the lot' : ''}</span>` : ''}`
     : `<div class="tp-done">${esc(allDoneText || 'All done for today. Anything more is a bonus!')}</div>`;
   return `<div class="today-plan">

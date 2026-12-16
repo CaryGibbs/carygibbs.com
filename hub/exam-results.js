@@ -19,7 +19,7 @@ import { logEvent } from './log.js?v=20261214x';
 import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261214x';
 import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261214x';
 import { examKeyOf } from './paper-insights-core.js?v=20261214x';
-import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261214x';
+import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261216a';
 import { doc, getDoc, getDocs, updateDoc, collection } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
