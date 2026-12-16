@@ -227,7 +227,7 @@
     .child-test .ct-delta { font-family: var(--font-ui); font-size: 0.74rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--color-surface-2); }
     .child-test .ct-delta.up { color: #0d8a7c; background: rgba(13,138,124,.14); } .child-test .ct-delta.down { color: #b4502f; background: rgba(217,87,63,.12); }
     /* ── Student cards (Dec 2026): is my student on track? ── */
-    .pc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-bottom: var(--space-lg); }
+    .pc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: var(--space-lg); }
     .pc-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 18px; padding: 16px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; }
     .pc-head { display: flex; align-items: center; gap: 12px; }
     .pc-av { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font: 800 1.05rem var(--font-heading); background: var(--st); color: var(--sc); }
@@ -248,7 +248,10 @@
     .pc-card .child-test .ct-main { font-size: 0.86rem; }
     .pc-acts { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
     .pc-acts > .btn { flex: 1; justify-content: center; padding: 11px 12px; }
-    .pc-acts > .btn { min-width: 0; white-space: nowrap; }
+    .pc-acts > .btn { min-width: 0; white-space: normal; line-height: 1.2; text-align: center; }
+    .pc-well { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 12px; padding: 8px 12px; border-radius: 10px;
+      background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface)); font-size: 0.84rem; line-height: 1.4; }
+    .pc-well button { background: none; border: 0; padding: 0; font: 700 0.84rem var(--font-ui); color: var(--color-primary); text-decoration: underline; cursor: pointer; }
     .pc-acts .more-wrap > .btn { width: 44px; height: 42px; padding: 0; justify-content: center; font-size: 0; flex-shrink: 0; }
     .pc-acts .more-wrap > .btn::after { content: '⋯'; font-size: 1.3rem; line-height: 1; }
     .pc-acts .more-menu { right: 0; left: auto; }
@@ -1237,6 +1240,7 @@ function studentCardHtml(f) {
       ${ex ? `<div class="pc-fig" title="${esc(ex.name || 'Exam')}"><b>${exDays === 0 ? 'Today' : exDays}</b><span>${exDays === 0 ? '' : `day${exDays === 1 ? '' : 's'} `}to ${esc(ex.name || 'exams')}</span></div>`
         : `<div class="pc-fig"><b>${w.quizzes}</b><span>quiz${w.quizzes === 1 ? '' : 'zes'} this week</span></div>`}
     </div>
+    ${(() => { const m = milestoneFor(f); return m ? `<div class="pc-well"><span>🎉 <b>${esc(m)}</b> A quick well done goes a long way.</span><button type="button" onclick="openNotifyModal('${k.uid}')">Send one</button></div>` : ''; })()}
     <p class="pc-line">${line}</p>
     ${latestTestHtml(k, k.uid)}
     <div class="pc-acts">${primary}${moreMenu([
@@ -1246,18 +1250,13 @@ function studentCardHtml(f) {
   </div>`;
 }
 // One milestone worth a well done (Lobey's one appearance on the parent home)
-function renderMilestone(figs) {
-  const el = document.getElementById('home-milestone');
-  if (!el) return;
-  let m = null;
-  for (const { k, st, wg } of figs) {
-    if (wg.met && wg.weekStreak >= 2) { m = { k, text: `<b>${esc(k.first)} has hit the weekly goal ${wg.weekStreak} weeks in a row.</b>` }; break; }
-    if (st.current >= 3 && st.current >= st.best) { m = { k, text: `<b>${esc(k.first)} is on a ${st.current}-day personal best.</b>` }; break; }
-    if (wg.met) { m = m || { k, text: `<b>${esc(k.first)} has hit this week's goal.</b>` }; }
-  }
-  if (!m) { el.innerHTML = ''; return; }
-  const pic = lobeyImg('party', 52, true);
-  el.innerHTML = `<div class="pc-milestone">${pic}<div>${m.text} A quick well done goes a long way. <button type="button" onclick="openNotifyModal('${m.k.uid}')">Send one</button></div></div>`;
+// One milestone worth a well done, shown inside that student's card (Dec 2026: was a banner across the page)
+function renderMilestone() { const el = document.getElementById('home-milestone'); if (el) el.innerHTML = ''; }
+function milestoneFor({ k, st, wg }) {
+  if (wg.met && wg.weekStreak >= 2) return `Weekly goal hit ${wg.weekStreak} weeks in a row.`;
+  if (st.current >= 3 && st.current >= st.best) return `On a ${st.current}-day personal best.`;
+  if (wg.met) return `Hit this week's goal.`;
+  return '';
 }
 // Tests and exams in the next 6 weeks, across students
 function renderComingUp(kids) {
