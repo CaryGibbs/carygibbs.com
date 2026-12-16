@@ -70,6 +70,10 @@
     .pack-tabs-label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-muted); margin-bottom: 6px; }
     .pack-tabs-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
     .pack-tab { flex: 0 0 auto; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--color-border); background: var(--color-surface); color: var(--color-text-muted); font: 700 0.9rem var(--font-ui); cursor: pointer; }
+    /* A pack with a "where it's from" label: the name on one line, the label under it */
+    .pack-tab:has(.pk-tag) { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; border-radius: 14px; padding: 6px 14px; }
+    .pack-tab .pt-name { max-width: 232px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pack-tab .pk-tag { margin-left: 0; }
     .pack-tab:hover { border-color: var(--color-primary); color: var(--color-text); }
     .pack-tab[aria-selected="true"] { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary, #fff); box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
     .pack-tab[aria-selected="true"]::before { content: "✓ "; }
@@ -525,6 +529,7 @@ import { statsSectionsHtml, renderStats } from './stats.js?v=20261214x';
 import { freshenNames } from './fresh-names.js?v=20261214x';
 import { findClass, joinClass, cleanCode } from './join-class.js?v=20261214x';
 import { listPacks, samePackIds } from './packs.js?v=20261214x';
+import { packKindOf, packTagHtml, addPackTagCss } from './pack-kinds.js?v=20261216b';
 import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261214x';
 import { inOrder } from './order.js?v=20261214x';
 import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261214x';
@@ -876,9 +881,15 @@ function packIdsFor(profile) {
 const ALL = 'all';
 let hubPackIds = [];          // the student's packs
 const packNames = {};         // pack id -> name, for the tags on subjects
+const packDocs = {};          // pack id -> its record, for "where it's from" labels
 async function packName(id) {
-  if (!(id in packNames)) packNames[id] = await getDoc(doc(db, 'content', id)).then(s => s.exists() && !s.data().binned ? (s.data().name || '') : null).catch(() => null);
+  if (!(id in packNames)) packNames[id] = await getDoc(doc(db, 'content', id)).then(s => { const d = s.exists() && !s.data().binned ? s.data() : null; packDocs[id] = d; return d ? (d.name || '') : null; }).catch(() => null);
   return packNames[id];
+}
+// Lobe Limpet pack, made by you, from your parent or teacher, your flashcards (Dec 2026)
+function packKindTag(id) {
+  if (id === ALL || !hubProfile) return '';
+  return packTagHtml(packKindOf(id, packDocs[id] || null, { student: hubProfile, studentUid: hubUser?.previewOf || hubUser?.uid || '', viewer: 'student' }));
 }
 // Reviews always cover all the student's packs, whichever pill is picked
 function dueAll(profile) {
@@ -906,6 +917,7 @@ document.addEventListener('click', e => {
   openByTopic();
 });
 async function renderPackPicker(user, ids, current) {
+  addPackTagCss();
   const names = await Promise.all(ids.map(packName));
   const options = ids.map((id, i) => ({ id, name: names[i] })).filter(o => o.name);
   packCount = options.length;
@@ -914,7 +926,7 @@ async function renderPackPicker(user, ids, current) {
   // An "All" pill first, then one per pack, the current one filled in (top of Revise)
   const sub = document.getElementById('pack-wrap');
   sub.innerHTML = `<div class="pack-tabs"><div class="pack-tabs-label">${packCount > 1 ? 'Your revision packs' : 'Your revision pack'}</div>
-    <div class="pack-tabs-row" role="tablist" aria-label="Show subjects from">${options.map(o => `<button type="button" class="pack-tab" role="tab" data-pack="${o.id}" aria-selected="${o.id === current}" title="${o.id === ALL ? 'All your packs' : esc(o.name)}">${esc(o.name)}</button>`).join('')}</div></div>`;
+    <div class="pack-tabs-row" role="tablist" aria-label="Show subjects from">${options.map(o => `<button type="button" class="pack-tab" role="tab" data-pack="${o.id}" aria-selected="${o.id === current}" title="${o.id === ALL ? 'All your packs' : esc(o.name)}">${o.id === hubProfile?.myPackId ? '🃏 My flashcards' : packKindTag(o.id) ? `<span class="pt-name">${esc(o.name)}</span>${packKindTag(o.id)}` : esc(o.name)}</button>`).join('')}</div></div>`;
   sub.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   sub.querySelectorAll('.pack-tab').forEach(btn => btn.onclick = async () => {
     const id = btn.dataset.pack;

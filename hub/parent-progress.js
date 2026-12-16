@@ -617,10 +617,13 @@ function packKind(id, d, classIds) {
   if (!d) return null;
   if (d.visibility === 'official' || !d.ownerUid) return { k: 'official', label: 'Lobe Limpet pack', name: d.name || 'Pack' };
   if (d.visibility === 'library') return { k: 'library', label: 'Shared pack', name: d.name || 'Pack' };
-  if (classIds.has(id)) return { k: 'teacher', label: 'From their teacher', name: d.name || 'Pack' };
+  // Who made it comes first: a parent who is also a teacher has their own packs in a class too
   if (d.ownerUid === S.ctx.parentUid) return { k: 'mine', label: 'Your own pack', name: d.name || 'Pack' };
   if (d.ownerUid === S.uid) return { k: 'student', label: `Made by ${first}`, name: d.name || 'Pack' };
-  return { k: 'other', label: 'Made by another parent', name: d.name || 'Pack' };
+  const parents = [S.profile.parentUid, ...(S.profile.guardianIds || [])].filter(Boolean);
+  if (parents.includes(d.ownerUid)) return { k: 'other', label: 'Made by another parent', name: d.name || 'Pack' };
+  if (classIds.has(id)) return { k: 'teacher', label: 'From their teacher', name: d.name || 'Pack' };
+  return { k: 'other', label: 'Shared with them', name: d.name || 'Pack' };
 }
 function packTagsHtml(ids) {
   const seen = new Set();
