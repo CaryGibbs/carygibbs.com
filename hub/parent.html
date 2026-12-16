@@ -657,7 +657,7 @@ import { subjectColour } from './looks.js?v=20261216a';
 import { nextExam } from './plan.js?v=20261214x';
 import { openInviteDialog } from './invite.js?v=20261214x';
 import { fmtTime } from './stats.js?v=20261214x';
-import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261216f';
+import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261216g';
 import { freshenNames } from './fresh-names.js?v=20261214x';
 import { dueEntries, scheduledCount } from './srs.js?v=20261214x';
 import { MODES, LEVELS, levelFor, goalStatus, planSummary, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261214x';
@@ -1023,6 +1023,17 @@ function showProgress(fresh) {
       addTest: id => window.openAddTestFor(id),
       plan: id => window.openPlanFor(id),
       print: id => window.openPaperFor(id),
+      startGoalNow: async id => {
+        const k = childrenData[id], wi = weekInfo(k || {});
+        if (!k || !wi.pending) return;
+        if (!confirm(`Start ${wi.pending.label} this week instead of Monday?\n\nThis week's revision so far is then measured against the new goal, so a week that's already hit could become unhit (or the other way round). That can change ${first}'s weekly streak, and they may notice the goal change partway through the week.`)) return;
+        try {
+          await saveWeeklyGoal(id, k, wi.pending, { as: 'parent', byName: shellProfile?.name || '', studentName: k.name || '', startNow: true });
+          liveStats[id] = { ...(liveStats[id] || {}), weeklyGoal: k.weeklyGoal, weeklyGoalMin: k.weeklyGoalMin };
+          showToast(`${first}'s weekly goal is now ${wi.pending.label}, starting this week.`, 'success');
+          lastProgressUid = null; showSection();
+        } catch (e) { showToast(e.message || 'Could not save. Please try again.', 'error'); }
+      },
       paper: id => { location.href = `paper-results.html?for=${encodeURIComponent(id)}`; },
       toast: (t, k) => showToast(t, k),
     },
@@ -1749,8 +1760,10 @@ function initManageExtras() {
     wsel.dataset.was = wsel.value;
     // Already revised this week: a change starts next Monday, unless the parent ticks "Start this week instead"
     const nowBox = document.getElementById('manage-weekly-now'), nowTick = document.getElementById('manage-weekly-startnow');
-    nowTick.checked = false; nowBox.hidden = true;
-    wsel.onchange = () => { nowBox.hidden = !(wgm.done > 0 && wsel.value !== wsel.dataset.was); if (nowBox.hidden) nowTick.checked = false; };
+    nowTick.checked = false;
+    const showNow = () => { nowBox.hidden = !(wgm.done > 0 && (wsel.value !== wsel.dataset.was || wgm.pending)); if (nowBox.hidden) nowTick.checked = false; };
+    showNow();
+    wsel.onchange = showNow;
     const first = String(stu.name || 'They').split(' ')[0];
     const notes = [isOlder(stu)
       ? `${first} is 16 or over, so they can change it too. You'll see here and in the Sunday email if they do.`
@@ -2031,7 +2044,8 @@ window._saveChild = async function() {
     });
     // Weekly goal (saved separately so it's logged with who set it)
     const wsel = document.getElementById('manage-weekly');
-    if (wsel.value && wsel.value !== wsel.dataset.was) {
+    const startNowTicked = document.getElementById('manage-weekly-startnow')?.checked === true;
+    if (wsel.value && (wsel.value !== wsel.dataset.was || startNowTicked)) {
       const me = shellProfile?.name || '';
       await saveWeeklyGoal(managingChildId, childrenData[managingChildId], parseGoalValue(wsel.value), { as: 'parent', byName: me, studentName: name, startNow: document.getElementById('manage-weekly-startnow')?.checked === true });
       liveStats[managingChildId] = { ...(liveStats[managingChildId] || {}), weeklyGoal: childrenData[managingChildId].weeklyGoal, weeklyGoalMin: childrenData[managingChildId].weeklyGoalMin };

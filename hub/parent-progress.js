@@ -148,6 +148,7 @@ function render() {
     const w = e.target.closest('[data-week]'); if (w && !w.disabled) { S.week = Math.max(0, Math.min(maxWeeksBack(), S.week + Number(w.dataset.week))); renderWeek(); return; }
     const n = e.target.closest('[data-nudge]'); if (n) { ctx.act.nudge(S.uid, n.dataset.nudge || ''); return; }
     if (e.target.closest('[data-hide-next]')) { S.hideNext = true; root.querySelector('#pp-next')?.remove(); return; }
+    if (e.target.closest('[data-startnow]')) { ctx.act.startGoalNow && ctx.act.startGoalNow(S.uid); return; }
     const m = e.target.closest('[data-manage]'); if (m) { ctx.act.manage(S.uid, m.dataset.manage); return; }
     const p = e.target.closest('[data-plan]'); if (p) { ctx.act.plan(S.uid); return; }
     const t = e.target.closest('[data-addtest]'); if (t) { ctx.act.addTest(S.uid); return; }
@@ -289,7 +290,7 @@ function renderWeek() {
     <div class="pp-legend"><span><i class="qz"></i>Quizzes and reviews</span><span><i class="st"></i>Studying</span>${cmp ? `<span class="pp-cmp">${cmp}</span>` : ''}</div>
     ${subj ? `<div class="pp-line">Most time on: ${subj}</div>` : `<div class="pp-line pp-muted">No revision logged ${n === 0 ? 'yet this week' : 'this week'}.</div>`}
     <div class="pp-setting">${n === 0 && wi?.pending
-      ? `Weekly goal this week: <b>${esc(goalLabel(w.goal))}</b>. Changing to <b>${esc(wi.pending.label)}</b> from Monday ${esc(short(wi.pending.from))}, as ${esc(first)} had already revised this week.`
+      ? `Weekly goal this week: <b>${esc(goalLabel(w.goal))}</b>. Changing to <b>${esc(wi.pending.label)}</b> from Monday ${esc(short(wi.pending.from))}, as ${esc(first)} had already revised this week. <button type="button" class="pp-edit" data-startnow>Start it this week instead</button>`
       : `Weekly goal: <b>${esc(goalLabel(w.goal))}</b>`} <button type="button" class="pp-edit" data-manage="goals">Change goal or pause a week</button></div>`;
 }
 
