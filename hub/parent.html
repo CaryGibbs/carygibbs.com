@@ -227,7 +227,9 @@
     .child-test .ct-delta { font-family: var(--font-ui); font-size: 0.74rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--color-surface-2); }
     .child-test .ct-delta.up { color: #0d8a7c; background: rgba(13,138,124,.14); } .child-test .ct-delta.down { color: #b4502f; background: rgba(217,87,63,.12); }
     /* ── Student cards (Dec 2026): is my student on track? ── */
-    .pc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: var(--space-lg); }
+    .pc-cards { display: grid; grid-template-columns: repeat(var(--pc-cols, 2), minmax(0, 1fr)); gap: 14px; margin-bottom: var(--space-lg); }
+    @media (max-width: 1100px) { .pc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 700px) { .pc-cards { grid-template-columns: 1fr; } }
     .pc-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 18px; padding: 16px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; }
     .pc-head { display: flex; align-items: center; gap: 12px; }
     .pc-av { width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font: 800 1.05rem var(--font-heading); background: var(--st); color: var(--sc); }
@@ -650,7 +652,7 @@ import { subjectColour } from './looks.js?v=20261216a';
 import { nextExam } from './plan.js?v=20261214x';
 import { openInviteDialog } from './invite.js?v=20261214x';
 import { fmtTime } from './stats.js?v=20261214x';
-import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261216e';
+import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261216f';
 import { freshenNames } from './fresh-names.js?v=20261214x';
 import { dueEntries, scheduledCount } from './srs.js?v=20261214x';
 import { MODES, LEVELS, levelFor, goalStatus, planSummary, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261214x';
@@ -1095,6 +1097,8 @@ function renderHome() {
     : `No revision yet today. Here's how the week is going.`;
   // ── A card per student: the week at a glance, a calm status, one main action ──
   tiles.innerHTML = figs.map(f => studentCardHtml(f)).join('');
+  // Columns that line up with the two panels below: 1, 2 or 4 students in two columns, otherwise three
+  tiles.style.setProperty('--pc-cols', [1, 2, 4].includes(figs.length) ? 2 : 3);
   renderMilestone(figs);
   renderComingUp(kids);
 

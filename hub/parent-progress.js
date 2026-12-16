@@ -606,7 +606,7 @@ function addCss() {
 .pp-sub { font-size: .9rem; color: var(--color-text-muted); }
 .pp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pp-actions .btn { padding: 9px 14px; font-size: .86rem; }
-.pp-switch { display: inline-flex; gap: 3px; background: var(--color-surface-2); border-radius: 999px; padding: 3px; }
+.pp-switch { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 3px; background: var(--color-surface-2); border-radius: 18px; padding: 3px; }
 .pp-switch a { padding: 7px 13px; border-radius: 999px; font-size: .84rem; font-weight: 600; color: var(--color-text-muted); text-decoration: none; }
 .pp-switch a.on { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-card); }
 .pp-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--color-border); overflow-x: auto; scrollbar-width: none; }
