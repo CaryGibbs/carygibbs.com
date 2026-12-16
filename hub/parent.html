@@ -636,7 +636,7 @@ import { saveEmailIndex, checkAccount } from './email-index.js?v=20261214x';
 import { sendStudentSetup } from './mail.js?v=20261214x';
 import { checkPasswordStrength } from './password-check.js?v=20261214x';
 import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261214x';
-import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, goalOptionsHtml, parseGoalValue, goalLabel, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261216c';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, goalOptionsHtml, parseGoalValue, goalLabel, minsText, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261216d';
 import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261214x';
 import { mountShell, refreshShellChildren } from './shell.js?v=20261216a';
 import { logEvent } from './log.js?v=20261214x';
@@ -1167,7 +1167,7 @@ function renderHome() {
       <div class="wk-name"><span class="act-dot" style="background:${c}22;color:${c}">${esc((k.name || '?').split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase())}</span><div>${esc(k.name || '')}<small style="display:block;font-weight:400;font-size:0.75rem;color:var(--color-text-muted)">${(() => { const ps = planSummary(k), g = goalStatus(k); return `${esc(ps.text)} · today ${g.done ? '✓ goal hit' : `${Math.min(g.mins, g.L.mins)}/${g.L.mins} min`}`; })()}</small><small style="display:block;font-weight:400;font-size:0.75rem;color:var(--color-text-muted)">Last active ${lastActiveText(w.lastInfo, 'never')}</small></div></div>
       <div class="wk-stat"><b>${fmtTime(w.secs)}</b><span>this week</span></div>
       <div class="wk-stat"><b>${w.quizzes}${w.avg !== null ? ` <small style="font-size:0.75rem;color:var(--color-text-muted)">· ${w.avg}%</small>` : ''}</b><span>quizzes</span></div>
-      <div class="wk-stat" title="${wg.paused ? 'Weekly goal paused this week' : goalDots(wg)}"><b>${wg.paused ? '⏸' : wg.goalShort}</b><span>${streakSub}</span></div>
+      <div class="wk-stat" title="${wg.paused ? 'Weekly goal paused this week' : goalDots(wg)}"><b>${wg.paused ? '⏸' : `${wg.goalShort} <small style="font-size:0.75rem;color:var(--color-text-muted)">· ${wg.goalExtra}</small>`}</b><span>${streakSub}</span></div>
       <div class="wk-stat"><b>${due}</b><span>reviews due</span></div>
       <div class="wk-actions">${btn('Progress', `openProgressModal('${k.uid}')`)}${packsOf(k).length ? btn('Settings', `openManageModal('${k.uid}')`) : btn('Choose packs', `openManageAt('${k.uid}','packs')`, true)}${moreMenu([
         ['📝 Add a test', `openAddTestFor('${k.uid}')`], ['🗓️ Day-by-day plan', `openPlanFor('${k.uid}')`],
@@ -1224,7 +1224,7 @@ function studentCardHtml(f) {
       <div class="pc-who"><b>${esc(k.first)}</b>${level ? `<small>${esc(level)}</small>` : ''}</div>
       <span class="pc-pill ${st.cls}">${st.text}</span></div>
     <div class="pc-figs">
-      <div class="pc-fig" title="${wg.paused ? 'Weekly goal paused' : goalDots(wg)}"><b>${wg.paused ? '⏸' : wg.goalShort}</b><span>${wg.goalUnit}</span></div>
+      <div class="pc-fig" title="${wg.paused ? 'Weekly goal paused' : goalDots(wg)}"><b>${wg.paused ? '⏸' : wg.goalShort}</b><span>${wg.paused ? `paused · ${minsText(wg.weekMins)} this week` : `${wg.goalUnit} · ${wg.goalExtra}`}</span></div>
       <div class="pc-fig"><b>${w.quizzes}</b><span>quiz${w.quizzes === 1 ? '' : 'zes'} this week</span></div>
       ${ex ? `<div class="pc-fig" title="${esc(ex.name || 'Exam')}"><b>${exDays === 0 ? 'Today' : exDays}</b><span>${exDays === 0 ? '' : `day${exDays === 1 ? '' : 's'} `}to ${esc(ex.name || 'exams')}</span></div>`
         : `<div class="pc-fig"><b>${due}</b><span>reviews due</span></div>`}
@@ -1331,7 +1331,7 @@ function renderChildren() {
     const packs = packsOf(child).length;
     const wg = weekInfo(child);
     const lastDate = Math.max(studyEntries(child).reduce((m, e) => Math.max(m, e.date), 0), (child.sessions || []).reduce((m, x) => Math.max(m, x.date || 0), 0));
-    const goal = wg.paused ? 'Weekly goal paused' : `${wg.goalText} this week${wg.met ? ' ✓' : ''}`;
+    const goal = wg.paused ? `Weekly goal paused · ${minsText(wg.weekMins)} this week` : `${wg.goalText} this week · ${wg.goalExtra}${wg.met ? ' ✓' : ''}`;
     return `<a class="stu-row" href="#progress/${esc(uid)}">
       <span class="stu-av" style="background:${c}22;color:${c}">${esc(initials)}</span>
       <span class="stu-who"><b>${esc(child.name || 'Student')}</b><small>${[child.schoolYear, packs ? `${packs} revision pack${packs === 1 ? '' : 's'}` : 'No revision packs yet'].filter(Boolean).map(esc).join(' · ')}</small></span>

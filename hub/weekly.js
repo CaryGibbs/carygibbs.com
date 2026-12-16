@@ -202,7 +202,8 @@ export function weekInfo(profile, today = dayKey()) {
   const needed = Math.max(0, target - done);
   const chances = daysLeft - (revisedToday ? 1 : 0);                 // days still to come that could count
   const isTime = goal.kind === 'time';
-  const doneMins = isTime ? weekMinutes(profile, monday, today) : 0;
+  const weekMins = weekMinutes(profile, monday, today);   // time revised this week, whichever kind of goal
+  const doneMins = isTime ? weekMins : 0;
   const met = isTime ? doneMins >= goal.mins : done >= target;
   // Hit today: the goal wasn't met before today's revision
   const metToday = met && revisedToday && (isTime ? weekMinutes(profile, monday, addDays(today, -1)) < goal.mins : done === target);
@@ -248,6 +249,9 @@ export function weekInfo(profile, today = dayKey()) {
     goalText: isTime ? `${minsText(doneMins)} of ${minsText(goal.mins)}` : `${done} of ${target} days`,
     goalCompact: isTime ? `${minsText(doneMins)}/${minsText(goal.mins)}` : `${done}/${target}`,
     goalUnit: isTime ? 'revised this week' : 'days revised',
+    weekMins,
+    // The other measure alongside the goal: time for a days goal, days for a time goal
+    goalExtra: isTime ? `${done} day${done === 1 ? '' : 's'}` : minsText(weekMins),
     goalLabel: goalLabel(goal),
     paused: pausedNow, pausedBy: pausedNow ? (pauseEntry?.by || null) : null,
     upcomingPauses: [...paused].filter(m => m > monday).sort(),
@@ -496,7 +500,7 @@ export function weeklyCardHtml(profile, { run = 0, bestRun = 0 } = {}) {
   if (bestRun >= 2) stats.push([`${bestRun} days`, 'best run in a row']);
   if (w.upcomingPauses.length) stats.push([w.upcomingPauses.map(weekLabel).join(', '), 'paused ahead']);
   return `<div class="wg-card">
-    <div class="wg-top"><div><div class="wg-big">${w.paused ? '⏸ Paused' : w.goalText}</div><div class="wg-line">${line}</div></div>
+    <div class="wg-top"><div><div class="wg-big">${w.paused ? '⏸ Paused' : `${w.goalText} <span style="font-size:0.7em;font-weight:600;color:var(--color-text-muted)">· ${w.goalExtra}</span>`}</div><div class="wg-line">${line}</div></div>
     <div class="wg-days">${dots}</div></div>
     <div class="wg-stats">${stats.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
   </div>`;
