@@ -286,11 +286,13 @@ export function studentGoalChange(profile, withinDays = 7) {
 /* ── Changing the goal ────────────────────────────────────── */
 // The new weeklyGoal value for a change to `days`, and when it starts
 // goal: a number of days, or { kind: 'days', days } / { kind: 'time', mins }
-export function planGoalChange(profile, goal, { by, byName = '' } = {}) {
+// startNow: a parent can start it this week even after the student has revised
+// (this week is then measured against the new goal)
+export function planGoalChange(profile, goal, { by, byName = '', startNow = false } = {}) {
   const g = normGoal(goal);
   const today = dayKey(), monday = mondayOf(today);
   const info = weekInfo(profile, today);
-  const from = info.done === 0 ? monday : addDays(monday, 7);
+  const from = info.done === 0 || startNow ? monday : addDays(monday, 7);
   const prevGoal = info.pending ? info.pending : info.goal;
   const prev = prevGoal.days || info.target;
   const log = goalLog(profile).filter(e => e.from < from);
@@ -307,14 +309,14 @@ export function planGoalChange(profile, goal, { by, byName = '' } = {}) {
 
 // Save a change. as = 'student' | 'parent'. A parent's goal for an under
 // 16 is also their minimum. Returns { from, startsNow }.
-export async function saveWeeklyGoal(uid, profile, goal, { as, byName = '', studentName = '' } = {}) {
+export async function saveWeeklyGoal(uid, profile, goal, { as, byName = '', studentName = '', startNow = false } = {}) {
   const g = normGoal(goal);
   if (as === 'student') {
     const min = goalMin(profile), minMins = goalMinMins(profile);
     if (min && (g.kind !== 'days' || g.days < min)) throw new Error(`Your parent or carer set a minimum of ${min} day${min === 1 ? '' : 's'} a week.`);
     if (minMins && (g.kind !== 'time' || g.mins < minMins)) throw new Error(`Your parent or carer set a minimum of ${minsText(minMins)} a week.`);
   }
-  const ch = planGoalChange(profile, g, { by: as, byName });
+  const ch = planGoalChange(profile, g, { by: as, byName, startNow: startNow && as === 'parent' });
   const updates = { weeklyGoal: ch.weeklyGoal };
   if (as === 'parent') updates.weeklyGoalMin = isOlder(profile) ? null : g.kind === 'time' ? { mins: g.mins } : g.days;
   await updateDoc(doc(db, 'users', uid), updates);

@@ -453,6 +453,11 @@
       <label for="manage-weekly" style="display:block;margin-top:0;font-weight:600;font-size:0.9rem;">Weekly goal</label>
       <select id="manage-weekly" class="field" style="max-width:320px"></select>
       <div class="form-hint" id="manage-weekly-hint"></div>
+      <div id="manage-weekly-now" hidden style="margin-top:8px;padding:10px 12px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-surface-2);">
+        <label class="check-row" style="display:flex;align-items:flex-start;gap:8px;font-weight:600;font-size:0.88rem;cursor:pointer;">
+          <input type="checkbox" id="manage-weekly-startnow" style="margin-top:3px"> <span>Start this week instead<br><span class="form-hint" style="font-weight:400;margin-top:2px;display:block;">⚠️ This week's revision so far is then measured against the new goal, so a week that's already hit could become unhit (or the other way round). That can change their weekly streak, and they may notice the goal change partway through the week.</span></span>
+        </label>
+      </div>
       <div style="margin-top:12px;font-weight:600;font-size:0.9rem;">⏸ Pause the weekly goal</div>
       <div id="manage-pauses" style="margin-top:4px"></div>
       <label class="check-row" style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-weight:600;font-size:0.9rem;cursor:pointer;">
@@ -611,7 +616,7 @@ import { saveEmailIndex, checkAccount } from './email-index.js?v=20261214x';
 import { sendStudentSetup } from './mail.js?v=20261214x';
 import { checkPasswordStrength } from './password-check.js?v=20261214x';
 import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261214x';
-import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, goalOptionsHtml, parseGoalValue, goalLabel, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261216b';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, goalOptionsHtml, parseGoalValue, goalLabel, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261216c';
 import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261214x';
 import { mountShell, refreshShellChildren } from './shell.js?v=20261215a';
 import { logEvent } from './log.js?v=20261214x';
@@ -1735,11 +1740,15 @@ function initManageExtras() {
     const wsel = document.getElementById('manage-weekly');
     wsel.innerHTML = goalOptionsHtml(shown);   // days a week, or time a week
     wsel.dataset.was = wsel.value;
+    // Already revised this week: a change starts next Monday, unless the parent ticks "Start this week instead"
+    const nowBox = document.getElementById('manage-weekly-now'), nowTick = document.getElementById('manage-weekly-startnow');
+    nowTick.checked = false; nowBox.hidden = true;
+    wsel.onchange = () => { nowBox.hidden = !(wgm.done > 0 && wsel.value !== wsel.dataset.was); if (nowBox.hidden) nowTick.checked = false; };
     const first = String(stu.name || 'They').split(' ')[0];
     const notes = [isOlder(stu)
       ? `${first} is 16 or over, so they can change it too. You'll see here and in the Sunday email if they do.`
       : `This is also the minimum: ${first} can aim higher but not lower. You'll see here and in the Sunday email if they change it.`];
-    notes.push('A change starts this week if they haven\'t revised yet this week, otherwise next Monday.');
+    notes.push('A change starts this week if they haven\'t revised yet this week, otherwise next Monday (you can choose to start it this week instead).');
     notes.unshift(`Days a week, or a total time a week (quizzes, reviews and learning all count).`);
     if (wgm.pending) notes.unshift(`Changing from ${wgm.goalLabel} to ${wgm.pending.label} on Monday${wgm.pending.by === 'student' ? ` (${first} chose this)` : ''}.`);
     document.getElementById('manage-weekly-hint').textContent = notes.join(' ');
@@ -1991,7 +2000,7 @@ window._saveChild = async function() {
     const wsel = document.getElementById('manage-weekly');
     if (wsel.value && wsel.value !== wsel.dataset.was) {
       const me = shellProfile?.name || '';
-      await saveWeeklyGoal(managingChildId, childrenData[managingChildId], parseGoalValue(wsel.value), { as: 'parent', byName: me, studentName: name });
+      await saveWeeklyGoal(managingChildId, childrenData[managingChildId], parseGoalValue(wsel.value), { as: 'parent', byName: me, studentName: name, startNow: document.getElementById('manage-weekly-startnow')?.checked === true });
       liveStats[managingChildId] = { ...(liveStats[managingChildId] || {}), weeklyGoal: childrenData[managingChildId].weeklyGoal, weeklyGoalMin: childrenData[managingChildId].weeklyGoalMin };
     }
     // Paused weeks
