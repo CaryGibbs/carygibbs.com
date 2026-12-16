@@ -175,10 +175,14 @@ test('a student cannot offer a pack for the library', async () => {
 });
 test('the library author cannot change the library copy', () => assertFails(updateDoc(doc(as('Q'), 'content/lib/subjects/bio/topics/cells/questions/q1'), { question: 'x' })));
 test('the library author can delete the library copy', () => assertSucceeds(deleteDoc(doc(as('Q'), 'content/lib'))));
-test('a student\'s parent reads the student\'s own pack but cannot change it', async () => {
+// (Dec 2026: their parent can now change it too, as the student in practice
+// mode; their teacher still only reads it)
+test('a student\'s parent and teacher read the student\'s own pack; only the parent can change it', async () => {
   await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'content', 'packS'), { name: 'Mine', visibility: 'private', ownerUid: 'S', studentMade: true }));
   await assertSucceeds(getDoc(doc(as('P'), 'content/packS')));
-  await assertFails(updateDoc(doc(as('P'), 'content/packS'), { name: 'x' }));
+  await assertSucceeds(getDoc(doc(as('T'), 'content/packS')));
+  await assertSucceeds(updateDoc(doc(as('P'), 'content/packS'), { name: 'x' }));
+  await assertFails(updateDoc(doc(as('T'), 'content/packS'), { name: 'y' }));
 });
 
 // ── Record ids (added Dec 2026): plain ids only on new records ──
