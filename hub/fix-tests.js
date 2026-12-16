@@ -148,7 +148,7 @@ export function nextFixStep(profile, now = Date.now()) {
 
 /* ── Saving ─────────────────────────────────────────────── */
 async function fs() {
-  const [{ db }, f] = await Promise.all([import('./firebase-config.js?v=20261216p'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, f] = await Promise.all([import('./firebase-config.js?v=20261216q'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   return { db, ...f };
 }
 // A step opened from Fix my tests (notes or cards)
@@ -202,7 +202,7 @@ const nextText = (t, now, adult, first) => {
   }
   return { notes: 'Next: read the notes', cards: 'Next: go through the cards', quiz: 'Next: take the quiz' }[t.next] + (adult ? '' : '');
 };
-export function fixCardHtml(profile, { adult = false, first = 'They', preview = false, now = Date.now(), canWrite = null } = {}) {
+export function fixCardHtml(profile, { adult = false, first = 'They', preview = false, now = Date.now(), canWrite = null, studentUid = '' } = {}) {
   const dive = deepDive(profile);
   const list = fixTopics(profile, { now });
   if (!list.length && !dive) return '';
@@ -234,6 +234,11 @@ export function fixCardHtml(profile, { adult = false, first = 'They', preview = 
     : `<div class="fx-k">🚀 Boost weaker areas</div>
        <div class="fx-h">${sum.total - sum.fixed} topic${sum.total - sum.fixed === 1 ? '' : 's'} from ${her} marked tests to boost${sum.fixed ? ` <small>(${sum.fixed} already boosted)</small>` : ''}</div>
        <p class="fx-sub">${adult ? `Start a deep dive and ${F} gets a short route through each topic, with the next step in Today's plan every day until they're boosted.` : "Start a deep dive and you'll get a short route through each topic, with the next step in Today's plan every day until they're boosted."}</p>`;
+  // A parent can look at each step through practice mode (not in the demo family)
+  const peek = adult && !preview && !!studentUid && typeof window !== 'undefined' && !window.LL_DEMO;
+  const peekHref = (t, s) => `${stepHref(t, s)}&practice=${encodeURIComponent(studentUid)}`;
+  // Their own pack: straight to the topic in My packs, to see or edit the questions
+  const editHref = t => url('admin.html', { mine: 'parent', pack: t.packId, subject: t.subjectId, topic: t.id });
   const stepPill = (t, s, label) => {
     const done = s === 'notes' ? t.notes : s === 'cards' ? t.cards : s === 'quiz' ? !!t.quiz : t.fixed;
     const skipped = (s === 'notes' || s === 'cards') && !done && !!t.quiz;
@@ -243,6 +248,11 @@ export function fixCardHtml(profile, { adult = false, first = 'They', preview = 
     const cls = `fx-step${done ? ' done' : ''}${isNext ? ' next' : ''}${wait ? ' wait' : ''}${skipped ? ' skip' : ''}`;
     const text = `${done ? '✓ ' : ''}${label}${extra}`;
     const title = skipped ? ' title="Skipped: went straight to the quiz"' : '';
+    // Parents: open the step as the student sees it, in practice mode (new window, nothing saved)
+    if (adult && peek && !wait && !(s === 'check' && !t.quiz)) {
+      const tip = title || ` title="Opens ${F}'s ${label.toLowerCase()} in practice mode: nothing is saved to ${F}'s account"`;
+      return `<a class="${cls}" href="${esc(peekHref(t, s))}" target="clasp-view-${esc(studentUid)}" rel="opener"${tip}>${esc(text)}</a>`;
+    }
     if (adult || preview || wait || (s === 'check' && !t.quiz)) return `<span class="${cls}"${title}>${esc(text)}</span>`;
     return `<a class="${cls}" href="${esc(stepHref(t, s))}" data-fx-step="${s}" data-fx-key="${esc(t.key)}"${title}>${esc(text)}</a>`;
   };
@@ -252,7 +262,7 @@ export function fixCardHtml(profile, { adult = false, first = 'They', preview = 
     const parentActs = adult ? `<div class="fx-racts">
         <button type="button" class="fx-btn" data-fx-nudge="${esc(t.key)}">💬 Nudge ${F}</button>
         ${!t.fixed && canWrite && canWrite(t) ? (q
-          ? `<span class="fx-done">✓ ${q.n} practice question${q.n === 1 ? '' : 's'} added ${esc(dayText(q.at))}, in ${F}'s quizzes on this topic</span><button type="button" class="fx-btn" data-fx-ai="${esc(t.key)}">Add more</button>`
+          ? `<span class="fx-done">✓ ${q.n} practice question${q.n === 1 ? '' : 's'} added ${esc(dayText(q.at))}, in ${F}'s quizzes on this topic</span><a class="fx-btn" href="${esc(editHref(t))}">See or edit them</a>${peek ? `<a class="fx-btn" href="${esc(peekHref(t, 'quiz'))}" target="clasp-view-${esc(studentUid)}" rel="opener" title="Opens the quiz as ${F} sees it, in practice mode: nothing is saved">Try the quiz</a>` : ''}<button type="button" class="fx-btn" data-fx-ai="${esc(t.key)}">Add more</button>`
           : `<button type="button" class="fx-btn" data-fx-ai="${esc(t.key)}" title="About 8 questions aimed at where marks were lost on the paper, added to this topic in your pack">✨ Add practice questions like the test</button>`) : ''}
       </div>` : !adult && (q || (t.fixed && !preview)) ? `<div class="fx-racts">${q ? `<span class="fx-done">✨ ${q.n} new practice question${q.n === 1 ? '' : 's'} added for this topic</span>` : ''}${t.fixed && !preview
         ? `<a class="fx-btn" href="${esc(stepHref(t, 'again'))}">Quiz again</a><a class="fx-btn" href="${esc(stepHref(t, 'notes'))}">Notes</a>` : ''}</div>` : '';
@@ -314,7 +324,7 @@ export async function writePracticeQuestions(t, profile) {
   const path = `content/${t.packId}/subjects/${t.subjectId}/topics/${t.id}`;
   const [tSnap, sSnap] = await Promise.all([getDoc(doc(db, path)), getDoc(doc(db, `content/${t.packId}/subjects/${t.subjectId}`))]);
   const kps = tSnap.data()?.keyPoints || [];
-  const tw = await import('./topic-wizard.js?v=20261216p');
+  const tw = await import('./topic-wizard.js?v=20261216q');
   const notes = tw.notesToText(kps);
   if (!notes) throw new Error(`${t.name} has no notes yet, so there's nothing to write questions from. Add notes to the topic first.`);
   const lost = (ins.lost || []).slice(0, 4).map(x => `${x.name} (${x.marks} mark${x.marks === 1 ? '' : 's'})`);
@@ -334,7 +344,7 @@ export async function writePracticeQuestions(t, profile) {
   const saved = [];
   (await getDocs(collection(db, `${path}/questions`)).catch(() => null))?.forEach(d => { const x = textOf(d.data()); if (x) saved.push(x); });
   const avoid = saved.length ? `\n\nQuestions already written. Do NOT repeat these:\n${saved.slice(-80).map(x => '- ' + x).join('\n')}` : '';
-  const { askClaude, textOf: replyText, findArrayLoose } = await import('./ai.js?v=20261216p');
+  const { askClaude, textOf: replyText, findArrayLoose } = await import('./ai.js?v=20261216q');
   const isQ = q => q && tw.QUESTION_TYPES.some(x => x.id === q.type);
   let qs = [];
   for (let i = 0; i < 2 && !qs.length; i++) {

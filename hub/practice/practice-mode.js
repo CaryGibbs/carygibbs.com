@@ -22,7 +22,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  var V = '20261216p';
+  var V = '20261216q';
   var SS = window.sessionStorage;
   var uid = SS.getItem('ll_practice') || '';
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return;
