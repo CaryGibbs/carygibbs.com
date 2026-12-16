@@ -1227,9 +1227,8 @@ function studentCardHtml(f) {
     line = `Going well in <b>${esc(top[0])}</b>: ${top[1]}% quiz average this month (${nq(top[2])}).`; }
   else line = `Last revised ${esc(lastActiveText(w.lastInfo, 'a while ago'))}.`;
   if (st.quiet && w.last) line = `Last revised ${esc(agoText(w.last))}. ${line.startsWith('Last revised') ? '' : line}`;
-  const primary = st.quiet
-    ? `<button class="btn btn-primary" onclick="openNotifyModal('${k.uid}')">Send a nudge</button><button class="btn btn-secondary" onclick="openProgressModal('${k.uid}')">Open ${esc(k.first)}'s page</button>`
-    : `<button class="btn btn-primary" onclick="openProgressModal('${k.uid}')">Open ${esc(k.first)}'s page</button><button class="btn btn-secondary" onclick="openNotifyModal('${k.uid}')">Send a nudge</button>`;
+  // Same order on every card, so it's always clear what each button does (a quiet student is flagged by the pill and Needs your attention)
+  const primary = `<button class="btn btn-primary" onclick="openProgressModal('${k.uid}')">Open ${esc(k.first)}'s page</button><button class="btn btn-secondary" onclick="openNotifyModal('${k.uid}')">Send a nudge</button>`;
   return `<div class="pc-card" style="--sc:${c};--st:${t}">
     <div class="pc-head"><span class="pc-av" aria-hidden="true">${esc(initials)}</span>
       <div class="pc-who"><b>${esc(k.first)}</b>${level ? `<small>${esc(level)}</small>` : ''}</div>
