@@ -541,8 +541,8 @@ import { openReviewPicker, reviewUrl, dueCount, dueTree } from './review-pick.js
 import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261214x';
 import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261214x';
 import { logEvent } from './log.js?v=20261214x';
-import { fixCardHtml, wireFixCard, addFixCss, stepClick as fixStepClick } from './fix-tests.js?v=20261216c';
-import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261216c';
+import { fixCardHtml, wireFixCard, addFixCss, stepClick as fixStepClick } from './fix-tests.js?v=20261216d';
+import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261216d';
 import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261214x';
 import { loadCardSets } from './card-sets.js?v=20261214x';
 import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261216a';
@@ -1065,7 +1065,7 @@ function renderTodayPlan({ g, L, pct, parts, sum, toExam, nextFocus, focusLoadin
   if (tide.update && !isPreview()) saveTide(tide);
   const planWrap = document.getElementById('plan-wrap');
   if (!planWrap.dataset.fx) { planWrap.dataset.fx = '1'; planWrap.addEventListener('click', e => { if (!isPreview()) fixStepClick(e, hubUser.previewOf || hubUser.uid, hubProfile); }); }
-  planWrap.innerHTML = todayPlanHtml({ steps, head, tail: tideHtml(tide, { pearlIcon: pearlIcon(14) }),
+  planWrap.innerHTML = todayPlanHtml({ steps, head, goalDone: !!g.done, tail: tideHtml(tide, { pearlIcon: pearlIcon(14) }),
     allDoneText: g.rest ? 'Rest day: nothing planned. Enjoy the break!' : focusLoading ? 'Picking today\'s subject…' : 'All done for today. Anything more is a bonus!' });
   const strip = document.getElementById('subjects-strip');
   const list = Object.values(pictures);

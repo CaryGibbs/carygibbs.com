@@ -102,11 +102,40 @@ export function stepHref(t, step) {
 }
 const STEP_TEXT = { notes: 'Read the notes', cards: 'Go through the cards', quiz: 'Take the quiz', check: 'Check back' };
 
+/* Which topic to do next (lower comes first). In order of weight:
+   1 a check back that's due (the step that shows it has stuck, and it's time-bound)
+   2 a topic already started (notes or cards done, no quiz yet): finish it
+   3 a test coming up in that subject in the next 3 weeks (more if the topic is in it)
+   4 "to work on" before "getting there"
+   5 not the subject already boosted today (spread it out), then the newest test */
+export function fixPriority(t, profile, now = Date.now()) {
+  let p = 0;
+  if (t.next === 'check' && t.checkFrom <= now) p -= 100;
+  else if (t.next === 'check') p += 200;                       // waiting: can't be done yet
+  if (!t.quiz && (t.notes || t.cards)) p -= 50;
+  const today = new Date(now).toISOString().slice(0, 10), soon = new Date(now + 21 * DAY).toISOString().slice(0, 10);
+  const exam = (profile?.plan?.exams || []).filter(e => e && e.subjectId === t.subjectId && e.start && (e.end || e.start) >= today && e.start <= soon && !e.skipped)
+    .sort((a, b) => (a.start < b.start ? -1 : 1))[0];
+  if (exam) p -= (exam.topicIds || []).includes(t.id) ? 40 : 25;
+  if (t.level === 'work') p -= 20;
+  const start = new Date(now); start.setHours(0, 0, 0, 0);
+  if ((profile?.sessions || []).some(x => x && x.date >= start.getTime() && x.subjectId === t.subjectId)) p += 15;
+  return p;
+}
+export const byPriority = (list, profile, now = Date.now()) => [...list].sort((a, b) => fixPriority(a, profile, now) - fixPriority(b, profile, now) || b.since - a.since || a.name.localeCompare(b.name));
+
+// What was boosted today (a step opened or a quiz on a topic), for Today's plan: the topic or null
+export function boostedToday(profile, now = Date.now()) {
+  const start = new Date(now); start.setHours(0, 0, 0, 0); const t0 = start.getTime();
+  return fixTopics(profile, { now }).find(t => (t.notes > t0) || (t.cards > t0)
+    || (profile?.sessions || []).some(x => x && x.date >= t0 && x.subjectId === t.subjectId && (x.topicId === t.id || (x.tids || []).includes(t.id)))) || null;
+}
+
 // The next thing to do, for Today's plan: { t, step, title, sub, href, ready, readyOn } or null
 export function nextFixStep(profile, now = Date.now()) {
   const list = fixTopics(profile, { now });
   const sum = fixSummary(list);
-  const todo = list.filter(t => !t.fixed);
+  const todo = byPriority(list.filter(t => !t.fixed), profile, now);
   // A step you can do now: anything but a check-back that isn't due yet
   const t = todo.find(x => x.next !== 'check' || x.checkFrom <= now) || todo[0];
   if (!t) return null;
@@ -187,13 +216,13 @@ export function fixCardHtml(profile, { adult = false, first = 'They', preview = 
   const how = adult
     ? `<details class="fx-how"${sum.fixed ? '' : ' open'}><summary>How this works</summary><div class="fx-how-g">
         <div><b>What ${F} does</b><span>Works through each topic: reads the notes, goes through the cards, takes a quiz, then a check-back quiz ${CHECK_DAYS} days later. ${F} sees this on their Tests tab, and the next step is in Today's plan every day, straight after reviews.</span></div>
-        <div><b>What comes first</b><span>Topics marked "to work on" before "getting there", newest test first. A check back comes up as soon as it's due.</span></div>
+        <div><b>What comes first</b><span>A check back that's due, then a topic already started, then subjects with a test in the next 3 weeks, then "to work on" before "getting there". One subject a day where possible.</span></div>
         <div><b>When a topic is boosted</b><span>${FIX_PCT}% or more on the check-back quiz. Under that, it stays on the list for another go. Boosted topics can still be practised, and stay in ${F}'s reviews.</span></div>
         <div><b>What you can do</b><span>Keep an eye on this list, send a nudge about a topic, and for topics in packs you made, add practice questions in the style of the test.</span></div>
       </div></details>`
     : `<details class="fx-how"${sum.fixed || list.some(t => t.quiz) ? '' : ' open'}><summary>How this works</summary><div class="fx-how-g">
         <div><b>For each topic</b><span>Read the notes, go through the cards, take a quiz, then a quick check-back quiz ${CHECK_DAYS} days later. Know it already? Go straight to the quiz.</span></div>
-        <div><b>Where it shows</b><span>Here, and as step 2 of Today's plan each day (straight after reviews). Topics marked "to work on" come before "getting there", newest test first. Check backs come up when they're due.</span></div>
+        <div><b>Where it shows</b><span>Here, and as step 2 of Today's plan each day (straight after reviews). Check backs that are due come first, then topics you've started, then subjects with a test coming up, then "to work on" before "getting there".</span></div>
         <div><b>Boosted</b><span>${FIX_PCT}% or more on the check back. Still a gap or two? Quiz again any time: boosted topics stay in your reviews too.</span></div>
       </div></details>`;
   const head = dive
@@ -234,7 +263,7 @@ export function fixCardHtml(profile, { adult = false, first = 'They', preview = 
       ${parentActs}
     </div>`;
   };
-  const ready = list.filter(t => !t.fixed && !(t.next === 'check' && t.checkFrom > now));
+  const ready = byPriority(list.filter(t => !t.fixed && !(t.next === 'check' && t.checkFrom > now)), profile, now);
   const waiting = list.filter(t => !t.fixed && t.next === 'check' && t.checkFrom > now);
   const fixed = list.filter(t => t.fixed);
   const group = (title, sub, l) => l.length ? `<div class="fx-g"><div class="fx-gh">${title} <span>${l.length}</span></div>${sub ? `<p class="fx-gsub">${sub}</p>` : ''}${l.map(row).join('')}</div>` : '';

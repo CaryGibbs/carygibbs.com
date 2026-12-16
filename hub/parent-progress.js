@@ -16,7 +16,7 @@ import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mond
 import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261214x';
 import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261214x';
 import { dueEntries } from './srs.js?v=20261214x';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary } from './fix-tests.js?v=20261216c';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary } from './fix-tests.js?v=20261216d';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },

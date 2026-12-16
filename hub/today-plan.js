@@ -15,7 +15,7 @@
 import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261214x';
 import { activeFocus, focusTopics } from './focus.js?v=20261216a';
 import { practiseHref } from './paper-insights.js?v=20261214x';
-import { deepDive, nextFixStep, fixTopics } from './fix-tests.js?v=20261216c';
+import { deepDive, nextFixStep, fixTopics, boostedToday } from './fix-tests.js?v=20261216d';
 import { upcomingTests } from './tests.js?v=20261214x';
 import { kindBadge } from './kinds.js?v=20261214x';
 
@@ -82,19 +82,22 @@ export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, r
     steps.push({ kind: 'review', icon: 'repeat', title: 'Reviews', sub: 'All caught up', mins: 0, href: '', done: true });
   }
 
-  // 2. Fix my tests (fix-tests.js): during a deep dive, the next step on its route.
+  // 2. Boost weaker areas (fix-tests.js): during a deep dive, the next step on its route.
   //    Otherwise a marked test's areas to work on (while in focus)
   const fix = deepDive(profile) ? nextFixStep(profile) : null;
   if (fix) {
-    const start = new Date(); start.setHours(0, 0, 0, 0);
-    const topics = fixTopics(profile);
-    topics.forEach(t => usedTopics.add(t.id));
-    const doneToday = topics.some(t => (t.notes > start.getTime()) || (t.cards > start.getTime())
-      || (profile?.sessions || []).some(x => x && x.date >= start.getTime() && x.subjectId === t.subjectId && (x.topicId === t.id || (x.tids || []).includes(t.id))));
-    steps.push({ kind: 'fix-tests', icon: fix.step === 'notes' || fix.step === 'cards' ? 'book-open' : 'target', title: fix.ready ? fix.title : `Check back on ${fix.t.name}`,
-      sub: fix.ready ? fix.sub : `${fix.sub} · ready ${new Date(fix.readyOn).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}`,
-      mins: fix.step === 'notes' ? 8 : fix.step === 'cards' ? 6 : 8, href: fix.ready ? fix.href : '', done: doneToday || !fix.ready,
-      fixStep: fix.step, fixKey: fix.t.key });
+    fixTopics(profile).forEach(t => usedTopics.add(t.id));
+    // One boost a day is the plan: once something's been boosted today, the step is done
+    // and says what's next time (still clickable for more)
+    const did = boostedToday(profile);
+    const day = d => new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    const step = did
+      ? { title: `Boosted ${did.name} today`, sub: fix.ready ? `Next time: ${fix.title.charAt(0).toLowerCase() + fix.title.slice(1)}` : `Next: check back on ${fix.t.name} from ${day(fix.readyOn)}`, done: true }
+      : fix.ready
+        ? { title: fix.title, sub: fix.sub, done: false }
+        : { title: `Check back on ${fix.t.name}`, sub: `Ready ${day(fix.readyOn)}: nothing to boost today`, done: true };
+    steps.push({ kind: 'fix-tests', icon: !did && (fix.step === 'notes' || fix.step === 'cards') ? 'book-open' : 'target', ...step,
+      mins: fix.step === 'cards' ? 6 : 8, href: fix.ready ? fix.href : '', fixStep: fix.step, fixKey: fix.t.key });
   }
   const ins = fix ? null : activeFocus(profile).find(x => practiseHref(x));
   if (ins) {
@@ -144,7 +147,7 @@ export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, r
 }
 
 /* The card. head: the goal ring and chips (HTML from the hub), steps from todaySteps. */
-export function todayPlanHtml({ steps, head = '', tail = '', allDoneText = '' }) {
+export function todayPlanHtml({ steps, head = '', tail = '', allDoneText = '', goalDone = false }) {
   const next = steps.find(s => !s.done);
   const left = steps.filter(s => !s.done).reduce((a, s) => a + (s.mins || 0), 0);
   const rows = steps.map((s, i) => {
@@ -159,8 +162,8 @@ export function todayPlanHtml({ steps, head = '', tail = '', allDoneText = '' })
     </li>`;
   }).join('');
   const start = next
-    ? `<a class="btn btn-primary tp-start" href="${esc(next.href)}"${next.fixStep ? ` data-fx-step="${esc(next.fixStep)}" data-fx-key="${esc(next.fixKey)}"` : ''}><i data-icon="play"></i> ${steps.some(s => s.done) ? 'Carry on' : 'Start'}${steps.filter(s => !s.done).length > 1 ? ` with step ${steps.indexOf(next) + 1}` : ''}</a>
-       ${left ? `<span class="tp-left">About ${left} min${steps.filter(s => !s.done).length > 1 ? ' for the lot' : ''}</span>` : ''}`
+    ? `<a class="btn btn-primary tp-start" href="${esc(next.href)}"${next.fixStep ? ` data-fx-step="${esc(next.fixStep)}" data-fx-key="${esc(next.fixKey)}"` : ''}><i data-icon="play"></i> ${goalDone ? `Extra: step ${steps.indexOf(next) + 1}` : `${steps.some(s => s.done) ? 'Carry on' : 'Start'}${steps.filter(s => !s.done).length > 1 ? ` with step ${steps.indexOf(next) + 1}` : ''}`}</a>
+       ${left ? `<span class="tp-left">${goalDone ? `Today's goal is done, so the rest is extra · about ${left} min` : `About ${left} min${steps.filter(s => !s.done).length > 1 ? ' for the lot' : ''}`}</span>` : ''}`
     : `<div class="tp-done">${esc(allDoneText || 'All done for today. Anything more is a bonus!')}</div>`;
   return `<div class="today-plan">
     ${head}
