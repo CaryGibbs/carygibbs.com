@@ -423,6 +423,7 @@
     <div id="home-strip"></div>
     <div id="look-rewards"></div>
     <div id="plan-wrap"></div>
+    <div id="tide-wrap"></div>
     <div id="tests-peek"></div>
     <div id="subjects-strip"></div>
     <div id="first-steps"></div>
@@ -521,7 +522,7 @@ import { kindKeyHtml, kindBadge, openWhatsWhat } from './kinds.js?v=20261214x';
 import { openAddTest } from './add-test.js?v=20261214x';
 import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261214x';
 import { getLevelInfo, streakStatus, loadStreakSettings, checkBadges } from './gamification.js?v=20261214x';
-import { tideToday, tideHtml, TIDE_CSS } from './tide.js?v=20261214x';
+import { tideToday, tideHtml, TIDE_CSS } from './tide.js?v=20261216a';
 import { mountFriendsLeague, familyPerks } from './friends.js?v=20261214x';
 import { avatarHtml, wornLimpet, limpetIsPicture } from './shop.js?v=20261214x';
 import { showBadgePops } from './badge-pop.js?v=20261214x';
@@ -788,7 +789,7 @@ function tuckAway() {
   det.innerHTML = '<summary>More to explore</summary>';
   const first = document.getElementById('first-steps');
   first.before(det);
-  ['first-steps', 'plan-wrap', 'review-wrap', 'pack-wrap', 'hub-content'].forEach(id => { const el = document.getElementById(id); if (el) det.appendChild(el); });
+  ['first-steps', 'plan-wrap', 'tide-wrap', 'review-wrap', 'pack-wrap', 'hub-content'].forEach(id => { const el = document.getElementById(id); if (el) det.appendChild(el); });
 }
 // The card at the top: Start here (new) or one clear Next action
 function renderTopCard(groupId, subjects, planFocus = [], loading = false) {
@@ -950,7 +951,7 @@ function renderPlanCard(groupId, subjects) {
   const wrap = document.getElementById('plan-wrap');
   if (!wrap) return;
   const profile = hubProfile;
-  if (!profile || !isStudent(profile)) { wrap.innerHTML = ''; return; }
+  if (!profile || !isStudent(profile)) { wrap.innerHTML = ''; const tw = document.getElementById('tide-wrap'); if (tw) tw.innerHTML = ''; return; }
   const g = goalStatus(profile);
   const sum = planSummary(profile);
   const L = g.L;
@@ -1065,7 +1066,10 @@ function renderTodayPlan({ g, L, pct, parts, sum, toExam, nextFocus, focusLoadin
   if (tide.update && !isPreview()) saveTide(tide);
   const planWrap = document.getElementById('plan-wrap');
   if (!planWrap.dataset.fx) { planWrap.dataset.fx = '1'; planWrap.addEventListener('click', e => { if (!isPreview()) fixStepClick(e, hubUser.previewOf || hubUser.uid, hubProfile); }); }
-  planWrap.innerHTML = todayPlanHtml({ steps, head, goalDone: !!g.done, tail: tideHtml(tide, { pearlIcon: pearlIcon(14) }),
+  // Tide Tasks: their own card below the plan (a bonus, kept apart from today's steps)
+  const tideWrap = document.getElementById('tide-wrap');
+  if (tideWrap) tideWrap.innerHTML = tideHtml(tide, { pearlIcon: pearlIcon(14) });
+  planWrap.innerHTML = todayPlanHtml({ steps, head, goalDone: !!g.done,
     allDoneText: g.rest ? 'Rest day: nothing planned. Enjoy the break!' : focusLoading ? 'Picking today\'s subject…' : 'All done for today. Anything more is a bonus!' });
   const strip = document.getElementById('subjects-strip');
   const list = Object.values(pictures);

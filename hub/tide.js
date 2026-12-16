@@ -212,7 +212,7 @@ export function tideHtml(t, { pearlIcon = '' } = {}) {
 }
 
 export const TIDE_CSS = `
-.tide-tasks { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(180deg, color-mix(in srgb, #4aa3df 12%, var(--color-surface)) 0%, var(--color-surface-2) 100%); border: 1px solid color-mix(in srgb, #4aa3df 35%, var(--color-border)); }
+.tide-tasks { margin: 0 0 var(--space-lg, 24px); padding: 14px 18px; border-radius: 14px; background: linear-gradient(180deg, color-mix(in srgb, #4aa3df 12%, var(--color-surface)) 0%, var(--color-surface-2) 100%); border: 1px solid color-mix(in srgb, #4aa3df 35%, var(--color-border)); }
 .tide-tasks.full { border-color: #2e9e6a; }
 .tt-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 10px; margin-bottom: 8px; }
 .tt-name { font-family: var(--font-ui); font-weight: 800; font-size: 0.92rem; }
