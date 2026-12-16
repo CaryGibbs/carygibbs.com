@@ -1,3 +1,46 @@
+/* ── LOBE LIMPET practice mode hook ("View as", see practice/practice-mode.js) ──
+   A window opened with ?practice=<studentUid> shows that student's pages
+   exactly as they see them, with nothing saved. The id is kept in this
+   window's sessionStorage. Student pages load practice mode; opening an
+   adult page (parent, teacher, admin, sign-in) in the window ends it;
+   website pages (Help, Pricing...) get a way back. Each "View as" starts
+   from the student's real account (the window's earlier practice copy is
+   cleared). For everyone else this is two quick checks. */
+(function () {
+  try {
+    var ss = window.sessionStorage;
+    var ok = function (id) { return /^[A-Za-z0-9_-]{1,128}$/.test(id || ''); };
+    var clear = function (id) {
+      for (var i = ss.length - 1; i >= 0; i--) { var k = ss.key(i); if (k && (!id ? k.indexOf('llpr:') === 0 : k.indexOf('llpr:' + id + ':') === 0)) ss.removeItem(k); }
+    };
+    var asked = new URLSearchParams(location.search).get('practice');
+    if (asked && ok(asked) && ss.getItem('ll_demo') !== '1') {
+      clear(); ss.setItem('ll_practice', asked);
+      try { var u = new URL(location.href); u.searchParams.delete('practice'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* fine */ }
+    }
+    var id = ss.getItem('ll_practice');
+    if (!id) return;
+    if (!ok(id) || ss.getItem('ll_demo') === '1') { ss.removeItem('ll_practice'); clear(); return; }
+    var m = location.pathname.match(/([^/]*)\.html$/), page = m ? m[1] : 'index';
+    var base = location.pathname.replace(/[^/]*$/, '');
+    if (/^(hub|profile|quiz|mindmap|cards|paper-results)$/.test(page) ||
+        (page === 'admin' && /[?&]mine=student\b/.test(location.search))) {   // the student's own pack builder
+      document.write('<script src="' + base + 'practice/practice-mode.js?v=20261216p"><\/script>');
+      return;
+    }
+    if (/^(parent|admin|teacher-dashboard|teacher|login|set-password|verify-email|confirm-email|unsubscribe|offline)$/.test(page)) {
+      ss.removeItem('ll_practice'); clear(); return;                   // an adult or sign-in page: practice is over
+    }
+    // A website page (Help, Pricing...) or a challenge: not part of practice, so offer the way back
+    document.addEventListener('DOMContentLoaded', function () {
+      var a = document.createElement('a');
+      a.href = base + 'hub.html'; a.textContent = '← Back to practice mode';
+      a.setAttribute('style', 'position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99998;background:#f59f00;color:#1a1a1a;font:700 14px/1 system-ui,sans-serif;padding:11px 16px;border-radius:999px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25)');
+      document.body.appendChild(a);
+    });
+  } catch (e) { /* storage blocked: no practice mode */ }
+})();
+
 /* ── LOBE LIMPET DEMO hook (see demo/demo-mode.js) ─────────
    This file is the first script on every page, so it's where the
    read-only demo switches on. Only in a tab that came in through
@@ -14,7 +57,7 @@
     if (/^(parent|hub|quiz|mindmap|cards|profile|paper-results|teacher-dashboard)$/.test(page) ||
         (page === 'admin' && /[?&]mine=(parent|student|teacher)\b/.test(location.search))) {   // the pack builder
 
-      document.write('<script src="' + base + 'demo/demo-mode.js?v=20261216c"><\/script>');
+      document.write('<script src="' + base + 'demo/demo-mode.js?v=20261216p"><\/script>');
       return;
     }
     var ref = ss.getItem('ll_demo_ref') || '';

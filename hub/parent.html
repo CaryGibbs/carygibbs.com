@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261214x"></script>
+  <script src="dev-flag.js?v=20261216p"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Parent Dashboard</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261214x">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261214x">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261214x">
-  <link rel="manifest" href="manifest.webmanifest?v=20261214x">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261216p">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261216p">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261216p">
+  <link rel="manifest" href="manifest.webmanifest?v=20261216p">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261214x">
-  <script src="icons.js?v=20261214x"></script>
-  <link rel="stylesheet" href="stats.css?v=20261214x">
+  <link rel="stylesheet" href="theme.css?v=20261216p">
+  <script src="icons.js?v=20261216p"></script>
+  <link rel="stylesheet" href="stats.css?v=20261216p">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-card); }
@@ -330,7 +330,7 @@
       .home-perks { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
     .home-perk { font-family: var(--font-ui); font-size: 0.78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--color-primary-glow); color: var(--color-text); }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261214x">
+  <link rel="stylesheet" href="ui.css?v=20261216p">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -543,9 +543,21 @@
       </div>
       <div class="form-hint">Forgotten their password? Email them a reset link, or set a new one.</div>
     </div>
+    <div class="form-group" id="manage-own-note" hidden>
+      <div class="form-hint" style="margin:0;padding:10px 12px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-surface-2);"></div>
+    </div>
     <div class="form-group">
       <label>Theme</label>
       <div class="theme-grid" id="manage-theme-grid"></div>
+    </div>
+    <div class="form-group">
+      <label for="manage-look">Look</label>
+      <select id="manage-look"></select>
+      <div class="form-hint">Automatic changes with their level: Playful for SATs, Lively for KS3 and GCSE, Focused for A level.</div>
+    </div>
+    <div class="form-group">
+      <label for="manage-lobey">Lobey</label>
+      <select id="manage-lobey"></select>
     </div>
     <div class="form-group">
       <label for="manage-card-length">Flashcard answers</label>
@@ -556,6 +568,7 @@
       </select>
       <div class="form-hint">They can also change this themselves on the Cards screen.</div>
     </div>
+    <div class="form-hint" style="margin-top:4px">When you change their theme, look, Lobey, flashcard answers, Show me how or reminders, they see a short note on their Home page saying what changed.</div>
     </div>
     <div class="mpanel" role="tabpanel" id="mpanel-family" aria-labelledby="mtab-family">
     <div class="share-zone">
@@ -640,48 +653,50 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261214x';
-import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261214x';
-import { openAddTest } from './add-test.js?v=20261214x';
-import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261214x';
-import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261214x';
-import { showPlusUpsell } from './plus.js?v=20261214x';
-import { mountCodeBox } from './code-box.js?v=20261216a';
-import { marksFullThisWeek } from './marks.js?v=20261214x';
-import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261214x';
-import { saveEmailIndex, checkAccount } from './email-index.js?v=20261214x';
-import { sendStudentSetup } from './mail.js?v=20261214x';
-import { checkPasswordStrength } from './password-check.js?v=20261214x';
-import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261214x';
-import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, goalOptionsHtml, parseGoalValue, goalLabel, minsText, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261216d';
-import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261214x';
-import { mountShell, refreshShellChildren } from './shell.js?v=20261216a';
-import { logEvent } from './log.js?v=20261214x';
-import { lobeyImg, lobeySays } from './lobey.js?v=20261216a';
-import { subjectColour } from './looks.js?v=20261216a';
-import { nextExam } from './plan.js?v=20261214x';
-import { openInviteDialog } from './invite.js?v=20261214x';
-import { fmtTime } from './stats.js?v=20261214x';
-import { writePracticeQuestions } from './fix-tests.js?v=20261216d';
-import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261216n';
-import { freshenNames } from './fresh-names.js?v=20261214x';
-import { dueEntries, scheduledCount } from './srs.js?v=20261214x';
-import { MODES, LEVELS, levelFor, goalStatus, planSummary, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261214x';
-import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261214x';
-import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261214x';
-import { openPaper } from './paper.js?v=20261214x';
-import { packKindOf, packTagHtml, addPackTagCss } from './pack-kinds.js?v=20261216b';
-import { openPaperInsights, insightsLineHtml, addCss as addPaperInsightsCss } from './paper-insights.js?v=20261214x';
-import { examKeyOf, latestTest } from './paper-insights-core.js?v=20261214x';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261214x';
-import { mountSubjectChooser, levelFromYear, requestSubject } from './subject-setup.js?v=20261214x';
-import { openDeleteAccount } from './account.js?v=20261214x';
-import { openPasswordHelp } from './password-help.js?v=20261214x';
-import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261214x';
-import { workerAction } from './ai.js?v=20261214x';
-import { linksChanged } from './links.js?v=20261214x';
-import { mountCalendar } from './calendar.js?v=20261214x';
-import { mountMyRequests } from './my-requests.js?v=20261214x';
+import { auth, db } from './firebase-config.js?v=20261216p';
+import { requireAuth, handleSignOut, generatePassword, showToast, openViewAs, hasRole, hasPlus, onAiTrial, trialSheetsText, canUseAI, aiTrialLeft } from './auth.js?v=20261216p';
+import { openAddTest } from './add-test.js?v=20261216p';
+import { schoolYearOptions, academicYear, yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261216p';
+import { ownPackStats, firstStepsState, saveFirstSteps, askedToShow, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261216p';
+import { showPlusUpsell } from './plus.js?v=20261216p';
+import { mountCodeBox } from './code-box.js?v=20261216p';
+import { marksFullThisWeek } from './marks.js?v=20261216p';
+import { syncMyChildPlus, syncMyCoParentPlus } from './family-plus.js?v=20261216p';
+import { saveEmailIndex, checkAccount } from './email-index.js?v=20261216p';
+import { sendStudentSetup } from './mail.js?v=20261216p';
+import { checkPasswordStrength } from './password-check.js?v=20261216p';
+import { getLevelInfo, lastActive, lastActiveText, studyEntries, currentStreak, streakStatus, repairOffer, REPAIR, loadStreakSettings } from './gamification.js?v=20261216p';
+import { weekInfo, goalDots, weeksText, studentGoalChange, saveWeeklyGoal, isOlder, WEEKLY_DEFAULT, goalOptionsHtml, parseGoalValue, goalLabel, minsText, pauseBoxesHtml, pickedPauses, savePauses, studentPauseChange, pauseWeekText, WEEKLY_CSS } from './weekly.js?v=20261216p';
+import { THEMES, themeColour, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261216p';
+import { mountShell, refreshShellChildren } from './shell.js?v=20261216p';
+import { logEvent } from './log.js?v=20261216p';
+import { lobeyImg, lobeySays } from './lobey.js?v=20261216p';
+import { subjectColour, LOOKS, autoLook } from './looks.js?v=20261216p';
+import { LOBEY_LEVELS } from './lobey.js?v=20261216p';
+import { settingChanges, noteFields, ownSettings } from './student-settings.js?v=20261216p';
+import { nextExam } from './plan.js?v=20261216p';
+import { openInviteDialog } from './invite.js?v=20261216p';
+import { fmtTime } from './stats.js?v=20261216p';
+import { writePracticeQuestions } from './fix-tests.js?v=20261216p';
+import { openProgressPage, closeProgressPage } from './parent-progress.js?v=20261216p';
+import { freshenNames } from './fresh-names.js?v=20261216p';
+import { dueEntries, scheduledCount } from './srs.js?v=20261216p';
+import { MODES, LEVELS, levelFor, goalStatus, planSummary, behindPlan, loadPlanSettings, targetText, isoDay } from './plan.js?v=20261216p';
+import { openPlanCalendar, loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261216p';
+import { listPacks, packNames, packSections, flatPackIds } from './packs.js?v=20261216p';
+import { openPaper } from './paper.js?v=20261216p';
+import { packKindOf, packTagHtml, addPackTagCss } from './pack-kinds.js?v=20261216p';
+import { openPaperInsights, insightsLineHtml, addCss as addPaperInsightsCss } from './paper-insights.js?v=20261216p';
+import { examKeyOf, latestTest } from './paper-insights-core.js?v=20261216p';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261216p';
+import { mountSubjectChooser, levelFromYear, requestSubject } from './subject-setup.js?v=20261216p';
+import { openDeleteAccount } from './account.js?v=20261216p';
+import { openPasswordHelp } from './password-help.js?v=20261216p';
+import { myLinkRequests, cancelLinkRequest } from './parent-link.js?v=20261216p';
+import { workerAction } from './ai.js?v=20261216p';
+import { linksChanged } from './links.js?v=20261216p';
+import { mountCalendar } from './calendar.js?v=20261216p';
+import { mountMyRequests } from './my-requests.js?v=20261216p';
 import {
   doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField,
   collection, getDocs, onSnapshot, serverTimestamp, query, where, arrayUnion, arrayRemove
@@ -717,7 +732,7 @@ requireAuth((user, profile) => {
     window.location.href = 'login.html'; return;
   }
   parentUid = user.uid;
-  import('./confirm-note.js?v=20261214x').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261216p').then(m => m.showConfirmNote(document.getElementById('first-steps'), profile)).catch(() => {});
   // Streak repair / shield rules set by the admin; redraw cards once known
   Promise.all([loadStreakSettings(), loadPlanSettings()]).then(() => { if (Object.keys(childrenData || {}).length) renderChildren(); });
   mountShell(user, profile, { view: 'parent', active: currentSection() === 'students' ? 'children' : 'home' });
@@ -940,7 +955,8 @@ async function refreshFromChildRecords() {
     records[id] = p;
     syncMyChildPlus(parentUid, shellProfile, id, p);   // my Plus covers my students
     const keep = ['name', 'email', 'theme', 'groupIds', 'groupId', 'packIds', 'currentPackId', 'myPackId', 'sessions', 'streak', 'bestStreak', 'plan', 'planGoals', 'shields', 'streakRepair', 'lastRepairDay', 'lastShieldUsed', 'lastRevisionDate', 'lastActiveAt', 'xp', 'level',
-                  'study', 'studySubjects', 'parentUid', 'guardianIds', 'classPacks', 'srs', 'cardLength', 'aiMarksFull', 'remindersAllowed', 'ageBand', 'schoolYear', 'schoolYearAcad', 'weeklyGoal', 'weeklyGoalMin', 'examInsights'];
+                  'study', 'studySubjects', 'parentUid', 'guardianIds', 'classPacks', 'srs', 'cardLength', 'aiMarksFull', 'remindersAllowed', 'ageBand', 'schoolYear', 'schoolYearAcad', 'weeklyGoal', 'weeklyGoalMin', 'examInsights',
+                  'hintsOff', 'look', 'lobey', 'studyProfile', 'settingsNote'];
     const fresh = {};
     keep.forEach(k => { if (p[k] !== undefined) fresh[k] = p[k]; });
     liveStats[id] = fresh;
@@ -1983,8 +1999,20 @@ function fillManage(uid, tab = 'packs') {
     note: madeIt ? '' : `This account was made by ${esc((child.name || 'them').split(' ')[0])} or by another parent, so you can send a reset link but not set a new password or change the email. ${esc((child.name || 'They').split(' ')[0])} can change their own email in their Profile.` });
   document.getElementById('manage-error').classList.remove('visible');
   manageTheme = child.theme || 'edge';
-  renderThemeGrid('manage-theme-grid', manageTheme, t => { manageTheme = t; });
+  // A student aged 16 or over who signed up themselves chooses their own settings: shown, not changed
+  const own = ownSettings(child);
+  const fnm = esc((child.name || 'They').split(' ')[0]);
+  const ownNote = document.getElementById('manage-own-note');
+  ownNote.hidden = !own;
+  if (own) ownNote.querySelector('.form-hint').innerHTML = `🔒 ${fnm} is 16 or over and set up their own account, so they choose their own theme, look, Lobey, flashcard answers and Show me how. You can see them here, but only ${fnm} can change them, in their Profile.`;
+  renderThemeGrid('manage-theme-grid', manageTheme, t => { if (!own) manageTheme = t; });
+  document.getElementById('manage-theme-grid').style.cssText = own ? 'pointer-events:none;opacity:0.65' : '';
+  document.getElementById('manage-look').innerHTML = `<option value="">Automatic (${esc(LOOKS.find(l => l.id === autoLook(child))?.name || 'by level')} for now)</option>` + LOOKS.map(l => `<option value="${l.id}">${esc(l.name)}: ${esc(l.desc)}</option>`).join('');
+  document.getElementById('manage-look').value = LOOKS.some(l => l.id === child.look) ? child.look : '';
+  document.getElementById('manage-lobey').innerHTML = `<option value="">Automatic (by their look)</option>` + LOBEY_LEVELS.map(l => `<option value="${l.id}">${esc(l.name)}: ${esc(l.desc)}</option>`).join('');
+  document.getElementById('manage-lobey').value = LOBEY_LEVELS.some(l => l.id === child.lobey) ? child.lobey : '';
   document.getElementById('manage-card-length').value = child.cardLength || 'full';
+  ['manage-look', 'manage-lobey', 'manage-card-length', 'manage-hints'].forEach(id => { document.getElementById(id).disabled = own; });
   // child.plan should be { mode, exams, overrides }; anything else (an old Plus
   // value saved in the same field) starts a fresh plan instead of breaking the window
   const plan0 = child.plan && typeof child.plan === 'object' ? child.plan : { mode: 'auto', exams: [] };
@@ -2074,10 +2102,21 @@ window._saveChild = async function() {
     const hintsOff = !document.getElementById('manage-hints').checked;
     const yearNow = document.getElementById('manage-year').value;
     const yearUpd = yearNow && yearNow !== (was.schoolYear || '') ? { schoolYear: yearNow, schoolYearAcad: academicYear() } : {};
+    // Their settings: not for a student who chooses their own (16+, signed up themselves)
+    const own = ownSettings(was);
+    const lookNow = document.getElementById('manage-look').value || null, lobeyNow = document.getElementById('manage-lobey').value || null;
+    const setNow = own ? {} : { theme: manageTheme, cardLength, hintsOff, look: lookNow, lobey: lobeyNow };
+    const setUpd = own ? {} : { theme: manageTheme, cardLength, hintsOff,
+      ...((was.look || null) !== lookNow ? { look: lookNow || deleteField() } : {}),
+      ...((was.lobey || null) !== lobeyNow ? { lobey: lobeyNow || deleteField() } : {}) };
+    // …and the student is told what changed, on their Home page
+    const told = settingChanges(was, { ...setNow, remindersAllowed });
     await updateDoc(doc(db, 'users', managingChildId), {
-      name, theme: manageTheme, groupIds, packIds, cardLength, plan, remindersAllowed, hintsOff, ...yearUpd,
+      name, groupIds, packIds, plan, remindersAllowed, ...setUpd, ...yearUpd,
+      ...noteFields(told, { byUid: parentUid, byName: shellProfile?.name || '', role: 'parent' }),
       groupId: groupIds[0] || null
     });
+    if (told.length) logEvent('student.settings', { target: name, targetId: managingChildId, detail: told.join('; ') });
     // Weekly goal (saved separately so it's logged with who set it)
     const wsel = document.getElementById('manage-weekly');
     const startNowTicked = document.getElementById('manage-weekly-startnow')?.checked === true;
@@ -2097,15 +2136,15 @@ window._saveChild = async function() {
     if ((was.remindersAllowed === true) !== remindersAllowed) logEvent('student.edit', { target: name, targetId: managingChildId, detail: remindersAllowed ? 'Allowed reminders' : 'Turned off reminders' });
     const planText = p => `${p?.mode || 'auto'}${p?.reviewsOff ? ' · reviews optional' : ''}${(p?.exams || []).length ? ' · ' + p.exams.map(e => `${e.name} ${e.start}${e.end ? '–' + e.end : ''}`).join('; ') : ''}`;
     if (planText(was.plan) !== planText(plan)) logEvent('plan.change', { target: name, targetId: managingChildId, detail: planText(plan) });
-    const changed = [was.name !== name && 'name', was.theme !== manageTheme && 'theme', JSON.stringify([...(was.groupIds || [])].sort()) !== JSON.stringify([...groupIds].sort()) && 'packs', (was.cardLength || 'full') !== cardLength && 'card length'].filter(Boolean);
+    const changed = [was.name !== name && 'name', !own && was.theme !== manageTheme && 'theme', JSON.stringify([...(was.groupIds || [])].sort()) !== JSON.stringify([...groupIds].sort()) && 'packs', !own && (was.cardLength || 'full') !== cardLength && 'card length'].filter(Boolean);
     if (changed.length) logEvent('student.edit', { target: name, targetId: managingChildId, detail: 'Changed ' + changed.join(', ') });
     // Remember what was saved, so the list doesn't redraw from the copy read when the page opened
-    const saved = { name, theme: manageTheme, groupIds, cardLength, plan, remindersAllowed, hintsOff };
+    const saved = { name, groupIds, plan, remindersAllowed, ...setNow };
     liveStats[managingChildId] = { ...(liveStats[managingChildId] || {}), ...saved };
     Object.assign(childrenData[managingChildId], saved);
     renderChildren();
     await updateDoc(doc(db, 'users', parentUid, 'children', managingChildId), {
-      name, theme: manageTheme, groupIds
+      name, ...(own ? {} : { theme: manageTheme }), groupIds
     });
     document.getElementById('modal-manage').classList.remove('open');
     // Confirm from the server what the study plan now says
@@ -2353,6 +2392,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261214x"></script>
+<script src="site.js?v=20261216p"></script>
 </body>
 </html>

@@ -2,11 +2,11 @@
 // CLASP — Shared Auth Utilities (Firestore version)
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261214x';
-import { ensureAccountNo } from './account-no.js?v=20261214x';
+import { auth, db } from './firebase-config.js?v=20261216p';
+import { ensureAccountNo } from './account-no.js?v=20261216p';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent, setLogActor, pageRole } from './log.js?v=20261214x';
+import { logEvent, setLogActor, pageRole } from './log.js?v=20261216p';
 
 // Never wait forever on the network: give up after `ms` so the UI can recover
 function withTimeout(promise, ms, label = 'Request') {
@@ -70,6 +70,116 @@ export function exitPreview() {
   const back = VIEW_HOME[views.includes(last) ? last : views[views.length - 1]] || 'parent.html';
   window.close();                                   // works when we opened the window
   setTimeout(() => { window.location.href = back; }, 150); // otherwise go back to the dashboard
+}
+
+/* ── Practice mode: the new "View as" (Dec 2026) ─────────────
+   hub.html?practice=<studentUid> in a new window. dev-flag.js loads
+   practice/practice-mode.js, which makes the pages believe the student
+   is signed in, reads the database for real (as the adult) and keeps
+   every write in a throwaway copy for that window. So the adult gets the
+   student's exact experience, can try anything, and nothing changes
+   for real. isPreview() stays false (pages behave as for the student);
+   isPractice() says it's practice. */
+let _practice = null; // { viewer, viewerProfile, student, canSet, readOnly }
+export function isPractice() { return !!_practice; }
+export function practiceInfo() { return _practice; }
+const VIEW_HOME_OF = p => { const v = viewsOf(p); return { parent: 'parent.html', teacher: 'teacher-dashboard.html', admin: 'admin.html' }[v[v.length - 1]] || 'parent.html'; };
+function clearPractice() {
+  try {
+    const ss = sessionStorage;
+    ss.removeItem('ll_practice');
+    for (let i = ss.length - 1; i >= 0; i--) { const k = ss.key(i); if (k && k.startsWith('llpr:')) ss.removeItem(k); }
+  } catch (e) {}
+}
+export function exitPractice() {
+  const viewer = _practice?.viewer || window.LL_PRACTICE?.realUserNow?.();
+  const vp = _practice?.viewerProfile;
+  clearPractice();
+  let back = vp ? VIEW_HOME_OF(vp) : 'parent.html';
+  try {
+    const last = window.__llRealLocal?.getItem('clasp_view_' + viewer?.uid);
+    const map = { parent: 'parent.html', teacher: 'teacher-dashboard.html', admin: 'admin.html' };
+    if (vp && viewsOf(vp).includes(last)) back = map[last];
+  } catch (e) {}
+  window.close();                                    // works when we opened the window
+  setTimeout(() => { window.location.href = back; }, 150);
+}
+// Start again: back to the student's real account, forgetting what was tried
+export function restartPractice() {
+  const id = _practice?.student?.id || window.LL_PRACTICE?.studentUid;
+  if (!id) return;
+  window.location.href = 'hub.html?practice=' + encodeURIComponent(id);
+}
+if (window.LL_PRACTICE) window.LL_PRACTICE.exit = exitPractice;
+
+// Who can change this student's settings for real (in their own page, not here):
+// their parents and guardians, and admins. A student aged 16 or over who
+// signed up themselves chooses their own: their parents can see them only.
+export function settingsAccess(viewerUid, viewerProfile, student) {
+  const guardian = student.parentUid === viewerUid || (student.guardianIds || []).includes(viewerUid);
+  const admin = hasRole(viewerProfile, 'admin');
+  if (!guardian && !admin) return { show: false };
+  const own = student.ageBand === '16+';
+  return { show: true, canSet: admin || !own, guardian, admin, own };
+}
+
+function showPracticeBar(student, viewer, viewerProfile) {
+  if (document.getElementById('llpr-bar')) return;
+  const first = String((student.name || 'student').split(' ')[0]);
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const acc = settingsAccess(viewer.uid, viewerProfile, student);
+  const teacherOnly = hasRole(viewerProfile, 'teacher') && !acc.show;
+  const ai = teacherOnly ? 'AI marking and hints use your AI allowance.' : hasRole(viewerProfile, 'admin') && !acc.guardian ? 'AI marking and hints use your AI allowance.' : 'AI marking and hints use your family’s AI allowance.';
+  const bar = document.createElement('div');
+  bar.id = 'llpr-bar';
+  bar.setAttribute('role', 'region');
+  bar.setAttribute('aria-label', 'Practice mode');
+  bar.innerHTML = `<span class="llpr-who"><span class="llpr-tag">Practice mode</span><span><i data-icon="eye"></i> Viewing as ${esc(first)}</span></span>
+    <span class="llpr-sub" title="${esc(ai)}">Try anything: nothing here is saved to ${esc(first)}’s account.</span>
+    <span class="llpr-btns">
+      ${acc.show ? `<button type="button" class="llpr-settings">${acc.canSet ? `Change ${esc(first)}’s settings` : `See ${esc(first)}’s settings`}</button>` : ''}
+      <button type="button" class="llpr-restart" title="Back to ${esc(first)}’s real account, forgetting what you tried here">Start again</button>
+      <button type="button" class="llpr-exit">Exit</button>
+    </span>`;
+  document.body.prepend(bar);
+  bar.querySelector('.llpr-exit').onclick = exitPractice;
+  bar.querySelector('.llpr-restart').onclick = restartPractice;
+  const sb = bar.querySelector('.llpr-settings');
+  if (sb) sb.onclick = () => openRealSettings(student, acc);
+  // "Sign out" only leaves practice here, so say so
+  document.querySelectorAll('[onclick*="doSignOut"]').forEach(b => { b.textContent = 'Exit practice'; });
+  const h = bar.offsetHeight;
+  const style = document.createElement('style');
+  style.textContent = `.topnav{top:${h}px !important;} .jumpbar{top:${h + 64}px !important;}`;
+  document.head.appendChild(style);
+  // The tab title says it too
+  const mark = () => { if (!document.title.includes('👁')) document.title = document.title.replace(/^(DEV · )?/, `$1👁 ${first} · `); };
+  mark(); setTimeout(mark, 1500);
+  // Once per window: what practice mode is
+  try {
+    if (!sessionStorage.getItem('llpr:told')) {
+      sessionStorage.setItem('llpr:told', '1');
+      setTimeout(() => window.LL_PRACTICE?.note?.(`You’re seeing exactly what ${first} sees. Try anything: quizzes, settings, rewards. Nothing is saved, and nothing is sent. ${ai}`), 700);
+    }
+  } catch (e) {}
+}
+
+// The real settings live on the adult's own page: the student's Settings
+// in Progress for parents, the student's progress window for admins
+function openRealSettings(student, acc) {
+  const url = acc.guardian ? `parent.html#progress/${encodeURIComponent(student.id)}/settings/account` : `admin.html?settings=${encodeURIComponent(student.id)}`;
+  try {
+    const o = window.opener;
+    if (o && !o.closed && o.location.origin === location.origin) {
+      const page = url.split(/[?#]/)[0];
+      if (o.location.pathname.endsWith('/' + page) && url.includes('#')) o.location.hash = url.split('#')[1];
+      else o.location.href = url;
+      o.focus();
+      window.LL_PRACTICE?.note?.('Opened in your other window. Changes made there are real. Tap Start again here to see them.');
+      return;
+    }
+  } catch (e) { /* a different window: open a new one */ }
+  window.open(url, '_blank');
 }
 
 async function canView(user, viewerProfile, studentUid, student) {
@@ -154,6 +264,32 @@ function markSeen(uid, profile) {
   updateDoc(doc(db, 'users', uid), { lastSeenAt: now }).catch(() => {});
 }
 
+// Checks before anything of the student's is shown: the database copy
+// is in place (so nothing can be saved for real), and this adult may see
+// this student (the same check as the old View as). Otherwise the window
+// goes back to normal.
+async function startPractice(user) {
+  const P = window.LL_PRACTICE;
+  // (the sign-in page sends a signed-in adult on to their own home)
+  const bail = () => { clearPractice(); window.location.replace('login.html'); return null; };
+  if (!user?.isPractice || !window.__llPracticeFs || user.uid !== P.studentUid) { console.warn('Practice mode could not start safely'); return bail(); }
+  const viewer = P.realUserNow?.();
+  if (!viewer) return bail();
+  const [viewerProfile, student] = await Promise.all([getUserProfile(viewer.uid), getUserProfile(P.studentUid)]);
+  if (!viewerProfile || viewerProfile.deleted || !student || !isStudent(student) || !(await canView(viewer, viewerProfile, P.studentUid, student))) {
+    clearPractice(); window.location.replace(viewerProfile && viewsOf(viewerProfile).length ? VIEW_HOME_OF(viewerProfile) : 'login.html'); return null;
+  }
+  _practice = { viewer, viewerProfile, student: { id: P.studentUid, ...student } };
+  setLogActor(viewer.uid, viewerProfile, hasRole(viewerProfile, 'admin') ? 'admin' : hasRole(viewerProfile, 'teacher') && !hasRole(viewerProfile, 'parent') ? 'teacher' : 'parent');
+  const go = () => showPracticeBar(_practice.student, viewer, viewerProfile);
+  document.body ? go() : document.addEventListener('DOMContentLoaded', go);
+  const profile = student;
+  await withFamilyPlus(profile, P.studentUid);
+  await withFamilyTrial(profile);
+  if (profile.theme) document.body.setAttribute('data-theme', profile.theme);
+  return { user, profile };
+}
+
 export function requireAuth(callback) {
   // If the account hasn't loaded after 15 seconds (a stalled connection, e.g.
   // after the computer slept), offer Try again instead of "Loading…" forever
@@ -162,6 +298,14 @@ export function requireAuth(callback) {
   onAuthStateChanged(auth, async (user) => {
     if (!user) { clearTimeout(stall); window.location.href = 'login.html'; return; }
     try {
+      // Practice mode: the student's pages, with nothing saved (see above)
+      if (window.LL_PRACTICE) {
+        const r = await startPractice(user);
+        loaded = true; clearTimeout(stall);
+        if (!r) return;
+        callback(r.user, r.profile);
+        return;
+      }
       let profile = await getUserProfile(user.uid);
       loaded = true; clearTimeout(stall);
       document.getElementById('clasp-conn-problem')?.remove();
@@ -288,6 +432,7 @@ export function requireRole(role, callback) {
 }
 
 export async function handleSignOut() {
+  if (_practice || window.LL_PRACTICE) { exitPractice(); return; } // in practice mode, "Sign out" just leaves it
   if (_preview) { exitPreview(); return; } // in a preview window, "Sign out" just leaves the preview
   await Promise.race([logEvent('account.signout'), new Promise(r => setTimeout(r, 1500))]);
   await signOut(auth);
@@ -349,10 +494,13 @@ function showConnectionProblem() {
 }
 
 // Open a student's view in a new window (used by admin and parent dashboards)
+// (practice mode: the student's exact pages, nothing saved; the demo,
+// with its made-up family, keeps the older read-only preview)
 export function openViewAs(studentUid, studentName = '') {
-  logEvent('admin.view_as', { target: studentName, targetId: studentUid });
-  const w = window.open(`hub.html?viewAs=${encodeURIComponent(studentUid)}`, `clasp-view-${studentUid}`);
-  if (!w) window.location.href = `hub.html?viewAs=${encodeURIComponent(studentUid)}`; // pop-up blocked
+  logEvent('admin.view_as', { target: studentName, targetId: studentUid, detail: 'Practice mode' });
+  const url = window.LL_DEMO ? `hub.html?viewAs=${encodeURIComponent(studentUid)}` : `hub.html?practice=${encodeURIComponent(studentUid)}`;
+  const w = window.open(url, `clasp-view-${studentUid}`);
+  if (!w) window.location.href = url; // pop-up blocked
 }
 
 export function generatePassword() {

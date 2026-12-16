@@ -10,7 +10,7 @@
 // checked by the database rules).
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261214x';
+import { auth, db } from './firebase-config.js?v=20261216p';
 import { doc, getDoc, collection, writeBatch, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const SUPPORT_EMAIL = 'support@lobelimpet.com';
@@ -93,7 +93,7 @@ function deviceText() {
 
 function pageContext() {
   let viewingAs = '';
-  try { viewingAs = sessionStorage.getItem('clasp_viewAs') || ''; } catch (e) {}
+  try { viewingAs = sessionStorage.getItem('clasp_viewAs') || sessionStorage.getItem('ll_practice') || ''; } catch (e) {}
   return {
     page: (location.pathname.split('/').pop() || 'index.html') + location.hash,
     url: location.href.slice(0, 500),
@@ -124,7 +124,8 @@ export async function openSupport({ kind = 'help', question = null, topic = '' }
   addStyles();
   // On website pages the sign-in may still be loading when the button is pressed
   try { if (auth.authStateReady) await auth.authStateReady(); } catch (e) {}
-  const user = auth.currentUser;
+  // In practice mode ("View as") the message comes from the adult, not the student
+  const user = asAdult(auth.currentUser);
   const isQ = kind === 'question' && question;
   const scrim = document.createElement('div'); scrim.className = 'sp-scrim';
   const panel = document.createElement('div'); panel.className = 'sp-panel';
@@ -204,10 +205,15 @@ export async function openSupport({ kind = 'help', question = null, topic = '' }
   }
 }
 
+// Practice mode: the adult behind the student's view, and the real database
+// (a message from practice mode is a real message, sent as the adult)
+function asAdult(u) { return u?.isPractice ? { uid: u.realUid, email: u.email } : u; }
 async function saveRequest({ user, profile, roles, kind, category, message, question }) {
-  const limRef = doc(db, 'supportLimits', user.uid);
+  const F = window.__llRealFs ? window.__llRealFs : { doc: (...a) => doc(...a), collection: (...a) => collection(...a), getDoc, writeBatch: () => writeBatch(db), serverTimestamp, db };
+  const D = window.__llRealFs ? window.__llRealFs.db() : db;
+  const limRef = F.doc(D, 'supportLimits', user.uid);
   const today = Math.floor(Date.now() / DAY);
-  const lim = (await getDoc(limRef).catch(() => null))?.data();
+  const lim = (await F.getDoc(limRef).catch(() => null))?.data();
   const count = lim && lim.day === today ? (lim.count || 0) + 1 : 1;
   if (count > 20) throw new Error("You've sent a lot of messages today. Please email us instead");
   const q = question ? Object.fromEntries(Object.entries({
@@ -216,12 +222,12 @@ async function saveRequest({ user, profile, roles, kind, category, message, ques
     text: question.text, right: question.right, yours: question.yours, marks: question.marks,
   }).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v).slice(0, 1000)])) : null;
 
-  const b = writeBatch(db);
-  const ref = doc(collection(db, 'supportRequests'));
-  b.set(limRef, { at: serverTimestamp(), day: today, count });
+  const b = F.writeBatch(D);
+  const ref = F.doc(F.collection(D, 'supportRequests'));
+  b.set(limRef, { at: F.serverTimestamp(), day: today, count });
   b.set(ref, {
     uid: user.uid,
-    at: serverTimestamp(),
+    at: F.serverTimestamp(),
     expireAt: Timestamp.fromMillis(Date.now() + 365 * DAY),
     status: 'new',
     kind, category, message,
@@ -234,7 +240,7 @@ async function saveRequest({ user, profile, roles, kind, category, message, ques
   });
   await b.commit();
   // Tell Cary by email too (never blocks or fails the send)
-  import('./ai.js?v=20261214x').then(m => m.workerAction('supportNotify', { id: ref.id }))
+  import('./ai.js?v=20261216p').then(m => m.workerAction('supportNotify', { id: ref.id }))
     .catch(e => console.warn('Support email not sent', e.message));
 }
 
@@ -275,7 +281,7 @@ export async function openEnquiry(topic, about = '') {
   close();
   addStyles();
   try { if (auth.authStateReady) await auth.authStateReady(); } catch (e) {}
-  const user = auth.currentUser;
+  const user = asAdult(auth.currentUser);
   let profile = {};
   if (user) { try { profile = (await getDoc(doc(db, 'users', user.uid))).data() || {}; } catch (e) {} }
   const scrim = document.createElement('div'); scrim.className = 'sp-scrim';
@@ -326,7 +332,7 @@ export async function openEnquiry(topic, about = '') {
     if (cfg.needMsg && !need(val('msg').length >= 5, 'Please tell us a little about it first.', 'msg')) return;
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
-      const { workerAction } = await import('./ai.js?v=20261214x');
+      const { workerAction } = await import('./ai.js?v=20261216p');
       const payload = { topic, message: val('msg'), website: val('website'), page: document.title.replace(/^DEV · /, '').replace(/ · Lobe Limpet$/, '').slice(0, 120) };
       ['name', 'email', 'about', ...Object.keys(FIELD)].forEach(k => { if (panel.querySelector('#en-' + k)) payload[k] = val(k); });
       await workerAction('enquiry', payload);

@@ -250,15 +250,20 @@ service cloud.firestore {
           && tideOK()
           && leagueOK()
           && !gainsPlus()
-          // Show me how (hintsOff): a parent's setting once a student has a parent
+          // Show me how (hintsOff): a parent's setting once a student has a parent,
+          // unless they're 16 or over and signed up themselves (they choose their own)
           && (!changedKeys().hasAny(['hintsOff'])
-              || (resource.data.get('parentUid', '') == '' && resource.data.get('guardianIds', []).size() == 0))
+              || (resource.data.get('parentUid', '') == '' && resource.data.get('guardianIds', []).size() == 0)
+              || resource.data.get('ageBand', '') == '16+')
           && teacherIdsUpdateOK()
           && (!gainsAdmin() || adminInvite(newData().get('inviteCode', '')));
       }
-      // A parent editing their student: anything except roles, paid plan and teacher links
+      // A parent editing their student: anything except roles, paid plan and teacher links.
+      // A student aged 16 or over who signed up themselves (ageBand '16+') chooses
+      // their own settings: their parents can see them but not change them (Dec 2026).
       function guardianUpdateOK() {
-        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy', 'betaTester', 'tidePearls', 'tideFull', 'leaguePearls', 'leagueWins']) && !gainsPlus();
+        return !changedKeys().hasAny(['roles', 'role', 'teacherIds', 'teacherUid', 'aiLimit', 'accountNo', 'tierSource', 'plusUntil', 'plusNote', 'ambassador', 'refCode', 'deleted', 'linkedAdults', 'shopOwned', 'pearlsSpent', 'lastBuy', 'betaTester', 'tidePearls', 'tideFull', 'leaguePearls', 'leagueWins']) && !gainsPlus()
+          && (resource.data.get('ageBand', '') != '16+' || !changedKeys().hasAny(['theme', 'look', 'lobey', 'cardLength', 'cardRound', 'hintsOff']));
       }
       // Accepting an invite that shares this student: add only yourself as a guardian.
       // 🔒 The invite must come from this student's own parent or guardian.

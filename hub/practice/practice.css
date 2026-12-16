@@ -1,0 +1,45 @@
+/* LOBE LIMPET practice mode ("View as"): make it obvious whose view this is */
+
+/* An amber frame round the whole window, on every page */
+html.llpr body::after {
+  content: ''; position: fixed; inset: 0; z-index: 2147483000; pointer-events: none;
+  box-shadow: inset 0 0 0 4px #f59f00;
+}
+
+/* The bar at the top (auth.js fills it in once the student's name is known) */
+#llpr-bar {
+  position: sticky; top: 0; z-index: 2147482000;
+  display: flex; align-items: center; justify-content: center; gap: 10px 14px; flex-wrap: wrap;
+  padding: 8px 14px 8px;
+  background: repeating-linear-gradient(135deg, #f59f00 0 18px, #f8ad1c 18px 36px);
+  color: #1a1a1a; font: 700 0.86rem/1.3 var(--font-ui, system-ui, sans-serif); text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+#llpr-bar .llpr-who { display: inline-flex; align-items: center; gap: 8px; }
+#llpr-bar .llpr-tag { background: #1a1a1a; color: #f8ad1c; border-radius: 999px; padding: 3px 10px; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
+#llpr-bar .llpr-sub { font-weight: 600; opacity: 0.85; }
+#llpr-bar .llpr-btns { display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+#llpr-bar button, #llpr-bar a.llpr-btn {
+  border: 0; border-radius: 999px; padding: 6px 13px; font: inherit; font-size: 0.8rem; cursor: pointer; text-decoration: none;
+  background: rgba(255, 255, 255, 0.85); color: #1a1a1a;
+}
+#llpr-bar button.llpr-exit { background: #1a1a1a; color: #fff; }
+#llpr-bar button:focus-visible, #llpr-bar a.llpr-btn:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 2px; }
+@media (max-width: 520px) { #llpr-bar .llpr-sub { display: none; } #llpr-bar { padding: 7px 10px; } }
+
+/* Notes ("that isn't sent in practice mode") */
+#llpr-note {
+  position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 140%); z-index: 2147482500;
+  width: max-content; max-width: min(92vw, 460px); padding: 11px 16px; border-radius: 12px;
+  background: #1a1a1a; color: #fff; font: 600 0.86rem/1.4 var(--font-ui, system-ui, sans-serif);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3); border-left: 5px solid #f59f00;
+  transition: transform 0.25s ease; pointer-events: none;
+}
+#llpr-note.show { transform: translate(-50%, 0); }
+
+/* Pages that aren't part of practice: a way back */
+#llpr-back {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; z-index: 2147482400;
+  background: #f59f00; color: #1a1a1a; font: 700 14px/1 system-ui, sans-serif; padding: 11px 16px;
+  border-radius: 999px; text-decoration: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}

@@ -5,17 +5,17 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261214x';
+import { auth, db } from './firebase-config.js?v=20261216p';
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261214x';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261214x';
-import { openDeleteAccount } from './account.js?v=20261214x';
-import { formatAccountNo } from './account-no.js?v=20261214x';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261214x';
-import { sendPasswordEmail } from './mail.js?v=20261214x';
-import { openEmailChange } from './email-change.js?v=20261214x';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261214x';
-import { logEvent } from './log.js?v=20261214x';
+import { workerAction } from './ai.js?v=20261216p';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261216p';
+import { openDeleteAccount } from './account.js?v=20261216p';
+import { formatAccountNo } from './account-no.js?v=20261216p';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261216p';
+import { sendPasswordEmail } from './mail.js?v=20261216p';
+import { openEmailChange } from './email-change.js?v=20261216p';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261216p';
+import { logEvent } from './log.js?v=20261216p';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -58,8 +58,9 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
   const hereSummaries = summaryRoles.filter(k => !known || k === view);
   const otherSummaries = summaryRoles.filter(k => known && k !== view);
   const plus = hasPlus(profile);
-  // Show me how: a parent's setting for their student; students with no parent choose
-  const hasParent = !!(profile.parentUid || (profile.guardianIds || []).length);
+  // Show me how: a parent's setting for their student; students with no parent choose,
+  // and so do students aged 16 or over who signed up themselves
+  const hasParent = !!(profile.parentUid || (profile.guardianIds || []).length) && profile.ageBand !== '16+';
   const trial = aiTrialLeft(profile);
   const plan = plus
     ? `<strong>Plus</strong>${hasFamilyPlus(profile) ? ' (through your family)' : viewsOf(profile).includes('admin') && profile.tier !== 'plus' ? ' (included as an admin)' : ''}`
@@ -255,7 +256,7 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
 async function fillShare(user) {
   const el = document.getElementById('as-share');
   if (!el || user.isPreview) return;
-  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage, SHARE_KINDS, DEFAULT_SHARE_TEXTS } = await import('./referral.js?v=20261214x');
+  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage, SHARE_KINDS, DEFAULT_SHARE_TEXTS } = await import('./referral.js?v=20261216p');
   const settings = await getReferralSettings();
   if (!referralsLive(settings)) return;
   const r = await myCode();

@@ -565,3 +565,25 @@ test('a league prize needs a new week settled', async () => {
   await assertSucceeds(updateDoc(doc(as('S'), 'users/S'), { leaguePearls: 30, leagueSettled: '2026-12-07' }));
 });
 test('a league prize is 30 pearls at most', () => assertFails(updateDoc(doc(as('S'), 'users/S'), { leaguePearls: 100, leagueSettled: '2026-12-07' })));
+
+// ── Settings changed for a student (practice mode, Dec 2026) ──
+// Parents change a student's theme, look, Lobey, flashcard answers and Show me
+// how, and leave a note on their Home page. A student aged 16 or over who
+// signed up themselves chooses their own: a linked parent can't change them.
+test('a parent changes their student\'s look and leaves a note', () => assertSucceeds(updateDoc(doc(as('P'), 'users/S'),
+  { look: 'play', lobey: 'big', settingsNote: { by: 'P', byName: 'Parent', role: 'parent', at: 1, items: ['Look: Playful'] } })));
+test('the student marks the note seen', async () => {
+  await env.withSecurityRulesDisabled(async ctx => { await updateDoc(doc(ctx.firestore(), 'users/S'), { settingsNote: { by: 'P', at: 1, items: ['x'] } }); });
+  await assertSucceeds(updateDoc(doc(as('S'), 'users/S'), { 'settingsNote.seenAt': 2 }));
+});
+test('another family\'s parent cannot change a student\'s settings', () => assertFails(updateDoc(doc(as('Q'), 'users/S'), { look: 'play' })));
+test('a linked parent cannot change a 16+ student\'s own settings', async () => {
+  await env.withSecurityRulesDisabled(async ctx => { await updateDoc(doc(ctx.firestore(), 'users/X'), { guardianIds: ['P'] }); });
+  for (const f of [{ theme: 'ocean' }, { look: 'play' }, { lobey: 'off' }, { cardLength: 'short' }, { hintsOff: true }]) await assertFails(updateDoc(doc(as('P'), 'users/X'), f));
+  await assertSucceeds(updateDoc(doc(as('P'), 'users/X'), { plan: { mode: 'auto', exams: [] } }));   // other things still work
+});
+test('a 16+ student with a linked parent chooses Show me how themselves', async () => {
+  await env.withSecurityRulesDisabled(async ctx => { await updateDoc(doc(ctx.firestore(), 'users/X'), { guardianIds: ['P'] }); });
+  await assertSucceeds(updateDoc(doc(as('X'), 'users/X'), { hintsOff: true }));
+});
+test('an admin can change a 16+ student\'s settings (support)', () => assertSucceeds(updateDoc(doc(as('A'), 'users/X'), { look: 'core' })));
