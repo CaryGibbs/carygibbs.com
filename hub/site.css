@@ -529,3 +529,29 @@ section[id] { scroll-margin-top: 80px; }
 .age-line b { color: var(--ink, inherit); }
 .age-line a { font-weight: 700; white-space: nowrap; }
 
+
+/* ── Home page, simpler layout (17 Dec 2026) ─────────── */
+/* Phones: the snap-to-quiz example comes straight after the headline,
+   so people see the product before the detail. */
+@media (max-width: 860px) {
+  .hero-grid:has(.hero-copy) { display: flex; flex-direction: column; gap: 0; }
+  .hero-copy { display: contents; }
+  .hero-copy .eyebrow { order: 1; align-self: flex-start; }
+  .hero-copy h1 { order: 2; }
+  .hero-grid > .mock.snap { order: 3; margin: 8px auto 44px; }
+  .hero-copy .lede { order: 4; }
+  .hero-copy .ctas { order: 5; }
+  .hero-copy .small-print { order: 6; }
+  .hero-copy .aud-links { order: 7; }
+}
+/* How it works with a real screen under each step */
+.steps-shots .step { display: flex; flex-direction: column; }
+.steps-shots .step p { flex: 1; }
+.step-shot { display: block; width: 100%; height: auto; max-width: 220px; aspect-ratio: 3 / 4; object-fit: cover; object-position: top; margin: 18px auto 0; border-radius: 18px; border: 4px solid rgba(255,255,255,0.14); box-shadow: 0 16px 36px rgba(0,0,0,0.28); background: #fff; }
+@media (max-width: 860px) {
+  .steps-shots .step { display: grid; grid-template-columns: 1fr 112px; column-gap: 18px; align-items: start; }
+  .steps-shots .step > b, .steps-shots .step h3, .steps-shots .step p { grid-column: 1; }
+  .steps-shots .step-shot { grid-column: 2; grid-row: 1 / span 3; margin: 0; max-width: 112px; border-radius: 12px; border-width: 3px; }
+}
+.anything-line { text-align: center; color: var(--muted); margin-top: 22px; font-size: 0.97rem; }
+.anything-line a, .trust a { color: var(--deep); font-weight: 700; }
