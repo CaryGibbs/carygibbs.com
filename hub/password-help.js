@@ -13,7 +13,7 @@
 import { auth } from './firebase-config.js?v=20261216r';
 import { sendPasswordEmail } from './mail.js?v=20261216r';
 import { workerAction } from './ai.js?v=20261216r';
-import { generatePassword } from './auth.js?v=20261216r';
+import { generatePassword } from './auth.js?v=20261217a';
 import { checkPasswordStrength } from './password-check.js?v=20261216r';
 import { logEvent } from './log.js?v=20261216r';
 import { emailChangeFormHtml, wireEmailChangeForm } from './email-change.js?v=20261216r';

@@ -7,7 +7,7 @@
 // ============================================================
 
 import { db } from './firebase-config.js?v=20261216r';
-import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261216r';
+import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261217a';
 import { awardXp, badgeById } from './gamification.js?v=20261216r';
 import { askClaude, jsonOf } from './ai.js?v=20261216r';
 import { showBadgePops } from './badge-pop.js?v=20261216r';

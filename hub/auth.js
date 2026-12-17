@@ -506,8 +506,11 @@ function showConnectionProblem() {
 export function openViewAs(studentUid, studentName = '') {
   logEvent('admin.view_as', { target: studentName, targetId: studentUid, detail: 'Practice mode' });
   const url = window.LL_DEMO ? `hub.html?viewAs=${encodeURIComponent(studentUid)}` : `hub.html?practice=${encodeURIComponent(studentUid)}`;
-  const w = window.open(url, `clasp-view-${studentUid}`);
-  if (!w) window.location.href = url; // pop-up blocked
+  // A fresh tab each time, brought to the front. (A named, reused tab
+  // reloaded quietly in the background in Safari, so View as seemed to do nothing.)
+  const w = window.open(url, '_blank');
+  if (!w) { window.location.href = url; return; } // pop-up blocked
+  try { w.focus(); } catch (e) {}
 }
 
 export function generatePassword() {

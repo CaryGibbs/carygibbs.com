@@ -13,7 +13,7 @@ import { doc, updateDoc, deleteField, getDocs, collection, query, limit } from "
 import { logEvent } from './log.js?v=20261216r';
 import { packInfo } from './packs.js?v=20261216r';
 import { topicLocked } from './access.js?v=20261216r';
-import { hasPlus } from './auth.js?v=20261216r';
+import { hasPlus } from './auth.js?v=20261217a';
 import { planSchedule, planSummary, planPack, planPacks, examPackId, LEVELS, targetText, loadPlanSettings } from './plan.js?v=20261216r';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
