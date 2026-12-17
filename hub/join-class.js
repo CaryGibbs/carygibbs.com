@@ -5,10 +5,10 @@
 // revision packs, and adds them to the teacher's class list.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261217x';
-import { linksChanged } from './links.js?v=20261217x';
+import { db } from './firebase-config.js?v=20261217y';
+import { linksChanged } from './links.js?v=20261217y';
 import { doc, getDoc, setDoc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { flatPackIds } from './packs.js?v=20261217x';
+import { flatPackIds } from './packs.js?v=20261217y';
 
 export function cleanCode(code) {
   return String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');

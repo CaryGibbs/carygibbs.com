@@ -10,13 +10,13 @@
 // reuse the student's own Progress sections (stats.js), moved into place.
 // ============================================================
 
-import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217x';
-import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261217x';
-import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217x';
-import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217x';
-import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217x';
-import { dueEntries } from './srs.js?v=20261217x';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261217x';
+import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217y';
+import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261217y';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217y';
+import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217y';
+import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217y';
+import { dueEntries } from './srs.js?v=20261217y';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261217y';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -160,7 +160,9 @@ function render() {
     if (e.target.closest('[data-boost-open]')) { openBoost(true); return; }
     const bt = e.target.closest('[data-boost-topic]'); if (bt) { e.preventDefault(); e.stopPropagation(); boostTopic(bt); return; }
     if (e.target.closest('[data-act-nudge-boost]')) { const nx = nextFixStep(S.profile); ctx.act.nudge(S.uid, nx ? `Got 10 minutes for ${nx.t.name} (Boost weaker areas) today?` : 'Got 15 minutes to boost one of your weaker areas?'); return; }
-    const w = e.target.closest('[data-week]'); if (w && !w.disabled) { S.week = Math.max(0, Math.min(maxWeeksBack(), S.week + Number(w.dataset.week))); renderWeek(); return; }
+    const w = e.target.closest('[data-week]'); if (w && !w.disabled) { S.week = Math.max(0, Math.min(maxWeeksBack(), S.week + Number(w.dataset.week))); S.day = null; renderWeek(); return; }
+    const dy = e.target.closest('[data-day]'); if (dy) { S.day = S.day === dy.dataset.day ? null : dy.dataset.day; renderWeek(); S.root.querySelector(`[data-day="${S.day || dy.dataset.day}"]`)?.focus(); return; }
+    const dq = e.target.closest('[data-dquiz]'); if (dq) { openQuiz(Number(dq.dataset.dquiz)); return; }
     const n = e.target.closest('[data-nudge]'); if (n) { ctx.act.nudge(S.uid, n.dataset.nudge || ''); return; }
     if (e.target.closest('[data-hide-next]')) { S.hideNext = true; root.querySelector('#pp-next')?.remove(); return; }
     if (e.target.closest('[data-startnow]')) { ctx.act.startGoalNow && ctx.act.startGoalNow(S.uid); return; }
@@ -256,6 +258,35 @@ function weekTitle(n, monday) {
   return `${sameMonth ? toDate(monday).getDate() : short(monday)} to ${short(sun)}`;
 }
 
+// What the student did on one day: each quiz (opens it), reviews, and studying by subject
+function dayDetailHtml(d) {
+  const { profile, first } = S;
+  if (!d) return `<div class="pp-dhint">Tap a day to see what ${esc(first)} did.</div>`;
+  const wd = toDate(d.day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const all = profile.sessions || [];
+  const quizzes = all.map((s, i) => ({ s, i })).filter(({ s }) => s?.date && dayKey(s.date) === d.day).sort((a, b) => a.s.date - b.s.date);
+  const names = profile.studySubjects || {};
+  const study = Object.entries(profile.study?.[d.day] || {}).filter(([, secs]) => secs > 0).map(([sid, secs]) => [names[sid] || 'Other', secs]).sort((a, b) => b[1] - a[1]);
+  const time = t => t ? new Date(t).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' }) : '';
+  const rows = quizzes.map(({ s, i }) => {
+    const pct = s.pct || 0, cls = pct >= 80 ? 'score-good' : pct >= 50 ? 'score-mid' : 'score-low';
+    const review = isReview(s);
+    const what = review ? `Review${s.subject ? ` · mostly ${s.subject}` : ''}` : (s.topic && s.subject && s.topic !== s.subject ? `${s.subject} · ${s.topic}` : (s.topic || s.subject || 'Quiz'));
+    const secs = secsOf(s);
+    return `<button type="button" class="pp-drow" data-dquiz="${i}">
+      <span class="pp-dk">${review ? 'Review' : 'Quiz'}</span>
+      <span class="pp-dw"><b>${esc(what)}</b><small>${esc([time(s.date), secs ? fmtTime(secs) : '', `${s.score ?? '?'}/${s.total ?? '?'} correct`].filter(Boolean).join(' · '))}</small></span>
+      <span class="session-score ${cls}">${pct}%<span class="pp-qgo" aria-hidden="true">›</span></span></button>`;
+  }).join('') + study.map(([n, secs]) => `<div class="pp-drow pp-dstudy">
+      <span class="pp-dk pp-dk-st">Studying</span>
+      <span class="pp-dw"><b>${esc(n)}</b><small>Notes, cards, maps and cheat sheets</small></span>
+      <span class="pp-dtime">${fmtTime(secs)}</span></div>`).join('');
+  return `<div class="pp-dpanel">
+    <div class="pp-dhead"><b>${esc(wd)}</b><span>${d.secs ? fmtTime(d.secs) : ''}</span><button type="button" class="pp-edit" data-day="${d.day}">Close</button></div>
+    ${rows || `<div class="pp-dhint">${d.revised ? `${esc(first)} revised this day, but there's no time or quiz to show.` : `Nothing logged this day.`}</div>`}
+  </div>`;
+}
+
 function renderWeek() {
   const box = S.root.querySelector('#pp-week'); if (!box) return;
   const { profile, first } = S;
@@ -295,14 +326,17 @@ function renderWeek() {
         const h = d.secs ? Math.max(6, Math.round(d.secs / max * 100)) : 0;
         const label = d.future ? '' : d.secs ? fmtTime(d.secs) : d.revised ? '✓' : '–';
         const title = d.future ? `${wd} ${short(d.day)}` : `${wd} ${short(d.day)}: ${d.secs ? fmtTime(d.secs) : 'no time logged'}${d.secs ? ` (quizzes ${fmtTime(d.quiz)}, studying ${fmtTime(d.study)})` : ''}${d.quizzes ? `, ${d.quizzes} quiz${d.quizzes === 1 ? '' : 'zes'}` : ''}`;
-        return `<div class="pp-day${d.today ? ' today' : ''}${d.future ? ' future' : ''}${d.revised ? ' revised' : ''}" role="listitem" title="${esc(title)}" aria-label="${esc(title)}">
+        const tag = d.future ? 'div' : 'button';
+        const on = S.day === d.day;
+        return `<div role="listitem" class="pp-dcell"><${tag}${d.future ? '' : ` type="button" data-day="${d.day}" aria-pressed="${on}"`} class="pp-day${d.today ? ' today' : ''}${d.future ? ' future' : ''}${d.revised ? ' revised' : ''}${on ? ' on' : ''}" title="${esc(title)}${d.future ? '' : '. Tap to see what ' + esc(first) + ' did'}" aria-label="${esc(title)}">
           <span class="pp-dval">${label}</span>
           <div class="pp-dbar">${h ? `<div class="pp-dstack" style="height:${h}%">${d.study ? `<i class="st" style="flex:${d.study}"></i>` : ''}${d.quiz ? `<i class="qz" style="flex:${d.quiz}"></i>` : ''}</div>` : ''}</div>
           <span class="pp-dname">${d.today ? 'Today' : wd}</span>
-        </div>`;
+        </${tag}></div>`;
       }).join('')}
     </div>
     <div class="pp-legend"><span><i class="qz"></i>Quizzes and reviews</span><span><i class="st"></i>Studying</span>${cmp ? `<span class="pp-cmp">${cmp}</span>` : ''}</div>
+    <div id="pp-dayd">${dayDetailHtml(w.days.find(d => d.day === S.day))}</div>
     ${subj ? `<div class="pp-line">Most time on: ${subj}</div>` : `<div class="pp-line pp-muted">No revision logged ${n === 0 ? 'yet this week' : 'this week'}.</div>`}
     <div class="pp-setting">${n === 0 && wi?.pending
       ? `Weekly goal this week: <b>${esc(goalLabel(w.goal))}</b>. Changing to <b>${esc(wi.pending.label)}</b> from Monday ${esc(short(wi.pending.from))}, as ${esc(first)} had already revised this week. <button type="button" class="pp-edit" data-startnow>Start it this week instead</button>`
@@ -722,7 +756,7 @@ function qRight(q) {
 }
 async function findQuestions(s) {
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261217x'),
+    import('./firebase-config.js?v=20261217y'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
   const srs = S.profile.srs || {};
@@ -877,7 +911,7 @@ function rewardsTopHtml() {
 function mountFriends() {
   const box = S.root.querySelector('#pp-friends'), none = S.root.querySelector('#pp-nofriends');
   const uid = S.uid;
-  import('./friends.js?v=20261217x')
+  import('./friends.js?v=20261217y')
     .then(m => m.mountParentFriends(box, { studentId: uid, first: S.first, toast: S.ctx.act.toast }))
     .then(() => { if (S && S.uid === uid && none) none.hidden = !!box.innerHTML.trim(); })
     .catch(e => console.warn('Friends', e.message));
@@ -891,7 +925,7 @@ async function loadPackKinds() {
   const classIds = new Set(Object.values(p.classPacks || {}).flat());
   const ids = new Set([...(p.packIds || []), ...(p.groupIds || []), ...classIds, ...(p.myPackId ? [p.myPackId] : []),
     ...(p.sessions || []).map(x => x && x.groupId).filter(Boolean)]);
-  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217x'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217y'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   const out = {};
   await Promise.all([...ids].map(async id => {
     const sn = await fs.getDoc(fs.doc(db, 'content', id)).catch(() => null);
@@ -1023,7 +1057,29 @@ function addCss() {
 .pp-arrow:disabled { opacity: .35; cursor: default; }
 .pp-today { margin-left: auto; background: none; border: 0; color: var(--color-primary); font: 700 .82rem var(--font-ui); cursor: pointer; padding: 6px; }
 .pp-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; margin-top: 4px; }
-.pp-day { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.pp-dcell { min-width: 0; display: flex; }
+.pp-day { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; width: 100%; }
+button.pp-day { background: none; border: 0; padding: 2px 0; margin: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 8px; }
+button.pp-day:hover .pp-dbar { box-shadow: inset 0 0 0 2px var(--color-border); }
+button.pp-day:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.pp-day.on .pp-dbar, .pp-day.on:hover .pp-dbar { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.pp-day.on .pp-dname { color: var(--color-primary); font-weight: 700; }
+.pp-dhint { font-size: .8rem; color: var(--color-text-muted); margin-top: 8px; }
+.pp-dpanel { margin-top: 12px; border-top: 1px solid var(--color-border); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.pp-dhead { display: flex; align-items: baseline; gap: 10px; font-size: .9rem; margin-bottom: 2px; }
+.pp-dhead span { color: var(--color-text-muted); font-size: .82rem; }
+.pp-dhead .pp-edit { margin-left: auto; }
+.pp-drow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--color-surface-2); border: 0; border-radius: 8px; padding: 8px 12px; font: inherit; color: inherit; }
+button.pp-drow { cursor: pointer; }
+button.pp-drow:hover { background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface-2)); }
+.pp-dk { flex: none; width: 64px; font: 600 .7rem var(--font-ui); text-transform: uppercase; letter-spacing: .04em; color: var(--color-primary); }
+.pp-dk.pp-dk-st { color: var(--color-text-muted); }
+.pp-dw { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pp-dw b { font-size: .86rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-dw small { font-size: .76rem; color: var(--color-text-muted); }
+.pp-drow .session-score { font-size: .95rem; white-space: nowrap; }
+.pp-dtime { font-size: .84rem; font-weight: 600; white-space: nowrap; }
+@media (max-width: 600px) { .pp-dk { width: auto; } .pp-drow { flex-wrap: wrap; } .pp-dw { flex-basis: 60%; } }
 .pp-dval { font-size: .74rem; font-weight: 700; white-space: nowrap; min-height: 1.1em; }
 .pp-day:not(.revised) .pp-dval { color: var(--color-text-muted); font-weight: 500; }
 .pp-dbar { width: 100%; max-width: 44px; height: 84px; background: var(--color-surface-2); border-radius: 6px; display: flex; align-items: flex-end; overflow: hidden; }

@@ -12,12 +12,12 @@
 // Hints are kept in hints/{p~s~t~q} (see the Worker's notes).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261217x';
-import { listPacks } from './packs.js?v=20261217x';
-import { workerAction } from './ai.js?v=20261217x';
-import { inOrder } from './order.js?v=20261217x';
-import { logEvent } from './log.js?v=20261217x';
-import { isSchemed } from './methodmark.js?v=20261217x';
+import { db } from './firebase-config.js?v=20261217y';
+import { listPacks } from './packs.js?v=20261217y';
+import { workerAction } from './ai.js?v=20261217y';
+import { inOrder } from './order.js?v=20261217y';
+import { logEvent } from './log.js?v=20261217y';
+import { isSchemed } from './methodmark.js?v=20261217y';
 import { collection, getDocs, doc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

@@ -14,14 +14,14 @@
 // See claude/test-paper-insights.md.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261217x';
-import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261217x';
-import { logEvent } from './log.js?v=20261217x';
-import { showPlusUpsell } from './plus.js?v=20261217x';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261217x';
-import { pdfPaperPictures, docxParts } from './doc-text.js?v=20261217x';
+import { db } from './firebase-config.js?v=20261217y';
+import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261217y';
+import { logEvent } from './log.js?v=20261217y';
+import { showPlusUpsell } from './plus.js?v=20261217y';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261217y';
+import { pdfPaperPictures, docxParts } from './doc-text.js?v=20261217y';
 import { readingPrompt, mergeBatches, missingQuestions, sumQuestions, topicStats, skillStats, lostStats, resultText, examKeyOf, textPages, batchesOf, FOCUS_DAYS }
-  from './paper-insights-core.js?v=20261217x';
+  from './paper-insights-core.js?v=20261217y';
 import { doc, getDoc, getDocs, collection, updateDoc, FieldPath }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 

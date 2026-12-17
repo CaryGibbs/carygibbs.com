@@ -8,9 +8,9 @@
 // and "Exam mode", a timed exam on those topics (Plus; &exam=1).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261217x';
-import { hasPlus } from './auth.js?v=20261217x';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261217x';
+import { db } from './firebase-config.js?v=20261217y';
+import { hasPlus } from './auth.js?v=20261217y';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261217y';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
