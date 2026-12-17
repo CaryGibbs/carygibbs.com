@@ -10,13 +10,13 @@
 // reuse the student's own Progress sections (stats.js), moved into place.
 // ============================================================
 
-import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217h';
-import { getLevelInfo, badgeProgress } from './gamification.js?v=20261217h';
-import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217h';
-import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217h';
-import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217h';
-import { dueEntries } from './srs.js?v=20261217h';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261217h';
+import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217i';
+import { getLevelInfo, badgeProgress } from './gamification.js?v=20261217i';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217i';
+import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217i';
+import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217i';
+import { dueEntries } from './srs.js?v=20261217i';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261217i';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -122,7 +122,7 @@ function render() {
   renderStats(profile, { goalLimit: 4, paper: { studentUid: S.uid, me: ctx.parentUid, adult: true, toast: ctx.act.toast } });
   // No marked tests yet: say so (renderStats hides the section)
   const tsec = root.querySelector('#tests');
-  if (tsec && tsec.hidden) tsec.insertAdjacentHTML('afterend', `<div class="pp-empty" id="pp-no-results">No test results yet. After a test, add the result or a photo of the marked paper in <b>Manage → Tests</b> to see strengths and areas to work on here. <button type="button" class="pp-edit" data-manage="exams">Add a result</button></div>`);
+  if (tsec && tsec.hidden) tsec.insertAdjacentHTML('afterend', `<div class="pp-empty" id="pp-no-results">No test results yet. After a test, add the result or a photo of the marked paper with <b>Edit tests and add results</b> above to see strengths and areas to work on here. <button type="button" class="pp-edit" data-manage="exams">Add a result</button></div>`);
   renderPlan();
   renderSessions();
   renderWeek();
@@ -721,7 +721,7 @@ function rewardsTopHtml() {
 function mountFriends() {
   const box = S.root.querySelector('#pp-friends'), none = S.root.querySelector('#pp-nofriends');
   const uid = S.uid;
-  import('./friends.js?v=20261217h')
+  import('./friends.js?v=20261217i')
     .then(m => m.mountParentFriends(box, { studentId: uid, first: S.first, toast: S.ctx.act.toast }))
     .then(() => { if (S && S.uid === uid && none) none.hidden = !!box.innerHTML.trim(); })
     .catch(e => console.warn('Friends', e.message));
@@ -735,7 +735,7 @@ async function loadPackKinds() {
   const classIds = new Set(Object.values(p.classPacks || {}).flat());
   const ids = new Set([...(p.packIds || []), ...(p.groupIds || []), ...classIds, ...(p.myPackId ? [p.myPackId] : []),
     ...(p.sessions || []).map(x => x && x.groupId).filter(Boolean)]);
-  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217h'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217i'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   const out = {};
   await Promise.all([...ids].map(async id => {
     const sn = await fs.getDoc(fs.doc(db, 'content', id)).catch(() => null);

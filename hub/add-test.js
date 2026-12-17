@@ -16,14 +16,14 @@
 // role: 'parent' (adding for their students) or 'student' (for themselves).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261217h';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261217h';
-import { openSubjectBuilder } from './subject-builder.js?v=20261217h';
-import { emojiFor, SUBJECTS } from './make-revision.js?v=20261217h';
-import { isLanguageSubject } from './spelling.js?v=20261217h';
-import { schoolYearOptions, findYearPack, ensureYearPack, setSchoolYear } from './school-year.js?v=20261217h';
-import { genericTopicName } from './names.js?v=20261217h';
-import { logEvent } from './log.js?v=20261217h';
+import { db } from './firebase-config.js?v=20261217i';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261217i';
+import { openSubjectBuilder } from './subject-builder.js?v=20261217i';
+import { emojiFor, SUBJECTS } from './make-revision.js?v=20261217i';
+import { isLanguageSubject } from './spelling.js?v=20261217i';
+import { schoolYearOptions, findYearPack, ensureYearPack, setSchoolYear } from './school-year.js?v=20261217i';
+import { genericTopicName } from './names.js?v=20261217i';
+import { logEvent } from './log.js?v=20261217i';
 import { doc, getDoc, getDocs, addDoc, updateDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -246,7 +246,7 @@ export async function openAddTest({ role = 'parent', uid, students = [], student
       <p><strong>${esc(st.name)}</strong> · ${esc(when)}</p>
       <ul>${st.subjects.map(n => { const x = st.subj[n]; const t = x.topics.filter(t => x.ticked.has(t.id));
         return `<li><strong>${esc(n)}</strong>${x.date ? ` (${esc(fmtDay(x.date))})` : ''}: ${t.length ? t.map(t => esc(t.name)).join(', ') : '<em>the whole subject</em>'}</li>`; }).join('')}</ul>
-      <p class="tw-hint">Everything is in <strong>${esc(st.pack.name)}</strong>${role === 'student' ? ', on your Home page' : `, on ${esc(first)}'s Home page`}. The test goes in ${role === 'student' ? 'your' : 'their'} study plan, and ${role === 'student' ? 'your' : 'their'} hub shows it under <strong>Coming up</strong> with <strong>Revise for this test</strong>.</p>
+      <p class="tw-hint">Everything is in <strong>${esc(st.pack.name)}</strong>${role === 'student' ? ', on your Home page' : `, on ${esc(first)}'s Home page`}. The test goes in ${role === 'student' ? 'your' : 'their'} study plan, and ${role === 'student' ? 'your' : 'their'} Home page shows it under <strong>Coming up</strong> with <strong>Revise for this test</strong>.</p>
       ${st.subjects.some(n => !st.subj[n].topics.length) ? `<p class="at-warn">${st.subjects.filter(n => !st.subj[n].topics.length).map(esc).join(', ')} ${st.subjects.filter(n => !st.subj[n].topics.length).length === 1 ? 'has' : 'have'} no topics yet, so there's nothing to revise there until you add some.</p>` : ''}
     </div><div class="tw-msg" id="at-msg"></div>`;
     $('#at-foot').innerHTML = `<button class="btn btn-secondary" data-go="back">← Back</button><button class="btn btn-primary" data-go="save">Save the test</button>`;
@@ -274,7 +274,7 @@ export async function openAddTest({ role = 'parent', uid, students = [], student
       logEvent('plan.change', { target: s.name || '', targetId: s.id, detail: `Added a test: ${st.name} (${st.subjects.join(', ')})` });
     } catch (e) { busy(false); return msg('Could not save: ' + e.message, true); }
     busy(false); close();
-    toast(`${st.name} added. ${role === 'student' ? 'Your' : `${(s.name || '').split(' ')[0]}'s`} hub shows it under Coming up.`, 'success');
+    toast(`${st.name} added. ${role === 'student' ? 'Your' : `${(s.name || '').split(' ')[0]}'s`} Home page shows it under Coming up.`, 'success');
     onDone(s);
   }
 
