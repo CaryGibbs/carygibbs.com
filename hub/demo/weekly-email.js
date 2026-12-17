@@ -177,9 +177,13 @@ const COVER_STALE_DAYS = 21;
 // first one since the paper scores 70% or more. null when there's no deep dive.
 function deepDiveFor(st, sessions) {
   const f = st.fixTests;
-  if (!f || f.stoppedAt || !Array.isArray(f.keys) || !f.keys.length) return null;
+  const picks = f && Array.isArray(f.picks) ? f.picks.filter(x => x && x.id && x.subjectId) : [];
+  if (!f || f.stoppedAt || !((Array.isArray(f.keys) && f.keys.length) || f.allTests || picks.length)) return null;
   const map = new Map();
-  f.keys.forEach(k => {
+  // The tests in it: the ticked ones, or every marked test from the last 120 days (allTests)
+  const keys = new Set(Array.isArray(f.keys) ? f.keys : []);
+  if (f.allTests) Object.entries(st.examInsights || {}).forEach(([k, i]) => { if (i && typeof i === 'object' && Number(i.at) >= Date.now() - 120 * 86400000) keys.add(k); });
+  keys.forEach(k => {
     const i = st.examInsights?.[k]; if (!i || typeof i !== 'object' || !i.subjectId) return;
     [...(Array.isArray(i.focus) ? i.focus : []), ...(Array.isArray(i.getting) ? i.getting : [])].forEach(t => {
       if (!t || !t.id) return;
@@ -187,6 +191,11 @@ function deepDiveFor(st, sessions) {
       const o = map.get(key) || { subjectId: i.subjectId, id: t.id, name: String(t.name || 'Topic'), since: 0 };
       o.since = Math.max(o.since, Number(i.at) || 0); map.set(key, o);
     });
+  });
+  // Topics picked for the boost (weakest from quizzes, chosen topics and subjects): quizzes count from when they were picked
+  picks.forEach(x => {
+    const key = `${x.subjectId}~${x.id}`;
+    if (!map.has(key)) map.set(key, { subjectId: x.subjectId, id: x.id, name: String(x.name || 'Topic'), since: Number(x.at) || 0 });
   });
   const list = [...map.values()].map(o => {
     const qs = sessions.filter(x => x.date > o.since && !x.review && x.subjectId === o.subjectId && (x.topicId === o.id || (Array.isArray(x.tids) && x.tids.includes(o.id)))).sort((a, b) => a.date - b.date);

@@ -10,13 +10,13 @@
 // reuse the student's own Progress sections (stats.js), moved into place.
 // ============================================================
 
-import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261216r';
-import { getLevelInfo, badgeProgress } from './gamification.js?v=20261216r';
-import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261216r';
-import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261216r';
-import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261216r';
-import { dueEntries } from './srs.js?v=20261216r';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary } from './fix-tests.js?v=20261216r';
+import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217b';
+import { getLevelInfo, badgeProgress } from './gamification.js?v=20261217b';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217b';
+import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217b';
+import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217b';
+import { dueEntries } from './srs.js?v=20261217b';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary } from './fix-tests.js?v=20261217b';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -385,7 +385,7 @@ function attentionItems() {
     items.push({ p: 3, kind: 'subject', text: `<b>${esc(quiet[0])}</b> not practised for ${d} days.`, nudge: `Got 10 minutes for some ${quiet[0]} later?` }); }
   // Fix my tests: topics from marked papers still to put right
   const fx = fixTopics(profile), fs = fixSummary(fx);
-  const toTests = `<a href="#progress/${esc(S.uid)}/tests" data-go="tests" class="pp-link">${deepDive(profile) ? 'See the deep dive' : 'Start a deep dive'}</a>`;
+  const toTests = `<a href="#progress/${esc(S.uid)}/tests" data-go="tests" class="pp-link">${deepDive(profile) ? 'See the boost' : 'Choose what to boost'}</a>`;
   if (deepDive(profile) && fs.total) items.push({ p: fs.fixed === fs.total ? 5 : 2.2, kind: 'fix',
     text: fs.fixed === fs.total ? `Boosting weaker areas: all ${fs.total} topics boosted. 🎉 ${toTests}` : `Boosting weaker areas: <b>${fs.fixed} of ${fs.total}</b> topics boosted. ${toTests}`,
     nudge: fs.fixed === fs.total ? '' : `Got 15 minutes to boost one of your weaker areas?` });
@@ -537,8 +537,8 @@ function renderFix() {
   addFixCss();
   const canWrite = S.ctx.act.writeQuestions ? t => S.packs?.[t.packId]?.k === 'mine' : null;
   const html = fixCardHtml(S.profile, { adult: true, first: S.first, canWrite, studentUid: S.uid });
-  box.innerHTML = html || `<div class="pp-empty">Once a marked test paper is added, the topics ${esc(S.first)} lost most marks on show here, with a deep dive to work through them.</div>`;
-  wireFixCard(box, { uid: S.uid, profile: S.profile, adult: true, by: 'parent', byName: S.ctx.parentName || '', toast: S.ctx.act.toast,
+  box.innerHTML = html;
+  wireFixCard(box, { uid: S.uid, profile: S.profile, adult: true, first: S.first, by: 'parent', byName: S.ctx.parentName || '', toast: S.ctx.act.toast,
     onChange: () => renderFix(),
     onNudge: t => {
       const step = t.next === 'check' ? `the check-back quiz on ${t.name}` : t.next === 'quiz' ? `the ${t.name} quiz` : `${t.name} (Boost weaker areas)`;
@@ -623,7 +623,7 @@ function rewardsTopHtml() {
 function mountFriends() {
   const box = S.root.querySelector('#pp-friends'), none = S.root.querySelector('#pp-nofriends');
   const uid = S.uid;
-  import('./friends.js?v=20261216r')
+  import('./friends.js?v=20261217b')
     .then(m => m.mountParentFriends(box, { studentId: uid, first: S.first, toast: S.ctx.act.toast }))
     .then(() => { if (S && S.uid === uid && none) none.hidden = !!box.innerHTML.trim(); })
     .catch(e => console.warn('Friends', e.message));
@@ -637,7 +637,7 @@ async function loadPackKinds() {
   const classIds = new Set(Object.values(p.classPacks || {}).flat());
   const ids = new Set([...(p.packIds || []), ...(p.groupIds || []), ...classIds, ...(p.myPackId ? [p.myPackId] : []),
     ...(p.sessions || []).map(x => x && x.groupId).filter(Boolean)]);
-  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261216r'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217b'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   const out = {};
   await Promise.all([...ids].map(async id => {
     const sn = await fs.getDoc(fs.doc(db, 'content', id)).catch(() => null);

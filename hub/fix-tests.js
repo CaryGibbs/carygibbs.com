@@ -15,6 +15,18 @@
 // lead in Today's plan, reviews and the study plan, past the usual 2 weeks.
 // Parents can also have practice questions written in the style of the
 // marks lost on the paper, added to the topic (Plus, or the free try).
+//
+// Priorities (17 Dec 2026): a boost can also hold topics that didn't come
+// from a test, so a parent (or the student) can say what comes first for the
+// next few days:
+//   allTests: true   every marked test with weaker areas (last 120 days,
+//                    including tests added while it runs)
+//   picks: [{ k, packId, subjectId, subject, id, name, src, by, at }]
+//          src 'weak' (weakest from quizzes, "Work on this" / "Getting there"),
+//          'topic' (hand-picked), 'subject' (a whole subject's topics not yet strong)
+//          by 'parent' | 'student'. Quizzes count from the pick's date.
+// A parent's boost comes first: the student can add their own topics but
+// can't remove the parent's. Topics a parent set come before the student's.
 // ============================================================
 
 export const CHECK_DAYS = 3;        // the check-back quiz: at least this many days after the first
@@ -29,8 +41,18 @@ const dayText = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short',
 // The deep dive in progress (started, not stopped), or null
 export function deepDive(profile) {
   const f = profile?.fixTests;
-  return f && Array.isArray(f.keys) && f.keys.length && !f.stoppedAt ? f : null;
+  return f && !f.stoppedAt && ((Array.isArray(f.keys) && f.keys.length) || f.allTests || (Array.isArray(f.picks) && f.picks.length)) ? f : null;
 }
+export const MAX_PICKS = 60;
+// The tests in a boost: every recent one with weaker areas (allTests), plus any ticked
+export function diveTestKeys(profile, now = Date.now()) {
+  const f = deepDive(profile); if (!f) return null;
+  const keys = new Set(Array.isArray(f.keys) ? f.keys : []);
+  if (f.allTests) testsWithWork(profile, { now }).forEach(x => keys.add(x.key));
+  return [...keys];
+}
+// Who set the boost, for the student: "Cary" (first name), or ''
+export const setterName = f => String(f?.byName || '').trim().split(/\s+/)[0] || '';
 
 // Marked tests with topics to work on: [{ key, ins }], newest first.
 // keys: only these tests (a deep dive); otherwise every one in the last LOOKBACK_DAYS
@@ -55,11 +77,13 @@ export function fixTopics(profile, { keys = null, now = Date.now() } = {}) {
   const dive = deepDive(profile);
   const steps = profile?.fixTests?.steps || {};
   const map = new Map();
-  testsWithWork(profile, { keys: keys || (dive ? dive.keys : null), now }).forEach(({ key, ins }) => {
+  const keyBy = dive?.keyBy || {};
+  testsWithWork(profile, { keys: keys || (dive ? diveTestKeys(profile, now) : null), now }).forEach(({ key, ins }) => {
     const add = (t, level) => {
       if (!t?.id) return;
       const k = topicKey(ins.packId, ins.subjectId, t.id);
-      const o = map.get(k) || { key: k, packId: ins.packId, subjectId: ins.subjectId, subject: ins.subject || '', id: t.id, name: t.name || 'Topic', level, tests: [], since: 0 };
+      const o = map.get(k) || { key: k, packId: ins.packId, subjectId: ins.subjectId, subject: ins.subject || '', id: t.id, name: t.name || 'Topic', level, tests: [], since: 0, srcs: [], by: keyBy[key] || dive?.by || '' };
+      if (keyBy[key] !== 'student' && dive?.by === 'parent') o.by = 'parent';
       if (level === 'work') o.level = 'work';
       o.tests.push({ key, exam: ins.exam || 'Test', at: ins.at || 0 });
       o.since = Math.max(o.since, ins.at || 0);   // the newest test that showed it
@@ -67,6 +91,15 @@ export function fixTopics(profile, { keys = null, now = Date.now() } = {}) {
     };
     (ins.focus || []).forEach(t => add(t, 'work'));
     (ins.getting || []).forEach(t => add(t, 'getting'));
+  });
+  // Topics picked for the boost (weakest from quizzes, hand-picked, whole subjects)
+  if (dive && !keys) (dive.picks || []).forEach(p => {
+    if (!p?.id || !p.packId || !p.subjectId) return;
+    const k = topicKey(p.packId, p.subjectId, p.id);
+    const o = map.get(k);
+    if (o) { o.srcs.push(p.src); if (p.by === 'parent') o.by = 'parent'; return; }
+    map.set(k, { key: k, packId: p.packId, subjectId: p.subjectId, subject: p.subject || '', id: p.id, name: p.name || 'Topic',
+      level: p.level === 'getting' ? 'getting' : p.level === 'work' ? 'work' : 'picked', tests: [], since: Number(p.at) || 0, srcs: [p.src || 'topic'], by: p.by || dive.by || '', picked: true });
   });
   const list = [...map.values()].map(o => {
     const qs = topicQuizzes(profile, o.subjectId, o.id, o.since);
@@ -85,8 +118,9 @@ export function fixTopics(profile, { keys = null, now = Date.now() } = {}) {
     r.next = r.fixed ? null : r.quiz ? 'check' : !r.notes ? 'notes' : !r.cards ? 'cards' : 'quiz';
     return r;
   });
-  // Still to fix first (to work on before getting there, newest test first), fixed last
-  return list.sort((a, b) => a.fixed - b.fixed || (a.level === 'work' ? 0 : 1) - (b.level === 'work' ? 0 : 1) || b.since - a.since || a.name.localeCompare(b.name));
+  // Still to fix first (a parent's before the student's own, to work on before getting there, newest first), fixed last
+  const mine = t => (dive?.by === 'parent' && t.by === 'student' ? 1 : 0);
+  return list.sort((a, b) => a.fixed - b.fixed || mine(a) - mine(b) || (a.level === 'work' ? 0 : 1) - (b.level === 'work' ? 0 : 1) || b.since - a.since || a.name.localeCompare(b.name));
 }
 
 export function fixSummary(list) {
@@ -99,6 +133,17 @@ export function stepHref(t, step) {
   if (step === 'notes') return url('mindmap.html', { ...base, scope: t.id, view: 'outline' });
   if (step === 'cards') return url('mindmap.html', { ...base, scope: t.id, view: 'cards' });
   return url('quiz.html', { ...base, topicId: t.id, topicName: t.name, test: step === 'check' ? `Boost: check back on ${t.name}` : step === 'again' ? `Boost: keep ${t.name} strong` : `Boost: ${t.name}` });
+}
+// Where a topic in the boost came from, in a few words
+export function srcText(t, { adult = false, first = 'They', setter = '' } = {}) {
+  const parts = [];
+  if (t.tests?.length) parts.push(`${t.level === 'work' ? 'to work on' : 'getting there'} in ${t.tests.map(x => x.exam).join(', ')}`);
+  const srcs = new Set(t.srcs || []);
+  const who = t.by === 'student' ? (adult ? `${first} added it` : 'you added it') : (adult ? 'you chose it' : `${setter || 'your parent'} chose it`);
+  if (srcs.has('weak')) parts.push(`${t.level === 'getting' ? 'getting there' : 'work on this'} from quizzes`);
+  if (srcs.has('subject')) parts.push(`all of ${t.subject || 'the subject'}${t.tests?.length ? '' : `, ${who}`}`);
+  else if (srcs.has('topic')) parts.push(who);
+  return parts.join(' · ');
 }
 const STEP_TEXT = { notes: 'Read the notes', cards: 'Go through the cards', quiz: 'Take the quiz', check: 'Check back' };
 
@@ -118,6 +163,9 @@ export function fixPriority(t, profile, now = Date.now()) {
     .sort((a, b) => (a.start < b.start ? -1 : 1))[0];
   if (exam) p -= (exam.topicIds || []).includes(t.id) ? 40 : 25;
   if (t.level === 'work') p -= 20;
+  else if (t.level === 'picked') p -= 10;
+  // A parent's priority comes before topics the student added themselves
+  if (profile?.fixTests?.by === 'parent' && t.by === 'student') p += 60;
   const start = new Date(now); start.setHours(0, 0, 0, 0);
   if ((profile?.sessions || []).some(x => x && x.date >= start.getTime() && x.subjectId === t.subjectId)) p += 15;
   return p;
@@ -142,13 +190,13 @@ export function nextFixStep(profile, now = Date.now()) {
   const ready = t.next !== 'check' || t.checkFrom <= now;
   return { t, step: t.next, ready, readyOn: ready ? null : t.checkFrom,
     title: `${STEP_TEXT[t.next]}: ${t.name}`,
-    sub: `Boost weaker areas · ${sum.fixed} of ${sum.total} topic${sum.total === 1 ? '' : 's'} boosted${t.tests[0] ? ` · from ${t.tests[0].exam}` : ''}`,
+    sub: `Boost weaker areas · ${sum.fixed} of ${sum.total} topic${sum.total === 1 ? '' : 's'} boosted${t.tests[0] ? ` · from ${t.tests[0].exam}` : ` · ${srcText(t, { adult: false, setter: setterName(profile?.fixTests) })}`}`,
     href: stepHref(t, t.next) };
 }
 
 /* ── Saving ─────────────────────────────────────────────── */
 async function fs() {
-  const [{ db }, f] = await Promise.all([import('./firebase-config.js?v=20261216r'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, f] = await Promise.all([import('./firebase-config.js?v=20261217b'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   return { db, ...f };
 }
 // A step opened from Fix my tests (notes or cards)
@@ -174,10 +222,22 @@ export function stepClick(e, uid, profile) {
 }
 // Start (or change) a deep dive. by: 'parent' | 'student'
 export async function startDeepDive(uid, profile, { keys, until = '', by, byName = '' }) {
+  return saveBoost(uid, profile, { keys, allTests: false, picks: deepDive(profile)?.picks || [], until, by, byName });
+}
+/* Save a boost (start or change). mode 'add': the student adding their own
+   topics to a parent's boost: who set it, the date and the tests stay as they are. */
+export async function saveBoost(uid, profile, { keys = [], allTests = false, picks = [], until = '', by, byName = '', mode = 'full', keyBy = null }) {
   const { db, doc, updateDoc } = await fs();
   const was = profile.fixTests || {};
-  const fixTests = { keys: [...new Set(keys)].slice(0, 20), from: was.keys && !was.stoppedAt ? (was.from || Date.now()) : Date.now(), until: until || null,
-    by, byName: String(byName).slice(0, 60), at: Date.now(), steps: was.steps || {}, qs: was.qs || {}, stoppedAt: null };
+  const live = deepDive(profile);
+  const clean = picks.filter(x => x && x.id && x.packId && x.subjectId).slice(0, MAX_PICKS).map(x => ({
+    k: topicKey(x.packId, x.subjectId, x.id), packId: x.packId, subjectId: x.subjectId, subject: String(x.subject || '').slice(0, 80), id: x.id,
+    name: String(x.name || 'Topic').slice(0, 120), src: x.src || 'topic', level: x.level || '', by: x.by || by, at: Number(x.at) || Date.now() }));
+  const base = { steps: was.steps || {}, qs: was.qs || {}, stoppedAt: null, from: live ? (was.from || Date.now()) : Date.now() };
+  const fixTests = mode === 'add' && live
+    ? { ...was, ...base, picks: clean, at: Date.now() }
+    : { ...base, keys: [...new Set(keys)].slice(0, 20), keyBy: keyBy || {}, allTests: !!allTests, picks: clean, until: until || null,
+        by, byName: String(byName).slice(0, 60), at: Date.now() };
   await updateDoc(doc(db, 'users', uid), { fixTests });
   profile.fixTests = fixTests;
   return fixTests;
@@ -205,35 +265,57 @@ const nextText = (t, now, adult, first) => {
 export function fixCardHtml(profile, { adult = false, first = 'They', preview = false, now = Date.now(), canWrite = null, studentUid = '' } = {}) {
   const dive = deepDive(profile);
   const list = fixTopics(profile, { now });
-  if (!list.length && !dive) return '';
+  const F = esc(first), her = adult ? `${F}'s` : 'your';
+  // Nothing to boost yet: a way in, to choose topics or subjects to put first
+  if (!list.length && !dive) return preview ? '' : `<div class="fx-card fx-empty" id="fix-my-tests">
+      <div class="fx-k">🚀 Boost weaker areas</div>
+      <div class="fx-h">${adult ? `Choose what ${F} works on first` : 'Choose what to work on first'}</div>
+      <p class="fx-sub">Pick weaker topics, whole subjects, or the weak spots from marked tests, for the next few days or longer. ${adult ? 'They come' : 'They come'} first in Today's plan, straight after reviews.</p>
+      <div class="fx-acts"><button type="button" class="btn btn-primary btn-sm" data-fx-setup>Choose what to boost</button></div></div>`;
   const sum = fixSummary(list);
   const until = dive?.until ? new Date(dive.until + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
-  const tests = testsWithWork(profile, { keys: dive ? dive.keys : null, now });
-  const F = esc(first), her = adult ? `${F}'s` : 'your';
+  const overdue = !!(dive?.until && new Date(dive.until + 'T23:59:59').getTime() < now);
+  const tests = testsWithWork(profile, { keys: dive ? diveTestKeys(profile, now) : null, now });
+  const setter = setterName(dive);
+  const parentSet = dive?.by === 'parent';
+  // Where the topics came from, in one line
+  const picks = dive?.picks || [];
+  const subjNames = [...new Set(picks.filter(x => x.src === 'subject').map(x => x.subject).filter(Boolean))];
+  const from = [];
   const testNames = tests.map(x => esc(x.ins.exam || 'a test'));
   const testsText = testNames.length > 3 ? `${testNames.slice(0, 3).join(', ')} and ${testNames.length - 3} more` : testNames.join(', ');
+  if (dive?.allTests && tests.length) from.push(`the weaker areas in every marked test (${testsText})`);
+  else if (tests.length) from.push(`the weakest topics from ${testsText}`);
+  if (picks.some(x => x.src === 'weak')) from.push('the weakest topics from quizzes');
+  if (subjNames.length) from.push(`all of ${esc(subjNames.join(', '))}`);
+  if (picks.some(x => x.src === 'topic' && x.by !== 'student')) from.push(adult ? 'topics you chose' : `topics ${esc(setter || 'your parent')} chose`);
+  if (picks.some(x => x.src !== 'weak' && x.by === 'student') && parentSet) from.push(adult ? `topics ${F} added` : 'topics you added');
+  else if (picks.some(x => x.src === 'topic' && x.by === 'student')) from.push(adult ? `topics ${F} chose` : 'topics you chose');
+  const fromText = from.length > 1 ? `${from.slice(0, -1).join(', ')} and ${from[from.length - 1]}` : from[0] || '';
   // How it works: for parents, who does what. Open until something's been fixed.
   const how = adult
     ? `<details class="fx-how"${sum.fixed ? '' : ' open'}><summary>How this works</summary><div class="fx-how-g">
         <div><b>What ${F} does</b><span>Works through each topic: reads the notes, goes through the cards, takes a quiz, then a check-back quiz ${CHECK_DAYS} days later. ${F} sees this on their Tests tab, and the next step is in Today's plan every day, straight after reviews.</span></div>
-        <div><b>What comes first</b><span>A check back that's due, then a topic already started, then subjects with a test in the next 3 weeks, then "to work on" before "getting there". One subject a day where possible.</span></div>
+        <div><b>What comes first</b><span>A check back that's due, then a topic already started, then subjects with a test in the next 3 weeks, then "to work on" before "getting there". Topics you set come before any ${F} adds. One subject a day where possible.</span></div>
         <div><b>When a topic is boosted</b><span>${FIX_PCT}% or more on the check-back quiz. Under that, it stays on the list for another go. Boosted topics can still be practised, and stay in ${F}'s reviews.</span></div>
-        <div><b>What you can do</b><span>Keep an eye on this list, send a nudge about a topic, and for topics in packs you made, add practice questions in the style of the test.</span></div>
+        <div><b>What you can do</b><span>Choose what to boost (weaker test areas, the weakest topics from quizzes, chosen topics or whole subjects) and for how long, keep an eye on this list, send a nudge about a topic, and for test topics in packs you made, add practice questions in the style of the test. ${F} can add their own topics, but can't take yours off.</span></div>
       </div></details>`
     : `<details class="fx-how"${sum.fixed || list.some(t => t.quiz) ? '' : ' open'}><summary>How this works</summary><div class="fx-how-g">
         <div><b>For each topic</b><span>Read the notes, go through the cards, take a quiz, then a quick check-back quiz ${CHECK_DAYS} days later. Know it already? Go straight to the quiz.</span></div>
-        <div><b>Where it shows</b><span>Here, and as step 2 of Today's plan each day (straight after reviews). Check backs that are due come first, then topics you've started, then subjects with a test coming up, then "to work on" before "getting there".</span></div>
+        <div><b>Where it shows</b><span>Here, and as step 2 of Today's plan each day (straight after reviews), then the rest of your plan as usual. Check backs that are due come first, then topics you've started, then subjects with a test coming up, then "to work on" before "getting there".${parentSet ? ` Topics ${esc(setter || 'your parent')} chose come before any you add.` : ''}</span></div>
         <div><b>Boosted</b><span>${FIX_PCT}% or more on the check back. Still a gap or two? Quiz again any time: boosted topics stay in your reviews too.</span></div>
       </div></details>`;
+  const T = n => `${n} topic${n === 1 ? '' : 's'}`;
   const head = dive
-    ? `<div class="fx-k">🚀 Boost weaker areas</div>
-       <div class="fx-h">${adult ? `${F} is boosting` : "You're boosting"} ${sum.total} weaker topic${sum.total === 1 ? '' : 's'} from ${her} tests</div>
-       <div class="fx-meta"><b>${sum.fixed} of ${sum.total} boosted</b>${until ? ` · aiming to finish by ${esc(until)}` : ''}${adult ? ` · started by ${dive.by === 'student' ? F : 'you'}` : ''}</div>
+    ? `<div class="fx-k">🚀 Boost weaker areas${!adult && parentSet ? ` · set by ${esc(setter || 'your parent')}` : ''}</div>
+       <div class="fx-h">${adult ? `${F} is boosting ${T(sum.total)}` : parentSet ? `Your priority: ${T(sum.total)}` : `You're boosting ${T(sum.total)}`}${until && !overdue ? ` until ${esc(until)}` : ''}</div>
+       <div class="fx-meta"><b>${sum.fixed} of ${sum.total} boosted</b>${adult ? ` · set by ${dive.by === 'student' ? F : 'you'}` : ''}</div>
        <div class="fx-bar" role="img" aria-label="${sum.fixed} of ${sum.total} topics boosted"><i style="width:${sum.total ? Math.max(3, Math.round(sum.fixed / sum.total * 100)) : 0}%"></i></div>
-       <p class="fx-sub">The weakest topics from ${testsText || 'the marked tests'}.</p>`
+       <p class="fx-sub">${fromText ? `From ${fromText}. ` : ''}${adult ? 'They come' : 'They come'} first in Today's plan each day, straight after reviews.</p>
+       ${overdue && (adult || !parentSet) ? `<p class="fx-sub fx-warn">The finish date (${esc(until)}) has passed. Carry on, change the date, or end it.</p>` : ''}`
     : `<div class="fx-k">🚀 Boost weaker areas</div>
        <div class="fx-h">${sum.total - sum.fixed} topic${sum.total - sum.fixed === 1 ? '' : 's'} from ${her} marked tests to boost${sum.fixed ? ` <small>(${sum.fixed} already boosted)</small>` : ''}</div>
-       <p class="fx-sub">${adult ? `Start a deep dive and ${F} gets a short route through each topic, with the next step in Today's plan every day until they're boosted.` : "Start a deep dive and you'll get a short route through each topic, with the next step in Today's plan every day until they're boosted."}</p>`;
+       <p class="fx-sub">${adult ? `Choose what to boost (these, the weakest topics from quizzes, or subjects and topics you pick) and ${F} gets a short route through each topic, first in Today's plan every day until they're boosted.` : "Choose what to boost (these, your weakest topics from quizzes, or subjects and topics you pick) and you'll get a short route through each topic, first in Today's plan every day until they're boosted."}</p>`;
   // A parent can look at each step through practice mode (not in the demo family)
   const peek = adult && !preview && !!studentUid && typeof window !== 'undefined' && !window.LL_DEMO;
   const peekHref = (t, s) => `${stepHref(t, s)}&practice=${encodeURIComponent(studentUid)}`;
@@ -261,13 +343,13 @@ export function fixCardHtml(profile, { adult = false, first = 'They', preview = 
     const q = qs[t.key];
     const parentActs = adult ? `<div class="fx-racts">
         <button type="button" class="fx-btn" data-fx-nudge="${esc(t.key)}">💬 Nudge ${F}</button>
-        ${!t.fixed && canWrite && canWrite(t) ? (q
+        ${!t.fixed && t.tests.length && canWrite && canWrite(t) ? (q
           ? `<span class="fx-done">✓ ${q.n} practice question${q.n === 1 ? '' : 's'} added ${esc(dayText(q.at))}, in ${F}'s quizzes on this topic</span><a class="fx-btn" href="${esc(editHref(t))}">See or edit them</a>${peek ? `<a class="fx-btn" href="${esc(peekHref(t, 'quiz'))}" target="clasp-view-${esc(studentUid)}" rel="opener" title="Opens the quiz as ${F} sees it, in practice mode: nothing is saved">Try the quiz</a>` : ''}<button type="button" class="fx-btn" data-fx-ai="${esc(t.key)}">Add more</button>`
           : `<button type="button" class="fx-btn" data-fx-ai="${esc(t.key)}" title="About 8 questions aimed at where marks were lost on the paper, added to this topic in your pack">✨ Add practice questions like the test</button>`) : ''}
       </div>` : !adult && (q || (t.fixed && !preview)) ? `<div class="fx-racts">${q ? `<span class="fx-done">✨ ${q.n} new practice question${q.n === 1 ? '' : 's'} added for this topic</span>` : ''}${t.fixed && !preview
         ? `<a class="fx-btn" href="${esc(stepHref(t, 'again'))}">Quiz again</a><a class="fx-btn" href="${esc(stepHref(t, 'notes'))}">Notes</a>` : ''}</div>` : '';
     return `<div class="fx-row${t.fixed ? ' fixed' : ''}">
-      <div class="fx-top"><div><b>${esc(t.name)}</b><small>${esc(t.subject)} · ${t.level === 'work' ? 'to work on' : 'getting there'} in ${esc(t.tests.map(x => x.exam).join(', '))}</small></div></div>
+      <div class="fx-top"><div><b>${esc(t.name)}</b><small>${esc([t.subject, srcText(t, { adult, first, setter })].filter(Boolean).join(' · '))}</small></div>${!adult && parentSet && t.by === 'student' ? '<span class="fx-tag">Added by you</span>' : ''}</div>
       <div class="fx-next${t.fixed ? ' ok' : ''}">${esc(nextText(t, now, adult, first))}</div>
       <div class="fx-steps">${stepPill(t, 'notes', 'Notes')}${stepPill(t, 'cards', 'Cards')}${stepPill(t, 'quiz', 'Quiz')}${stepPill(t, 'check', 'Check back')}</div>
       ${parentActs}
@@ -283,9 +365,11 @@ export function fixCardHtml(profile, { adult = false, first = 'They', preview = 
   const next = !adult ? nextFixStep(profile, now) : null;
   const go = next && next.ready && !preview ? `<a class="btn btn-primary fx-go" href="${esc(next.href)}" data-fx-step="${next.step}" data-fx-key="${esc(next.t.key)}">${esc(next.title)}</a>` : '';
   const acts = adult
-    ? `<div class="fx-acts">${dive ? `<button type="button" class="btn btn-secondary btn-sm" data-fx-setup>Change tests or date</button><button type="button" class="btn btn-ghost btn-sm" data-fx-stop>End the deep dive</button>` : `<button type="button" class="btn btn-primary btn-sm" data-fx-setup>Start a deep dive</button>`}</div>`
-    : `<div class="fx-acts">${go}${!dive && !preview ? `<button type="button" class="btn ${go ? 'btn-secondary' : 'btn-primary'} btn-sm" data-fx-start>Start a deep dive</button>` : ''}</div>`;
-  return `<div class="fx-card" id="fix-my-tests">${head}${how}${acts}<div class="fx-list">${rows || `<p class="fx-sub">No topics to work on in the chosen tests.</p>`}</div></div>`;
+    ? `<div class="fx-acts">${dive ? `<button type="button" class="btn btn-secondary btn-sm" data-fx-setup>Change what's boosted or the date</button><button type="button" class="btn btn-ghost btn-sm" data-fx-stop>End the boost</button>` : `<button type="button" class="btn btn-primary btn-sm" data-fx-setup>Choose what to boost</button>`}</div>`
+    : `<div class="fx-acts">${go}${preview ? '' : !dive ? `<button type="button" class="btn ${go ? 'btn-secondary' : 'btn-primary'} btn-sm" data-fx-setup>Choose what to boost</button>`
+        : parentSet ? `<button type="button" class="btn btn-secondary btn-sm" data-fx-add>Add my own topics</button>`
+        : `<button type="button" class="btn btn-secondary btn-sm" data-fx-setup>Change</button><button type="button" class="btn btn-ghost btn-sm" data-fx-stop>End the boost</button>`}</div>`;
+  return `<div class="fx-card" id="fix-my-tests">${head}${how}${acts}<div class="fx-list">${rows || `<p class="fx-sub">Nothing to boost in what was chosen.</p>`}</div></div>`;
 }
 
 // Practice questions written for a topic: kept on the deep dive so the row can say so
@@ -298,23 +382,122 @@ export async function notePractice(uid, profile, key, n) {
   profile.fixTests.qs = { ...(profile.fixTests.qs || {}), [key]: rec };
 }
 
-// The form to start or change a deep dive: which tests, and a finish date
-export function setupHtml(profile, { now = Date.now() } = {}) {
+/* ── Choosing what to boost ─────────────────────────────────
+   One form, three parts:
+   1 Weaker areas from marked tests: all of them (and new ones as they come), some, or none
+   2 The weakest topics from quizzes, and subjects or topics to choose (loaded after it opens)
+   3 How long for: 3 days to 3 weeks, or a date
+   mode 'add' (a student adding to a parent's boost): part 2 only. */
+const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const DURATIONS = [[3, '3 days'], [5, '5 days'], [7, 'A week'], [14, '2 weeks'], [21, '3 weeks']];
+export function setupHtml(profile, { now = Date.now(), mode = 'full', adult = false, first = 'They' } = {}) {
   const dive = deepDive(profile);
+  const F = esc(first);
   const all = Object.entries(profile?.examInsights || {}).map(([key, ins]) => ({ key, ins }))
     .filter(({ ins }) => ins && ins.packId && ins.subjectId && ((ins.focus || []).length || (ins.getting || []).length))
     .sort((a, b) => (b.ins.at || 0) - (a.ins.at || 0));
-  if (!all.length) return `<p class="fx-sub">No marked tests with topics to work on yet. Add a marked paper to a past test first.</p>`;
-  const chosen = new Set(dive ? dive.keys : all.filter(({ ins }) => (ins.at || 0) >= now - LOOKBACK_DAYS * DAY).map(x => x.key));
-  const def = new Date(now + 21 * DAY); const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const recent = testsWithWork(profile, { now });
+  const tmode = dive ? (dive.allTests ? 'all' : (dive.keys || []).length ? 'pick' : 'none') : recent.length ? 'all' : 'none';
+  const chosen = new Set(dive ? (dive.keys || []) : recent.map(x => x.key));
+  const nTopics = new Set(recent.flatMap(({ ins }) => [...(ins.focus || []), ...(ins.getting || [])].filter(t => t?.id).map(t => `${ins.subjectId}~${t.id}`))).size;
+  const tests = mode === 'add' ? '' : `<div class="fx-sec"><div class="fx-sh">Weaker areas from marked tests</div>
+    ${all.length ? `
+      <label class="fx-opt"><input type="radio" name="fx-tmode" value="all"${tmode === 'all' ? ' checked' : ''}> <span><b>All weaker test areas</b> <small>${recent.length ? `${nTopics} topic${nTopics === 1 ? '' : 's'} from ${recent.length} test${recent.length === 1 ? '' : 's'}, plus any marked test added while it runs` : 'Any marked test added while it runs'}</small></span></label>
+      <label class="fx-opt"><input type="radio" name="fx-tmode" value="pick"${tmode === 'pick' ? ' checked' : ''}> <span><b>Choose tests</b></span></label>
+      <div class="fx-tests"${tmode === 'pick' ? '' : ' hidden'}>
+        ${all.map(({ key, ins }) => `<label class="fx-test"><input type="checkbox" value="${esc(key)}"${chosen.has(key) ? ' checked' : ''}> <span><b>${esc(ins.exam || 'Test')}</b> <small>${esc(ins.subject || '')}${ins.at ? ` · added ${esc(dayText(ins.at))}` : ''} · ${(ins.focus || []).length} to work on, ${(ins.getting || []).length} getting there</small></span></label>`).join('')}
+      </div>
+      <label class="fx-opt"><input type="radio" name="fx-tmode" value="none"${tmode === 'none' ? ' checked' : ''}> <span><b>None</b> <small>Just the topics chosen below</small></span></label>`
+    : `<p class="fx-sub">No marked tests with topics to work on yet. Once a marked paper is added to a test, its weaker areas can go in here too.</p>`}
+  </div>`;
+  const kept = (dive?.picks || []);
+  const locked = x => mode === 'add' && x.by !== 'student';
+  const keptHtml = kept.length ? `<div class="fx-sec"><div class="fx-sh">${mode === 'add' ? 'In the boost already' : 'Chosen already'} <small>Untick to take one off</small></div><div class="fx-chips">
+      ${kept.map(x => `<label class="fx-chip${locked(x) ? ' locked' : ''}"${locked(x) ? ` title="Set by ${esc(setterName(dive) || 'your parent')}: only they can take it off"` : ''}><input type="checkbox" data-fx-keep="${esc(x.k || topicKey(x.packId, x.subjectId, x.id))}" checked${locked(x) ? ' disabled' : ''}> ${esc(x.name)} <small>${esc(x.subject || '')}${x.by === 'student' && dive?.by === 'parent' ? (adult ? ` · ${F} added` : ' · you added') : ''}</small></label>`).join('')}
+    </div></div>` : '';
+  const def = new Date(now + 7 * DAY);
+  const untilVal = dive?.until || isoDay(def);
+  const length = mode === 'add' ? '' : `<div class="fx-sec"><div class="fx-sh">For how long?</div>
+    <div class="fx-chips">${DURATIONS.map(([d, l]) => `<button type="button" class="fx-dur${isoDay(new Date(now + d * DAY)) === untilVal ? ' on' : ''}" data-fx-days="${d}">${l}</button>`).join('')}</div>
+    <label class="fx-date">Until <input type="date" id="fx-until" value="${esc(untilVal)}" min="${isoDay(new Date(now))}"></label>
+  </div>`;
+  const lead = mode === 'add'
+    ? `<p class="fx-sub">${esc(setterName(dive) || 'Your parent')}'s topics stay first. Add anything else you'd like to boost: it comes after theirs.</p>`
+    : `<p class="fx-sub">${adult ? `Whatever you choose comes first in ${F}'s Today's plan` : 'Whatever you choose comes first in your Today\'s plan'}, straight after reviews, then the usual plan carries on.</p>`;
   return `<div class="fx-setup">
-    <div class="fx-h" style="font-size:.95rem">Which tests?</div>
-    ${all.map(({ key, ins }) => `<label class="fx-test"><input type="checkbox" value="${esc(key)}"${chosen.has(key) ? ' checked' : ''}> <span><b>${esc(ins.exam || 'Test')}</b> <small>${esc(ins.subject || '')}${ins.at ? ` · added ${esc(dayText(ins.at))}` : ''} · ${(ins.focus || []).length} to work on, ${(ins.getting || []).length} getting there</small></span></label>`).join('')}
-    <label class="fx-date">Aim to finish by <input type="date" id="fx-until" value="${esc(dive?.until || iso(def))}" min="${iso(new Date(now))}"></label>
-    <div class="fx-acts"><button type="button" class="btn btn-primary btn-sm" data-fx-save>${dive ? 'Save' : 'Start the deep dive'}</button><button type="button" class="btn btn-ghost btn-sm" data-fx-cancel>Cancel</button></div>
+    ${lead}${tests}${keptHtml}
+    <div class="fx-sec" id="fx-more"><div class="fx-sh">Weakest topics and chosen subjects</div><p class="fx-sub">Loading ${adult ? `${F}'s` : 'your'} subjects…</p></div>
+    ${length}
+    <div class="fx-acts"><button type="button" class="btn btn-primary btn-sm" data-fx-save>${mode === 'add' ? 'Add to the boost' : dive ? 'Save' : 'Start boosting'}</button><button type="button" class="btn btn-ghost btn-sm" data-fx-cancel>Cancel</button></div>
   </div>`;
 }
 export const pickedTests = el => [...el.querySelectorAll('.fx-test input:checked')].map(i => i.value);
+
+/* Every subject the student has, with each topic's strength:
+   [{ packId, id, name, packName, topics: [{ id, name, status }] }] (Plus-locked topics left out) */
+export async function loadBoostChoices(profile) {
+  const [{ loadPlanSubjects }, { topicMastery, routeOrder }, { topicLocked }, { db, collection, getDocs }] = await Promise.all([
+    import('./plan-view.js?v=20261217b'), import('./topic-mastery.js?v=20261217b'), import('./access.js?v=20261217b'),
+    fs()]);
+  const { groups, multi } = await loadPlanSubjects(profile, { content: false });
+  const subs = groups.flatMap(g => g.subjects);
+  const out = await Promise.all(subs.map(async s => {
+    const snap = await getDocs(collection(db, `content/${s.packId}/subjects/${s.id}/topics`)).catch(() => null);
+    const list = []; snap?.forEach(d => list.push({ id: d.id, ...d.data() }));
+    list.sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || String(a.name || '').localeCompare(String(b.name || '')));
+    const usable = list.filter(t => !topicLocked(t, profile) && (!t.cardSet || (t.keyPoints || []).length));
+    const m = topicMastery(profile, s.id, s.packId, usable);
+    const topics = routeOrder(usable).filter(t => !t.mixed)
+      .map(t => ({ id: t.id, name: t.name || 'Topic', status: m[t.id]?.status || 'never', ready: !!((t.keyPoints || []).length || m[t.id]?.answered || m[t.id]?.last) }));
+    return { packId: s.packId, id: s.id, name: s.name || 'Subject', emoji: s.emoji || '', packName: multi ? s.packName : '', topics };
+  }));
+  return out.filter(s => s.topics.length);
+}
+const DOT = { focus: '#e2604f', getting: '#e0a43a', strong: '#2e9e8a', never: '#8a8f98' };
+const LABEL = { focus: 'Work on this', getting: 'Getting there', strong: 'Strong', never: 'Not started' };
+export function choicesHtml(subjects, { adult = false, first = 'They' } = {}) {
+  if (!subjects.length) return `<div class="fx-sh">Weakest topics and chosen subjects</div><p class="fx-sub">No subjects with topics yet.</p>`;
+  const weak = subjects.flatMap(s => s.topics.filter(t => t.status === 'focus').map(t => ({ ...t, s })));
+  const getting = subjects.flatMap(s => s.topics.filter(t => t.status === 'getting').map(t => ({ ...t, s })));
+  const names = l => l.slice(0, 4).map(t => esc(t.name)).join(', ') + (l.length > 4 ? ` and ${l.length - 4} more` : '');
+  const auto = `<div class="fx-sh">Weakest topics from quizzes</div>
+    ${weak.length || getting.length ? `
+      ${weak.length ? `<label class="fx-opt"><input type="checkbox" data-fx-weak="focus"> <span><b><i class="fx-dot" style="background:${DOT.focus}"></i>${weak.length === 1 ? 'The' : `All ${weak.length}`} "Work on this" topic${weak.length === 1 ? '' : 's'}</b> <small>${names(weak)}</small></span></label>` : ''}
+      ${getting.length ? `<label class="fx-opt"><input type="checkbox" data-fx-weak="getting"> <span><b><i class="fx-dot" style="background:${DOT.getting}"></i>${getting.length === 1 ? 'The' : `All ${getting.length}`} "Getting there" topic${getting.length === 1 ? '' : 's'}</b> <small>${names(getting)}</small></span></label>` : ''}`
+    : `<p class="fx-sub">No weaker topics from quizzes yet: they show up once ${adult ? `${esc(first)} has` : "you've"} done a few quizzes.</p>`}`;
+  const subj = `<div class="fx-sh" style="margin-top:10px">Choose subjects or topics</div>
+    <div class="fx-subjs">${subjects.map((s, i) => {
+      const notStrong = s.topics.filter(t => t.status !== 'strong').length;
+      return `<details class="fx-subj"><summary><span>${esc(s.emoji || '📚')} ${esc(s.name)}${s.packName ? ` <small>${esc(s.packName)}</small>` : ''}</span><small>${s.topics.length} topic${s.topics.length === 1 ? '' : 's'}</small></summary>
+        <label class="fx-opt fx-whole"><input type="checkbox" data-fx-subject="${i}"> <span><b>The whole subject</b> <small>${notStrong && notStrong < s.topics.length ? `its ${notStrong} topic${notStrong === 1 ? '' : 's'} not yet strong` : `all ${s.topics.length} topic${s.topics.length === 1 ? '' : 's'}`}</small></span></label>
+        <div class="fx-tlist">${s.topics.map((t, j) => `<label class="fx-topic"><input type="checkbox" data-fx-topic="${i}:${j}"> <i class="fx-dot" style="background:${DOT[t.status]}" title="${LABEL[t.status]}"></i>${esc(t.name)}</label>`).join('')}</div>
+      </details>`; }).join('')}</div>
+    <p class="fx-key">${['focus', 'getting', 'strong', 'never'].map(k => `<span><i class="fx-dot" style="background:${DOT[k]}"></i>${LABEL[k]}</span>`).join('')}</p>`;
+  return auto + subj;
+}
+// What's ticked in the form: new picks (each tagged with where it came from)
+export function readChoices(box, subjects, by) {
+  const out = [], at = Date.now();
+  const add = (s, t, src, level = '') => out.push({ packId: s.packId, subjectId: s.id, subject: s.name, id: t.id, name: t.name, src, level, by, at });
+  box.querySelectorAll('[data-fx-weak]:checked').forEach(i => subjects.forEach(s => s.topics.filter(t => t.status === i.dataset.fxWeak)
+    .forEach(t => add(s, t, 'weak', i.dataset.fxWeak === 'focus' ? 'work' : 'getting'))));
+  box.querySelectorAll('[data-fx-subject]:checked').forEach(i => {
+    const s = subjects[+i.dataset.fxSubject]; if (!s) return;
+    const open = s.topics.filter(t => t.status !== 'strong');
+    (open.length ? open : s.topics).forEach(t => add(s, t, 'subject'));
+  });
+  box.querySelectorAll('[data-fx-topic]:checked').forEach(i => {
+    const [a, b] = i.dataset.fxTopic.split(':').map(Number); const s = subjects[a]; const t = s?.topics[b];
+    if (t) add(s, t, 'topic');
+  });
+  return out;
+}
+// Old picks kept (ticked) plus new ones, one per topic (the first wins, so a parent's stays theirs)
+export function mergePicks(kept, fresh) {
+  const seen = new Set(), out = [];
+  [...kept, ...fresh].forEach(x => { const k = topicKey(x.packId, x.subjectId, x.id); if (seen.has(k)) return; seen.add(k); out.push(x); });
+  return out;
+}
 
 /* ── Practice questions in the style of the marks lost (Plus or the free try) ──
    Adds about 8 questions to the topic, marked source 'fix'. Returns how many. */
@@ -324,7 +507,7 @@ export async function writePracticeQuestions(t, profile) {
   const path = `content/${t.packId}/subjects/${t.subjectId}/topics/${t.id}`;
   const [tSnap, sSnap] = await Promise.all([getDoc(doc(db, path)), getDoc(doc(db, `content/${t.packId}/subjects/${t.subjectId}`))]);
   const kps = tSnap.data()?.keyPoints || [];
-  const tw = await import('./topic-wizard.js?v=20261216r');
+  const tw = await import('./topic-wizard.js?v=20261217b');
   const notes = tw.notesToText(kps);
   if (!notes) throw new Error(`${t.name} has no notes yet, so there's nothing to write questions from. Add notes to the topic first.`);
   const lost = (ins.lost || []).slice(0, 4).map(x => `${x.name} (${x.marks} mark${x.marks === 1 ? '' : 's'})`);
@@ -344,7 +527,7 @@ export async function writePracticeQuestions(t, profile) {
   const saved = [];
   (await getDocs(collection(db, `${path}/questions`)).catch(() => null))?.forEach(d => { const x = textOf(d.data()); if (x) saved.push(x); });
   const avoid = saved.length ? `\n\nQuestions already written. Do NOT repeat these:\n${saved.slice(-80).map(x => '- ' + x).join('\n')}` : '';
-  const { askClaude, textOf: replyText, findArrayLoose } = await import('./ai.js?v=20261216r');
+  const { askClaude, textOf: replyText, findArrayLoose } = await import('./ai.js?v=20261217b');
   const isQ = q => q && tw.QUESTION_TYPES.some(x => x.id === q.type);
   let qs = [];
   for (let i = 0; i < 2 && !qs.length; i++) {
@@ -401,6 +584,33 @@ a.fx-step:hover { border-color: var(--color-primary); color: var(--color-primary
 .fx-test { display: flex; gap: 8px; align-items: flex-start; font-size: .88rem; cursor: pointer; }
 .fx-test input { margin-top: 3px; }
 .fx-test small { color: var(--color-text-muted); }
+.fx-sec { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--color-border); }
+.fx-setup > .fx-sub:first-child { margin: 0 0 2px; }
+.fx-sh { font-family: var(--font-heading); font-weight: 800; font-size: .92rem; color: var(--color-text); }
+.fx-sh small { font-family: var(--font-ui); font-weight: 500; font-size: .76rem; color: var(--color-text-muted); margin-left: 6px; }
+.fx-opt { display: flex; gap: 8px; align-items: flex-start; font-size: .88rem; cursor: pointer; }
+.fx-opt input { margin-top: 3px; }
+.fx-opt small { display: block; color: var(--color-text-muted); font-size: .78rem; }
+.fx-tests { display: flex; flex-direction: column; gap: 6px; margin: 0 0 4px 24px; }
+.fx-tests[hidden] { display: none; }
+.fx-date input { width: auto; max-width: 190px; padding: 6px 10px; }
+.fx-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fx-chip { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--color-border); background: var(--color-surface); cursor: pointer; }
+.fx-chip small { color: var(--color-text-muted); }
+.fx-chip.locked { opacity: .75; cursor: default; }
+.fx-dur { font: 600 .82rem var(--font-ui); padding: 5px 12px; border-radius: 999px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); cursor: pointer; }
+.fx-dur.on { border-color: var(--color-primary); color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface)); }
+.fx-subjs { display: flex; flex-direction: column; gap: 6px; }
+.fx-subj { border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
+.fx-subj summary { cursor: pointer; padding: 8px 12px; display: flex; justify-content: space-between; gap: 10px; font-weight: 700; font-size: .88rem; }
+.fx-subj summary small { font-weight: 500; color: var(--color-text-muted); }
+.fx-subj .fx-whole { padding: 0 12px 6px; }
+.fx-tlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 12px; padding: 4px 12px 10px; border-top: 1px dashed var(--color-border); }
+.fx-topic { display: flex; align-items: center; gap: 6px; font-size: .84rem; cursor: pointer; }
+.fx-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; flex-shrink: 0; }
+.fx-key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .74rem; color: var(--color-text-muted); margin: 2px 0 0; }
+.fx-tag { font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-muted); white-space: nowrap; }
+.fx-warn { color: var(--color-warning, #b7791f); font-weight: 600; }
 .fx-date { font-size: .88rem; font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 `;
 export function addFixCss() {
@@ -413,24 +623,71 @@ export function addFixCss() {
 export function wireFixCard(box, opts) {
   if (!box) return;
   const { uid, profile, toast = () => {} } = opts;
+  let choices = null;   // subjects and topics for the form, once loaded
   box.onclick = async e => {
     if (e.target.closest('[data-fx-step]')) { if (!opts.preview) stepClick(e, uid, profile); return; }
-    if (e.target.closest('[data-fx-setup], [data-fx-start]')) {
+    const setupBtn = e.target.closest('[data-fx-setup], [data-fx-add]');
+    if (setupBtn) {
       const card = box.querySelector('.fx-card'); if (!card || card.querySelector('.fx-setup')) return;
-      card.querySelector('.fx-acts').insertAdjacentHTML('afterend', setupHtml(profile));
+      const mode = setupBtn.matches('[data-fx-add]') ? 'add' : 'full';
+      card.querySelector('.fx-acts').insertAdjacentHTML('afterend', setupHtml(profile, { mode, adult: !!opts.adult, first: opts.first || 'They' }));
+      const form = card.querySelector('.fx-setup');
+      form.dataset.mode = mode;
+      form.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      choices = null;
+      loadBoostChoices(profile).then(list => {
+        choices = list;
+        const more = form.querySelector('#fx-more'); if (more) more.innerHTML = choicesHtml(list, { adult: !!opts.adult, first: opts.first || 'They' });
+      }).catch(err => {
+        console.warn('Boost choices not loaded', err);
+        const more = form.querySelector('#fx-more'); if (more) more.innerHTML = `<p class="fx-sub">Couldn't load the subjects just now. Please close this and try again.</p>`;
+      });
+      return;
+    }
+    const tm = e.target.closest('input[name="fx-tmode"]');
+    if (tm) { const l = box.querySelector('.fx-tests'); if (l) l.hidden = tm.value !== 'pick'; return; }
+    const dur = e.target.closest('[data-fx-days]');
+    if (dur) {
+      const d = new Date(Date.now() + Number(dur.dataset.fxDays) * DAY);
+      const inp = box.querySelector('#fx-until'); if (inp) inp.value = isoDay(d);
+      box.querySelectorAll('[data-fx-days]').forEach(b => b.classList.toggle('on', b === dur));
       return;
     }
     if (e.target.closest('[data-fx-cancel]')) { box.querySelector('.fx-setup')?.remove(); return; }
     if (e.target.closest('[data-fx-save]')) {
-      const keys = pickedTests(box), until = box.querySelector('#fx-until')?.value || '';
-      if (!keys.length) { toast('Tick at least one test', 'error'); return; }
-      try { await startDeepDive(uid, profile, { keys, until, by: opts.by, byName: opts.byName || '' }); toast('Deep dive saved', 'success'); opts.onChange && opts.onChange(); }
-      catch (err) { toast('Could not save. Please try again.', 'error'); }
+      const form = box.querySelector('.fx-setup'); if (!form) return;
+      const mode = form.dataset.mode || 'full';
+      const dive = deepDive(profile);
+      const by = opts.by;
+      const keepKeys = new Set([...form.querySelectorAll('[data-fx-keep]')].filter(i => i.checked || i.disabled).map(i => i.dataset.fxKeep));
+      const kept = (dive?.picks || []).filter(x => keepKeys.has(x.k || topicKey(x.packId, x.subjectId, x.id)));
+      const fresh = choices ? readChoices(form, choices, mode === 'add' ? 'student' : by) : [];
+      const picks = mergePicks(kept, fresh);
+      if (picks.length > MAX_PICKS) toast(`That's a lot to boost: the first ${MAX_PICKS} topics are kept. Fewer at a time works better.`, 'info');
+      let save;
+      if (mode === 'add') {
+        if (!fresh.length && kept.length === (dive?.picks || []).length) { toast('Tick a topic or subject to add', 'error'); return; }
+        save = { picks, mode: 'add', by };
+      } else {
+        const tmode = form.querySelector('input[name="fx-tmode"]:checked')?.value || 'none';
+        const keys = tmode === 'pick' ? pickedTests(form) : [];
+        if (tmode === 'pick' && !keys.length) { toast('Tick at least one test, or choose another option', 'error'); return; }
+        if (tmode !== 'all' && !keys.length && !picks.length) { toast('Choose something to boost: test areas, weakest topics, a subject or topics', 'error'); return; }
+        // A student's change to their own boost keeps any tests the parent had ticked as theirs
+        const keyBy = {}; keys.forEach(k => { keyBy[k] = dive?.keyBy?.[k] || by; });
+        save = { keys, allTests: tmode === 'all', picks, until: form.querySelector('#fx-until')?.value || '', by, byName: opts.byName || '', keyBy };
+      }
+      const btn = form.querySelector('[data-fx-save]'); btn.disabled = true;
+      try {
+        await saveBoost(uid, profile, save);
+        toast(mode === 'add' ? 'Added to the boost' : dive ? 'Boost saved' : 'Boost started: it comes first in Today\'s plan', 'success');
+        opts.onChange && opts.onChange();
+      } catch (err) { btn.disabled = false; toast('Could not save. Please try again.', 'error'); }
       return;
     }
     if (e.target.closest('[data-fx-stop]')) {
-      if (!confirm('End this deep dive? What has been done stays in their progress, and their tests drop back to the usual two weeks of focus.')) return;
-      try { await stopDeepDive(uid, profile); toast('Deep dive ended', 'info'); opts.onChange && opts.onChange(); } catch (err) { toast('Could not save. Please try again.', 'error'); }
+      if (!confirm('End this boost? What has been done stays in the progress, and any tests in it drop back to the usual two weeks of focus.')) return;
+      try { await stopDeepDive(uid, profile); toast('Boost ended', 'info'); opts.onChange && opts.onChange(); } catch (err) { toast('Could not save. Please try again.', 'error'); }
       return;
     }
     const nu = e.target.closest('[data-fx-nudge]');

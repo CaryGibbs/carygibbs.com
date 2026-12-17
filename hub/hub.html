@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261216r"></script>
+  <script src="dev-flag.js?v=20261217b"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Hub</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261216r">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261216r">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261216r">
-  <link rel="manifest" href="manifest.webmanifest?v=20261216r">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261217b">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261217b">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261217b">
+  <link rel="manifest" href="manifest.webmanifest?v=20261217b">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261216r">
-  <script src="icons.js?v=20261216r"></script>
-  <link rel="stylesheet" href="stats.css?v=20261216r">
+  <link rel="stylesheet" href="theme.css?v=20261217b">
+  <script src="icons.js?v=20261217b"></script>
+  <link rel="stylesheet" href="stats.css?v=20261217b">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -366,8 +366,8 @@
     .tests-peek .tpk-txt { flex: 1; font-size: 0.88rem; }
     .tests-peek .tpk-txt small { display: block; color: var(--color-text-muted); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261216r">
-  <link rel="stylesheet" href="looks.css?v=20261216r">
+  <link rel="stylesheet" href="ui.css?v=20261217b">
+  <link rel="stylesheet" href="looks.css?v=20261217b">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -514,46 +514,46 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261216r';
-import { requireAuth, handleSignOut, showToast, isPreview, isPractice, isStudent, hasRole, hasPlus, canUseAI } from './auth.js?v=20261217a';
-import { settingsNoteHtml, wireSettingsNote } from './student-settings.js?v=20261216r';
-import { mountUpcomingTests, upcomingTests } from './tests.js?v=20261216r';
-import { mountResultNudge, openPastExams, pastExams, resultsToAsk } from './exam-results.js?v=20261216r';
-import { kindKeyHtml, kindBadge, openWhatsWhat } from './kinds.js?v=20261216r';
-import { openAddTest } from './add-test.js?v=20261216r';
-import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261216r';
-import { getLevelInfo, streakStatus, loadStreakSettings, checkBadges } from './gamification.js?v=20261216r';
-import { tideToday, tideHtml, TIDE_CSS } from './tide.js?v=20261216r';
-import { mountFriendsLeague, familyPerks } from './friends.js?v=20261216r';
-import { avatarHtml, wornLimpet, limpetIsPicture } from './shop.js?v=20261216r';
-import { showBadgePops } from './badge-pop.js?v=20261216r';
-import { pearlBalance, pearlIcon } from './shop.js?v=20261216r';
-import { statsSectionsHtml, renderStats } from './stats.js?v=20261216r';
-import { freshenNames } from './fresh-names.js?v=20261216r';
-import { findClass, joinClass, cleanCode } from './join-class.js?v=20261216r';
-import { listPacks, samePackIds } from './packs.js?v=20261216r';
-import { packKindOf, packTagHtml, addPackTagCss } from './pack-kinds.js?v=20261216r';
-import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261216r';
-import { inOrder } from './order.js?v=20261216r';
-import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261216r';
-import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261216r';
-import { showLinkRequests } from './parent-link.js?v=20261216r';
-import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261216r';
-import { openReviewPicker, reviewUrl, dueCount, dueTree } from './review-pick.js?v=20261216r';
-import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261216r';
-import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261216r';
-import { logEvent } from './log.js?v=20261216r';
-import { fixCardHtml, wireFixCard, addFixCss, stepClick as fixStepClick } from './fix-tests.js?v=20261216r';
-import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261216r';
-import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261216r';
-import { loadCardSets } from './card-sets.js?v=20261216r';
-import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261216r';
-import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES, minsText } from './weekly.js?v=20261216r';
-import { mountMyRequests } from './my-requests.js?v=20261216r';
-import { applyLook, lookStartHtml, wireLookStart, lookRewardsHtml, countdownHtml } from './looks.js?v=20261216r';
-import { mountCodeBox } from './code-box.js?v=20261216r';
-import { openSubjectSetup, wantsSetupCard, setupCardHtml, newlyReady, readyCardHtml, addReady, dismissReady, declinedNotes, declinedCardHtml, dismissDeclined } from './subject-setup.js?v=20261216r';
-import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261216r';
+import { auth, db } from './firebase-config.js?v=20261217b';
+import { requireAuth, handleSignOut, showToast, isPreview, isPractice, practiceInfo, isStudent, hasRole, hasPlus, canUseAI } from './auth.js?v=20261217b';
+import { settingsNoteHtml, wireSettingsNote } from './student-settings.js?v=20261217b';
+import { mountUpcomingTests, upcomingTests } from './tests.js?v=20261217b';
+import { mountResultNudge, openPastExams, pastExams, resultsToAsk } from './exam-results.js?v=20261217b';
+import { kindKeyHtml, kindBadge, openWhatsWhat } from './kinds.js?v=20261217b';
+import { openAddTest } from './add-test.js?v=20261217b';
+import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261217b';
+import { getLevelInfo, streakStatus, loadStreakSettings, checkBadges } from './gamification.js?v=20261217b';
+import { tideToday, tideHtml, TIDE_CSS } from './tide.js?v=20261217b';
+import { mountFriendsLeague, familyPerks } from './friends.js?v=20261217b';
+import { avatarHtml, wornLimpet, limpetIsPicture } from './shop.js?v=20261217b';
+import { showBadgePops } from './badge-pop.js?v=20261217b';
+import { pearlBalance, pearlIcon } from './shop.js?v=20261217b';
+import { statsSectionsHtml, renderStats } from './stats.js?v=20261217b';
+import { freshenNames } from './fresh-names.js?v=20261217b';
+import { findClass, joinClass, cleanCode } from './join-class.js?v=20261217b';
+import { listPacks, samePackIds } from './packs.js?v=20261217b';
+import { packKindOf, packTagHtml, addPackTagCss } from './pack-kinds.js?v=20261217b';
+import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261217b';
+import { inOrder } from './order.js?v=20261217b';
+import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261217b';
+import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261217b';
+import { showLinkRequests } from './parent-link.js?v=20261217b';
+import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261217b';
+import { openReviewPicker, reviewUrl, dueCount, dueTree } from './review-pick.js?v=20261217b';
+import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261217b';
+import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261217b';
+import { logEvent } from './log.js?v=20261217b';
+import { fixCardHtml, wireFixCard, addFixCss, stepClick as fixStepClick } from './fix-tests.js?v=20261217b';
+import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261217b';
+import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261217b';
+import { loadCardSets } from './card-sets.js?v=20261217b';
+import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261217b';
+import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES, minsText } from './weekly.js?v=20261217b';
+import { mountMyRequests } from './my-requests.js?v=20261217b';
+import { applyLook, lookStartHtml, wireLookStart, lookRewardsHtml, countdownHtml } from './looks.js?v=20261217b';
+import { mountCodeBox } from './code-box.js?v=20261217b';
+import { openSubjectSetup, wantsSetupCard, setupCardHtml, newlyReady, readyCardHtml, addReady, dismissReady, declinedNotes, declinedCardHtml, dismissDeclined } from './subject-setup.js?v=20261217b';
+import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261217b';
 import {
   collection, getDocs, doc, getDoc, updateDoc, query, orderBy
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -586,7 +586,7 @@ let hubLook = 'core';   // the student's look by age (looks.js)
 requireAuth(async (user, profile) => {
   hubProfile = profile; hubUser = user;
   if (isStudent(profile)) { hubLook = applyLook(profile); if (!hasStarted(profile)) document.body.classList.add('lk-fresh'); }
-  import('./confirm-note.js?v=20261216r').then(m => m.showConfirmNote(document.getElementById('notice-wrap'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261217b').then(m => m.showConfirmNote(document.getElementById('notice-wrap'), profile)).catch(() => {});
   await Promise.all([loadStreakSettings(), loadPlanSettings()]);   // admin's streak and study plan rules
   // Allow student, parent, admin — parents/admins can preview hub
   const firstName = (profile.name || 'there').split(' ')[0];
@@ -646,7 +646,7 @@ requireAuth(async (user, profile) => {
   // saved this week's points
   renderHomeStrip();
   // A challenge score from before they signed up (play.js → challenge-claim.js)
-  if (!isPreview() && isStudent(profile)) import('./challenge-claim.js?v=20261216r').then(m => m.claimChallenge(showToast, { onSetup: () => setupSubjects(user, profile) })).catch(() => {});
+  if (!isPreview() && isStudent(profile)) import('./challenge-claim.js?v=20261217b').then(m => m.claimChallenge(showToast, { onSetup: () => setupSubjects(user, profile) })).catch(() => {});
   familyPerks(profile).then(p => { stripState.perks = p; renderHomeStrip(); }).catch(() => {});
   setTimeout(() => mountFriendsLeague(document.getElementById('friends-league'), { uid: user.previewOf || user.uid, profile, preview: isPreview(), toast: showToast,
     onPearls: () => { const pv = document.getElementById('xp-pearls-val'); if (pv) pv.innerHTML = `${pearlIcon(18)} ${pearlBalance(profile, getLevelInfo(profile.xp || 0).current.level).toLocaleString('en-GB')}`; renderHomeStrip(); },
@@ -1549,11 +1549,14 @@ function updateTestsTab(profile) {
   const fixBox = document.getElementById('tests-fix');
   if (fixBox) {
     addFixCss();
-    const draw = () => { fixBox.innerHTML = fixCardHtml(profile, { preview: isPreview() }); };
+    // In practice mode a parent's choice is saved as theirs (a teacher's practice is look-only)
+    const pi = isPractice() ? practiceInfo() : null;
+    const fxLook = isPreview() || !!pi?.readOnly;
+    const draw = () => { fixBox.innerHTML = fixCardHtml(profile, { preview: fxLook }); };
     draw();
-    wireFixCard(fixBox, { uid: hubUser.previewOf || hubUser.uid, profile, by: 'student', byName: profile.displayName || '', preview: isPreview(), toast: showToast, onChange: draw });
+    wireFixCard(fixBox, { uid: hubUser.previewOf || hubUser.uid, profile, by: pi ? 'parent' : 'student', byName: pi ? (pi.viewerProfile?.displayName || '') : (profile.displayName || ''), preview: fxLook, toast: showToast, onChange: draw });
   }
-  document.getElementById('tests-empty').hidden = !!(coming.length || waiting.length || hasResults || fixBox?.innerHTML);
+  document.getElementById('tests-empty').hidden = !!(coming.length || waiting.length || hasResults || fixBox?.querySelector('.fx-card:not(.fx-empty)'));
   // Coming up: every future test, one line each (the card below adds "Revise for this test" for ones with topics)
   const when = e => { const d = daysBetween(today, e.start); return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`; };
   const dateOf = e => new Date(e.start + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -1605,6 +1608,6 @@ window.showToast = function(msg, type='info') {
 window.addEventListener('error',function(e){if(e&&e.target&&e.target.tagName==='SCRIPT'||/import|export|module/i.test(String(e&&e.message)))setTimeout(offer,1500);},true);
 setTimeout(function(){var w=document.getElementById('welcome-sub');if(w&&/Loading/.test(w.textContent))offer();},12000);})();
 </script>
-<script src="site.js?v=20261216r"></script>
+<script src="site.js?v=20261217b"></script>
 </body>
 </html>

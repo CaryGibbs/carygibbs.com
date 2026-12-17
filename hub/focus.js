@@ -17,11 +17,14 @@ export function focusTopics(ins) {
 export const focusIsGetting = ins => !(ins?.focus || []).some(t => t && t.id) && focusTopics(ins).length > 0;
 
 // A test in a Fix my tests deep dive (users.fixTests, fix-tests.js) stays in focus
-// until the deep dive ends: stopped, or a week past its finish date
+// until the deep dive ends: stopped, or a week past its finish date.
+// allTests: every marked test from the last 120 days is in it.
+const boostLive = (f, now) => !!f && !f.stoppedAt && (!f.until || new Date(f.until + 'T23:59:59').getTime() + 7 * 86400000 > now);
 export function inDeepDive(profile, key, now = Date.now()) {
   const f = profile?.fixTests;
-  if (!f || f.stoppedAt || !Array.isArray(f.keys) || !f.keys.includes(key)) return false;
-  return !f.until || new Date(f.until + 'T23:59:59').getTime() + 7 * 86400000 > now;
+  if (!boostLive(f, now)) return false;
+  if (Array.isArray(f.keys) && f.keys.includes(key)) return true;
+  return !!f.allTests && (Number(profile?.examInsights?.[key]?.at) || 0) >= now - 120 * 86400000;
 }
 
 // Insights still being focused on, newest first (only those with topics to focus on)
@@ -36,6 +39,9 @@ export function activeFocus(profile, now = Date.now()) {
 export function focusTopicKeys(profile, now = Date.now()) {
   const out = new Set();
   activeFocus(profile, now).forEach(ins => focusTopics(ins).forEach(t => out.add(`${ins.packId}/${ins.subjectId}/${t.id}`)));
+  // Topics picked for a boost (weakest from quizzes, chosen topics and subjects)
+  const f = profile?.fixTests;
+  if (boostLive(f, now)) (f.picks || []).forEach(p => { if (p && p.id) out.add(`${p.packId}/${p.subjectId}/${p.id}`); });
   return out;
 }
 
