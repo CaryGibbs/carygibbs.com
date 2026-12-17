@@ -9,11 +9,11 @@
 //             topicIds, parts: { notes, recall, cards, quiz }, forName })
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261217s';
-import { topicLocked } from './access.js?v=20261217s';
-import { inOrder } from './order.js?v=20261217s';
-import { logEvent } from './log.js?v=20261217s';
-import { paperPage, pickQuestions, planQuiz, questionText, PAPER_TYPES } from './paper-core.js?v=20261217s';
+import { db, auth } from './firebase-config.js?v=20261217t';
+import { topicLocked } from './access.js?v=20261217t';
+import { inOrder } from './order.js?v=20261217t';
+import { logEvent } from './log.js?v=20261217t';
+import { paperPage, pickQuestions, planQuiz, questionText, PAPER_TYPES } from './paper-core.js?v=20261217t';
 import { collection, getDocs, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // Where to log a printed quiz (dev or live, whichever this is)

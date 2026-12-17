@@ -606,3 +606,5 @@ button.look-pic:hover img { transform: scale(1.02); }
 .pk-list li small { font-weight: 500; color: var(--muted); font-size: 0.8rem; }
 .pk-i { display: inline-flex; color: var(--deep); }
 @media (max-width: 760px) { .packs-grid { grid-template-columns: 1fr; } }
+.paper-band .pb-spot { width: 96px; margin: 0; flex: none; }
+@media (max-width: 560px) { .paper-band .pb-spot { width: 72px; } }
