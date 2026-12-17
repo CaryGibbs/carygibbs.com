@@ -28,13 +28,13 @@
 // the Worker keeps these, so no rules change). Bragging rights only: no league
 // points, pearls or study time. Unplayed ones put a dot on Home.
 // ═══════════════════════════════════════════════════════════
-import { db } from './firebase-config.js?v=20261217l';
+import { db } from './firebase-config.js?v=20261217m';
 import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261217l';
-import { getLevelInfo, checkBadges } from './gamification.js?v=20261217l';
-import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261217l';
-import { mondayOf, isoDay, weekSubjectPoints, weekMinutes } from './tide.js?v=20261217l';
-import { lookFor } from './looks.js?v=20261217l';
+import { workerAction } from './ai.js?v=20261217m';
+import { getLevelInfo, checkBadges } from './gamification.js?v=20261217m';
+import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261217m';
+import { mondayOf, isoDay, weekSubjectPoints, weekMinutes } from './tide.js?v=20261217m';
+import { lookFor } from './looks.js?v=20261217m';
 
 export const PRIZES = [30, 20, 10];
 export const MIN_LEAGUE = 3;
@@ -282,7 +282,7 @@ function rowHtml(r, me, byTime = false) {
 export async function mountFriendsLeague(box, { uid, profile, preview = false, toast = () => {}, onPearls = () => {}, onSummary = () => {} }) {
   if (!document.getElementById('fl-css')) document.head.insertAdjacentHTML('beforeend', `<style id="fl-css">${CSS}</style>`);
   let manage = false, won = null, board = 'all';
-  let lc = null, lcOpen = new Set();          // league challenges (fetched once per visit; Refresh fetches again)
+  let lc = null, lcOpen = new Set(), lcAt = 0;          // league challenges (fetched once per visit; Refresh fetches again)
   const week = mondayOf();
 
   // A friend link waiting from before sign-in
@@ -309,7 +309,7 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
   function lcHtml() {
     if (!lc?.length) return '';
     const secs = s => s == null ? '' : s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`;
-    return `<div class="fl-lc"><div class="fl-lc-h"><span>⚡ League challenges this week</span><button class="fl-x" data-lc="refresh">Refresh</button></div>
+    return `<div class="fl-lc"><div class="fl-lc-h"><span>⚡ League challenges this week</span><span style="display:flex;align-items:center;gap:8px"><small style="font-weight:600;color:var(--color-text-muted);font-size:0.72rem">${lcAt ? `Updated ${new Date(lcAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''}</small><button class="fl-x" data-lc="refresh">Refresh</button></span></div>
       ${lc.map(c => {
         const mine = c.board.find(r => r.me), top = c.board[0];
         const status = mine ? `You: ${mine.score}/${c.of} · ${mine.place === 1 ? (c.board.length > 1 ? '👑 top of the league' : 'first to play') : `${mine.place} of ${c.board.length}`}`
@@ -334,13 +334,13 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
     let myCard = null;
     if (using && !preview) myCard = await saveCard(uid, profile, { pairs }).catch(e => { console.warn('League card', e.message); return null; });
     const lcP = friendIds.length && !preview && lc === null
-      ? workerAction('leagueChallenges').then(d => d.list || []).catch(e => { console.warn('League challenges', e.message); return []; })
+      ? workerAction('leagueChallenges').then(d => { lcAt = Date.now(); return d.list || []; }).catch(e => { console.warn('League challenges', e.message); return lc || []; })
       : Promise.resolve(lc || []);
     const [cards, lcList] = await Promise.all([friendCards(friendIds), lcP]);
     lc = friendIds.length && !preview ? lcList : [];
     const lcNew = lc.filter(c => !c.mine && !c.played).length;
     if (!preview && friendIds.length) won = won || await settle(uid, profile, cards, friendIds).catch(e => { console.warn('League prize', e.message); return null; });
-    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261217l').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
+    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261217m').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
     const me = myCard || { name: shortName(profile.name), pts: profile.league?.week === week ? profile.league.pts : 0 };
     const rows = ranked([{ uid, name: me.name, pts: me.pts || 0, card: myCard || me },
       ...friendIds.map(id => ({ uid: id, name: cards[id]?.name || '', fallback: pairs.find(p => p.members.includes(id))?.names?.[id], pts: ptsFor(cards[id], week), card: cards[id] }))]);
@@ -393,7 +393,13 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
       : `<p class="fl-sub">Race your friends each week. Invite friends (even if they're not on Lobe Limpet yet), or add a friend's code. Friends see your first name, limpet, level, weekly points and revision time (and points in subjects you both study), and your parents are told when you add someone.</p>`}
     </div>`;
     box.querySelectorAll('[data-lcb]').forEach(b => b.onclick = () => { const k = b.dataset.lcb; lcOpen.has(k) ? lcOpen.delete(k) : lcOpen.add(k); draw(); });
-    box.querySelector('[data-lc="refresh"]')?.addEventListener('click', () => { lc = null; draw(); });
+    box.querySelector('[data-lc="refresh"]')?.addEventListener('click', async e => {
+      const b = e.currentTarget; b.disabled = true; b.textContent = 'Refreshing…';
+      const before = JSON.stringify(lc || []);
+      lc = null;
+      try { await draw(); toast(JSON.stringify(lc || []) === before ? 'Scores are up to date' : 'Scores updated', 'success'); }
+      catch (x) { b.disabled = false; b.textContent = 'Refresh'; toast("Couldn't refresh. Try again.", 'error'); }
+    });
     box.querySelector('[data-fl="add"]')?.addEventListener('click', () => openAdd());
     box.querySelector('[data-fl="share"]')?.addEventListener('click', () => openShare());
     box.querySelectorAll('[data-board]').forEach(b => b.onclick = () => { board = b.dataset.board; draw(); });
