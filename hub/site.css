@@ -597,3 +597,12 @@ button.look-pic:hover img { transform: scale(1.02); }
 .aud3 .aud-spot { width: 96px; margin: -4px 0 8px -6px; }
 @media (max-width: 560px) { .becomes-out li .spot { grid-row: span 2; width: 52px; margin: 0; align-self: center; } .becomes-out li { grid-template-columns: 56px 1fr; } }
 .becomes-arrow .ei, .snap-arrow .ei { color: var(--coral); }
+/* Ready-made packs on the home page */
+.packs-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; max-width: 1000px; margin: 0 auto; }
+.pk-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; }
+.pk-card .stage-tag { margin-bottom: 12px; }
+.pk-list { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
+.pk-list li { display: inline-flex; align-items: center; gap: 7px; background: var(--sea-2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 0.92rem; font-weight: 600; color: var(--ink); }
+.pk-list li small { font-weight: 500; color: var(--muted); font-size: 0.8rem; }
+.pk-i { display: inline-flex; color: var(--deep); }
+@media (max-width: 760px) { .packs-grid { grid-template-columns: 1fr; } }
