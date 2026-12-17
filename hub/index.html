@@ -162,24 +162,40 @@
 <section style="padding-top:0">
   <div class="wrap">
     <div class="sec-head">
-      <h2>See how it's really going</h2>
-      <p>What they've done, how it's trending, and where to help.</p>
+      <h2>A closer look</h2>
+      <p>Real screens from Lobe Limpet. Tap one to see it bigger.</p>
     </div>
-    <div class="prog-mock" aria-label="Example of the parent progress view">
-      <div class="pm-head"><span class="pm-name">Maya · this week</span><span class="pm-streak">🔥 4-week streak</span></div>
-      <div class="pm-tiles">
-        <div><b>2h 10m</b><span>revising</span></div>
-        <div><b>14</b><span>quizzes</span></div>
-        <div><b>78%</b><span>average</span></div>
-      </div>
-      <div class="pm-rows">
-        <div class="pm-row"><span class="pm-sub">🏛️ History</span><svg class="spark" viewBox="0 0 90 26" aria-hidden="true"><polyline points="0.0,24.0 18.0,19.1 36.0,16.7 54.0,12.6 72.0,7.7 90.0,2.0" fill="none" stroke="#0d8a7c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="pm-score up">79% ▲</span></div>
-        <div class="pm-row"><span class="pm-sub">🧪 Chemistry</span><svg class="spark" viewBox="0 0 90 26" aria-hidden="true"><polyline points="0.0,24.0 18.0,19.3 36.0,20.9 54.0,11.4 72.0,8.3 90.0,2.0" fill="none" stroke="#0d8a7c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="pm-score up">74% ▲</span></div>
-        <div class="pm-row"><span class="pm-sub">🌍 Geography</span><svg class="spark" viewBox="0 0 90 26" aria-hidden="true"><polyline points="0.0,2.0 18.0,10.5 36.0,13.8 54.0,20.6 72.0,17.2 90.0,24.0" fill="none" stroke="#e85f3d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="pm-score down">58% ▼</span></div>
-      </div>
-      <div class="pm-weak"><b>Needs a look:</b> The Cold War (45%) · Tectonic hazards (52%)</div>
+    <div class="look-grid">
+      <figure class="look">
+        <button type="button" class="look-pic" data-full="assets/press/screens/learn-map.png?v=20261217n" aria-label="See the learn map bigger">
+          <img src="assets/images/home/learn-map-720.jpg?v=20261217n" srcset="assets/images/home/learn-map-720.jpg?v=20261217n 720w, assets/images/home/learn-map-1440.jpg?v=20261217n 1440w" sizes="(max-width: 860px) 92vw, 540px" alt="A Chemistry learn map: topics around the subject, coloured by how strong they are, with the next topic and the ones in an upcoming test marked" width="720" height="484" loading="lazy">
+        </button>
+        <figcaption><b>See the whole course</b>Every topic on a map, with what's strong, what's next and what's in the test.</figcaption>
+      </figure>
+      <figure class="look">
+        <div class="look-pic look-q" aria-hidden="true">
+          <div class="lq-top"><span>Economics · Taxes</span><span>4 / 10</span></div>
+          <p class="lq-q">An indirect tax shifts supply from S to S + tax. Which area shows the deadweight loss?</p>
+          <div class="lq-chart" id="look-chart"></div>
+          <div class="lq-opts"><span>A</span><span>B</span><span class="right">C</span><span>A + B</span></div>
+        </div>
+        <figcaption><b>Diagrams in the questions</b>Graphs, Venn diagrams, circuits and supply and demand, drawn right into the question.</figcaption>
+      </figure>
+      <figure class="look">
+        <button type="button" class="look-pic" data-full="assets/press/screens/parent-subject-trends.png?v=20261217n" aria-label="See the parent subjects view bigger">
+          <img src="assets/images/home/parent-subject-trends-720.jpg?v=20261217n" srcset="assets/images/home/parent-subject-trends-720.jpg?v=20261217n 720w, assets/images/home/parent-subject-trends-1440.jpg?v=20261217n 1440w" sizes="(max-width: 860px) 92vw, 540px" alt="The parent view of a student's subjects, with time spent, recent scores and a trend line for each" width="720" height="484" loading="lazy">
+        </button>
+        <figcaption><b>Every subject, at a glance</b>For parents: time spent, recent scores and which way each subject is heading.</figcaption>
+      </figure>
+      <figure class="look">
+        <button type="button" class="look-pic" data-full="assets/press/screens/friends-league.png?v=20261217n" aria-label="See the friends league bigger">
+          <img src="assets/images/home/friends-league-720.jpg?v=20261217n" srcset="assets/images/home/friends-league-720.jpg?v=20261217n 720w, assets/images/home/friends-league-1440.jpg?v=20261217n 1440w" sizes="(max-width: 860px) 92vw, 540px" alt="A weekly friends league with four friends, their limpets, levels and points" width="720" height="467" loading="lazy">
+        </button>
+        <figcaption><b>A friends league</b>Weekly points with friends, so revising becomes a habit.</figcaption>
+      </figure>
     </div>
   </div>
+  <dialog class="look-big" id="look-big"><button type="button" class="look-close" aria-label="Close">✕</button><img alt=""></dialog>
 </section>
 
 <section style="padding-top:0">
@@ -310,6 +326,34 @@
     });
     document.getElementById('hero-note').textContent = "You're signed in. Pick up where you left off.";
   });
+</script>
+<script type="module">
+  // A real diagram question, drawn by the same code the quizzes use.
+  import { chartHtml, addChartStyles } from './q-chart.js?v=20261217n';
+  const box = document.getElementById('look-chart');
+  if (box) {
+    addChartStyles();
+    const L = (x1, y1, x2, y2, label) => ({ from: { x: x1, y: y1 }, to: { x: x2, y: y2 }, label });
+    box.innerHTML = chartHtml({ type: 'econ', xLabel: 'Quantity', yLabel: 'Price',
+      areas: [
+        { points: [{ x: 0, y: 6.5 }, { x: 3.5, y: 6.5 }, { x: 3.5, y: 5 }, { x: 0, y: 5 }], shade: 'light', label: 'A' },
+        { points: [{ x: 0, y: 5 }, { x: 3.5, y: 5 }, { x: 3.5, y: 3.5 }, { x: 0, y: 3.5 }], shade: 'hatch', label: 'B' },
+        { points: [{ x: 3.5, y: 6.5 }, { x: 5, y: 5 }, { x: 3.5, y: 3.5 }], shade: 'dark', label: 'C' } ],
+      lines: [L(0.5, 9.5, 9, 1, 'D'), L(1, 1, 8.5, 8.5, 'S'), L(0.5, 3.5, 6, 9, 'S + tax')],
+      points: [{ x: 5, y: 5, drop: true, xText: 'Q', yText: 'P' }, { x: 3.5, y: 6.5, drop: true, xText: 'Q1', yText: 'P1' }, { x: 3.5, y: 3.5, drop: 'y', yText: 'P2' }],
+      alt: 'Supply and demand diagram with an indirect tax' }, 'q-chart lq-fig');
+  }
+</script>
+<script>
+  // Tap a screen to see it bigger.
+  (function () {
+    var dlg = document.getElementById('look-big'); if (!dlg || !dlg.showModal) return;
+    var img = dlg.querySelector('img');
+    document.querySelectorAll('.look-pic[data-full]').forEach(function (b) {
+      b.addEventListener('click', function () { img.src = b.dataset.full; img.alt = b.querySelector('img').alt; dlg.showModal(); });
+    });
+    dlg.addEventListener('click', function () { dlg.close(); });
+  })();
 </script>
 </body>
 </html>
