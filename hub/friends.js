@@ -16,13 +16,13 @@
 //                         icon, colour, week, pts, prev, friends, at }
 //   users: leaguePearls, leagueSettled (week), leagueWins
 // ═══════════════════════════════════════════════════════════
-import { db } from './firebase-config.js?v=20261217g';
+import { db } from './firebase-config.js?v=20261217h';
 import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261217g';
-import { getLevelInfo, checkBadges } from './gamification.js?v=20261217g';
-import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261217g';
-import { mondayOf, isoDay } from './tide.js?v=20261217g';
-import { lookFor } from './looks.js?v=20261217g';
+import { workerAction } from './ai.js?v=20261217h';
+import { getLevelInfo, checkBadges } from './gamification.js?v=20261217h';
+import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261217h';
+import { mondayOf, isoDay } from './tide.js?v=20261217h';
+import { lookFor } from './looks.js?v=20261217h';
 
 export const PRIZES = [30, 20, 10];
 export const MIN_LEAGUE = 3;
@@ -248,7 +248,7 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
     if (using && !preview) myCard = await saveCard(uid, profile, { pairs }).catch(e => { console.warn('League card', e.message); return null; });
     const cards = await friendCards(friendIds);
     if (!preview && friendIds.length) won = won || await settle(uid, profile, cards, friendIds).catch(e => { console.warn('League prize', e.message); return null; });
-    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261217g').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
+    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261217h').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
     const me = myCard || { name: shortName(profile.name), pts: profile.league?.week === week ? profile.league.pts : 0 };
     const rows = ranked([{ uid, name: me.name, pts: me.pts || 0, card: myCard || me },
       ...friendIds.map(id => ({ uid: id, name: cards[id]?.name || '', fallback: pairs.find(p => p.members.includes(id))?.names?.[id], pts: ptsFor(cards[id], week), card: cards[id] }))]);

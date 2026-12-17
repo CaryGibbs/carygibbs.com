@@ -2,7 +2,7 @@ import asyncio, sys, os
 from playwright.async_api import async_playwright
 import importlib.util
 spec=importlib.util.spec_from_file_location('c','/home/claude/vid/cap.py')
-src=open('/home/claude/vid/cap.py').read().replace('asyncio.run(main())','')
+src=open('/home/claude/vid/cap.py').read().replace('asyncio.run(main())','pass')
 ns={}; exec(src, ns)
 async def main():
     async with async_playwright() as p:

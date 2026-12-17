@@ -2,7 +2,7 @@ import asyncio, sys, glob, os
 from playwright.async_api import async_playwright
 HUB='http://localhost:8766'
 FONTS_CSS=open('/home/claude/carygibbs.com/tools/press-shots/fonts.css').read()
-HIDE="#lldemo-bar,#lldemo-try,#lldemo-note,.ll-dev-stripe,.ll-dev-badge,#ll-beta-tab,.beta-tab,[class*='beta-tab']{display:none!important} body{padding-top:0!important}"
+HIDE=".ww-overlay,#ww{display:none!important} #lldemo-bar,#lldemo-try,#lldemo-note,.ll-dev-stripe,.ll-dev-badge,#ll-beta-tab,.beta-tab,[class*='beta-tab']{display:none!important} body{padding-top:0!important}"
 async def route(r):
     u=r.request.url
     if 'fonts.googleapis.com' in u: return await r.fulfill(status=200, content_type='text/css', body=FONTS_CSS)

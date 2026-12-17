@@ -43,3 +43,7 @@ New "Knowledge that sticks" scene (14 Dec 2026, `sticks/`)
   Videos: students web + vertical (A, Kofi), teachers web + 4:5 (A, Aisha), parents web + 4:5 (B, Mia and Sam).
 - `pressloop.py`: the 5.2s press loop (A, Kofi). `poster.py`: the students poster, now hands holding a phone with Lobey gripping it (no face).
 - Paths in the scripts point at the build workspace (/home/claude/vid); fonts: @fontsource/plus-jakarta-sans 700.
+
+Refresh on 17 Dec 2026 (Home's five tabs, kind labels, parent Home with Boost)
+- Re-filmed with cap.py, cap2.py, cap3.py (What's what pop-up hidden in HIDE), then compose.py with s.json, v.json, p.json, p45.json and t2.json
+  (teachers-web: the student's Today plan only; class grid and teacher home unchanged). Parent poster remade with poster.py. 720p copies remade.

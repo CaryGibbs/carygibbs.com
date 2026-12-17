@@ -6,12 +6,12 @@
 // "Hide" for a name you don't want on it), and Stop sharing.
 // Play page: play.js. Worker: the CHALLENGES section of ai-proxy.js.
 // ============================================================
-import { auth, db } from './firebase-config.js?v=20261217g';
+import { auth, db } from './firebase-config.js?v=20261217h';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { workerAction } from './ai.js?v=20261217g';
-import { readDocument } from './doc-text.js?v=20261217g';
-import { mountCodeBox } from './code-box.js?v=20261217g';
+import { workerAction } from './ai.js?v=20261217h';
+import { readDocument } from './doc-text.js?v=20261217h';
+import { mountCodeBox } from './code-box.js?v=20261217h';
 
 const app = document.getElementById('make');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
