@@ -66,14 +66,15 @@ export function openWhatsWhat({ onClose = () => {} } = {}) {
   const tabs = [
     ['calendar', 'Today', "What to do today, in order, with about how long it takes. Start here."],
     ['library', 'Subjects', 'Every subject and topic: learn it, quiz it or review it.'],
-    ['file-text', 'Tests', "Tests coming up, results to add, marked papers and what they showed."],
-    ['trending-up', 'Progress', 'Your weekly goal, time spent, levels and badges.'],
+    ['file-text', 'Tests', "Tests coming up, results to add, marked papers and what they showed, and anything you're boosting."],
+    ['trending-up', 'Progress', 'Your weekly goal, time spent, levels, badges and pearls.'],
+    ['users', 'Friends', 'Your friends league: weekly points, ranks and inviting friends.'],
   ];
   document.body.insertAdjacentHTML('beforeend', `<div class="ww-overlay" id="ww" role="dialog" aria-modal="true" aria-labelledby="ww-title">
     <div class="ww-box">
       <button type="button" class="ww-x" aria-label="Close">✕</button>
       <h2 id="ww-title">What's what</h2>
-      <p class="ww-intro">Home has four tabs.</p>
+      <p class="ww-intro">Home has five tabs.</p>
       <div class="ww-tabs">${tabs.map(([icon, name, line]) => `<div class="ww-tab"><i data-icon="${icon}"></i><div><b>${name}</b><span>${line}</span></div></div>`).join('')}</div>
       <p class="ww-intro">Everything you do is one of these. Look for the label at the top of the page.</p>
       <div class="ww-kinds">${KIND_ORDER.map(id => `<div class="ww-kind">${kindBadge(id)}<span>${esc(KINDS[id].line)}</span></div>`).join('')}</div>
