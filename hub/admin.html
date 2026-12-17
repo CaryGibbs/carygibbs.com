@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261217w"></script>
-  <script src="emoji-icons.js?v=20261217w"></script>
+  <script src="dev-flag.js?v=20261217x"></script>
+  <script src="emoji-icons.js?v=20261217x"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261217w">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261217w">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261217w">
-  <link rel="manifest" href="manifest.webmanifest?v=20261217w">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261217x">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261217x">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261217x">
+  <link rel="manifest" href="manifest.webmanifest?v=20261217x">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261217w">
-  <script src="icons.js?v=20261217w"></script>
+  <link rel="stylesheet" href="theme.css?v=20261217x">
+  <script src="icons.js?v=20261217x"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -888,8 +888,8 @@
   .ah-table tbody tr:last-child td { border-bottom: none; }
   .ah-plus { padding: 2px 8px; border-radius: 999px; background: rgba(255,122,89,0.14); color: #b4421f; font-size: 0.75rem; font-weight: 700; }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261217w">
-  <link rel="stylesheet" href="stats.css?v=20261217w">
+  <link rel="stylesheet" href="ui.css?v=20261217x">
+  <link rel="stylesheet" href="stats.css?v=20261217x">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -2237,64 +2237,64 @@
 </script>
 
 <script type="module">
-import { chartHtml, addChartStyles } from './q-chart.js?v=20261217w';
+import { chartHtml, addChartStyles } from './q-chart.js?v=20261217x';
 addChartStyles();
-import { auth, db, storage } from './firebase-config.js?v=20261217w';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261217w';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261217w';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261217w';
-import { syncFamilyPlus } from './family-plus.js?v=20261217w';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261217w';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261217w';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261217w';
-import { openPasswordHelp } from './password-help.js?v=20261217w';
-import { addDocumentButton } from './doc-text.js?v=20261217w';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261217w';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261217w';
-import { mountMarksTool } from './marks-tool.js?v=20261217w';
-import { mountExamTool, openTopicDrafts } from './exam-questions.js?v=20261217w';
-import { levelsToText, levelsFromText, levelsOf, levelProblems, plainScheme } from './extended.js?v=20261217w';
-import { schemeToText, schemeFromText, schemeTotal } from './methodmark.js?v=20261217w';
-import { showPlusUpsell } from './plus.js?v=20261217w';
-import { openPackShare, openGotPackCode, pendingPackCode, clearPendingPackCode, isPackCode, tidyPackCode } from './pack-share.js?v=20261217w';
-import { offerGivePack } from './first-steps.js?v=20261217w';
-import { openSplitTopic } from './split-topic.js?v=20261217w';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261217w';
-import { openSubjectMove } from './subject-move.js?v=20261217w';
-import { topicNameHint, packNameHint } from './names.js?v=20261217w';
+import { auth, db, storage } from './firebase-config.js?v=20261217x';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261217x';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261217x';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261217x';
+import { syncFamilyPlus } from './family-plus.js?v=20261217x';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261217x';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261217x';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261217x';
+import { openPasswordHelp } from './password-help.js?v=20261217x';
+import { addDocumentButton } from './doc-text.js?v=20261217x';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261217x';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261217x';
+import { mountMarksTool } from './marks-tool.js?v=20261217x';
+import { mountExamTool, openTopicDrafts } from './exam-questions.js?v=20261217x';
+import { levelsToText, levelsFromText, levelsOf, levelProblems, plainScheme } from './extended.js?v=20261217x';
+import { schemeToText, schemeFromText, schemeTotal } from './methodmark.js?v=20261217x';
+import { showPlusUpsell } from './plus.js?v=20261217x';
+import { openPackShare, openGotPackCode, pendingPackCode, clearPendingPackCode, isPackCode, tidyPackCode } from './pack-share.js?v=20261217x';
+import { offerGivePack } from './first-steps.js?v=20261217x';
+import { openSplitTopic } from './split-topic.js?v=20261217x';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261217x';
+import { openSubjectMove } from './subject-move.js?v=20261217x';
+import { topicNameHint, packNameHint } from './names.js?v=20261217x';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261217w';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261217w';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261217w';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261217w';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261217w';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261217x';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261217x';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261217x';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261217x';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261217x';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261217w';
-import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261217w';
-import { mountStudentSettings } from './student-settings.js?v=20261217w';
-import { loadSubjectRequests } from './subject-requests.js?v=20261217w';
-import { loadHintAdmin } from './hint-admin.js?v=20261217w';
-import { loadChallengeAdmin } from './challenge-admin.js?v=20261217w';
-import { openInviteDialog, signupLink } from './invite.js?v=20261217w';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261217w';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261217w';
-import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261217w';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261217w';
-import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, SHARE_KINDS, DEFAULT_SHARE_TEXTS, getReferralSettings, normCode } from './referral.js?v=20261217w';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261217w';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261217w';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261217w';
-import { freshenNames } from './fresh-names.js?v=20261217w';
-import { dueEntries } from './srs.js?v=20261217w';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261217w';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261217w';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261217x';
+import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261217x';
+import { mountStudentSettings } from './student-settings.js?v=20261217x';
+import { loadSubjectRequests } from './subject-requests.js?v=20261217x';
+import { loadHintAdmin } from './hint-admin.js?v=20261217x';
+import { loadChallengeAdmin } from './challenge-admin.js?v=20261217x';
+import { openInviteDialog, signupLink } from './invite.js?v=20261217x';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261217x';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261217x';
+import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261217x';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261217x';
+import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, SHARE_KINDS, DEFAULT_SHARE_TEXTS, getReferralSettings, normCode } from './referral.js?v=20261217x';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261217x';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261217x';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261217x';
+import { freshenNames } from './fresh-names.js?v=20261217x';
+import { dueEntries } from './srs.js?v=20261217x';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261217x';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261217x';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -2310,9 +2310,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261217w';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261217w';
-import { inOrder } from './order.js?v=20261217w';
+import { saveEmailIndex } from './email-index.js?v=20261217x';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261217x';
+import { inOrder } from './order.js?v=20261217x';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -8531,6 +8531,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261217w"></script>
+<script src="site.js?v=20261217x"></script>
 </body>
 </html>

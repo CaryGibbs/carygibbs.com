@@ -13,8 +13,8 @@
 // Logging never blocks or breaks the action it records.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261217w';
-import { PROXY_URL } from './ai.js?v=20261217w';
+import { db, auth } from './firebase-config.js?v=20261217x';
+import { PROXY_URL } from './ai.js?v=20261217x';
 import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const KEEP_DAYS = 365;

@@ -10,13 +10,13 @@
 // reuse the student's own Progress sections (stats.js), moved into place.
 // ============================================================
 
-import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217w';
-import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261217w';
-import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217w';
-import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217w';
-import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217w';
-import { dueEntries } from './srs.js?v=20261217w';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261217w';
+import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217x';
+import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261217x';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217x';
+import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217x';
+import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217x';
+import { dueEntries } from './srs.js?v=20261217x';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261217x';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -153,6 +153,9 @@ function render() {
     goTab(ids[next]); root.querySelector('#pptab-' + ids[next])?.focus();
   });
   root.addEventListener('click', e => {
+    // Subjects at a glance: a subject opens its topics on Subjects and topics
+    const sub = e.target.closest('[data-subject]');
+    if (sub && !e.target.closest('.pp-ptag')) { e.preventDefault(); goTab('subjects'); window.scrollTo(0, 0); openSubjectRow({ subject: sub.dataset.subject }); return; }
     const go = e.target.closest('[data-go]'); if (go) { e.preventDefault(); goTab(go.dataset.go); window.scrollTo(0, 0); return; }
     if (e.target.closest('[data-boost-open]')) { openBoost(true); return; }
     const bt = e.target.closest('[data-boost-topic]'); if (bt) { e.preventDefault(); e.stopPropagation(); boostTopic(bt); return; }
@@ -479,7 +482,7 @@ function subjectsTableHtml() {
       const d = t.dir ? t.recent - t.before : null;
       const trend = d === null ? '<span class="pp-muted">Too early</span>' : t.dir === 'up' ? `<span class="pp-up">Up ${d}</span>` : t.dir === 'down' ? `<span class="pp-down">Down ${-d}</span>` : '<span class="pp-muted">Steady</span>';
       const stale = now - o.last >= 10 * DAY;
-      return `<tr><th scope="row">${esc(n)}${packTagsHtml([...o.packs])}</th><td>${r === null ? '<span class="pp-muted">No quizzes</span>' : `${r}% <small class="pp-muted">${esc(t.basis)}</small>`}</td><td>${trend}</td><td>${o.secs ? fmtTime(o.secs) : '<span class="pp-muted">–</span>'}</td><td${stale ? ' class="pp-down"' : ''}>${lastText(o.last)}</td></tr>`;
+      return `<tr class="pp-subrow" data-subject="${esc(n)}"><th scope="row"><a href="#progress/${esc(S.uid)}/subjects" class="pp-sublink" data-subject="${esc(n)}">${esc(n)}</a>${packTagsHtml([...o.packs])}</th><td>${r === null ? '<span class="pp-muted">No quizzes</span>' : `${r}% <small class="pp-muted">${esc(t.basis)}</small>`}</td><td>${trend}</td><td>${o.secs ? fmtTime(o.secs) : '<span class="pp-muted">–</span>'}</td><td${stale ? ' class="pp-down"' : ''}>${lastText(o.last)}</td></tr>`;
     }).join('')}</tbody></table></div>`;
 }
 
@@ -719,7 +722,7 @@ function qRight(q) {
 }
 async function findQuestions(s) {
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261217w'),
+    import('./firebase-config.js?v=20261217x'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
   const srs = S.profile.srs || {};
@@ -874,7 +877,7 @@ function rewardsTopHtml() {
 function mountFriends() {
   const box = S.root.querySelector('#pp-friends'), none = S.root.querySelector('#pp-nofriends');
   const uid = S.uid;
-  import('./friends.js?v=20261217w')
+  import('./friends.js?v=20261217x')
     .then(m => m.mountParentFriends(box, { studentId: uid, first: S.first, toast: S.ctx.act.toast }))
     .then(() => { if (S && S.uid === uid && none) none.hidden = !!box.innerHTML.trim(); })
     .catch(e => console.warn('Friends', e.message));
@@ -888,7 +891,7 @@ async function loadPackKinds() {
   const classIds = new Set(Object.values(p.classPacks || {}).flat());
   const ids = new Set([...(p.packIds || []), ...(p.groupIds || []), ...classIds, ...(p.myPackId ? [p.myPackId] : []),
     ...(p.sessions || []).map(x => x && x.groupId).filter(Boolean)]);
-  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217w'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217x'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   const out = {};
   await Promise.all([...ids].map(async id => {
     const sn = await fs.getDoc(fs.doc(db, 'content', id)).catch(() => null);
@@ -1063,6 +1066,11 @@ function addCss() {
 .pp-table th, .pp-table td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
 .pp-table thead th { font-size: .74rem; font-weight: 700; color: var(--color-text-muted); background: var(--color-surface-2); }
 .pp-table tbody th { font-weight: 700; white-space: normal; }
+.pp-subrow { cursor: pointer; }
+.pp-panel details.subject-row, .pp-panel details.tr-topic { scroll-margin-top: 96px; }
+.pp-subrow:hover th, .pp-subrow:hover td { background: color-mix(in srgb, var(--color-primary) 5%, transparent); }
+.pp-sublink { color: var(--color-primary); text-decoration: none; }
+.pp-subrow:hover .pp-sublink, .pp-sublink:focus-visible { text-decoration: underline; }
 .pp-table tbody tr:last-child th, .pp-table tbody tr:last-child td { border-bottom: 0; }
 .pp-exam { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--color-border); }
 .pp-card-h + .pp-exam { border-top: 0; padding-top: 0; }
