@@ -5,17 +5,17 @@
 // of the way) deleting your account.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261217b';
+import { auth, db } from './firebase-config.js?v=20261217c';
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261217b';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261217b';
-import { openDeleteAccount } from './account.js?v=20261217b';
-import { formatAccountNo } from './account-no.js?v=20261217b';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261217b';
-import { sendPasswordEmail } from './mail.js?v=20261217b';
-import { openEmailChange } from './email-change.js?v=20261217b';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261217b';
-import { logEvent } from './log.js?v=20261217b';
+import { workerAction } from './ai.js?v=20261217c';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261217c';
+import { openDeleteAccount } from './account.js?v=20261217c';
+import { formatAccountNo } from './account-no.js?v=20261217c';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261217c';
+import { sendPasswordEmail } from './mail.js?v=20261217c';
+import { openEmailChange } from './email-change.js?v=20261217c';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261217c';
+import { logEvent } from './log.js?v=20261217c';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -256,7 +256,7 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
 async function fillShare(user) {
   const el = document.getElementById('as-share');
   if (!el || user.isPreview) return;
-  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage, SHARE_KINDS, DEFAULT_SHARE_TEXTS } = await import('./referral.js?v=20261217b');
+  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage, SHARE_KINDS, DEFAULT_SHARE_TEXTS } = await import('./referral.js?v=20261217c');
   const settings = await getReferralSettings();
   if (!referralsLive(settings)) return;
   const r = await myCode();

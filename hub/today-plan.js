@@ -12,12 +12,12 @@
 // Nothing is saved. See claude/today-plan.md.
 // ============================================================
 
-import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261217b';
-import { activeFocus, focusTopics } from './focus.js?v=20261217b';
-import { practiseHref } from './paper-insights.js?v=20261217b';
-import { deepDive, nextFixStep, fixTopics, boostedToday, stepHref } from './fix-tests.js?v=20261217b';
-import { upcomingTests } from './tests.js?v=20261217b';
-import { kindBadge } from './kinds.js?v=20261217b';
+import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261217c';
+import { activeFocus, focusTopics } from './focus.js?v=20261217c';
+import { practiseHref } from './paper-insights.js?v=20261217c';
+import { deepDive, nextFixStep, fixTopics, boostedTodayList, perDay, stepHref } from './fix-tests.js?v=20261217c';
+import { upcomingTests } from './tests.js?v=20261217c';
+import { kindBadge } from './kinds.js?v=20261217c';
 
 // Which of the five kinds of revision a step is (kinds.js)
 export const stepKind = s => s.kind === 'review' ? 'review' : s.kind === 'test-focus' || (s.kind === 'fix-tests' && s.icon !== 'book-open') ? 'followup' : s.icon === 'book-open' ? 'learn' : 'quiz';
@@ -82,34 +82,39 @@ export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, r
     steps.push({ kind: 'review', icon: 'repeat', title: 'Reviews', sub: 'All caught up', mins: 0, href: '', done: true });
   }
 
-  // 2. Boost weaker areas (fix-tests.js): during a deep dive, the next step on its route.
-  //    Otherwise a marked test's areas to work on (while in focus)
+  // 2. Boost weaker areas (fix-tests.js): during a boost, the next steps on its route,
+  //    as many topics a day as the boost says (1 to 3). Otherwise a marked test's areas to work on (while in focus)
   const fix = deepDive(profile) ? nextFixStep(profile) : null;
   if (fix) {
     fixTopics(profile).forEach(t => usedTopics.add(t.id));
-    // One boost a day is the plan: once something's been boosted today, the step is done
-    // and says what's next time (still clickable for more)
-    const did = boostedToday(profile);
+    const n = perDay(profile);
+    const did = boostedTodayList(profile);
     const day = d => new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-    const t = fix.t, where = t.subject ? `${t.name} (${t.subject})` : t.name;
-    const sameTopic = did && did.key === t.key;
-    // A link beside the step: notes before a quiz, a quiz instead of notes, or another boost once today's is done
-    const notesAlt = { label: 'Notes first', href: stepHref(t, 'notes'), keep: true, fx: { step: 'notes', key: t.key } };
-    const alt = !fix.ready ? null
-      : did ? { label: sameTopic ? 'Keep going' : 'Boost another', href: fix.href, keep: true, fx: { step: fix.step, key: t.key } }
-      : fix.step === 'notes' ? { label: 'Quiz instead', href: stepHref(t, 'quiz'), keep: true }
-      : fix.step === 'cards' ? { label: 'Notes', href: stepHref(t, 'notes'), keep: true, fx: { step: 'notes', key: t.key } }
-      : notesAlt;
-    const step = did
-      // One boost a day is the plan: once a weaker area has been worked on today, this step is done.
-      // The sub line names the next topic in full, so it doesn't read as part of today's one.
-      ? { title: `${did.subject ? did.subject + ': ' : ''}${did.name} boosted today`,
-          sub: fix.ready ? (sameTopic ? `Its next step: ${fix.title.split(': ')[0].toLowerCase()}` : `Up next in Boost weaker areas: ${where}`) : `Next: check back on ${where} from ${day(fix.readyOn)}`, done: true }
-      : fix.ready
-        ? { title: fix.title, sub: fix.sub, done: false }
-        : { title: `Check back on ${t.name}`, sub: `Ready ${day(fix.readyOn)}: nothing to boost today`, done: true };
-    steps.push({ kind: 'fix-tests', icon: !did && (fix.step === 'notes' || fix.step === 'cards') ? 'book-open' : 'target', ...step,
-      mins: fix.step === 'cards' ? 6 : 8, href: fix.ready ? fix.href : '', fixStep: fix.step, fixKey: t.key, ...(alt ? { alt } : {}) });
+    const skip = new Set(did.map(t => t.key));
+    // Done today first (one step each, up to the day's number), then the next topics to do
+    const after = did.length >= n ? nextFixStep(profile, Date.now(), { skip }) : null;
+    did.slice(0, n).forEach((t, i) => {
+      steps.push({ kind: 'fix-tests', icon: 'target', title: `${t.subject ? t.subject + ': ' : ''}${t.name} boosted today`,
+        sub: t.fixed ? 'Boosted: 70% or more on the check back' : t.next === 'check' && t.checkFrom > Date.now() ? `Check back from ${day(t.checkFrom)}` : `Its next step: ${(t.next === 'check' ? 'check back' : t.next === 'notes' ? 'read the notes' : t.next === 'cards' ? 'go through the cards' : 'take the quiz')}`,
+        done: true, mins: 8, href: stepHref(t, t.next || 'again'),
+        ...(after && i === n - 1 ? { alt: { label: 'Boost another', href: after.href, keep: true, fx: { step: after.step, key: after.t.key } } } : {}) });
+    });
+    for (let i = did.length; i < n; i++) {
+      const nx = nextFixStep(profile, Date.now(), { skip });
+      if (!nx) {
+        // Nothing more to boost today (only check backs that aren't due yet)
+        if (i === 0) steps.push({ kind: 'fix-tests', icon: 'target', title: `Check back on ${fix.t.name}`, sub: `Ready ${day(fix.readyOn)}: nothing to boost today`, done: true, mins: 0, href: '' });
+        break;
+      }
+      skip.add(nx.t.key);
+      const t = nx.t;
+      const alt = nx.step === 'notes' ? { label: 'Quiz instead', href: stepHref(t, 'quiz'), keep: true }
+        : nx.step === 'cards' ? { label: 'Notes', href: stepHref(t, 'notes'), keep: true, fx: { step: 'notes', key: t.key } }
+        : { label: 'Notes first', href: stepHref(t, 'notes'), keep: true, fx: { step: 'notes', key: t.key } };
+      steps.push({ kind: 'fix-tests', icon: nx.step === 'notes' || nx.step === 'cards' ? 'book-open' : 'target', title: nx.title,
+        sub: n > 1 ? nx.sub.replace('Boost weaker areas', `Boost ${i + 1} of ${n} today`) : nx.sub, done: false,
+        mins: nx.step === 'cards' ? 6 : 8, href: nx.href, fixStep: nx.step, fixKey: t.key, alt });
+    }
   }
   const ins = fix ? null : activeFocus(profile).find(x => practiseHref(x));
   if (ins) {
@@ -155,7 +160,9 @@ export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, r
         mins: 10, href: f.s.learnOnly ? url('mindmap.html', base) : url('quiz.html', base), done: quizzedToday(profile, f.s.id) });
     }
   }
-  return steps.slice(0, 4);
+  // Reviews, the day's boosts, then the usual plan (a test topic and today's subject)
+  const boosts = steps.filter(x => x.kind === 'fix-tests').length;
+  return steps.slice(0, Math.max(4, 3 + boosts));
 }
 
 /* The card. head: the goal ring and chips (HTML from the hub), steps from todaySteps. */
