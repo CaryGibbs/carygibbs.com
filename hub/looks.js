@@ -17,11 +17,11 @@
 //                               they've done (nothing extra is saved)
 // ============================================================
 
-import { setLobeyFallback, lobeyImg } from './lobey.js?v=20261217e';
-import { weekInfo, minsText } from './weekly.js?v=20261217e';
-import { getLevelInfo, studyEntries } from './gamification.js?v=20261217e';
-import { nextExam, isoDay, daysBetween } from './plan.js?v=20261217e';
-import { topicMastery } from './topic-mastery.js?v=20261217e';
+import { setLobeyFallback, lobeyImg } from './lobey.js?v=20261217g';
+import { weekInfo, minsText } from './weekly.js?v=20261217g';
+import { getLevelInfo, studyEntries } from './gamification.js?v=20261217g';
+import { nextExam, isoDay, daysBetween } from './plan.js?v=20261217g';
+import { topicMastery } from './topic-mastery.js?v=20261217g';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 

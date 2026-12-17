@@ -47,7 +47,7 @@ async def route(r):
 async def page_for(b, uid, w, h, mobile=False):
     ctx = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, is_mobile=mobile, has_touch=mobile)
     await ctx.add_init_script(f"window.__DEMO = {DEMO}; window.__DEMO_UID = {json.dumps(uid)};" + EXTRA +
-                              "try{localStorage.setItem('ll_lobey','all');localStorage.setItem('ll_install_dismissed', String(Date.now()));}catch(e){}")
+                              "try{localStorage.setItem('ll_lobey','all');localStorage.setItem('ll_install_dismissed', String(Date.now()));['demo-sam','demo-mia','demo-jess'].forEach(function(u){localStorage.setItem('ll_ww_'+u,'1')});}catch(e){}")
     await ctx.route('**/*', route)
     pg = await ctx.new_page()
     pg.on('pageerror', lambda e: print('  pageerror:', str(e)[:200]))
@@ -282,6 +282,29 @@ async def teacher_grid(b):
     await pg.screenshot(path=f'{OUT}/_teacher-home.png')
     await pg.evaluate("window._openProgress('c10')"); await settle(pg, 2500)
     await pg.screenshot(path=f'{OUT}/teacher-topic-grid.png'); await ctx.close()
+
+@scenario
+async def parent_extra(b):
+    # Dec 2026: the Boost tab and the day-by-day plan on the student's page
+    ctx, pg = await page_for(b, 'demo-parent', 1280, 860)
+    await pg.goto(f'{HUB}/parent.html#progress/demo-sam'); await settle(pg, 2500)
+    await pg.click('#pptab-boost'); await settle(pg, 900)
+    await pg.screenshot(path=f'{OUT}/parent-boost.png')
+    await pg.click('#pptab-activity'); await settle(pg, 900)
+    loc = pg.locator(':is(button,a):visible', has_text='Day-by-day plan')
+    if await loc.count(): await loc.first.click(); await settle(pg, 1200)
+    await pg.screenshot(path=f'{OUT}/_plan-desktop.png')
+    await ctx.close()
+    ctx, pg = await page_for(b, 'demo-sam', 430, 932, mobile=True)
+    await pg.goto(f'{HUB}/hub.html'); await settle(pg, 3000)
+    loc = pg.locator(':is(button,a):visible', has_text='See my plan')
+    if await loc.count(): await loc.first.click(); await settle(pg, 1200)
+    await pg.screenshot(path=f'{OUT}/study-plan.png')
+    await pg.goto(f'{HUB}/hub.html#subjects'); await settle(pg, 2500)
+    await pg.evaluate("document.getElementById('tabbtn-subjects').click()"); await settle(pg, 900)
+    await pg.evaluate("window.scrollTo(0,0)"); await pg.wait_for_timeout(300)
+    await pg.screenshot(path=f'{OUT}/student-subjects.png')
+    await ctx.close()
 
 async def main(names):
     async with async_playwright() as p:
