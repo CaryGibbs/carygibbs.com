@@ -347,6 +347,16 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--color-text);
 }
 
+/* Fraunces (calm theme) has an f that hooks over the next letter and a j
+   that tucks under the one before. Tight tracking makes them collide and
+   also switches off the ff/fi/fl ligatures, so keep normal spacing here. */
+[data-theme="calm"] h1, [data-theme="calm"] h2, [data-theme="calm"] h3,
+[data-theme="calm"] h4, [data-theme="calm"] h5, [data-theme="calm"] h6,
+[data-theme="calm"] .q-text {
+  letter-spacing: 0;
+  font-variant-ligatures: common-ligatures;
+}
+
 a {
   color: var(--color-primary);
   text-decoration: none;
