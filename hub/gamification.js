@@ -3,10 +3,10 @@
 // XP, levels, badges, streaks
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261217t';
-import { logEvent } from './log.js?v=20261217t';
-import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261217t';
-import { weekInfo, loadWeeklySettings } from './weekly.js?v=20261217t';
+import { db } from './firebase-config.js?v=20261217u';
+import { logEvent } from './log.js?v=20261217u';
+import { goalStatus, loadPlanSettings, isoDay as planDay, GOAL_XP } from './plan.js?v=20261217u';
+import { weekInfo, loadWeeklySettings } from './weekly.js?v=20261217u';
 import {
   doc, getDoc, updateDoc, arrayUnion
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -586,6 +586,24 @@ export function lastActiveText(info, never = 'Never') {
   if (days < 7) { const wd = new Date(t).toLocaleDateString('en-GB', { weekday: 'short' }); return exact ? `${wd} ${time}` : wd; }
   const dt = new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   return exact ? `${dt}, ${time}` : dt;
+}
+
+// Last login, for parents (Dec 2026): when the student last opened the app
+// (lastSeenAt, saved by auth.js) or last revised, whichever is later.
+// Practice mode and View as never count. lastSeenAt is recorded from 1 Dec 2026.
+const SEEN_FROM = new Date(2026, 11, 1).getTime();
+export function lastLogin(profile) {
+  const p = profile || {};
+  const seen = Number(p.lastSeenAt) || 0;
+  const la = lastActive(p);
+  const t = Math.max(seen, la.t || 0);
+  return { t, exact: seen >= (la.t || 0) ? !!seen : la.exact };
+}
+export function lastLoginText(profile) {
+  const info = lastLogin(profile);
+  if (!info.t) return (Number(profile?.createdAt) || 0) && Number(profile.createdAt) < SEEN_FROM ? 'Not logged in since 1 Dec' : 'Not logged in yet';
+  const txt = lastActiveText(info).replace(/^(Today|Yesterday)/, w => w.toLowerCase());
+  return `Last logged in ${txt}`;
 }
 
 export function studyEntries(profile) {

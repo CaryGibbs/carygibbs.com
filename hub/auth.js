@@ -2,11 +2,11 @@
 // CLASP — Shared Auth Utilities (Firestore version)
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261217t';
-import { ensureAccountNo } from './account-no.js?v=20261217t';
+import { auth, db } from './firebase-config.js?v=20261217u';
+import { ensureAccountNo } from './account-no.js?v=20261217u';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent, setLogActor, pageRole } from './log.js?v=20261217t';
+import { logEvent, setLogActor, pageRole } from './log.js?v=20261217u';
 
 // Never wait forever on the network: give up after `ms` so the UI can recover
 function withTimeout(promise, ms, label = 'Request') {
@@ -259,7 +259,7 @@ export async function withFamilyTrial(profile) {
   return profile;
 }
 
-const SEEN_EVERY = 6 * 3600000;
+const SEEN_EVERY = 15 * 60000;   // every 15 min at most, so parents' "Last logged in" is close to right
 function markSeen(uid, profile) {
   const now = Date.now();
   if (now - (Number(profile.lastSeenAt) || 0) < SEEN_EVERY) return;

@@ -10,13 +10,13 @@
 // reuse the student's own Progress sections (stats.js), moved into place.
 // ============================================================
 
-import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217t';
-import { getLevelInfo, badgeProgress } from './gamification.js?v=20261217t';
-import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217t';
-import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217t';
-import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217t';
-import { dueEntries } from './srs.js?v=20261217t';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261217t';
+import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217u';
+import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261217u';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217u';
+import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217u';
+import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217u';
+import { dueEntries } from './srs.js?v=20261217u';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261217u';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -70,6 +70,7 @@ function render() {
       <div class="pp-titles">
         <a class="pp-back" href="#home"><i data-icon="arrow-left"></i> Back to Home</a>
         <h1>${esc(first)}</h1>
+        <div class="pp-login"><i data-icon="log-in"></i> ${esc(lastLoginText({ ...child, ...profile }))}</div>
         <div class="pp-sub" id="pp-packline">${[year, packs.length ? `Revision packs: ${packs.map(esc).join(', ')}` : 'No revision packs yet'].filter(Boolean).join(' · ')} <button type="button" class="pp-edit" data-manage="packs">${packs.length ? 'Change' : 'Choose packs'}</button></div>
       </div>
       <div class="pp-actions">
@@ -721,7 +722,7 @@ function rewardsTopHtml() {
 function mountFriends() {
   const box = S.root.querySelector('#pp-friends'), none = S.root.querySelector('#pp-nofriends');
   const uid = S.uid;
-  import('./friends.js?v=20261217t')
+  import('./friends.js?v=20261217u')
     .then(m => m.mountParentFriends(box, { studentId: uid, first: S.first, toast: S.ctx.act.toast }))
     .then(() => { if (S && S.uid === uid && none) none.hidden = !!box.innerHTML.trim(); })
     .catch(e => console.warn('Friends', e.message));
@@ -735,7 +736,7 @@ async function loadPackKinds() {
   const classIds = new Set(Object.values(p.classPacks || {}).flat());
   const ids = new Set([...(p.packIds || []), ...(p.groupIds || []), ...classIds, ...(p.myPackId ? [p.myPackId] : []),
     ...(p.sessions || []).map(x => x && x.groupId).filter(Boolean)]);
-  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217t'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217u'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   const out = {};
   await Promise.all([...ids].map(async id => {
     const sn = await fs.getDoc(fs.doc(db, 'content', id)).catch(() => null);
@@ -805,6 +806,8 @@ function addCss() {
 .pp-back svg { width: 15px; height: 15px; }
 .pp h1 { font-family: var(--font-heading); font-size: 1.9rem; font-weight: 800; margin: 2px 0 0; line-height: 1.15; }
 .pp-sub { font-size: .9rem; color: var(--color-text-muted); }
+.pp-login { font-size: .86rem; color: var(--color-text-muted); display: inline-flex; align-items: center; gap: 5px; }
+.pp-login svg { width: 14px; height: 14px; }
 .pp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pp-actions .btn { padding: 9px 14px; font-size: .86rem; }
 .pp-switch { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 3px; background: var(--color-surface-2); border-radius: 18px; padding: 3px; }
