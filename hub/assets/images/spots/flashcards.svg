@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96" role="img" aria-label="Flashcards and quizzes">
+<path d="M18 52c-4-22 14-40 40-42 24-2 48 8 50 32 2 22-14 42-44 44-26 2-42-12-46-34z" fill="#d4f1ea"/>
+<rect x="40" y="22" width="46" height="34" rx="6" fill="#a9e3d6" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" transform="rotate(8 63 39)"/>
+<rect x="30" y="34" width="50" height="36" rx="6" fill="#ffffff" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="55" y="61" font-family="Arial Rounded MT Bold,Arial,sans-serif" font-weight="700" font-size="24" fill="#ff7a59" text-anchor="middle">?</text>
+<path d="M88 62c4 8-2 16-12 16" fill="none" stroke="#ff7a59" stroke-width="3" stroke-linecap="round"/><path d="M80 73l-5 5 6 3" fill="none" stroke="#ff7a59" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

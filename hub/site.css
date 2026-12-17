@@ -577,3 +577,23 @@ button.look-pic:hover img { transform: scale(1.02); }
 .look-big img { display: block; max-width: 100%; height: auto; }
 .look-close { position: sticky; top: 8px; float: right; margin: 8px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(18,58,74,0.85); color: #fff; font-size: 1rem; cursor: pointer; }
 @media (max-width: 860px) { .look-grid { grid-template-columns: 1fr; } .look-q { aspect-ratio: auto; min-height: 300px; } .lq-chart { height: 200px; flex: none; } }
+
+/* ── Line icons in place of emoji (emoji-icons.js), 17 Dec 2026 ── */
+/* A single icon that was a whole emoji sits in a soft tile */
+.usp .e.ei-solo, .aud-list li > span.ei-solo, .paper-band .pb-icon.ei-solo, .becomes-src .bs-icon.ei-solo {
+  width: 44px; height: 44px; border-radius: 14px; background: var(--sea); color: var(--deep); font-size: 22px; flex: none;
+}
+.usp .e.ei-solo { margin-bottom: 8px; }
+.usp:nth-child(4n+2) .e.ei-solo { background: #ffe7df; color: var(--coral-dark); }
+.usp:nth-child(4n+3) .e.ei-solo { background: #fff1cc; color: #b7791f; }
+.aud-list li > span.ei-solo { width: 36px; height: 36px; border-radius: 11px; font-size: 18px; }
+.becomes-out li > span.ei-solo { display: inline-flex; width: 36px; height: 36px; border-radius: 11px; background: var(--sea); color: var(--deep); font-size: 18px; }
+.icon.ei-solo { font-size: 22px; }
+.eyebrow .ei, .stage-tag .ei, .trust .ei { color: var(--coral); }
+/* Spot illustrations (assets/images/spots), home page */
+.spot { display: block; width: 84px; height: auto; margin: 0 auto 6px; }
+.becomes-src .bs-spot { width: 96px; }
+.becomes-out li .spot { width: 76px; }
+.aud3 .aud-spot { width: 96px; margin: -4px 0 8px -6px; }
+@media (max-width: 560px) { .becomes-out li .spot { grid-row: span 2; width: 52px; margin: 0; align-self: center; } .becomes-out li { grid-template-columns: 56px 1fr; } }
+.becomes-arrow .ei, .snap-arrow .ei { color: var(--coral); }

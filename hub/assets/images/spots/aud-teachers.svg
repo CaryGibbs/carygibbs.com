@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96" role="img" aria-label="Teachers">
+<path d="M18 52c-4-22 14-40 40-42 24-2 48 8 50 32 2 22-14 42-44 44-26 2-42-12-46-34z" fill="#d4f1ea"/>
+<rect x="26" y="18" width="68" height="46" rx="5" fill="#ffffff" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 64l-8 16M72 64l8 16M60 64v14" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="#a9e3d6"><rect x="34" y="26" width="10" height="8" rx="2"/><rect x="48" y="26" width="10" height="8" rx="2"/><rect x="34" y="38" width="10" height="8" rx="2"/><rect x="62" y="38" width="10" height="8" rx="2"/><rect x="48" y="50" width="10" height="8" rx="2"/></g>
+<g fill="#ffc94d"><rect x="62" y="26" width="10" height="8" rx="2"/><rect x="34" y="50" width="10" height="8" rx="2"/></g><g fill="#ff7a59"><rect x="48" y="38" width="10" height="8" rx="2"/><rect x="62" y="50" width="10" height="8" rx="2"/></g>
+<path d="M78 34l4 4 8-9" fill="none" stroke="#ff7a59" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
