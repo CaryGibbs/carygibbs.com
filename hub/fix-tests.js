@@ -181,9 +181,11 @@ export function boostedTodayList(profile, now = Date.now()) {
   return fixTopics(profile, { now }).filter(t => (t.notes > t0) || (t.cards > t0)
     || (profile?.sessions || []).some(x => x && x.date >= t0 && x.subjectId === t.subjectId && (x.topicId === t.id || (x.tids || []).includes(t.id))));
 }
-// How many topics to boost a day (set with the boost: 1 to 3, 2 if not set)
-export const PER_DAY = [1, 2, 3];
-export const perDay = profile => { const n = Number(deepDive(profile)?.perDay); return PER_DAY.includes(n) ? n : 2; };
+// How many topics to boost a day (set with the boost; 0 = all of them, 2 if not set)
+export const PER_DAY = [1, 2, 3, 4, 5, 0];
+export const perDayValue = profile => { const v = deepDive(profile)?.perDay; const n = Number(v); return v !== undefined && v !== null && PER_DAY.includes(n) ? n : 2; };
+export const perDay = profile => perDayValue(profile) || Infinity;
+export const perDayText = profile => perDayValue(profile) ? `${perDayValue(profile)} a day` : 'all of them each day';
 
 // The next thing to do, for Today's plan: { t, step, title, sub, href, ready, readyOn } or null
 // skip: topic keys to leave out (ones already in today's plan)
@@ -203,7 +205,7 @@ export function nextFixStep(profile, now = Date.now(), { skip = null } = {}) {
 
 /* ── Saving ─────────────────────────────────────────────── */
 async function fs() {
-  const [{ db }, f] = await Promise.all([import('./firebase-config.js?v=20261217c'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, f] = await Promise.all([import('./firebase-config.js?v=20261217d'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   return { db, ...f };
 }
 // A step opened from Fix my tests (notes or cards)
@@ -316,7 +318,7 @@ export function fixCardHtml(profile, { adult = false, first = 'They', preview = 
   const head = dive
     ? `<div class="fx-k">🚀 Boost weaker areas${!adult && parentSet ? ` · set by ${esc(setter || 'your parent')}` : ''}</div>
        <div class="fx-h">${adult ? `${F} is boosting ${T(sum.total)}` : parentSet ? `Your priority: ${T(sum.total)}` : `You're boosting ${T(sum.total)}`}${until && !overdue ? ` until ${esc(until)}` : ''}</div>
-       <div class="fx-meta"><b>${sum.fixed} of ${sum.total} boosted</b> · ${perDay(profile)} a day in Today's plan${adult ? ` · set by ${dive.by === 'student' ? F : 'you'}` : ''}</div>
+       <div class="fx-meta"><b>${sum.fixed} of ${sum.total} boosted</b> · ${perDayText(profile)} in Today's plan${adult ? ` · set by ${dive.by === 'student' ? F : 'you'}` : ''}</div>
        <div class="fx-bar" role="img" aria-label="${sum.fixed} of ${sum.total} topics boosted"><i style="width:${sum.total ? Math.max(3, Math.round(sum.fixed / sum.total * 100)) : 0}%"></i></div>
        <p class="fx-sub">${fromText ? `From ${fromText}. ` : ''}${adult ? 'They come' : 'They come'} first in Today's plan each day, straight after reviews.</p>
        ${overdue && (adult || !parentSet) ? `<p class="fx-sub fx-warn">The finish date (${esc(until)}) has passed. Carry on, change the date, or end it.</p>` : ''}`
@@ -428,8 +430,8 @@ export function setupHtml(profile, { now = Date.now(), mode = 'full', adult = fa
     <div class="fx-chips">${DURATIONS.map(([d, l]) => `<button type="button" class="fx-dur${isoDay(new Date(now + d * DAY)) === untilVal ? ' on' : ''}" data-fx-days="${d}">${l}</button>`).join('')}</div>
     <label class="fx-date">Until <input type="date" id="fx-until" value="${esc(untilVal)}" min="${isoDay(new Date(now))}"></label>
     <div class="fx-sh" style="margin-top:6px">How many topics a day?</div>
-    <div class="fx-chips">${PER_DAY.map(n => `<button type="button" class="fx-dur${perDay(profile) === n ? ' on' : ''}" data-fx-per="${n}">${n} a day</button>`).join('')}</div>
-    <p class="fx-sub" style="margin:0">Each one is about 8 minutes. More can always be done as extra.</p>
+    <div class="fx-chips">${PER_DAY.map(n => `<button type="button" class="fx-dur${perDayValue(profile) === n ? ' on' : ''}" data-fx-per="${n}">${n ? `${n} a day` : 'All of them'}</button>`).join('')}</div>
+    <p class="fx-sub" style="margin:0">Each topic step is about 8 minutes. "All of them" suits a few small topics; with lots of topics it makes a long day.</p>
   </div>`;
   const lead = mode === 'add'
     ? `<p class="fx-sub">${esc(setterName(dive) || 'Your parent')}'s topics stay first. Add anything else you'd like to boost: it comes after theirs.</p>`
@@ -447,7 +449,7 @@ export const pickedTests = el => [...el.querySelectorAll('.fx-test input:checked
    [{ packId, id, name, packName, topics: [{ id, name, status }] }] (Plus-locked topics left out) */
 export async function loadBoostChoices(profile) {
   const [{ loadPlanSubjects }, { topicMastery, routeOrder }, { topicLocked }, { db, collection, getDocs }] = await Promise.all([
-    import('./plan-view.js?v=20261217c'), import('./topic-mastery.js?v=20261217c'), import('./access.js?v=20261217c'),
+    import('./plan-view.js?v=20261217d'), import('./topic-mastery.js?v=20261217d'), import('./access.js?v=20261217d'),
     fs()]);
   const { groups, multi } = await loadPlanSubjects(profile, { content: false });
   const subs = groups.flatMap(g => g.subjects);
@@ -517,7 +519,7 @@ export async function writePracticeQuestions(t, profile) {
   const path = `content/${t.packId}/subjects/${t.subjectId}/topics/${t.id}`;
   const [tSnap, sSnap] = await Promise.all([getDoc(doc(db, path)), getDoc(doc(db, `content/${t.packId}/subjects/${t.subjectId}`))]);
   const kps = tSnap.data()?.keyPoints || [];
-  const tw = await import('./topic-wizard.js?v=20261217c');
+  const tw = await import('./topic-wizard.js?v=20261217d');
   const notes = tw.notesToText(kps);
   if (!notes) throw new Error(`${t.name} has no notes yet, so there's nothing to write questions from. Add notes to the topic first.`);
   const lost = (ins.lost || []).slice(0, 4).map(x => `${x.name} (${x.marks} mark${x.marks === 1 ? '' : 's'})`);
@@ -537,7 +539,7 @@ export async function writePracticeQuestions(t, profile) {
   const saved = [];
   (await getDocs(collection(db, `${path}/questions`)).catch(() => null))?.forEach(d => { const x = textOf(d.data()); if (x) saved.push(x); });
   const avoid = saved.length ? `\n\nQuestions already written. Do NOT repeat these:\n${saved.slice(-80).map(x => '- ' + x).join('\n')}` : '';
-  const { askClaude, textOf: replyText, findArrayLoose } = await import('./ai.js?v=20261217c');
+  const { askClaude, textOf: replyText, findArrayLoose } = await import('./ai.js?v=20261217d');
   const isQ = q => q && tw.QUESTION_TYPES.some(x => x.id === q.type);
   let qs = [];
   for (let i = 0; i < 2 && !qs.length; i++) {
@@ -687,7 +689,7 @@ export function wireFixCard(box, opts) {
         if (tmode !== 'all' && !keys.length && !picks.length) { toast('Choose something to boost: test areas, weakest topics, a subject or topics', 'error'); return; }
         // A student's change to their own boost keeps any tests the parent had ticked as theirs
         const keyBy = {}; keys.forEach(k => { keyBy[k] = dive?.keyBy?.[k] || by; });
-        const perOn = Number(form.querySelector('[data-fx-per].on')?.dataset.fxPer) || 2;
+        const perEl = form.querySelector('[data-fx-per].on'); const perOn = perEl ? Number(perEl.dataset.fxPer) : 2;
         save = { keys, allTests: tmode === 'all', picks, until: form.querySelector('#fx-until')?.value || '', by, byName: opts.byName || '', keyBy, perDay: perOn };
       }
       const btn = form.querySelector('[data-fx-save]'); btn.disabled = true;

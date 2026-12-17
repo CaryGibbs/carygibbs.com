@@ -12,12 +12,12 @@
 // Nothing is saved. See claude/today-plan.md.
 // ============================================================
 
-import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261217c';
-import { activeFocus, focusTopics } from './focus.js?v=20261217c';
-import { practiseHref } from './paper-insights.js?v=20261217c';
-import { deepDive, nextFixStep, fixTopics, boostedTodayList, perDay, stepHref } from './fix-tests.js?v=20261217c';
-import { upcomingTests } from './tests.js?v=20261217c';
-import { kindBadge } from './kinds.js?v=20261217c';
+import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261217d';
+import { activeFocus, focusTopics } from './focus.js?v=20261217d';
+import { practiseHref } from './paper-insights.js?v=20261217d';
+import { deepDive, nextFixStep, fixTopics, boostedTodayList, perDay, stepHref } from './fix-tests.js?v=20261217d';
+import { upcomingTests } from './tests.js?v=20261217d';
+import { kindBadge } from './kinds.js?v=20261217d';
 
 // Which of the five kinds of revision a step is (kinds.js)
 export const stepKind = s => s.kind === 'review' ? 'review' : s.kind === 'test-focus' || (s.kind === 'fix-tests' && s.icon !== 'book-open') ? 'followup' : s.icon === 'book-open' ? 'learn' : 'quiz';
@@ -99,6 +99,7 @@ export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, r
         done: true, mins: 8, href: stepHref(t, t.next || 'again'),
         ...(after && i === n - 1 ? { alt: { label: 'Boost another', href: after.href, keep: true, fx: { step: after.step, key: after.t.key } } } : {}) });
     });
+    const first = steps.length;
     for (let i = did.length; i < n; i++) {
       const nx = nextFixStep(profile, Date.now(), { skip });
       if (!nx) {
@@ -112,9 +113,12 @@ export function todaySteps({ profile, pictures = {}, due = 0, reviewSize = 15, r
         : nx.step === 'cards' ? { label: 'Notes', href: stepHref(t, 'notes'), keep: true, fx: { step: 'notes', key: t.key } }
         : { label: 'Notes first', href: stepHref(t, 'notes'), keep: true, fx: { step: 'notes', key: t.key } };
       steps.push({ kind: 'fix-tests', icon: nx.step === 'notes' || nx.step === 'cards' ? 'book-open' : 'target', title: nx.title,
-        sub: n > 1 ? nx.sub.replace('Boost weaker areas', `Boost ${i + 1} of ${n} today`) : nx.sub, done: false,
+        sub: nx.sub, boostNo: i + 1, done: false,
         mins: nx.step === 'cards' ? 6 : 8, href: nx.href, fixStep: nx.step, fixKey: t.key, alt });
     }
+    // "Boost 1 of 3 today": the number is the day's (or, for all of them, what was found)
+    const total = Math.min(n, did.length + steps.slice(first).length);
+    if (total > 1) steps.slice(first).forEach(st => { st.sub = st.sub.replace('Boost weaker areas', `Boost ${st.boostNo} of ${total} today`); });
   }
   const ins = fix ? null : activeFocus(profile).find(x => practiseHref(x));
   if (ins) {
