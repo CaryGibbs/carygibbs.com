@@ -22,7 +22,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  var V = '20261216r';
+  var V = '20261217a';
   var SS = window.sessionStorage;
   var uid = SS.getItem('ll_practice') || '';
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return;
@@ -53,14 +53,27 @@
     Object.defineProperty(window, 'localStorage', { configurable: true, get: function () { return fake; } });
   } catch (e) { /* the app's own keys are harmless */ }
 
-  // ── A short note at the bottom of the screen ──
+  // ── A note at the bottom of the screen ──
+  // Short notes fade after long enough to read (longer while the mouse is
+  // over them); long ones stay until "Got it" is pressed.
   var noteTimer = null;
   function note(msg) {
     var show = function () {
       var el = document.getElementById('llpr-note');
-      if (!el) { el = document.createElement('div'); el.id = 'llpr-note'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-      el.textContent = msg; el.className = 'show';
-      clearTimeout(noteTimer); noteTimer = setTimeout(function () { el.className = ''; }, 5000);
+      if (!el) {
+        el = document.createElement('div'); el.id = 'llpr-note'; el.setAttribute('role', 'status');
+        el.innerHTML = '<span class="llpr-note-text"></span><button type="button" class="llpr-note-ok">Got it</button>';
+        document.body.appendChild(el);
+        el.querySelector('.llpr-note-ok').onclick = function () { clearTimeout(noteTimer); el.className = ''; };
+        el.onmouseenter = function () { clearTimeout(noteTimer); };
+        el.onmouseleave = function () { if (el.dataset.sticky !== '1' && el.className) noteTimer = setTimeout(function () { el.className = ''; }, 3000); };
+      }
+      el.querySelector('.llpr-note-text').textContent = msg;
+      var sticky = msg.length > 120;
+      el.dataset.sticky = sticky ? '1' : '0';
+      el.className = 'show' + (sticky ? ' sticky' : '');
+      clearTimeout(noteTimer);
+      if (!sticky) noteTimer = setTimeout(function () { el.className = ''; }, Math.max(6000, msg.length * 90));
     };
     document.body ? show() : document.addEventListener('DOMContentLoaded', show);
   }

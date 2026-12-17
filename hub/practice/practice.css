@@ -34,8 +34,13 @@ html.llpr body::after {
   background: #1a1a1a; color: #fff; font: 600 0.86rem/1.4 var(--font-ui, system-ui, sans-serif);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3); border-left: 5px solid #f59f00;
   transition: transform 0.25s ease; pointer-events: none;
+  display: flex; align-items: flex-end; gap: 12px;
 }
-#llpr-note.show { transform: translate(-50%, 0); }
+#llpr-note.show { transform: translate(-50%, 0); pointer-events: auto; }
+#llpr-note .llpr-note-ok { display: none; flex: none; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer;
+  background: #f59f00; color: #1a1a1a; font: 700 0.84rem/1 var(--font-ui, system-ui, sans-serif); }
+#llpr-note.sticky .llpr-note-ok { display: inline-block; }
+#llpr-note .llpr-note-ok:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* Pages that aren't part of practice: a way back */
 #llpr-back {
