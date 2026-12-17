@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261217k"></script>
+  <script src="dev-flag.js?v=20261217l"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261217k">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261217k">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261217k">
-  <link rel="manifest" href="manifest.webmanifest?v=20261217k">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261217l">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261217l">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261217l">
+  <link rel="manifest" href="manifest.webmanifest?v=20261217l">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261217k">
-  <script src="icons.js?v=20261217k"></script>
-  <script src="help-sheet.js?v=20261217k" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261217l">
+  <script src="icons.js?v=20261217l"></script>
+  <script src="help-sheet.js?v=20261217l" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -510,7 +510,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261217k">
+  <link rel="stylesheet" href="ui.css?v=20261217l">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -786,6 +786,7 @@
       <div class="results-actions">
         <button class="btn btn-primary" onclick="restartQuiz()"><i data-icon="refresh-cw"></i> Try again</button>
         <button class="btn btn-secondary" id="btn-challenge" hidden><i data-icon="zap"></i> Challenge a friend on this</button>
+        <button class="btn btn-secondary" id="btn-challenge-league" hidden>🏆 Challenge my league</button>
         <button class="btn btn-secondary" id="btn-change-types" onclick="changeTypes()"><i data-icon="sliders-horizontal"></i> Change question types</button>
         <a href="profile.html" class="btn btn-secondary"><i data-icon="user"></i> My profile</a>
         <a href="hub.html" class="btn btn-secondary" id="res-back">← Home</a>
@@ -807,27 +808,27 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261217k';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261217k';
-import { marksLeft, marksLeftText } from './marks.js?v=20261217k';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261217k';
-import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261217k';
-import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261217k';
-import { showPlusUpsell } from './plus.js?v=20261217k';
-import { askClaude, jsonOf, workerAction } from './ai.js?v=20261217k';
-import { awardXp, getLevelInfo, LEVELS, badgeById } from './gamification.js?v=20261217k';
-import { logEvent } from './log.js?v=20261217k';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261217k';
-import { showBadgePops } from './badge-pop.js?v=20261217k';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261217k';
-import { inOrder } from './order.js?v=20261217k';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261217k';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261217k';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261217k';
-import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261217k';
-import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261217k';
-import { hintable, fetchHints, stepsHtml, hintTriesText, HINT_CSS, FREE_HINTS_DEFAULT } from './hints.js?v=20261217k';
-import { quizKindOf, kindBarHtml, KINDS } from './kinds.js?v=20261217k';
+import { auth, db } from './firebase-config.js?v=20261217l';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261217l';
+import { marksLeft, marksLeftText } from './marks.js?v=20261217l';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261217l';
+import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261217l';
+import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261217l';
+import { showPlusUpsell } from './plus.js?v=20261217l';
+import { askClaude, jsonOf, workerAction } from './ai.js?v=20261217l';
+import { awardXp, getLevelInfo, LEVELS, badgeById } from './gamification.js?v=20261217l';
+import { logEvent } from './log.js?v=20261217l';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261217l';
+import { showBadgePops } from './badge-pop.js?v=20261217l';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261217l';
+import { inOrder } from './order.js?v=20261217l';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261217l';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261217l';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261217l';
+import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261217l';
+import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261217l';
+import { hintable, fetchHints, stepsHtml, hintTriesText, HINT_CSS, FREE_HINTS_DEFAULT } from './hints.js?v=20261217l';
+import { quizKindOf, kindBarHtml, KINDS } from './kinds.js?v=20261217l';
 addChartStyles();
 document.head.insertAdjacentHTML('beforeend', `<style>${HINT_CSS}</style>`);
 import {
@@ -2728,23 +2729,32 @@ function challengeRefs() {
 }
 function offerChallenge() {
   const b = document.getElementById('btn-challenge'); if (!b) return;
+  const lb = document.getElementById('btn-challenge-league');
   const who = isStudent(currentProfile) ? 'friend' : hasRole(currentProfile, 'teacher') ? 'class' : hasRole(currentProfile, 'parent') ? 'family' : '';
   const refs = (!isPreview() && who && !reviewMode && !diagMode && !paper) ? challengeRefs() : [];
   b.hidden = refs.length < 5;
+  // Students with a friends league: the same challenge, sent to the whole league (challenge.html?league=1 sends it)
+  if (lb) {
+    lb.hidden = true;
+    if (!b.hidden && who === 'friend' && currentUser?.uid)
+      getDoc(doc(db, 'leagueCards', currentUser.uid)).then(d => { if ((d.data()?.friends || []).length) lb.hidden = false; }).catch(() => {});
+  }
   if (b.hidden) return;
   const label = who === 'class' ? 'Challenge your class on this' : who === 'family' ? 'Challenge your family on this' : 'Challenge a friend on this';
   b.innerHTML = `<i data-icon="zap"></i> ${label}`;
-  b.onclick = async () => {
-    b.disabled = true; b.innerHTML = '<i data-icon="zap"></i> Making your challenge…';
+  const go = async (btn, html, league) => {
+    btn.disabled = true; btn.innerHTML = '<i data-icon="zap"></i> Making your challenge…';
     try {
       const name = topicName || subjectName || 'Revision';
       const d = await workerAction('challengeFromRevision', { refs, subject: subjectName || '', topic: name, title: `${name} challenge`.slice(0, 50) });
-      location.href = 'challenge.html?made=' + encodeURIComponent(d.challenge.code);
+      location.href = 'challenge.html?made=' + encodeURIComponent(d.challenge.code) + (league ? '&league=1' : '');
     } catch (e) {
-      b.disabled = false; b.innerHTML = `<i data-icon="zap"></i> ${label}`;
+      btn.disabled = false; btn.innerHTML = html;
       showToast(e.message, 'error');
     }
   };
+  b.onclick = () => go(b, `<i data-icon="zap"></i> ${label}`, false);
+  if (lb) lb.onclick = () => go(lb, '🏆 Challenge my league', true);
 }
 
 async function showResults() {
@@ -2995,7 +3005,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261217k');
+    const { openSupport } = await import('./support.js?v=20261217l');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,

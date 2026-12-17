@@ -113,6 +113,10 @@
 //                       (friends/{a_b}): emails both students' parents and
 //                       carers once (notifiedAt), with what friends can see
 //                       and how to remove them (FB-16, Dec 2026)
+//   action 'leagueChallengeSend'  a student: send one of their live challenges to
+//                       their friends league until Sunday night (5 a week)
+//   action 'leagueChallenges'     a student: this week's challenges from their
+//                       league, each with a league-only scoreboard (Dec 2026)
 //   action 'calFeed'      the student, their parent or carer, or an admin: the
 //                       private calendar link for the study plan and exams
 //                       (mode get / make / settings / reset / off / file)
@@ -462,7 +466,7 @@ export default {
     }
 
     // ── Challenges (signed in): make, publish, claim a score, mine, manage, admin ──
-    if (['challengeMake', 'challengeFromRevision', 'challengePublish', 'challengeClaim', 'myChallenges', 'challengeOff', 'challengeKick', 'challengeBoardFull', 'challengeAdminList'].includes(body.action)) {
+    if (['challengeMake', 'challengeFromRevision', 'challengePublish', 'challengeClaim', 'myChallenges', 'challengeOff', 'challengeKick', 'challengeBoardFull', 'challengeAdminList', 'leagueChallengeSend', 'leagueChallenges'].includes(body.action)) {
       if (!user) return fail(401, 'Please sign in to use this');
       try {
         if (body.action === 'challengeMake') return reply(200, await challengeMake(env, user, body));
@@ -470,6 +474,8 @@ export default {
         if (body.action === 'challengePublish') return reply(200, await challengePublish(env, user, body));
         if (body.action === 'challengeClaim') return reply(200, await challengeClaim(env, user, body));
         if (body.action === 'myChallenges') return reply(200, await myChallenges(env, user));
+        if (body.action === 'leagueChallengeSend') return reply(200, await leagueChallengeSend(env, user, body));
+        if (body.action === 'leagueChallenges') return reply(200, await leagueChallenges(env, user));
         return reply(200, await challengeManage(env, user, body));
       } catch (e) { return fail(e.status || 500, e.message || 'Something went wrong'); }
     }
@@ -5783,12 +5789,81 @@ async function challengeClaim(env, user, body) {
   return { ok: true, joined, title: c?.title || CH_OFFICIAL[code]?.title || '', score: play?.score ?? null, of: play?.of ?? null };
 }
 
+/* ── League challenges (Dec 2026, Cary): a student sends a live challenge to
+   their whole friends league. It shows in every friend's league card until
+   Sunday night (London), with a scoreboard of just the league: the best score
+   of each signed-in friend. No league points, pearls or study time (challenge
+   plays never count as revision). The challenge itself is unchanged, so its
+   link still works for anyone after the week ends.
+   Fields on challenges/{code}: leagueWeek (Monday, YYYY-MM-DD), leagueAt. ── */
+const LC_PER_WEEK = 5;                 // sent to the league per student per week
+const LC_SHOW = 10;                    // shown in a league at once
+function chMonday(d = new Date()) {
+  const x = new Date(londonDay(d) + 'T12:00:00Z');
+  x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7));
+  return x.toISOString().slice(0, 10);
+}
+async function chFriendIds(tok, uid) {
+  const pairs = await fsQuery(tok, 'friends', 'members', 'ARRAY_CONTAINS', uid);
+  return [...new Set(pairs.filter(p => p.status === 'accepted' && Array.isArray(p.members)).map(p => p.members.find(m => m !== uid)).filter(Boolean))];
+}
+async function leagueChallengeSend(env, user, body) {
+  const tok = await serviceToken(env);
+  const code = String(body.code || '').toUpperCase();
+  if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) throw oops(400, 'No challenge given');
+  const [who, c] = await Promise.all([fsGet(tok, `users/${user.uid}`), fsGet(tok, `challenges/${code}`)]);
+  if (!who || who.deleted) throw oops(403, 'Please sign in again');
+  if (!rolesOf(who).has('student')) throw oops(403, 'Friends leagues are for students');
+  if (!c || c.ownerUid !== user.uid) throw oops(404, "We couldn't find that challenge");
+  if (c.status !== 'live' || c.active === false || c.adminOff) throw oops(400, 'Publish the challenge (and keep it sharing) first');
+  const week = chMonday();
+  const friends = await chFriendIds(tok, user.uid);
+  if (!friends.length) throw oops(400, 'Add a friend to your league first, then send it to them');
+  if (c.leagueWeek === week) return { ok: true, already: true, week, friends: friends.length };
+  const mine = await fsRunStrict(tok, { from: [{ collectionId: 'challenges' }], select: { fields: [{ fieldPath: 'leagueWeek' }] },
+    where: { fieldFilter: { field: { fieldPath: 'ownerUid' }, op: 'EQUAL', value: { stringValue: user.uid } } }, limit: 300 });
+  if (mine.filter(x => x.leagueWeek === week).length >= LC_PER_WEEK) throw oops(429, `You've sent ${LC_PER_WEEK} challenges to your league this week. You can send more on Monday.`);
+  await fsCommit(tok, [{ update: { name: `${DOCS}/challenges/${code}`, fields: { leagueWeek: fsVal(week), leagueAt: fsVal(Date.now()) } }, updateMask: { fieldPaths: ['leagueWeek', 'leagueAt'] } }]);
+  await workerLog(tok, user.uid, who, 'challenge.league', `Sent challenge ${code} to the friends league`).catch(() => {});
+  return { ok: true, week, friends: friends.length };
+}
+// This week's league challenges from me and my friends, each with the league's scores
+async function leagueChallenges(env, user) {
+  const tok = await serviceToken(env);
+  const week = chMonday();
+  const friends = await chFriendIds(tok, user.uid);
+  const league = new Set([user.uid, ...friends]);
+  if (league.size < 2) return { ok: true, week, list: [] };
+  const all = await fsRunStrict(tok, { from: [{ collectionId: 'challenges' }],
+    where: { fieldFilter: { field: { fieldPath: 'leagueWeek' }, op: 'EQUAL', value: { stringValue: week } } }, limit: 1000 });
+  const mine = all.filter(c => league.has(c.ownerUid) && c.status === 'live' && c.active !== false && !c.adminOff)
+    .sort((a, b) => (b.leagueAt || 0) - (a.leagueAt || 0)).slice(0, LC_SHOW);
+  const list = await Promise.all(mine.map(async c => {
+    const plays = await fsRunStrict(tok, { from: [{ collectionId: 'challengePlays' }],
+      select: { fields: ['uid', 'name', 'score', 'ms', 'hidden', 'at'].map(f => ({ fieldPath: f })) },
+      where: { fieldFilter: { field: { fieldPath: 'code' }, op: 'EQUAL', value: { stringValue: c.code } } }, limit: 2000 }).catch(() => []);
+    const best = new Map();
+    for (const r of plays) {
+      if (!r.uid || !league.has(r.uid) || r.hidden) continue;
+      const b = best.get(r.uid);
+      if (!b || (r.score || 0) > (b.score || 0) || ((r.score || 0) === (b.score || 0) && (r.ms || 9e9) < (b.ms || 9e9))) best.set(r.uid, r);
+    }
+    const rows = [...best.values()].sort((a, b) => (b.score || 0) - (a.score || 0) || (a.ms || 9e9) - (b.ms || 9e9) || (a.at || 0) - (b.at || 0));
+    const ownerRow = best.get(c.ownerUid);
+    return { code: c.code, title: c.title, kind: c.kind || 'student', subject: c.subject || '', of: (c.questions || []).length,
+      by: ownerRow?.name || c.ownerName || 'A friend', mine: c.ownerUid === user.uid, at: c.leagueAt || 0,
+      played: best.has(user.uid),
+      board: rows.map((r, i) => ({ place: i + 1, name: r.name || 'Friend', score: r.score || 0, secs: r.ms ? Math.round(r.ms / 1000) : null, me: r.uid === user.uid })) };
+  }));
+  return { ok: true, week, list };
+}
+
 // A student's own challenges, with how they're doing
 async function myChallenges(env, user) {
   const tok = await serviceToken(env);
   const list = await fsRunStrict(tok, { from: [{ collectionId: 'challenges' }], where: { fieldFilter: { field: { fieldPath: 'ownerUid' }, op: 'EQUAL', value: { stringValue: user.uid } } }, limit: 200 });
   return { ok: true, list: list.map(c => ({ code: c.code, title: c.title, topic: c.topic, kind: c.kind || 'student', subject: c.subject || '', status: c.status, active: c.active !== false, adminOff: !!c.adminOff, of: (c.questions || []).length,
-    plays: c.plays || 0, players: c.players || 0, shares: c.shares || 0, signups: c.signups || 0, createdAt: c.createdAt || 0 })).sort((a, b) => b.createdAt - a.createdAt) };
+    plays: c.plays || 0, players: c.players || 0, shares: c.shares || 0, signups: c.signups || 0, createdAt: c.createdAt || 0, league: c.leagueWeek === chMonday() })).sort((a, b) => b.createdAt - a.createdAt) };
 }
 
 // Owner: stop or start sharing, or take a name off the board. Admin: turn off (the owner can't undo), list everything.

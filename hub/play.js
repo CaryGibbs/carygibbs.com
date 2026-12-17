@@ -44,6 +44,9 @@ function deviceId() {
 const DEVICE = deviceId();
 const likelyIn = (() => { try { return !!localStorage.getItem('ll_home'); } catch (e) { return false; } })();
 const homeUrl = (() => { try { return localStorage.getItem('ll_home') || 'login.html'; } catch (e) { return 'login.html'; } })();
+// Opened from a friends league challenge (friends.js, ?lg=1): back to the league, where its league-only scoreboard is
+const fromLeague = P.get('lg') === '1';
+const leagueUrl = /hub\.html/.test(homeUrl) ? homeUrl.replace(/#.*$/, '') + '#friends' : 'hub.html#friends';
 
 // Signed in? Only load Firebase if this browser has signed in before
 let tokenP = null;
@@ -52,7 +55,7 @@ function idToken() {
   if (!tokenP) tokenP = (async () => {
     try {
       const [{ auth }, { onAuthStateChanged }] = await Promise.all([
-        import('./firebase-config.js?v=20261217k'),
+        import('./firebase-config.js?v=20261217l'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'),
       ]);
       const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); setTimeout(() => res(null), 4000); });
@@ -92,7 +95,7 @@ function homeLinks() {
   const mark = document.querySelector('.p-mark'); if (mark) mark.href = homeUrl;
   const top = document.querySelector('.p-top');
   if (top && !document.getElementById('p-home')) {
-    const a = document.createElement('a'); a.id = 'p-home'; a.className = 'p-top-link'; a.href = homeUrl; a.textContent = '← My home';
+    const a = document.createElement('a'); a.id = 'p-home'; a.className = 'p-top-link'; a.href = fromLeague ? leagueUrl : homeUrl; a.textContent = fromLeague ? '← My league' : '← My home';
     const right = top.querySelector('.p-top-link');
     if (right) { const wrap = document.createElement('span'); wrap.style.cssText = 'display:flex;gap:6px'; right.replaceWith(wrap); wrap.append(a, right); } else top.appendChild(a);
   }
@@ -352,6 +355,11 @@ function drawBoard(b, N) {
 
 // ── Into Lobe Limpet: one clear step ────────────────────────
 function joinCard(score, N) {
+  if (likelyIn && fromLeague) {
+    return `<div class="p-card p-join"><h2>How did your league do?</h2>
+      <p class="p-muted">Your score is on your friends league's scoreboard until Sunday night. Fancy setting the next one?</p>
+      <div class="p-row" style="margin-top:12px"><a class="p-btn p-btn-main" href="${esc(leagueUrl)}">See the league scores</a><a class="p-btn p-btn-alt" href="challenge.html?league=1">Challenge the league</a></div></div>`;
+  }
   if (likelyIn) {
     return `<div class="p-card p-join"><h2>Your turn to set one</h2>
       <p class="p-muted">Make a fun or revision challenge and send it to your friends, family or class.</p>

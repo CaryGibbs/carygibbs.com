@@ -5,13 +5,18 @@
 // Below: your challenges, how they're doing, their scoreboards (with
 // "Hide" for a name you don't want on it), and Stop sharing.
 // Play page: play.js. Worker: the CHALLENGES section of ai-proxy.js.
+// League challenges (Dec 2026): students can also send a challenge to their
+// whole friends league (Worker leagueChallengeSend). It shows in every
+// friend's league until Sunday night, with a league-only scoreboard
+// (friends.js). ?league=1 (from the league's "Challenge the league" button or
+// a quiz's "Challenge my league") ticks "Send to my friends league".
 // ============================================================
-import { auth, db } from './firebase-config.js?v=20261217k';
+import { auth, db } from './firebase-config.js?v=20261217l';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { workerAction } from './ai.js?v=20261217k';
-import { readDocument } from './doc-text.js?v=20261217k';
-import { mountCodeBox } from './code-box.js?v=20261217k';
+import { workerAction } from './ai.js?v=20261217l';
+import { readDocument } from './doc-text.js?v=20261217l';
+import { mountCodeBox } from './code-box.js?v=20261217l';
 
 const app = document.getElementById('make');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,6 +33,7 @@ const NOTES_MAX = 20000;   // the Worker takes up to this much of the notes (CH_
 // The Christmas quiz card shows from 1 December to 6 January
 const xmasOn = () => { const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); };
 let audience = 'friends', me = null, profile = null, level = 'mixed', mode = 'topic', draft = null, removed = new Set();
+let isStudentAcc = false, toLeague = new URLSearchParams(location.search).get('league') === '1';
 
 onAuthStateChanged(auth, async user => {
   if (!user) return signedOut();
@@ -43,11 +49,14 @@ onAuthStateChanged(auth, async user => {
   const packView = roles.has('student') ? 'student' : roles.has('parent') ? 'parent' : roles.has('teacher') ? 'teacher' : 'parent';
   mountCodeBox(document.getElementById('c-code'), { look: 'play', title: 'Got a code? Play someone else\u2019s challenge', packHref: 'admin.html?mine=' + packView });
   // Who they'll send it to (wording only)
+  isStudentAcc = roles.has('student');
+  if (!isStudentAcc) toLeague = false;
   audience = roles.has('student') ? 'friends' : roles.has('teacher') && !roles.has('parent') ? 'class' : roles.has('teacher') ? 'class or family' : 'family';
   const made = new URLSearchParams(location.search).get('made');
+  if (toLeague && !made) history.replaceState(null, '', location.pathname);
   if (made && /^[A-HJ-NP-Z2-9]{6}$/.test(made)) {
     history.replaceState(null, '', location.pathname);
-    try { const d = await workerAction('challengeGet', { code: made }); if (d.ok) { shared({ ...d.challenge, of: d.challenge.questions.length }); loadMine(); return; } } catch (e) { /* fall through to the form */ }
+    try { const d = await workerAction('challengeGet', { code: made }); if (d.ok) { shared({ ...d.challenge, of: d.challenge.questions.length }, { send: toLeague }); loadMine(); return; } } catch (e) { /* fall through to the form */ }
   }
   form();
   loadMine();
@@ -90,6 +99,7 @@ function form(err = '', keep = {}) {
       <input class="p-input" id="c-topic" maxlength="80" placeholder="e.g. Premier League legends, Taylor Swift albums, capital cities" autocomplete="off">
       <div class="p-ideas">${IDEAS.map(t => `<button type="button" class="p-idea">${esc(t)}</button>`).join('')}</div>`}
       <div class="p-seg" role="group" aria-label="How hard">${['easy', 'mixed', 'hard'].map(l => `<button type="button" data-l="${l}" class="${l === level ? 'on' : ''}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>
+      ${isStudentAcc ? `<label class="p-small" style="display:flex;align-items:center;gap:8px;margin:12px 0 0;color:var(--p-text);font-weight:700;cursor:pointer"><input type="checkbox" id="c-league" ${toLeague ? 'checked' : ''} style="width:18px;height:18px"> 🏆 Send to my friends league too <span style="font-weight:500;color:var(--p-muted)">(until Sunday night)</span></label>` : ''}
       <p class="p-err" id="c-err">${esc(err)}</p>
       <button type="button" class="p-btn p-btn-main p-btn-wide" id="c-go" style="margin-top:6px">Make my challenge</button>
       <p class="p-small" style="margin:10px 0 0">Keep it to things anyone can look up: sport, music, films, games, places, history, science${audience === 'friends' ? '. Not people you know, your school or your class.' : ', or a school topic. Not about real people you know.'}</p>
@@ -115,6 +125,7 @@ function form(err = '', keep = {}) {
     } catch (x) { msg.textContent = x.message; msg.style.color = 'var(--p-no)'; }
     e.target.value = '';
   });
+  document.getElementById('c-league')?.addEventListener('change', e => { toLeague = e.target.checked; });
   if (keep.topic) document.getElementById('c-topic').value = keep.topic;
   if (keep.notes && document.getElementById('c-notes')) document.getElementById('c-notes').value = keep.notes;
   const input = document.getElementById('c-topic');
@@ -170,7 +181,7 @@ function review() {
     const b = document.getElementById('c-pub'); b.disabled = true; b.textContent = 'Publishing…';
     try {
       const d = await workerAction('challengePublish', { code: draft.code, remove: [...removed], title: document.getElementById('c-title').value });
-      shared(d.challenge);
+      shared(d.challenge, { send: toLeague });
       loadMine();
     } catch (e) { b.disabled = false; b.textContent = 'Publish and share'; document.getElementById('c-err').textContent = e.message; }
   });
@@ -181,8 +192,9 @@ function shareBits(c) {
   const url = linkOf(c.code), text = `I made a quiz: ${c.title}. ${c.of || c.questions?.length || 10} questions. Can you beat me?`;
   return { url, text };
 }
-function shared(c) {
+function shared(c, { send = false } = {}) {
   const { url, text } = shareBits(c);
+  const inLeague = c.league || leagueSent.has(c.code);
   app.innerHTML = `<div class="p-hero"><p class="p-kicker">It's live</p><h1>${esc(c.title)}</h1><p class="p-muted">Play it yourself to set the score to beat, then send it to your group chat.</p></div>
     <a class="p-btn p-btn-main p-btn-wide" href="play.html?c=${esc(c.code)}">Play it first</a>
     <div class="p-card" style="margin-top:14px"><h2>Send it</h2><p class="p-small" style="word-break:break-all">${esc(url)}</p>
@@ -191,12 +203,43 @@ function shared(c) {
         ${navigator.share ? '<button type="button" class="p-btn p-btn-alt" id="s-share">Share</button>' : ''}
         <a class="p-btn p-btn-alt" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text + '\n' + url)}">WhatsApp</a>
         <button type="button" class="p-btn p-btn-alt" id="s-copy">Copy link</button></div></div>
+    ${isStudentAcc ? `<div class="p-card" id="s-league"><h2>🏆 Your friends league</h2>${leagueHtml(inLeague)}</div>` : ''}
     <button type="button" class="p-btn p-btn-alt p-btn-wide" id="s-new">Make another</button>
     <div id="c-mine"></div>`;
   document.getElementById('s-share')?.addEventListener('click', () => navigator.share({ title: c.title, text, url }).catch(() => {}));
   document.getElementById('s-copy').addEventListener('click', () => (navigator.clipboard ? navigator.clipboard.writeText(text + '\n' + url) : Promise.reject()).then(() => toast('Link copied')).catch(() => window.prompt('Copy this:', url)));
   document.getElementById('s-new').addEventListener('click', () => form());
+  wireLeague(c);
+  if (send && !inLeague) sendToLeague(c);
   if (mineCache) drawMine(mineCache);
+}
+// Send to the friends league: it shows in every friend's league until Sunday night
+const leagueSent = new Set();
+function leagueHtml(on, err = '') {
+  return on
+    ? `<p class="p-small" style="margin:0">✓ In your friends league until Sunday night. Friends see it in their league with a Play button, and you'll see each other's scores there. Just for bragging rights: no league points.</p>
+       <a class="p-btn p-btn-alt" href="hub.html#friends" style="margin-top:10px">See my league</a>`
+    : `<p class="p-small" style="margin:0 0 10px">Put it in every friend's league until Sunday night, with a scoreboard of just your league. No codes needed.</p>
+       ${err ? `<p class="p-err" style="margin:0 0 8px">${err}</p>` : ''}
+       <button type="button" class="p-btn p-btn-main" id="s-lsend">Send to my friends league</button>`;
+}
+function wireLeague(c) {
+  document.getElementById('s-lsend')?.addEventListener('click', () => sendToLeague(c));
+}
+async function sendToLeague(c) {
+  const box = document.getElementById('s-league'); if (!box) return;
+  const b = document.getElementById('s-lsend'); if (b) { b.disabled = true; b.textContent = 'Sending…'; }
+  try {
+    const d = await workerAction('leagueChallengeSend', { code: c.code });
+    leagueSent.add(c.code);
+    box.innerHTML = `<h2>🏆 Your friends league</h2>${leagueHtml(true)}`;
+    if (!d.already) toast(`Sent to ${d.friends} friend${d.friends === 1 ? '' : 's'} in your league`);
+    loadMine();
+  } catch (e) {
+    const noFriends = /add a friend/i.test(e.message);
+    box.innerHTML = `<h2>🏆 Your friends league</h2>${leagueHtml(false, esc(e.message) + (noFriends ? ' <a href="hub.html#friends">Go to my league</a>' : ''))}`;
+    wireLeague(c);
+  }
 }
 
 // ── Mine ────────────────────────────────────────────────────
@@ -209,7 +252,7 @@ function drawMine(list) {
   const live = list.filter(c => c.status === 'live');
   if (!live.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="p-card" style="margin-top:16px"><h2>Your challenges</h2>${live.map(c => `<div class="p-mine" data-code="${esc(c.code)}">
-      <span><b>${esc(c.title)}</b> <span class="p-chip" style="font-size:0.7rem;padding:2px 8px">${c.kind === 'revision' || c.kind === 'notes' ? '📚 Revision' : '🎉 Fun'}</span><span class="p-small" style="display:block">${c.adminOff ? 'Turned off by Lobe Limpet' : !c.active ? 'Not sharing' : `${c.players} played · ${c.plays} plays${c.signups ? ` · ${c.signups} joined Lobe Limpet` : ''}`}</span></span>
+      <span><b>${esc(c.title)}</b> <span class="p-chip" style="font-size:0.7rem;padding:2px 8px">${c.kind === 'revision' || c.kind === 'notes' ? '📚 Revision' : '🎉 Fun'}</span>${c.league ? ' <span class="p-chip" style="font-size:0.7rem;padding:2px 8px">🏆 League</span>' : ''}<span class="p-small" style="display:block">${c.adminOff ? 'Turned off by Lobe Limpet' : !c.active ? 'Not sharing' : `${c.players} played · ${c.plays} plays${c.signups ? ` · ${c.signups} joined Lobe Limpet` : ''}`}</span></span>
       <span class="p-row" style="flex-wrap:nowrap">${c.active && !c.adminOff ? `<button type="button" class="p-x" data-a="share">Share</button><button type="button" class="p-x" data-a="board">Scores</button>` : ''}
         ${c.adminOff ? '' : `<button type="button" class="p-x" data-a="${c.active ? 'stop' : 'start'}">${c.active ? 'Stop' : 'Share again'}</button>`}</span></div>
       <div class="c-board" data-for="${esc(c.code)}"></div>`).join('')}</div>`;
