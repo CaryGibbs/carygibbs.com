@@ -21,16 +21,16 @@
 // (a student's flashcard pack).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261217v';
-import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261217v';
-import { packMeta } from './pack-picker.js?v=20261217v';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261217v';
-import { isLanguageSubject } from './spelling.js?v=20261217v';
-import { yearPackName } from './school-year.js?v=20261217v';
-import { packNameHint, topicNameHint } from './names.js?v=20261217v';
-import { logEvent } from './log.js?v=20261217v';
-import { requestSubject, withRequestedSubject, y6Fits } from './subject-setup.js?v=20261217v';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261217v';
+import { db } from './firebase-config.js?v=20261217w';
+import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261217w';
+import { packMeta } from './pack-picker.js?v=20261217w';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261217w';
+import { isLanguageSubject } from './spelling.js?v=20261217w';
+import { yearPackName } from './school-year.js?v=20261217w';
+import { packNameHint, topicNameHint } from './names.js?v=20261217w';
+import { logEvent } from './log.js?v=20261217w';
+import { requestSubject, withRequestedSubject, y6Fits } from './subject-setup.js?v=20261217w';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261217w';
 import {
   doc, getDoc, getDocs, addDoc, updateDoc, collection, query, where, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";

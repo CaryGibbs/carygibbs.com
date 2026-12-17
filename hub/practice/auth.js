@@ -11,7 +11,7 @@
 // ============================================================
 import * as R from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 export * from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
-import './firestore.js?v=20261217v';   // (the copy must be in place before anyone is treated as the student)
+import './firestore.js?v=20261217w';   // (the copy must be in place before anyone is treated as the student)
 
 const P = window.LL_PRACTICE || {};
 const STUDENT = P.studentUid || '';

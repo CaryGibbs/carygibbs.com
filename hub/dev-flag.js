@@ -25,7 +25,7 @@
     var base = location.pathname.replace(/[^/]*$/, '');
     if (/^(hub|profile|quiz|mindmap|cards|paper-results)$/.test(page) ||
         (page === 'admin' && /[?&]mine=student\b/.test(location.search))) {   // the student's own pack builder
-      document.write('<script src="' + base + 'practice/practice-mode.js?v=20261217v"><\/script>');
+      document.write('<script src="' + base + 'practice/practice-mode.js?v=20261217w"><\/script>');
       return;
     }
     if (/^(parent|admin|teacher-dashboard|teacher|login|set-password|verify-email|confirm-email|unsubscribe|offline)$/.test(page)) {
@@ -57,7 +57,7 @@
     if (/^(parent|hub|quiz|mindmap|cards|profile|paper-results|teacher-dashboard)$/.test(page) ||
         (page === 'admin' && /[?&]mine=(parent|student|teacher)\b/.test(location.search))) {   // the pack builder
 
-      document.write('<script src="' + base + 'demo/demo-mode.js?v=20261217v"><\/script>');
+      document.write('<script src="' + base + 'demo/demo-mode.js?v=20261217w"><\/script>');
       return;
     }
     var ref = ss.getItem('ll_demo_ref') || '';

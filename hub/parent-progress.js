@@ -10,13 +10,13 @@
 // reuse the student's own Progress sections (stats.js), moved into place.
 // ============================================================
 
-import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217v';
-import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261217v';
-import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217v';
-import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217v';
-import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217v';
-import { dueEntries } from './srs.js?v=20261217v';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261217v';
+import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217w';
+import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261217w';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217w';
+import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217w';
+import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217w';
+import { dueEntries } from './srs.js?v=20261217w';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261217w';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -57,7 +57,7 @@ export async function openProgressPage(root, ctx) {
   showTab(tab);
   return true;
 }
-export function closeProgressPage() { S = null; }
+export function closeProgressPage() { closeQuiz(); S = null; }
 export function progressTab() { return S ? S.tab : null; }
 
 function render() {
@@ -606,8 +606,8 @@ function markSubjectTopics() {
 async function boostTopic(btn) {
   const [packId, subjectId, id] = btn.dataset.boostTopic.split('~');
   const row = btn.closest('details.tr-topic'), subjRow = btn.closest('details.subject-row');
-  const name = row?.querySelector('.tr-topic-name')?.textContent || 'Topic';
-  const subject = (subjRow?.querySelector('.subject-name')?.firstChild?.textContent || '').trim();
+  const name = btn.dataset.boostName || row?.querySelector('.tr-topic-name')?.textContent || 'Topic';
+  const subject = btn.dataset.boostSubject || (subjRow?.querySelector('.subject-name')?.firstChild?.textContent || '').trim();
   const dive = deepDive(S.profile);
   const pick = { packId, subjectId, subject, id, name, src: 'topic', by: 'parent', at: Date.now() };
   if (!dive && !confirm(`Start a boost with ${name}? It comes first in ${S.first}'s Today's plan for a week, 2 topics a day. You can add more and change the dates on the Boost tab.`)) return;
@@ -672,6 +672,7 @@ function renderSessions() {
   const list = S.root.querySelector('#sessions-list'); if (!list) return;
   const sessions = (S.profile.sessions || []).slice().reverse();
   if (!sessions.length) { list.innerHTML = `<div class="no-sessions">No quizzes yet. Encourage ${esc(S.first)} to try one!</div>`; return; }
+  const all = S.profile.sessions || [];
   list.innerHTML = sessions.slice(0, 30).map((s, i) => {
     const pct = s.pct || 0;
     const cls = pct >= 80 ? 'score-good' : pct >= 50 ? 'score-mid' : 'score-low';
@@ -682,18 +683,169 @@ function renderSessions() {
     // Show me how (FB-75): worked through wrong answers a step at a time
     const hu = s.hints?.used || 0, hh = s.hints?.helped || 0;
     const hints = hu ? `💡 Worked through ${hu} question${hu === 1 ? '' : 's'} with Show me how${hh ? `, and got ${hh === hu ? (hu === 1 ? 'it' : 'them all') : hh} right after` : ''}` : '';
-    return `<div class="session-row"${i >= 10 ? ' hidden' : ''}>
+    return `<div class="session-row pp-qrow" role="button" tabindex="0" data-quiz="${all.length - 1 - i}" aria-label="Open ${esc(s.topic || s.subject || 'quiz')}, ${esc(date)}, to see each question"${i >= 10 ? ' hidden' : ''}>
       <div>
         <div class="session-topic">${esc(s.topic || s.subject || 'Quiz')}</div>
         <div class="session-meta">${esc(meta)}</div>
         ${types ? `<div class="session-types">${esc(types)}</div>` : ''}
         ${hints ? `<div class="session-types">${esc(hints)}</div>` : ''}
       </div>
-      <div class="session-score ${cls}">${pct}%</div>
+      <div class="session-score ${cls}">${pct}%<span class="pp-qgo" aria-hidden="true">›</span></div>
     </div>`;
   }).join('') + (sessions.length > 10 ? `<button type="button" class="st-toggle" id="pp-more-quizzes">Show ${Math.min(30, sessions.length) - 10} more</button>` : '');
   const more = list.querySelector('#pp-more-quizzes');
   if (more) more.onclick = () => { list.querySelectorAll('.session-row[hidden]').forEach(r => { r.hidden = false; }); more.remove(); };
+  if (!list.dataset.qWired) {
+    list.dataset.qWired = '1';
+    const open = e => { const r = e.target.closest('[data-quiz]'); if (r) openQuiz(Number(r.dataset.quiz)); };
+    list.addEventListener('click', open);
+    list.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-quiz]')) { e.preventDefault(); open(e); } });
+  }
+}
+
+/* ── One quiz, opened from Recent quizzes ────────────────────
+   Each question with the right answer and the explanation, wrong ones first.
+   Quizzes keep each question's id and whether it was right (`qs`); from 17 Dec
+   2026 also what was answered on wrong ones (`a`) and Show me how (`h`). The
+   question is found where the review schedule says it lives (srs: pack, subject,
+   topic), else in the quiz's own subject and topics. */
+const qText = q => q.question || q.sentence || q.statement || q.instruction || q.prompt || (q.type === 'match' ? 'Match the pairs' : 'Question');
+function qRight(q) {
+  if (q.type === 'mcq') return (q.options || []).find(o => o.correct)?.text || '';
+  if (q.type === 'tf') return (q.answer === true || String(q.answer).trim().toLowerCase() === 'true') ? 'True' : 'False';
+  if (q.type === 'match') return '';
+  if (q.type === 'short') { const t = String(q.modelAnswer || q.markScheme || ''); return t.length > 260 ? t.slice(0, 257) + '…' : t; }
+  return String(q.answer ?? '');
+}
+async function findQuestions(s) {
+  const [{ db }, fs] = await Promise.all([
+    import('./firebase-config.js?v=20261217w'),
+    import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
+  ]);
+  const srs = S.profile.srs || {};
+  const fallback = [];
+  if (s.groupId && s.subjectId) [s.topicId, ...(s.tids || [])].filter(Boolean).forEach(t => { if (!fallback.includes(t)) fallback.push(t); });
+  const topicNames = {};
+  const found = await Promise.all((s.qs || []).map(async x => {
+    if (!x?.id) return null;
+    const tries = [];
+    const e = srs[x.id];
+    if (e?.p && e?.s && e?.t) tries.push([e.p, e.s, e.t]);
+    fallback.forEach(t => { if (!tries.some(r => r[0] === s.groupId && r[1] === s.subjectId && r[2] === t)) tries.push([s.groupId, s.subjectId, t]); });
+    for (const [p, sid, t] of tries) {
+      const snap = await fs.getDoc(fs.doc(db, `content/${p}/subjects/${sid}/topics/${t}/questions/${x.id}`)).catch(() => null);
+      if (snap?.exists?.()) { const k = `${p}/${sid}/${t}`; topicNames[k] = topicNames[k] || null; return { ...snap.data(), _k: k }; }
+    }
+    return null;
+  }));
+  // Topic names, for quizzes that mixed topics (reviews, several chosen topics)
+  await Promise.all(Object.keys(topicNames).map(async k => {
+    const [p, sid, t] = k.split('/');
+    const snap = await fs.getDoc(fs.doc(db, `content/${p}/subjects/${sid}/topics/${t}`)).catch(() => null);
+    topicNames[k] = snap?.exists?.() ? (snap.data().name || '') : '';
+  }));
+  return { found, topicNames };
+}
+function closeQuiz() {
+  const o = document.getElementById('pp-quiz'); if (!o) return;
+  o.remove(); document.removeEventListener('keydown', quizKeys);
+  if (S?.quizFrom) { S.quizFrom.focus?.(); S.quizFrom = null; }
+}
+function quizKeys(e) { if (e.key === 'Escape') closeQuiz(); }
+async function openQuiz(idx) {
+  const s = (S.profile.sessions || [])[idx]; if (!s) return;
+  closeQuiz();
+  S.quizFrom = document.activeElement;
+  const pct = s.pct || 0;
+  const cls = pct >= 80 ? 'score-good' : pct >= 50 ? 'score-mid' : 'score-low';
+  const date = s.date ? new Date(s.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  const secs = secsOf(s);
+  const title = s.topic || s.subject || 'Quiz';
+  const meta = [date, s.subject && s.subject !== title ? s.subject : '', secs ? fmtTime(secs) : '', `${s.score ?? '?'}/${s.total ?? '?'} correct`].filter(Boolean).join(' · ');
+  const o = document.createElement('div');
+  o.id = 'pp-quiz'; o.className = 'pp-qover';
+  o.innerHTML = `<div class="pp-qbox" role="dialog" aria-modal="true" aria-labelledby="pp-qtitle">
+    <div class="pp-qhead">
+      <div><div class="pp-qtitle" id="pp-qtitle">${esc(title)}</div><div class="pp-qmeta">${esc(meta)}</div></div>
+      <div class="session-score ${cls}">${pct}%</div>
+      <button type="button" class="pp-qx" data-qclose aria-label="Close"><i data-icon="x"></i></button>
+    </div>
+    <div class="pp-qbody"><div class="pp-qnote">Loading the questions…</div></div>
+  </div>`;
+  document.body.appendChild(o);
+  document.addEventListener('keydown', quizKeys);
+  o.addEventListener('click', e => {
+    if (e.target === o || e.target.closest('[data-qclose]')) { closeQuiz(); return; }
+    const f = e.target.closest('[data-qfilter]');
+    if (f) { o.querySelectorAll('[data-qfilter]').forEach(b => b.setAttribute('aria-pressed', b === f ? 'true' : 'false')); o.querySelector('.pp-qlist').dataset.show = f.dataset.qfilter; return; }
+    if (e.target.closest('[data-qsubjects]')) { closeQuiz(); goTab('subjects'); window.scrollTo(0, 0); openSubjectRow(s); return; }
+    const bt = e.target.closest('[data-boost-topic]');
+    if (bt) { e.preventDefault(); boostTopic(bt).then(() => { if (bt.disabled) bt.textContent = '🚀 Added to the boost'; }); }
+  });
+  o.querySelector('[data-qclose]').focus();
+
+  const body = o.querySelector('.pp-qbody');
+  if (!(s.qs || []).length) {
+    body.innerHTML = `<div class="pp-qnote">The questions weren't saved with this quiz, so there's nothing more to show for it.</div>${quizActions(s)}`;
+    return;
+  }
+  let res;
+  try { res = await findQuestions(s); }
+  catch (e) { console.warn('Quiz questions', e.message); body.innerHTML = `<div class="pp-qnote">Couldn't load the questions just now. Please try again.</div>`; return; }
+  if (!document.body.contains(o)) return;
+  const { found, topicNames } = res;
+  const multi = new Set(found.filter(Boolean).map(q => q._k)).size > 1;
+  const items = s.qs.map((x, i) => ({ x, q: found[i], i }));
+  const nWrong = items.filter(it => !it.x.ok).length, nRight = items.length - nWrong;
+  const anyYours = items.some(it => it.x.a);
+  const row = ({ x, q, i }) => {
+    const mark = x.ok ? '<span class="pp-qmark ok" aria-label="Right">✓</span>' : '<span class="pp-qmark no" aria-label="Wrong">✗</span>';
+    if (!q) return `<li class="pp-q ${x.ok ? 'is-ok' : 'is-no'}">${mark}<div><div class="pp-qq pp-qgone">Question ${i + 1} has since been changed or removed.</div></div></li>`;
+    const right = qRight(q);
+    const pairs = q.type === 'match' ? `<ul class="pp-qpairs">${(q.pairs || []).map(p => `<li>${esc(p.left)} <span aria-hidden="true">→</span> ${esc(p.right)}</li>`).join('')}</ul>` : '';
+    const topic = multi && topicNames[q._k] ? `<div class="pp-qtopic">${esc(topicNames[q._k])}</div>` : '';
+    return `<li class="pp-q ${x.ok ? 'is-ok' : 'is-no'}">${mark}<div>
+      ${topic}<div class="pp-qq">${esc(qText(q))}</div>
+      ${!x.ok && x.a ? `<div class="pp-qa"><span>${esc(S.first)} answered</span> ${esc(x.a)}</div>` : ''}
+      ${right ? `<div class="pp-qa pp-qright"><span>${q.type === 'short' ? 'A good answer' : 'Answer'}</span> ${esc(right)}</div>` : ''}${pairs}
+      ${!x.ok && q.explanation ? `<div class="pp-qwhy">${esc(q.explanation)}</div>` : ''}
+      ${x.h ? `<div class="pp-qhint">💡 Used Show me how</div>` : ''}
+    </div></li>`;
+  };
+  const show = nWrong ? 'wrong' : 'all';
+  body.innerHTML = `${nWrong && nRight ? `<div class="pp-qfilters" role="group" aria-label="Show">
+      <button type="button" data-qfilter="wrong" aria-pressed="${show === 'wrong'}">Got wrong (${nWrong})</button>
+      <button type="button" data-qfilter="all" aria-pressed="${show === 'all'}">All (${items.length})</button></div>` : ''}
+    <ol class="pp-qlist" data-show="${show}">${[...items.filter(it => !it.x.ok), ...items.filter(it => it.x.ok)].map(row).join('')}</ol>
+    ${nWrong && !anyYours ? `<div class="pp-qnote small">${esc(S.first)}'s own answers are kept from 17 Dec 2026, so they show on quizzes after that.</div>` : ''}
+    ${quizActions(s)}`;
+}
+// Under the questions: this topic in Subjects and topics, and Boost when it's shaky
+function quizActions(s) {
+  const review = isReview(s);
+  const one = !review && s.groupId && s.subjectId && s.topicId && !(s.tids && s.tids.length > 1);
+  let boost = '';
+  if (one && (s.pct || 0) < 70) {
+    const key = topicKey(s.groupId, s.subjectId, s.topicId);
+    const inBoost = fixTopics(S.profile).some(t => !t.fixed && t.key === key);
+    const name = String(s.topic || '').replace(/^\d+ of \d+ topics?: /, '');
+    boost = inBoost ? `<span class="pp-boostbtn in">🚀 In the boost</span>`
+      : `<button type="button" class="btn btn-secondary" data-boost-topic="${esc(key)}" data-boost-name="${esc(name)}" data-boost-subject="${esc(s.subject || '')}">🚀 Boost ${esc(name)}</button>`;
+  }
+  const subj = !review && s.subject ? `<button type="button" class="btn btn-secondary" data-qsubjects>See all of ${esc(s.subject)}</button>` : '';
+  return boost || subj ? `<div class="pp-qacts">${boost}${subj}</div>` : '';
+}
+// Open the quiz's subject (and topic) on the Subjects and topics tab
+function openSubjectRow(s) {
+  setTimeout(() => {
+    const rows = [...S.root.querySelectorAll('#subjects details.subject-row')];
+    const r = rows.find(d => (d.querySelector('.subject-name')?.firstChild?.textContent || '').trim() === s.subject);
+    if (!r) return;
+    r.open = true;
+    const t = s.topicId && [...r.querySelectorAll('details.tr-topic[data-qpath]')].find(d => d.dataset.qpath.includes(`/topics/${s.topicId}/`));
+    if (t) t.open = true;
+    (t || r).scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, 60);
 }
 
 /* ── Rewards tab (top): level, streaks, friends ────────────── */
@@ -722,7 +874,7 @@ function rewardsTopHtml() {
 function mountFriends() {
   const box = S.root.querySelector('#pp-friends'), none = S.root.querySelector('#pp-nofriends');
   const uid = S.uid;
-  import('./friends.js?v=20261217v')
+  import('./friends.js?v=20261217w')
     .then(m => m.mountParentFriends(box, { studentId: uid, first: S.first, toast: S.ctx.act.toast }))
     .then(() => { if (S && S.uid === uid && none) none.hidden = !!box.innerHTML.trim(); })
     .catch(e => console.warn('Friends', e.message));
@@ -736,7 +888,7 @@ async function loadPackKinds() {
   const classIds = new Set(Object.values(p.classPacks || {}).flat());
   const ids = new Set([...(p.packIds || []), ...(p.groupIds || []), ...classIds, ...(p.myPackId ? [p.myPackId] : []),
     ...(p.sessions || []).map(x => x && x.groupId).filter(Boolean)]);
-  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217v'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217w'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   const out = {};
   await Promise.all([...ids].map(async id => {
     const sn = await fs.getDoc(fs.doc(db, 'content', id)).catch(() => null);
@@ -946,6 +1098,41 @@ function addCss() {
 .pp-sessions { max-height: none; }
 .pp-sessions .session-row[hidden] { display: none; }
 .pp-sessions .st-toggle { align-self: flex-start; }
+.pp-qrow { cursor: pointer; transition: background .15s, box-shadow .15s; }
+.pp-qrow:hover { background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface-2)); }
+.pp-qrow:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.pp-qgo { margin-left: 10px; color: var(--color-text-muted); font-weight: 400; }
+.pp-qover { position: fixed; inset: 0; z-index: 210; background: rgba(0,0,0,.45); display: flex; align-items: flex-start; justify-content: center; padding: 5vh 16px 16px; }
+.pp-qbox { background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); border-radius: var(--radius-card); width: 100%; max-width: 640px; max-height: 90vh; max-height: 90dvh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+.pp-qhead { display: flex; align-items: flex-start; gap: 14px; padding: 18px 20px 14px; border-bottom: 1px solid var(--color-border); }
+.pp-qhead > div:first-child { flex: 1; min-width: 0; }
+.pp-qtitle { font: 700 1.05rem var(--font-ui); }
+.pp-qmeta { font-size: .84rem; color: var(--color-text-muted); margin-top: 3px; }
+.pp-qx { background: none; border: 0; color: var(--color-text-muted); cursor: pointer; padding: 2px; display: inline-flex; }
+.pp-qx svg { width: 20px; height: 20px; }
+.pp-qbody { overflow-y: auto; padding: 14px 20px 18px; }
+.pp-qfilters { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--color-surface-2); margin-bottom: 12px; }
+.pp-qfilters button { border: 0; background: none; border-radius: 999px; padding: 5px 12px; font: 600 .8rem var(--font-ui); color: var(--color-text-muted); cursor: pointer; }
+.pp-qfilters button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.pp-qlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pp-qlist[data-show="wrong"] .is-ok { display: none; }
+.pp-q { display: flex; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--color-surface-2); }
+.pp-qmark { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .8rem; }
+.pp-qmark.ok { background: rgba(14,159,110,.14); color: #0b7a55; }
+.pp-qmark.no { background: rgba(220,38,38,.12); color: #b91c1c; }
+.pp-qtopic { font: 600 .72rem var(--font-ui); text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-muted); margin-bottom: 2px; }
+.pp-qq { font-weight: 600; line-height: 1.4; }
+.pp-qgone { font-weight: 400; color: var(--color-text-muted); }
+.pp-qa { font-size: .88rem; margin-top: 6px; line-height: 1.4; }
+.pp-qa span { font: 600 .74rem var(--font-ui); color: var(--color-text-muted); margin-right: 4px; }
+.pp-qright { color: #0b7a55; }
+.pp-qpairs { margin: 6px 0 0; padding-left: 18px; font-size: .86rem; color: #0b7a55; }
+.pp-qwhy { font-size: .85rem; color: var(--color-text-muted); margin-top: 6px; line-height: 1.45; }
+.pp-qhint { font-size: .8rem; color: var(--color-text-muted); margin-top: 6px; }
+.pp-qnote { font-size: .88rem; color: var(--color-text-muted); }
+.pp-qnote.small { font-size: .8rem; margin-top: 12px; }
+.pp-qacts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+@media (max-width: 600px) { .pp-qover { padding: 12px 8px; } .pp-qbox { max-height: calc(100dvh - 24px); } .pp-qhead { padding: 14px 14px 12px; } .pp-qbody { padding: 12px 14px 16px; } }
 @media (max-width: 680px) {
   .pp h1 { font-size: 1.5rem; }
   .pp-actions { width: 100%; }

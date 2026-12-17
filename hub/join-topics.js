@@ -20,9 +20,9 @@
 // split can be undone in one go.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261217v';
-import { logEvent } from './log.js?v=20261217v';
-import { inOrder } from './order.js?v=20261217v';
+import { db } from './firebase-config.js?v=20261217w';
+import { logEvent } from './log.js?v=20261217w';
+import { inOrder } from './order.js?v=20261217w';
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, deleteField, writeBatch,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
