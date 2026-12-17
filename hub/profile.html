@@ -49,13 +49,6 @@
       display: flex; align-items: center; justify-content: center;
       font-size: 2rem; font-weight: 800; position: relative;
     }
-    .profile-avatar-level {
-      position: absolute; bottom: -4px; right: -4px;
-      background: var(--color-primary); color: var(--color-on-primary);
-      border-radius: var(--radius-pill); padding: 2px 7px;
-      font-family: var(--font-ui); font-size: 0.68rem; font-weight: 800;
-      border: 2px solid var(--color-bg);
-    }
     .profile-info { flex: 1; }
     .profile-title { font-family: var(--font-ui); font-size: 0.85rem; font-weight: 700; color: var(--color-primary); margin: -2px 0 6px; letter-spacing: .02em; }
     .profile-avatar.lp { background: none !important; box-shadow: none !important; }
@@ -195,7 +188,6 @@
   <div class="profile-hero">
     <div class="profile-avatar" id="profile-avatar">
       <span id="avatar-initials">?</span>
-      <div class="profile-avatar-level" id="avatar-level">1</div>
     </div>
     <div class="profile-info">
       <div class="profile-name" id="profile-name">Loading…</div>
@@ -599,8 +591,7 @@ requireAuth(async (user, profile) => {
   const drawHero = () => {
     avatarEl.classList.add('lp');
     avatarEl.innerHTML = avatarHtml({ size: 80, initials: esc(initials), colour: themeColour(profile.theme),
-      rankColour: current.rank ? current.colour : null, picture: limpetIsPicture(profile, look), limpet: wornLimpet(profile, current.level, perks) })
-      + `<div class="profile-avatar-level" id="avatar-level"${current.rank ? ` style="background:${current.colour};color:#fff"` : ''}>${current.level}</div>`;
+      rankColour: current.rank ? current.colour : null, picture: limpetIsPicture(profile, look), limpet: wornLimpet(profile, current.level, perks) });
     const t = titleText(profile, current.level, perks), tEl = document.getElementById('profile-title');
     tEl.textContent = t; tEl.hidden = !t;
   };
@@ -610,7 +601,7 @@ requireAuth(async (user, profile) => {
   // Hero info
   document.getElementById('profile-name').textContent = profile.name || 'Student';
   document.getElementById('profile-level-badge').textContent = current.icon;
-  document.getElementById('profile-level-name').textContent = current.name;
+  document.getElementById('profile-level-name').textContent = `Level ${current.level} · ${current.name}`;
   setTimeout(() => { document.getElementById('xp-bar-fill').style.width = progress + '%'; }, 200);
   document.getElementById('xp-bar-left').textContent = next
     ? `${xpIntoLevel} / ${xpNeeded} XP to ${next.name}`
