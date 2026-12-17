@@ -10,17 +10,18 @@
 // reuse the student's own Progress sections (stats.js), moved into place.
 // ============================================================
 
-import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217d';
-import { getLevelInfo, badgeProgress } from './gamification.js?v=20261217d';
-import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217d';
-import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217d';
-import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217d';
-import { dueEntries } from './srs.js?v=20261217d';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary } from './fix-tests.js?v=20261217d';
+import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217e';
+import { getLevelInfo, badgeProgress } from './gamification.js?v=20261217e';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217e';
+import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217e';
+import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217e';
+import { dueEntries } from './srs.js?v=20261217e';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261217e';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
   { id: 'subjects', label: 'Subjects and topics', icon: 'library' },
+  { id: 'boost', label: '🚀 Boost', icon: 'rocket' },               // Boost weaker areas (fix-tests.js), Dec 2026
   { id: 'tests', label: 'Tests', icon: 'file-text' },
   { id: 'activity', label: 'Activity', icon: 'clock' },
   { id: 'rewards', label: 'Rewards', icon: 'award' },
@@ -91,7 +92,11 @@ function render() {
     <section class="pp-panel" role="tabpanel" id="pppanel-subjects" aria-labelledby="pptab-subjects" hidden>
       <p class="pp-intro">How each subject is going, with time spent and the score trend. Open a subject to see its topics, weakest first, and the questions most often got wrong. <button type="button" class="pp-edit" data-manage="packs">Change revision packs</button></p>
     </section>
-    <section class="pp-panel" role="tabpanel" id="pppanel-tests" aria-labelledby="pptab-tests" hidden><div id="pp-fix"></div>${testsTopHtml()}</section>
+    <section class="pp-panel" role="tabpanel" id="pppanel-boost" aria-labelledby="pptab-boost" hidden>
+      <p class="pp-intro">Put weaker areas first for the next few days or weeks: the weak spots from marked tests, the weakest topics from quizzes, whole subjects or topics you pick. They come first in ${esc(first)}'s Today's plan, straight after reviews.</p>
+      <div id="pp-fix"></div>
+    </section>
+    <section class="pp-panel" role="tabpanel" id="pppanel-tests" aria-labelledby="pptab-tests" hidden><div id="pp-boostlink"></div>${testsTopHtml()}</section>
     <section class="pp-panel" role="tabpanel" id="pppanel-activity" aria-labelledby="pptab-activity" hidden>
       <div class="plan-week" id="pp-plan"></div>
     </section>
@@ -148,6 +153,9 @@ function render() {
   });
   root.addEventListener('click', e => {
     const go = e.target.closest('[data-go]'); if (go) { e.preventDefault(); goTab(go.dataset.go); window.scrollTo(0, 0); return; }
+    if (e.target.closest('[data-boost-open]')) { openBoost(true); return; }
+    const bt = e.target.closest('[data-boost-topic]'); if (bt) { e.preventDefault(); e.stopPropagation(); boostTopic(bt); return; }
+    if (e.target.closest('[data-act-nudge-boost]')) { const nx = nextFixStep(S.profile); ctx.act.nudge(S.uid, nx ? `Got 10 minutes for ${nx.t.name} (Boost weaker areas) today?` : 'Got 15 minutes to boost one of your weaker areas?'); return; }
     const w = e.target.closest('[data-week]'); if (w && !w.disabled) { S.week = Math.max(0, Math.min(maxWeeksBack(), S.week + Number(w.dataset.week))); renderWeek(); return; }
     const n = e.target.closest('[data-nudge]'); if (n) { ctx.act.nudge(S.uid, n.dataset.nudge || ''); return; }
     if (e.target.closest('[data-hide-next]')) { S.hideNext = true; root.querySelector('#pp-next')?.remove(); return; }
@@ -183,7 +191,7 @@ function overviewHtml() {
   return `<div class="pp-grid">
       <div class="pp-card pp-week" id="pp-week" aria-live="polite"></div>
       ${goingHtml()}
-      ${attentionHtml()}
+      <div class="pp-col">${attentionHtml()}<div id="pp-boostcard">${boostOverviewHtml()}</div></div>
     </div>
     ${nextStepHtml()}
     <div class="pp-row">
@@ -383,14 +391,6 @@ function attentionItems() {
   const quiet = Object.entries(lastBy).filter(([, t]) => t >= now - 60 * DAY && t < now - 10 * DAY).sort((a, b) => a[1] - b[1])[0];
   if (quiet && off !== null && off < 10) { const d = Math.floor((now - quiet[1]) / DAY);
     items.push({ p: 3, kind: 'subject', text: `<b>${esc(quiet[0])}</b> not practised for ${d} days.`, nudge: `Got 10 minutes for some ${quiet[0]} later?` }); }
-  // Fix my tests: topics from marked papers still to put right
-  const fx = fixTopics(profile), fs = fixSummary(fx);
-  const toTests = `<a href="#progress/${esc(S.uid)}/tests" data-go="tests" class="pp-link">${deepDive(profile) ? 'See the boost' : 'Choose what to boost'}</a>`;
-  if (deepDive(profile) && fs.total) items.push({ p: fs.fixed === fs.total ? 5 : 2.2, kind: 'fix',
-    text: fs.fixed === fs.total ? `Boosting weaker areas: all ${fs.total} topics boosted. 🎉 ${toTests}` : `Boosting weaker areas: <b>${fs.fixed} of ${fs.total}</b> topics boosted. ${toTests}`,
-    nudge: fs.fixed === fs.total ? '' : `Got 15 minutes to boost one of your weaker areas?` });
-  else if (fs.total - fs.fixed > 0) items.push({ p: 2.4, kind: 'fix',
-    text: `<b>${fs.total - fs.fixed} topic${fs.total - fs.fixed === 1 ? '' : 's'}</b> from marked tests to boost. ${toTests}` });
   // Reviews piling up
   const due = dueEntries(profile).length;
   if (due >= 10) items.push({ p: 3.5, kind: 'reviews', text: `${due} review questions are due.`, nudge: 'Got 10 minutes for your reviews later?' });
@@ -527,6 +527,103 @@ function testsTopHtml() {
   </section>`;
 }
 
+/* ── Boost on the Overview (and a line on the Tests tab) ──────
+   Running: how far it's got, today's boosts, next step. Not running: how many
+   weaker topics there are (tests now, quizzes once loaded), and a way in. */
+const dayShort = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+function boostOverviewHtml() {
+  const { profile, first } = S, F = esc(first);
+  const dive = deepDive(profile);
+  const list = fixTopics(profile), sum = fixSummary(list);
+  if (dive) {
+    const n = perDay(profile), did = boostedTodayList(profile).length;
+    const nx = nextFixStep(profile);
+    const today = n === Infinity ? `${did} boosted today` : `${Math.min(did, n)} of ${n} done today`;
+    return `<div class="pp-card pp-boost">
+      <div class="pp-card-h"><div class="pp-card-k">🚀 Boost weaker areas</div><a href="#progress/${esc(S.uid)}/boost" data-go="boost" class="pp-link">See the boost <i data-icon="arrow-right"></i></a></div>
+      <div class="pp-boost-h">${F} is boosting ${sum.total} topic${sum.total === 1 ? '' : 's'}${dive.until ? ` until ${esc(dayShort(dive.until))}` : ''}</div>
+      <div class="pp-boost-bar" role="img" aria-label="${sum.fixed} of ${sum.total} boosted"><i style="width:${sum.total ? Math.max(3, Math.round(sum.fixed / sum.total * 100)) : 0}%"></i></div>
+      <div class="pp-line"><b>${sum.fixed} of ${sum.total} boosted</b> · ${esc(perDayText(profile))} · ${esc(today)}${nx ? `<br>Next: ${esc(nx.title)}${nx.t.subject ? ` (${esc(nx.t.subject)})` : ''}` : ''}</div>
+      <div class="pp-btns"><button type="button" class="btn btn-secondary" data-boost-open="setup">Change what's boosted</button>${sum.fixed < sum.total ? `<button type="button" class="btn btn-ghost" data-act-nudge-boost>💬 Nudge ${F}</button>` : ''}</div>
+    </div>`;
+  }
+  const testN = list.filter(t => !t.fixed).length;
+  return `<div class="pp-card pp-boost pp-boost-off">
+      <div class="pp-card-k">🚀 Boost weaker areas</div>
+      <div class="pp-boost-h">Put ${F}'s weaker areas first for the next few days</div>
+      <div class="pp-line" id="pp-boost-found">${testN ? `<b>${testN}</b> weaker topic${testN === 1 ? '' : 's'} from marked tests. ` : ''}<span class="pp-muted">Checking quiz results…</span></div>
+      <div class="pp-btns"><button type="button" class="btn btn-primary" data-boost-open="setup">Choose what to boost</button></div>
+    </div>`;
+}
+// Not running: count the weak quiz topics once the subjects load (the same read the form uses)
+function fillBoostFound() {
+  const el = S.root.querySelector('#pp-boost-found'); if (!el) return;
+  const uid = S.uid;
+  loadBoostChoices(S.profile).then(subs => {
+    if (!S || S.uid !== uid) return;
+    const el2 = S.root.querySelector('#pp-boost-found'); if (!el2) return;
+    const testN = fixTopics(S.profile).filter(t => !t.fixed).length;
+    const w = subs.reduce((a, s) => a + s.topics.filter(t => t.status === 'focus').length, 0);
+    const g = subs.reduce((a, s) => a + s.topics.filter(t => t.status === 'getting').length, 0);
+    const bits = [testN ? `<b>${testN}</b> from marked tests` : '', w ? `<b>${w}</b> "Work on this"` : '', g ? `<b>${g}</b> "Getting there"` : ''].filter(Boolean);
+    el2.innerHTML = bits.length ? `Weaker topics found: ${bits.join(', ')}. Choose which to put first, for how long and how many a day.`
+      : `No weaker topics showing yet. You can still choose subjects or topics to put first.`;
+  }).catch(() => { el.querySelector('.pp-muted')?.remove(); });
+}
+function renderBoostBits() {
+  const card = S.root.querySelector('#pp-boostcard'); if (card) card.innerHTML = boostOverviewHtml();
+  fillBoostFound();
+  const link = S.root.querySelector('#pp-boostlink');
+  if (link) {
+    const dive = deepDive(S.profile), sum = fixSummary(fixTopics(S.profile));
+    link.innerHTML = `<div class="pp-boostline">🚀 <span>${dive ? `Boosting ${sum.total} topic${sum.total === 1 ? '' : 's'}: ${sum.fixed} boosted so far.` : sum.total ? `${sum.total} weaker topic${sum.total === 1 ? '' : 's'} from marked tests to boost.` : 'Put weaker areas first with Boost.'}</span> <a href="#progress/${esc(S.uid)}/boost" data-go="boost" class="pp-link">${dive ? 'See the boost' : 'Choose what to boost'} <i data-icon="arrow-right"></i></a></div>`;
+  }
+  markSubjectTopics();
+}
+// Open the Boost tab, with the form open if asked
+function openBoost(setup) {
+  goTab('boost'); window.scrollTo(0, 0);
+  if (setup) setTimeout(() => { if (!S.root.querySelector('#pp-fix .fx-setup')) S.root.querySelector('#pp-fix [data-fx-setup]')?.click(); }, 50);
+}
+
+/* ── Subjects tab: a Boost button on weaker topics ───────────
+   Topic rows (stats.js) carry content/<pack>/subjects/<subject>/topics/<topic>/questions.
+   Under 70% recently: add it to the boost (or start one with it, a week, 2 a day). */
+function markSubjectTopics() {
+  const dive = deepDive(S.profile);
+  const inBoost = new Set(fixTopics(S.profile).filter(t => !t.fixed).map(t => t.key));
+  S.root.querySelectorAll('#subjects details.tr-topic[data-qpath]').forEach(d => {
+    const m = d.dataset.qpath.match(/^content\/([^/]+)\/subjects\/([^/]+)\/topics\/([^/]+)\/questions$/); if (!m) return;
+    const key = topicKey(m[1], m[2], m[3]);
+    const pct = parseInt(d.querySelector('.tr-topic-stats > span')?.textContent || '100', 10);
+    d.querySelector('.pp-boostbtn')?.remove();
+    const sum = d.querySelector('summary .tr-topic-stats'); if (!sum) return;
+    if (inBoost.has(key)) sum.insertAdjacentHTML('beforeend', `<span class="pp-boostbtn in" title="In the boost">🚀 In the boost</span>`);
+    else if (pct < 70) sum.insertAdjacentHTML('beforeend', `<button type="button" class="pp-boostbtn" data-boost-topic="${esc(key)}" title="${dive ? 'Add this topic to the boost' : 'Start a boost with this topic'}">🚀 Boost</button>`);
+  });
+}
+async function boostTopic(btn) {
+  const [packId, subjectId, id] = btn.dataset.boostTopic.split('~');
+  const row = btn.closest('details.tr-topic'), subjRow = btn.closest('details.subject-row');
+  const name = row?.querySelector('.tr-topic-name')?.textContent || 'Topic';
+  const subject = (subjRow?.querySelector('.subject-name')?.firstChild?.textContent || '').trim();
+  const dive = deepDive(S.profile);
+  const pick = { packId, subjectId, subject, id, name, src: 'topic', by: 'parent', at: Date.now() };
+  if (!dive && !confirm(`Start a boost with ${name}? It comes first in ${S.first}'s Today's plan for a week, 2 topics a day. You can add more and change the dates on the Boost tab.`)) return;
+  btn.disabled = true;
+  try {
+    if (dive) {
+      // Added to the boost as it is (who set it, dates and tests stay the same)
+      await saveBoost(S.uid, S.profile, { picks: [...(dive.picks || []), pick], mode: 'add', by: 'parent' });
+    } else {
+      const d = new Date(Date.now() + 7 * DAY), iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      await saveBoost(S.uid, S.profile, { picks: [pick], allTests: false, keys: [], until: iso, by: 'parent', byName: S.ctx.parentName || '', perDay: 2 });
+    }
+    S.ctx.act.toast(`${name} added to ${S.first}'s boost`, 'success');
+    renderFix();
+  } catch (e) { btn.disabled = false; S.ctx.act.toast('Could not save. Please try again.', 'error'); }
+}
+
 /* ── Tests tab: Fix my tests (fix-tests.js) ─────────────────
    The weak topics from marked papers, how far each has got, and the
    deep dive the parent can start, change or end. Practice questions
@@ -538,6 +635,7 @@ function renderFix() {
   const canWrite = S.ctx.act.writeQuestions ? t => S.packs?.[t.packId]?.k === 'mine' : null;
   const html = fixCardHtml(S.profile, { adult: true, first: S.first, canWrite, studentUid: S.uid });
   box.innerHTML = html;
+  renderBoostBits();
   wireFixCard(box, { uid: S.uid, profile: S.profile, adult: true, first: S.first, by: 'parent', byName: S.ctx.parentName || '', toast: S.ctx.act.toast,
     onChange: () => renderFix(),
     onNudge: t => {
@@ -623,7 +721,7 @@ function rewardsTopHtml() {
 function mountFriends() {
   const box = S.root.querySelector('#pp-friends'), none = S.root.querySelector('#pp-nofriends');
   const uid = S.uid;
-  import('./friends.js?v=20261217d')
+  import('./friends.js?v=20261217e')
     .then(m => m.mountParentFriends(box, { studentId: uid, first: S.first, toast: S.ctx.act.toast }))
     .then(() => { if (S && S.uid === uid && none) none.hidden = !!box.innerHTML.trim(); })
     .catch(e => console.warn('Friends', e.message));
@@ -637,7 +735,7 @@ async function loadPackKinds() {
   const classIds = new Set(Object.values(p.classPacks || {}).flat());
   const ids = new Set([...(p.packIds || []), ...(p.groupIds || []), ...classIds, ...(p.myPackId ? [p.myPackId] : []),
     ...(p.sessions || []).map(x => x && x.groupId).filter(Boolean)]);
-  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217d'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217e'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   const out = {};
   await Promise.all([...ids].map(async id => {
     const sn = await fs.getDoc(fs.doc(db, 'content', id)).catch(() => null);
@@ -725,6 +823,20 @@ function addCss() {
 .pp-intro { color: var(--color-text-muted); font-size: .9rem; margin: 0; }
 .pp-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-shadow: var(--shadow-card); }
 .pp-card-k { font-size: .8rem; font-weight: 700; color: var(--color-text-muted); }
+.pp-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.pp-col > * { min-width: 0; }
+.pp-boost { border-left: 4px solid var(--color-primary); }
+.pp-boost .pp-btns .btn { padding: 8px 14px; font-size: .86rem; }
+.pp-boost .pp-card-k { color: var(--color-primary); }
+.pp-boost .pp-card-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pp-boost-h { font-family: var(--font-heading); font-weight: 800; font-size: 1.08rem; color: var(--color-text); }
+.pp-boost-bar { height: 8px; border-radius: 4px; background: var(--color-surface-2); overflow: hidden; }
+.pp-boost-bar i { display: block; height: 100%; background: var(--color-success, #0e9f6e); border-radius: 4px; }
+.pp-boost .pp-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.pp-boostline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 12px 16px; margin: 0 0 16px; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); font-size: .9rem; }
+.pp-boostbtn { margin-left: 8px; font: 700 .74rem var(--font-ui); padding: 3px 10px; border-radius: 999px; border: 1px solid var(--color-primary); color: var(--color-primary); background: var(--color-surface); cursor: pointer; white-space: nowrap; }
+.pp-boostbtn:hover { background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface)); }
+.pp-boostbtn.in { border-color: transparent; background: var(--color-surface-2); color: var(--color-text-muted); cursor: default; }
 .pp-card-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .pp-card-h h2 { font-family: var(--font-heading); font-size: 1.05rem; margin: 0; }
 .pp-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 14px; align-items: start; }
