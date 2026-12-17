@@ -10,13 +10,13 @@
 // reuse the student's own Progress sections (stats.js), moved into place.
 // ============================================================
 
-import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217u';
-import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261217u';
-import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217u';
-import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217u';
-import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217u';
-import { dueEntries } from './srs.js?v=20261217u';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261217u';
+import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217v';
+import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261217v';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217v';
+import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217v';
+import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217v';
+import { dueEntries } from './srs.js?v=20261217v';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261217v';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -722,7 +722,7 @@ function rewardsTopHtml() {
 function mountFriends() {
   const box = S.root.querySelector('#pp-friends'), none = S.root.querySelector('#pp-nofriends');
   const uid = S.uid;
-  import('./friends.js?v=20261217u')
+  import('./friends.js?v=20261217v')
     .then(m => m.mountParentFriends(box, { studentId: uid, first: S.first, toast: S.ctx.act.toast }))
     .then(() => { if (S && S.uid === uid && none) none.hidden = !!box.innerHTML.trim(); })
     .catch(e => console.warn('Friends', e.message));
@@ -736,7 +736,7 @@ async function loadPackKinds() {
   const classIds = new Set(Object.values(p.classPacks || {}).flat());
   const ids = new Set([...(p.packIds || []), ...(p.groupIds || []), ...classIds, ...(p.myPackId ? [p.myPackId] : []),
     ...(p.sessions || []).map(x => x && x.groupId).filter(Boolean)]);
-  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217u'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217v'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   const out = {};
   await Promise.all([...ids].map(async id => {
     const sn = await fs.getDoc(fs.doc(db, 'content', id)).catch(() => null);

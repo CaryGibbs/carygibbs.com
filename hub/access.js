@@ -8,9 +8,9 @@
 // made it, so they and their students use all of it.
 // ============================================================
 
-import { hasPlus, hasRole, isPreview } from './auth.js?v=20261217u';
-import { logEvent } from './log.js?v=20261217u';
-import { showPlusUpsell } from './plus.js?v=20261217u';
+import { hasPlus, hasRole, isPreview } from './auth.js?v=20261217v';
+import { logEvent } from './log.js?v=20261217v';
+import { showPlusUpsell } from './plus.js?v=20261217v';
 
 export const isPlusOnly = topic => topic?.plusOnly === true;
 // Locked for this person: a Plus only topic and they don't have Plus

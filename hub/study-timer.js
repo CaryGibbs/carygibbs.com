@@ -7,10 +7,10 @@
 // copy), and every 5 minutes earns XP and updates the streak.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261217u';
-import { isPreview, isStudent } from './auth.js?v=20261217u';
-import { logEvent } from './log.js?v=20261217u';
-import { awardXp, repairOffer, loadStreakSettings } from './gamification.js?v=20261217u';
+import { db } from './firebase-config.js?v=20261217v';
+import { isPreview, isStudent } from './auth.js?v=20261217v';
+import { logEvent } from './log.js?v=20261217v';
+import { awardXp, repairOffer, loadStreakSettings } from './gamification.js?v=20261217v';
 import { doc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const IDLE_MS  = 2 * 60 * 1000;   // no activity for this long = paused
@@ -30,7 +30,7 @@ export function startStudyTimer({ user, profile, subjectId, subjectName, onBadge
   state = { user, profile, subjectId, subjectName, onBadges, pending: 0, xpBank: 0, lastActive: Date.now(), lastTick: Date.now(), lastFlush: Date.now() };
 
   const active = () => { state.lastActive = Date.now(); };
-  ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev =>
+  ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(ev =>
     window.addEventListener(ev, active, { passive: true, capture: true }));
 
   setInterval(() => {
