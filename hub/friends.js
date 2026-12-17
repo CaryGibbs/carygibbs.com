@@ -13,16 +13,22 @@
 //   friendCodes/{code}  { uid, first, at }        users.friendCode
 //   friends/{a_b}       { members, by, to, names, status, at, code, notifiedAt }
 //   leagueCards/{uid}   { name, pic, ini, limpet, title, level, levelName,
-//                         icon, colour, week, pts, prev, friends, at }
+//                         icon, colour, week, pts, prev, friends, at,
+//                         subj, mins }
+// Boards (Dec 2026, Milly's request): besides All subjects, a board for each
+// subject you and a friend both study, and a Time board (active minutes this
+// week, tide.js weekMinutes). Subjects are saved as scrambled keys (subjKey),
+// so the app only ever shows a friend the subjects you share. Prizes stay on
+// the All subjects board.
 //   users: leaguePearls, leagueSettled (week), leagueWins
 // ═══════════════════════════════════════════════════════════
-import { db } from './firebase-config.js?v=20261217i';
+import { db } from './firebase-config.js?v=20261217k';
 import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261217i';
-import { getLevelInfo, checkBadges } from './gamification.js?v=20261217i';
-import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261217i';
-import { mondayOf, isoDay } from './tide.js?v=20261217i';
-import { lookFor } from './looks.js?v=20261217i';
+import { workerAction } from './ai.js?v=20261217k';
+import { getLevelInfo, checkBadges } from './gamification.js?v=20261217k';
+import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261217k';
+import { mondayOf, isoDay, weekSubjectPoints, weekMinutes } from './tide.js?v=20261217k';
+import { lookFor } from './looks.js?v=20261217k';
 
 export const PRIZES = [30, 20, 10];
 export const MIN_LEAGUE = 3;
@@ -32,6 +38,30 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 const pairOf = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
 export const shortName = name => { const w = String(name || '').trim().split(/\s+/).filter(Boolean); return (w[0] || 'Student').slice(0, 20) + (w.length > 1 ? ` ${w[w.length - 1][0].toUpperCase()}` : ''); };
 const initials = name => String(name || '?').split(/\s+/).filter(Boolean).map(w => w[0]).join('').toUpperCase().slice(0, 2);
+// A subject's key on a league card: its name, tidied (no exam board, level or
+// tier, so 'GCSE Biology (AQA)' and 'Biology' match), then scrambled
+const SUBJ_NOISE = /\b(gcse|igcse|a ?levels?|as ?levels?|ks[1-5]|year ?\d+|y\d+|aqa|edexcel|pearson|ocr|wjec|eduqas|ccea|sqa|cie|cambridge|national ?5|n5|highers?|advanced|foundation|tier|paper ?\d|separate|triple)\b/g;
+export const subjName = n => String(n || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9 ]+/g, ' ').replace(SUBJ_NOISE, ' ').replace(/\s+/g, ' ').trim();
+const keyCache = {};
+export async function subjKey(name) {
+  const n = subjName(name);
+  if (!n) return '';
+  if (keyCache[n]) return keyCache[n];
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ll-subj|' + n));
+  return (keyCache[n] = Array.from(new Uint8Array(buf).slice(0, 6), b => b.toString(16).padStart(2, '0')).join(''));
+}
+// The subjects a student studies: their subject set-up, quizzes and Learn time
+export function mySubjects(profile) {
+  const names = [
+    ...(profile.studyProfile?.subjects || []).filter(x => x && x.st !== 'requested').map(x => x.s),
+    ...Object.values(profile.studySubjects || {}),
+    ...(profile.sessions || []).filter(s => s && !s.diag && (!s.review || s.reviewScope)).map(s => s.subject),
+  ];
+  const seen = new Map();
+  names.forEach(n => { const k = subjName(n); if (k && !seen.has(k)) seen.set(k, String(n).trim()); });
+  return [...seen.values()];
+}
+const minsText = m => m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
 const lastWeekOf = (now = new Date()) => mondayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7));
 export const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^FR/, 'FR-').slice(0, 8);
 
@@ -108,6 +138,15 @@ export async function saveCard(uid, profile, { pairs = [], now = new Date() } = 
   const week = mondayOf(now);
   const pts = profile.league?.week === week ? (profile.league.pts || 0) : 0;
   const mine = await getDoc(doc(db, 'leagueCards', uid)).then(d => d.exists() ? d.data() : null).catch(() => null);
+  // Subject points by scrambled key (every subject I study, 0 if none yet this week)
+  const byName = weekSubjectPoints(profile, now);
+  const subj = {};
+  for (const n of mySubjects(profile).slice(0, 30)) {
+    const k = await subjKey(n);
+    if (!k || Object.keys(subj).length >= 20 && !(k in subj)) continue;
+    const p = Object.entries(byName).filter(([x]) => subjName(x) === subjName(n)).reduce((a, [, v]) => a + v, 0);
+    subj[k] = Math.max(subj[k] || 0, Math.min(1050, p));
+  }
   const card = {
     name: shortName(profile.name), ini: initials(profile.name),
     pic: limpetIsPicture(profile, lookFor(profile)),
@@ -117,6 +156,7 @@ export async function saveCard(uid, profile, { pairs = [], now = new Date() } = 
     week, pts: Math.min(1050, pts),
     prev: mine && mine.week && mine.week !== week ? { week: mine.week, pts: mine.pts || 0 } : (mine?.prev || null),
     friends: pairs.filter(p => p.status === 'accepted' || p.status === 'pending').map(p => p.members.find(m => m !== uid)).slice(0, 60),
+    subj, mins: Math.min(1260, weekMinutes(profile, now)),
   };
   delete card.limpet.on;
   const same = mine && JSON.stringify({ ...mine, at: 0 }) === JSON.stringify({ ...card, at: 0 });
@@ -166,7 +206,7 @@ const CSS = `
 .fl-acts .btn { padding: 6px 12px; font-size: 0.82rem; }
 .fl-sub { font-size: 0.82rem; color: var(--color-text-muted); margin: 0 0 10px; }
 .fl-table { display: grid; gap: 6px; }
-.fl-row { display: grid; grid-template-columns: 28px 40px 1fr auto auto; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: var(--color-surface-2); }
+.fl-row { display: grid; grid-template-columns: 28px 40px 1fr auto auto auto; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: var(--color-surface-2); }
 .fl-row.me { outline: 2px solid var(--color-primary); }
 .fl-place { font-family: var(--font-ui); font-weight: 800; text-align: center; color: var(--color-text-muted); }
 .fl-row.p1 .fl-place { color: #c99200; } .fl-row.p2 .fl-place { color: #7d8b99; } .fl-row.p3 .fl-place { color: #b0703c; }
@@ -176,6 +216,7 @@ const CSS = `
 .fl-lvl { font-size: 0.78rem; color: var(--color-text-muted); white-space: nowrap; }
 .fl-pts { font-family: var(--font-heading); font-weight: 800; font-size: 1rem; text-align: right; min-width: 52px; }
 .fl-pts small { display: block; font-size: 0.68rem; font-weight: 600; color: var(--color-text-muted); }
+.fl-pts.dim { font-size: 0.86rem; color: var(--color-text-muted); font-weight: 700; min-width: 48px; }
 .fl-req { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px dashed var(--color-border); margin-bottom: 6px; font-size: 0.88rem; }
 .fl-req span { flex: 1; }
 .fl-req .btn { padding: 5px 12px; font-size: 0.8rem; }
@@ -195,26 +236,33 @@ const CSS = `
 .fl-found { min-height: 1.4em; margin-top: 8px; font-size: 0.88rem; color: var(--color-text-muted); }
 .fl-found.ok { color: var(--color-success, #2e9e6a); }
 .fl-found.bad { color: var(--color-danger, #c0392b); }
+.fl-boards { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; margin-bottom: 4px; scrollbar-width: none; }
+.fl-boards::-webkit-scrollbar { display: none; }
+.fl-chip { flex: 0 0 auto; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); border-radius: 999px; padding: 5px 12px; font-family: var(--font-ui); font-weight: 700; font-size: 0.8rem; cursor: pointer; white-space: nowrap; }
+.fl-chip[aria-pressed="true"] { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
 .fl-won { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #ffcf3f 22%, var(--color-surface)); margin-bottom: 10px; font-family: var(--font-ui); font-weight: 700; font-size: 0.9rem; }
-@media (max-width: 560px) { .fl-row { grid-template-columns: 24px 36px 1fr auto; } .fl-lvl { display: none; } }
+@media (max-width: 560px) { .fl-row { grid-template-columns: 24px 36px 1fr auto auto; gap: 8px; } .fl-lvl { display: none; } }
 `;
 function cardAvatar(card, size = 36) {
   return avatarHtml({ size, initials: esc(card.ini || '?'), colour: '#4aa3df', rankColour: card.colour || null, picture: card.pic !== false, limpet: { ...DEFAULT_LIMPET, ...(card.limpet || {}) } });
 }
-function rowHtml(r, me) {
+// Every row shows points and active study time; the one being ranked is bold
+function rowHtml(r, me, byTime = false) {
+  const ptsCell = `${r.pts}<small>pts</small>`, timeCell = `${minsText(r.mins || 0)}<small>studied</small>`;
   const c = r.card || {};
   return `<div class="fl-row${r.uid === me ? ' me' : ''} p${r.place}">
     <span class="fl-place">${r.place === 1 && r.pts ? '👑' : r.place}</span>
     ${cardAvatar(c)}
     <span class="fl-name"><b>${esc(r.uid === me ? `${c.name || 'You'} (you)` : c.name || r.fallback || 'A friend')}</b>${c.title ? `<small>${esc(c.title)}</small>` : ''}</span>
     <span class="fl-lvl">${esc(c.icon || '')} ${c.levelName ? esc(c.levelName) : ''}${c.level ? ` · L${c.level}` : ''}</span>
-    <span class="fl-pts">${r.pts}<small>pts</small></span>
+    <span class="fl-pts${byTime ? ' dim' : ''}">${ptsCell}</span>
+    <span class="fl-pts${byTime ? '' : ' dim'}">${timeCell}</span>
   </div>`;
 }
 
 export async function mountFriendsLeague(box, { uid, profile, preview = false, toast = () => {}, onPearls = () => {}, onSummary = () => {} }) {
   if (!document.getElementById('fl-css')) document.head.insertAdjacentHTML('beforeend', `<style id="fl-css">${CSS}</style>`);
-  let manage = false, won = null;
+  let manage = false, won = null, board = 'all';
   const week = mondayOf();
 
   // A friend link waiting from before sign-in
@@ -248,11 +296,44 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
     if (using && !preview) myCard = await saveCard(uid, profile, { pairs }).catch(e => { console.warn('League card', e.message); return null; });
     const cards = await friendCards(friendIds);
     if (!preview && friendIds.length) won = won || await settle(uid, profile, cards, friendIds).catch(e => { console.warn('League prize', e.message); return null; });
-    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261217i').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
+    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261217k').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
     const me = myCard || { name: shortName(profile.name), pts: profile.league?.week === week ? profile.league.pts : 0 };
     const rows = ranked([{ uid, name: me.name, pts: me.pts || 0, card: myCard || me },
       ...friendIds.map(id => ({ uid: id, name: cards[id]?.name || '', fallback: pairs.find(p => p.members.includes(id))?.names?.[id], pts: ptsFor(cards[id], week), card: cards[id] }))]);
     const pairOfId = id => pairs.find(p => p.members.includes(id) && p.status === 'accepted');
+    // Boards: All subjects, each subject I share with at least one friend, Time
+    const thisWeek = c => c && c.week === week;
+    const shared = [];
+    for (const n of mySubjects(profile)) {
+      const k = await subjKey(n);
+      if (k && !shared.some(x => x.k === k) && friendIds.some(id => cards[id]?.subj && k in cards[id].subj)) shared.push({ k, name: n });
+    }
+    shared.sort((a, b) => a.name.localeCompare(b.name));
+    if (board !== 'all' && board !== 'time' && !shared.some(x => x.k === board)) board = 'all';
+    const subjNow = shared.find(x => x.k === board);
+    const myMins = myCard?.mins ?? Math.min(1260, weekMinutes(profile));
+    const minsOf = r => r.uid === uid ? myMins : thisWeek(r.card) ? (r.card.mins || 0) : 0;
+    let boardRows = rows.map(r => ({ ...r, mins: minsOf(r) }));
+    if (board === 'time') {
+      // rank by minutes, then put the points back for display
+      boardRows = ranked(boardRows.map(r => ({ ...r, pts: r.mins, ptsReal: r.pts })));
+      boardRows.forEach(r => { r.pts = r.ptsReal; });
+    } else if (subjNow) {
+      const mine = myCard?.subj?.[subjNow.k] || 0;
+      boardRows = ranked(boardRows.filter(r => r.uid === uid || (r.card?.subj && subjNow.k in r.card.subj))
+        .map(r => ({ ...r, pts: r.uid === uid ? mine : thisWeek(r.card) ? (r.card.subj[subjNow.k] || 0) : 0 })));
+    }
+    const chips = friendIds.length ? `<div class="fl-boards" role="group" aria-label="Which league">
+      ${[{ k: 'all', name: '🏆 All subjects' }, ...shared.map(x => ({ k: x.k, name: x.name })), { k: 'time', name: '⏱️ Most time' }]
+        .map(b => `<button class="fl-chip" data-board="${esc(b.k)}" aria-pressed="${board === b.k}">${esc(b.name)}</button>`).join('')}</div>` : '';
+    const timeNote = 'Time studied is active revision this week (quizzes, reviews and Learn); idle time doesn\'t count, and 3 hours a day at most.';
+    const subLine = board === 'time'
+      ? `Ranked by time studied this week, Monday to Sunday. ${timeNote}`
+      : subjNow ? `${esc(subjNow.name)} points this week, for friends who study it too. Same points as the main league, without Tide Tasks (150 a day at most).`
+      : `This week, Monday to Sunday. Points come from correct answers, written answers, high scores, beating your best and Tide Tasks (150 a day at most). ${timeNote}`;
+    const prizeLine = board === 'all'
+      ? (rows.length >= MIN_LEAGUE ? `On Monday the top 3 win ${PRIZES.join(', ')} pearls.` : `Add ${MIN_LEAGUE - rows.length} more friend${MIN_LEAGUE - rows.length === 1 ? '' : 's'} to play for pearls (top 3 win ${PRIZES.join(', ')}).`)
+      : 'Just for bragging rights: pearls go to the All subjects league.';
     try { onSummary({ friends: friendIds.length, incoming: incoming.length, place: rows.find(r => r.uid === uid)?.place || 1, of: rows.length, pts: me.pts || 0 }); } catch (e) {}
 
     box.innerHTML = `<div class="fl">
@@ -261,13 +342,14 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
       ${won?.prize ? `<div class="fl-won">${won.place === 1 ? '👑 You won last week\'s league!' : `Last week you came ${won.place === 2 ? '2nd' : '3rd'}!`} +${won.prize} ${pearlIcon(14)} pearls</div>` : won ? `<div class="fl-won" style="background:var(--color-surface-2)">Last week you came ${won.place} of ${won.of}. New week, new chance!</div>` : ''}
       ${incoming.map(p => `<div class="fl-req"><span>👋 <b>${esc(p.names?.[p.by] || 'Someone')}</b> wants to be friends</span>${preview ? '' : `<button class="btn btn-primary" data-yes="${esc(p.id)}">Accept</button><button class="btn btn-ghost" data-no="${esc(p.id)}">No thanks</button>`}</div>`).join('')}
       ${outgoing.map(p => `<div class="fl-req"><span>⏳ Waiting for <b>${esc(p.names?.[p.to] || 'your friend')}</b> to say yes</span>${preview ? '' : `<button class="fl-x" data-cancel="${esc(p.id)}">Cancel</button>`}</div>`).join('')}
-      ${friendIds.length ? `<p class="fl-sub">This week, Monday to Sunday. Points come from correct answers, written answers, high scores, beating your best and Tide Tasks (150 a day at most).</p>
-        <div class="fl-table">${rows.map(r => rowHtml(r, uid) + (manage && r.uid !== uid ? `<div style="text-align:right;margin:-2px 4px 4px"><button class="fl-x" data-rm="${esc(pairOfId(r.uid)?.id || '')}">Remove ${esc(r.card?.name || r.fallback || 'friend')}</button></div>` : '')).join('')}</div>
-        <div class="fl-foot">${rows.length >= MIN_LEAGUE ? `On Monday the top 3 win ${PRIZES.join(', ')} pearls.` : `Add ${MIN_LEAGUE - rows.length} more friend${MIN_LEAGUE - rows.length === 1 ? '' : 's'} to play for pearls (top 3 win ${PRIZES.join(', ')}).`} Friends see your first name, limpet, level and league points, nothing else.</div>`
-      : `<p class="fl-sub">Race your friends each week. Invite friends (even if they're not on Lobe Limpet yet), or add a friend's code. Friends only see your first name, limpet, level and weekly points, and your parents are told when you add someone.</p>`}
+      ${friendIds.length ? `${chips}<p class="fl-sub">${subLine}</p>
+        <div class="fl-table">${boardRows.map(r => rowHtml(r, uid, board === 'time') + (manage && r.uid !== uid ? `<div style="text-align:right;margin:-2px 4px 4px"><button class="fl-x" data-rm="${esc(pairOfId(r.uid)?.id || '')}">Remove ${esc(r.card?.name || r.fallback || 'friend')}</button></div>` : '')).join('')}</div>
+        <div class="fl-foot">${prizeLine} Friends see your first name, limpet, level, league points, revision time, and points in subjects you both study. Nothing else.</div>`
+      : `<p class="fl-sub">Race your friends each week. Invite friends (even if they're not on Lobe Limpet yet), or add a friend's code. Friends see your first name, limpet, level, weekly points and revision time (and points in subjects you both study), and your parents are told when you add someone.</p>`}
     </div>`;
     box.querySelector('[data-fl="add"]')?.addEventListener('click', () => openAdd());
     box.querySelector('[data-fl="share"]')?.addEventListener('click', () => openShare());
+    box.querySelectorAll('[data-board]').forEach(b => b.onclick = () => { board = b.dataset.board; draw(); });
     box.querySelector('[data-fl="manage"]')?.addEventListener('click', () => { manage = !manage; draw(); });
     box.querySelectorAll('[data-yes],[data-no]').forEach(b => b.onclick = async () => {
       b.disabled = true;
@@ -304,7 +386,7 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
       <label class="fl-label" for="fl-code-in">Their friend code</label>
       <div class="fl-inrow"><span class="fl-pre">FR-</span><input id="fl-code-in" class="fl-in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AB3CD" inputmode="text"></div>
       <div class="fl-found" id="fl-found" aria-live="polite"></div>
-      <p class="fl-sub" style="margin-top:10px">Once they say yes, you'll be in each other's league. Friends see your first name, limpet, level and weekly points, nothing else, and your parents are told.</p>
+      <p class="fl-sub" style="margin-top:10px">Once they say yes, you'll be in each other's league. Friends see your first name, limpet, level, weekly points and revision time, plus points in subjects you both study. Nothing else, and your parents are told.</p>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn btn-ghost" data-a="cancel">Cancel</button><button class="btn btn-primary" data-a="send" disabled>Send friend request</button></div>`);
     const input = wrap.querySelector('#fl-code-in'), found = wrap.querySelector('#fl-found'), send = wrap.querySelector('[data-a="send"]');
     let match = null, seq = 0;
@@ -379,7 +461,7 @@ export async function mountParentFriends(box, { studentId, first = 'They', toast
   if (!pairs.length) return;
   box.innerHTML = `<div class="fl" style="margin-top:16px">
     <div class="fl-head"><span class="fl-title">👫 ${esc(first)}'s friends on Lobe Limpet</span></div>
-    <p class="fl-sub">Friends see each other's first name and initial, limpet picture, level and weekly league points. No scores, subjects or messages.</p>
+    <p class="fl-sub">Friends see each other's first name and initial, limpet picture, level, weekly league points and active revision time, plus league points in any subject they both study. No quiz scores, tests or messages, and no subjects they don't share.</p>
     ${pairs.map(p => { const other = p.members.find(m => m !== studentId); return `<div class="fl-req"><span><b>${esc(p.names?.[other] || 'A friend')}</b> ${p.status === 'pending' ? '(asked, not yet accepted)' : ''}</span>${p.status === 'accepted' ? `<button class="fl-x" data-prm="${esc(p.id)}">Remove</button>` : ''}</div>`; }).join('')}
   </div>`;
   box.querySelectorAll('[data-prm]').forEach(b => b.onclick = async () => {

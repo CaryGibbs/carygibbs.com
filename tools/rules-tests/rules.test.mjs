@@ -563,6 +563,9 @@ test('a parent of either student can see and end a friendship', async () => {
 test('another family\'s parent cannot end a friendship', async () => { await seedFriends('accepted'); await assertFails(updateDoc(doc(as('PLUS'), 'friends/S_S2'), { status: 'removed', at: 3 })); });
 test('students cannot mark parents as told', async () => { await seedFriends('accepted'); await assertFails(updateDoc(doc(as('S'), 'friends/S_S2'), { notifiedAt: 5 })); });
 test('a student writes only their own league card', () => assertFails(setDoc(doc(as('S'), 'leagueCards/S2'), { name: 'x', pts: 0, week: 'w' })));
+test('a league card can hold subject points and minutes', () => assertSucceeds(setDoc(doc(as('S'), 'leagueCards/S'), { name: 'S', pts: 40, week: 'w', subj: { a1b2c3d4e5f6: 20 }, mins: 95 })));
+test('a league card cannot claim silly minutes', () => assertFails(setDoc(doc(as('S'), 'leagueCards/S'), { name: 'S', pts: 40, week: 'w', mins: 5000 })));
+test('a league card cannot hold a long subject list', () => assertFails(setDoc(doc(as('S'), 'leagueCards/S'), { name: 'S', pts: 40, week: 'w', subj: Object.fromEntries(Array.from({ length: 21 }, (_, i) => ['k' + i, 1])) })));
 test('a league card cannot claim silly points', () => assertFails(setDoc(doc(as('S'), 'leagueCards/S'), { name: 'S', pts: 99999, week: 'w' })));
 test('a league prize needs a new week settled', async () => {
   await assertFails(updateDoc(doc(as('S'), 'users/S'), { leaguePearls: 30 }));

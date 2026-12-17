@@ -10,13 +10,13 @@
 // reuse the student's own Progress sections (stats.js), moved into place.
 // ============================================================
 
-import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217i';
-import { getLevelInfo, badgeProgress } from './gamification.js?v=20261217i';
-import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217i';
-import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217i';
-import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217i';
-import { dueEntries } from './srs.js?v=20261217i';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261217i';
+import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261217k';
+import { getLevelInfo, badgeProgress } from './gamification.js?v=20261217k';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261217k';
+import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261217k';
+import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261217k';
+import { dueEntries } from './srs.js?v=20261217k';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261217k';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -716,12 +716,12 @@ function rewardsTopHtml() {
       </div>
     </div>
     <div id="pp-friends"></div>
-    <p class="pp-empty" id="pp-nofriends" hidden>${esc(first)} hasn't added any friends yet. Friends race each other in a weekly league and only see first names, limpets, levels and league points.</p>`;
+    <p class="pp-empty" id="pp-nofriends" hidden>${esc(first)} hasn't added any friends yet. Friends race each other in a weekly league and only see first names, limpets, levels, league points and time revised (plus points in subjects they share).</p>`;
 }
 function mountFriends() {
   const box = S.root.querySelector('#pp-friends'), none = S.root.querySelector('#pp-nofriends');
   const uid = S.uid;
-  import('./friends.js?v=20261217i')
+  import('./friends.js?v=20261217k')
     .then(m => m.mountParentFriends(box, { studentId: uid, first: S.first, toast: S.ctx.act.toast }))
     .then(() => { if (S && S.uid === uid && none) none.hidden = !!box.innerHTML.trim(); })
     .catch(e => console.warn('Friends', e.message));
@@ -735,7 +735,7 @@ async function loadPackKinds() {
   const classIds = new Set(Object.values(p.classPacks || {}).flat());
   const ids = new Set([...(p.packIds || []), ...(p.groupIds || []), ...classIds, ...(p.myPackId ? [p.myPackId] : []),
     ...(p.sessions || []).map(x => x && x.groupId).filter(Boolean)]);
-  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217i'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261217k'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   const out = {};
   await Promise.all([...ids].map(async id => {
     const sn = await fs.getDoc(fs.doc(db, 'content', id)).catch(() => null);

@@ -195,6 +195,60 @@ export function weekPoints(profile, now = new Date()) {
   return Object.values(perDay).reduce((a, p) => a + Math.min(LEAGUE_DAY_CAP, p), 0);
 }
 
+/* Subject boards (Dec 2026, Milly's request): this week's points per subject,
+   by subject name. Same quiz rules as weekPoints (no Tide Tasks, which aren't
+   tied to a subject), at most 150 a day per subject. Mixed reviews don't
+   count; a subject review does. Returns { 'Biology': 84, ... }. */
+export const SUBJECT_DAY_CAP = 150;
+export function weekSubjectPoints(profile, now = new Date()) {
+  const start = mondayOf(now);
+  const best = {}, perDay = {};
+  (profile.sessions || []).filter(s => s && s.date && real(s)).sort((a, b) => a.date - b.date).forEach(s => {
+    const day = isoDay(new Date(s.date));
+    const subj = String(s.subject || '').trim();
+    const counts = subj && (!s.review || s.reviewScope);
+    if (day >= start && counts) {
+      let p = 2 * (s.score || 0);
+      if (!s.review) {
+        if ((s.types || []).includes('short')) p += 5;
+        if ((s.pct || 0) >= 80) p += 5;
+        if (s.topicId && s.topicId in best && (s.pct || 0) > best[s.topicId]) p += 10;
+      }
+      const k = `${subj}|${day}`;
+      perDay[k] = (perDay[k] || 0) + p;
+    }
+    if (!s.review && s.topicId) best[s.topicId] = Math.max(best[s.topicId] ?? -1, s.pct || 0);
+  });
+  const out = {};
+  Object.entries(perDay).forEach(([k, p]) => { const subj = k.slice(0, k.lastIndexOf('|')); out[subj] = (out[subj] || 0) + Math.min(SUBJECT_DAY_CAP, p); });
+  return out;
+}
+
+/* Time board (Dec 2026): this week's ACTIVE revision minutes. Learn time is
+   already active-only (study-timer.js pauses after 2 idle minutes). Quiz time
+   is start to finish, so each quiz counts at most 90 seconds a question
+   (a timed paper: its time plus half again), so leaving a quiz open doesn't
+   win. At most 180 minutes a day. */
+export const MINUTES_DAY_CAP = 180;
+export function quizActiveSecs(s) {
+  const secs = secsOf(s);
+  if (s.timedPaper?.minutes) return Math.min(secs, s.timedPaper.minutes * 90);
+  const n = s.qs?.length || s.total || 0;
+  return Math.min(secs, Math.max(1, n) * 90);
+}
+export function weekMinutes(profile, now = new Date()) {
+  const start = mondayOf(now);
+  const perDay = {};
+  (profile.sessions || []).filter(s => s && s.date && !s.diag).forEach(s => {
+    const day = isoDay(new Date(s.date));
+    if (day >= start) perDay[day] = (perDay[day] || 0) + quizActiveSecs(s);
+  });
+  Object.entries(profile.study || {}).forEach(([day, bySubj]) => {
+    if (day >= start) perDay[day] = (perDay[day] || 0) + Object.values(bySubj || {}).reduce((a, v) => a + (v || 0), 0);
+  });
+  return Object.values(perDay).reduce((a, secs) => a + Math.min(MINUTES_DAY_CAP, Math.floor(secs / 60)), 0);
+}
+
 /* The Tide Tasks part of Today's plan */
 export function tideHtml(t, { pearlIcon = '' } = {}) {
   if (!t?.tasks?.length) return '';
