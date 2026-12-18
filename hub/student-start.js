@@ -20,13 +20,13 @@
 // Lobe Limpet (official) packs can be read by anyone signed in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261218q';
-import { listPacks, flatPackIds } from './packs.js?v=20261218q';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261218q';
-import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261218q';
-import { studyEntries } from './gamification.js?v=20261218q';
-import { logEvent } from './log.js?v=20261218q';
-import { openSubjectSetup } from './subject-setup.js?v=20261218q';
+import { db } from './firebase-config.js?v=20261218r';
+import { listPacks, flatPackIds } from './packs.js?v=20261218r';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261218r';
+import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261218r';
+import { studyEntries } from './gamification.js?v=20261218r';
+import { logEvent } from './log.js?v=20261218r';
+import { openSubjectSetup } from './subject-setup.js?v=20261218r';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -263,7 +263,7 @@ export async function openChoosePacks({ uid, profile, toast = () => {}, onDone =
   document.getElementById('ss-choose')?.remove();
   document.body.insertAdjacentHTML('beforeend', `<div class="modal-overlay open ss-dialog" id="ss-choose" role="dialog" aria-modal="true" aria-labelledby="ss-title"><div class="modal" style="max-width:560px">
     <div class="modal-header"><h2 id="ss-title">Choose what to revise</h2><button class="modal-close" data-ss-close aria-label="Close">✕</button></div>
-    <p style="margin:0 0 10px;color:var(--color-text-muted);font-size:0.9rem;line-height:1.5">Tick the packs for your subjects and exam board. Ask your teacher if you're not sure which board you're on.</p>
+    <p style="margin:0 0 10px;color:var(--color-text-muted);font-size:0.9rem;line-height:1.5">Tick the packs for your subjects and exam board. They stay up to date with the new questions we add. Ask your teacher if you're not sure which board you're on.</p>
     <div class="ss-list" id="ss-list"><div class="spinner" style="margin:20px auto"></div></div>
     <p class="ss-note">Topics with a ✨ Plus tag show what the pack covers; the free topics are yours to learn and quiz on.</p>
     <p class="ss-note">Can't see your subject or board? <a href="#" data-ss-ask>Tell us your subjects</a> and ask for it. For one topic, a test or homework, <a href="admin.html?mine=student&start=classnotes">make a topic from your class notes</a>.</p>

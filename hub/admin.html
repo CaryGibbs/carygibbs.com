@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261218q"></script>
-  <script src="emoji-icons.js?v=20261218q"></script>
+  <script src="dev-flag.js?v=20261218r"></script>
+  <script src="emoji-icons.js?v=20261218r"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261218q">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261218q">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261218q">
-  <link rel="manifest" href="manifest.webmanifest?v=20261218q">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261218r">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261218r">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261218r">
+  <link rel="manifest" href="manifest.webmanifest?v=20261218r">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261218q">
-  <script src="icons.js?v=20261218q"></script>
+  <link rel="stylesheet" href="theme.css?v=20261218r">
+  <script src="icons.js?v=20261218r"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -664,6 +664,15 @@
   .official-copy-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-button); }
   .official-copy-row strong { font-family: var(--font-ui); font-size: 0.9rem; }
   .official-copy-row small { display: block; color: var(--color-text-muted); font-size: 0.78rem; }
+  .official-copy-row small.oc-has { color: var(--color-success, #0d8a7c); font-weight: 600; display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+  .official-copy-row small.oc-has i, .official-copy-row small.oc-has svg { width: 13px; height: 13px; }
+  .oc-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; flex-shrink: 0; }
+  .oc-btns .oc-give { padding: 5px 12px; font-size: 0.78rem; }
+  @media (max-width: 560px) { .official-copy-row { flex-direction: column; align-items: stretch; } .oc-btns { justify-content: flex-start; } }
+  .pack-card .lib-status.copy-flag { display: block; color: var(--color-text-muted); font-weight: 500; line-height: 1.45; }
+  .copy-flag > i, .copy-flag > svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; }
+  .copy-flag .copy-flag-btn { margin-left: 4px; }
+  .copy-flag-btn { font: inherit; font-weight: 700; color: var(--color-primary); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
 
   /* ── Library ── */
   .lib-status { display: block; margin-top: 8px; font-family: var(--font-ui); font-size: 0.75rem; font-weight: 600; color: var(--color-text-muted); }
@@ -962,8 +971,8 @@
   .ah-table tbody tr:last-child td { border-bottom: none; }
   .ah-plus { padding: 2px 8px; border-radius: 999px; background: rgba(255,122,89,0.14); color: #b4421f; font-size: 0.75rem; font-weight: 700; }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261218q">
-  <link rel="stylesheet" href="stats.css?v=20261218q">
+  <link rel="stylesheet" href="ui.css?v=20261218r">
+  <link rel="stylesheet" href="stats.css?v=20261218r">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body class="app-layout">
@@ -1018,8 +1027,8 @@
       </div>
       <!-- My packs only: start from a copy of an official pack -->
       <div id="official-copy" class="official-copy" hidden>
-        <div class="official-copy-head">Start from a Lobe Limpet pack</div>
-        <p class="official-copy-sub">Make your own copy of a ready-made pack, then change it however you like. The original isn't affected.</p>
+        <div class="official-copy-head">Ready-made packs</div>
+        <p class="official-copy-sub" id="official-copy-sub">Use a ready-made pack as it is: it's free, and it gets the new questions, hints and fixes we add. Only make a copy if you want to change it (reword notes, remove topics, add your own questions). A copy doesn't get updates.</p>
         <div id="official-copy-list" class="official-copy-list"></div>
       </div>
       <!-- Admin only: copy a pack a parent, teacher or student made -->
@@ -2311,64 +2320,64 @@
 </script>
 
 <script type="module">
-import { chartHtml, addChartStyles } from './q-chart.js?v=20261218q';
+import { chartHtml, addChartStyles } from './q-chart.js?v=20261218r';
 addChartStyles();
-import { auth, db, storage } from './firebase-config.js?v=20261218q';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261218q';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261218q';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261218q';
-import { syncFamilyPlus } from './family-plus.js?v=20261218q';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261218q';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261218q';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261218q';
-import { openPasswordHelp } from './password-help.js?v=20261218q';
-import { addDocumentButton } from './doc-text.js?v=20261218q';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261218q';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261218q';
-import { mountMarksTool } from './marks-tool.js?v=20261218q';
-import { mountExamTool, openTopicDrafts } from './exam-questions.js?v=20261218q';
-import { levelsToText, levelsFromText, levelsOf, levelProblems, plainScheme } from './extended.js?v=20261218q';
-import { schemeToText, schemeFromText, schemeTotal } from './methodmark.js?v=20261218q';
-import { showPlusUpsell } from './plus.js?v=20261218q';
-import { openPackShare, openGotPackCode, pendingPackCode, clearPendingPackCode, isPackCode, tidyPackCode } from './pack-share.js?v=20261218q';
-import { offerGivePack } from './first-steps.js?v=20261218q';
-import { openSplitTopic } from './split-topic.js?v=20261218q';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261218q';
-import { openSubjectMove } from './subject-move.js?v=20261218q';
-import { topicNameHint, packNameHint } from './names.js?v=20261218q';
+import { auth, db, storage } from './firebase-config.js?v=20261218r';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261218r';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261218r';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261218r';
+import { syncFamilyPlus } from './family-plus.js?v=20261218r';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261218r';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261218r';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261218r';
+import { openPasswordHelp } from './password-help.js?v=20261218r';
+import { addDocumentButton } from './doc-text.js?v=20261218r';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261218r';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261218r';
+import { mountMarksTool } from './marks-tool.js?v=20261218r';
+import { mountExamTool, openTopicDrafts } from './exam-questions.js?v=20261218r';
+import { levelsToText, levelsFromText, levelsOf, levelProblems, plainScheme } from './extended.js?v=20261218r';
+import { schemeToText, schemeFromText, schemeTotal } from './methodmark.js?v=20261218r';
+import { showPlusUpsell } from './plus.js?v=20261218r';
+import { openPackShare, openGotPackCode, pendingPackCode, clearPendingPackCode, isPackCode, tidyPackCode } from './pack-share.js?v=20261218r';
+import { offerGivePack, openGivePack } from './first-steps.js?v=20261218r';
+import { openSplitTopic } from './split-topic.js?v=20261218r';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261218r';
+import { openSubjectMove } from './subject-move.js?v=20261218r';
+import { topicNameHint, packNameHint } from './names.js?v=20261218r';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261218q';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261218q';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261218q';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261218q';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261218q';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261218r';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261218r';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261218r';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261218r';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261218r';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261218q';
-import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261218q';
-import { mountStudentSettings } from './student-settings.js?v=20261218q';
-import { loadSubjectRequests } from './subject-requests.js?v=20261218q';
-import { loadHintAdmin } from './hint-admin.js?v=20261218q';
-import { loadChallengeAdmin } from './challenge-admin.js?v=20261218q';
-import { openInviteDialog, signupLink } from './invite.js?v=20261218q';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261218q';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261218q';
-import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261218q';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261218q';
-import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, SHARE_KINDS, DEFAULT_SHARE_TEXTS, getReferralSettings, normCode } from './referral.js?v=20261218q';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261218q';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261218q';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261218q';
-import { freshenNames } from './fresh-names.js?v=20261218q';
-import { dueEntries } from './srs.js?v=20261218q';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261218q';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261218q';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261218r';
+import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261218r';
+import { mountStudentSettings } from './student-settings.js?v=20261218r';
+import { loadSubjectRequests } from './subject-requests.js?v=20261218r';
+import { loadHintAdmin } from './hint-admin.js?v=20261218r';
+import { loadChallengeAdmin } from './challenge-admin.js?v=20261218r';
+import { openInviteDialog, signupLink } from './invite.js?v=20261218r';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261218r';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261218r';
+import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261218r';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261218r';
+import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, SHARE_KINDS, DEFAULT_SHARE_TEXTS, getReferralSettings, normCode } from './referral.js?v=20261218r';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261218r';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261218r';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261218r';
+import { freshenNames } from './fresh-names.js?v=20261218r';
+import { dueEntries } from './srs.js?v=20261218r';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261218r';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261218r';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -2384,9 +2393,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261218q';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261218q';
-import { inOrder } from './order.js?v=20261218q';
+import { saveEmailIndex } from './email-index.js?v=20261218r';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261218r';
+import { inOrder } from './order.js?v=20261218r';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -3626,6 +3635,7 @@ document.addEventListener('click', async e => {
   else if (action === 'bin-restore-item')   restoreBinnedItem(t.dataset.id);
   else if (action === 'bin-forever')        deleteForever(t.dataset.id, t.dataset.name);
   else if (action === 'copy-pack')          copyPackClicked(t);
+  else if (action === 'give-official')      giveOfficial(t.dataset.id, t.dataset.name);
   else if (action === 'toggle-plus-topic')  togglePlusTopic(t);
   else if (action === 'free-sample')        openFreeSample(t.dataset.id, t.dataset.name);
   else if (action === 'make-private')       confirmMakePrivate(t.dataset.id, t.dataset.name);
@@ -3992,6 +4002,8 @@ function deleteForever(id, name) {
 function groupCard(id, data) {
   const div = document.createElement('div');
   div.className = 'item-card pack-card';
+  div.dataset.packId = id;
+  if (MINE && data.copiedFrom) div.dataset.copiedFrom = data.copiedFrom;
   const used = MINE && !STUDENT ? packInUse(id) : null;
   if (MINE && !STUDENT) {
     div.classList.add(used ? 'in-use' : 'not-used');
@@ -7530,6 +7542,47 @@ async function tidyStudentProgress(uid, btn) {
    Move to My packs (admin): an official pack becomes the admin's own
    private pack, seen only by them and the students who have it.
    Make official (admin, in My packs): the reverse. */
+// Ready-made packs: use as it is (give it, or add it to my packs) or copy to change it (Dec 2026)
+let officialNames = {};   // official pack id → name, for flagging my copies of them
+const studentHasPack = id => STUDENT && [...(mineProfile?.groupIds || []), ...(mineProfile?.packIds || [])].includes(id);
+function haveOfficialHtml(id) {
+  if (STUDENT) return studentHasPack(id) ? `<small class="oc-has"><i data-icon="check"></i> In your packs</small>` : '';
+  const a = assignedByPack[id]; const names = [...(a?.students || []), ...(a?.classes || [])];
+  return names.length ? `<small class="oc-has"><i data-icon="check"></i> ${esc(names.sort().join(', '))} ${names.length === 1 ? 'has' : 'have'} it</small>` : '';
+}
+function giveOfficialBtn(p) {
+  if (STUDENT && studentHasPack(p.id)) return '';
+  const label = STUDENT ? 'Add to my packs' : MINE === 'teacher' ? 'Give to a class' : 'Give to a student';
+  return `<button class="btn btn-primary oc-give" data-action="give-official" data-id="${esc(p.id)}" data-name="${esc(p.name)}">${label}</button>`;
+}
+async function giveOfficial(id, name) {
+  if (STUDENT) {
+    const me = mineProfile || {};
+    const groupIds = [...new Set([...(me.groupIds || (me.groupId ? [me.groupId] : [])), id])];
+    const changes = { groupIds, groupId: groupIds[0], selfPackIds: [...new Set([...(me.selfPackIds || []), id])] };
+    changes.packIds = flatPackIds({ ...me, ...changes });
+    try {
+      await updateDoc(doc(db, 'users', currentAdminUid), changes);
+      Object.assign(me, changes);
+      logEvent('student.choose_pack', { detail: name });
+      showToast(`Added "${name}" to your packs. It's on your Home now.`, 'success');
+      renderOfficialToCopy();
+    } catch (e) { showToast('Could not add it: ' + e.message, 'error'); }
+    return;
+  }
+  openGivePack({ role: MINE, uid: currentAdminUid, pack: { id, name }, toast: showToast,
+    onDone: async () => { await loadAssignments().catch(() => {}); renderOfficialToCopy(); loadGroups(); } });
+}
+// My copies of ready-made packs: say the original stays up to date
+function flagReadyMadeCopies() {
+  document.querySelectorAll('#groups-grid .pack-card[data-copied-from]').forEach(card => {
+    const src = card.dataset.copiedFrom, name = officialNames[src];
+    if (!name || card.querySelector('.copy-flag')) return;
+    const lines = card.querySelector('.pc-lines') || card.appendChild(Object.assign(document.createElement('div'), { className: 'pc-lines' }));
+    lines.insertAdjacentHTML('beforeend', `<span class="lib-status copy-flag"><i data-icon="copy"></i> Copy of the ready-made “${esc(name)}”. Not changed it? The original gets our new questions and fixes.
+      <button type="button" class="copy-flag-btn" data-action="give-official" data-id="${esc(src)}" data-name="${esc(name)}">${STUDENT ? 'Add the original' : 'Use the original'}</button></span>`);
+  });
+}
 async function renderOfficialToCopy() {
   const box = document.getElementById('official-copy');
   const packs = (await listPacks(currentAdminUid).catch(() => [])).filter(p => !p.mine && p.official);
@@ -7539,10 +7592,13 @@ async function renderOfficialToCopy() {
   const list = document.getElementById('official-copy-list');
   list.innerHTML = pickerHtml({ official: packs, officialTitle: '', fold: true, item: p => `
     <div class="official-copy-row">
-      <span><strong>${esc(p.name)}</strong>${boardTagHtml(p)}${p.description ? `<small>${esc(p.description)}</small>` : ''}</span>
-      <button class="pack-link-btn" data-action="copy-pack" data-official="1" data-id="${esc(p.id)}" data-name="${esc(p.name)}"><i data-icon="copy"></i> Make a copy${plusNow ? '' : plusTagHtml()}</button>
+      <span><strong>${esc(p.name)}</strong>${boardTagHtml(p)}${p.description ? `<small>${esc(p.description)}</small>` : ''}${haveOfficialHtml(p.id)}</span>
+      <span class="oc-btns">${giveOfficialBtn(p)}
+      <button class="pack-link-btn" data-action="copy-pack" data-official="1" data-id="${esc(p.id)}" data-name="${esc(p.name)}"><i data-icon="copy"></i> Make a copy to change it${plusNow ? '' : plusTagHtml()}</button></span>
     </div>` });
   wirePicker(list);
+  officialNames = Object.fromEntries(packs.map(p => [p.id, p.name]));
+  flagReadyMadeCopies();
   addAccessCss();
 }
 
@@ -7714,6 +7770,22 @@ async function copyPackClicked(btn) {
   if (MINE && btn.dataset.official && !plusNow) { showPlusUpsell('Copying a Lobe Limpet pack'); return; }
   if (MINE && btn.dataset.library && !plusNow) { showPlusUpsell('Copying a community library pack'); return; }
   if (MINE && !(await roomForOwnPack())) return;
+  // Ready-made: say what a copy loses first, and offer to use it as it is
+  if (MINE && btn.dataset.official && !btn.dataset.sure) {
+    setConfirmButton('Make a copy', false);
+    document.getElementById('confirm-title').textContent = 'Make a copy to change it?';
+    document.getElementById('confirm-msg').innerHTML = `<p style="margin:0 0 8px">Only copy “${esc(btn.dataset.name)}” if you want to change it. Your copy:</p>
+      <ul style="margin:0 0 10px;padding-left:18px;line-height:1.5">
+        <li>won't get the new questions, hints and fixes we add to the ready-made pack</li>
+        <li>starts fresh: progress on the ready-made pack stays with that pack</li>
+      </ul>
+      <p style="margin:0">Want to choose only some topics? You don't need a copy for that: pick topics when starting a quiz, add a test with its topics, or use Boost.</p>
+      <p style="margin:10px 0 0"><button type="button" class="copy-flag-btn" data-confirm-use>${STUDENT ? 'Add it to my packs as it is instead' : MINE === 'teacher' ? 'Give it to a class as it is instead' : 'Give it to a student as it is instead'}</button></p>`;
+    document.querySelector('[data-confirm-use]').onclick = () => { closeModal('modal-confirm'); giveOfficial(btn.dataset.id, btn.dataset.name); };
+    confirmCallback = () => { closeModal('modal-confirm'); btn.dataset.sure = '1'; copyPackClicked(btn).finally(() => delete btn.dataset.sure); };
+    openModal('modal-confirm');
+    return;
+  }
   const label = btn.innerHTML;
   btn.disabled = true; btn.textContent = 'Copying…';
   try {
@@ -8727,6 +8799,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261218q"></script>
+<script src="site.js?v=20261218r"></script>
 </body>
 </html>

@@ -10,9 +10,9 @@
 //   offerGivePack(...)   after making content: "Give this pack to Jacob?"
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261218q';
-import { updateStudentPacks } from './packs.js?v=20261218q';
-import { logEvent } from './log.js?v=20261218q';
+import { db } from './firebase-config.js?v=20261218r';
+import { updateStudentPacks } from './packs.js?v=20261218r';
+import { logEvent } from './log.js?v=20261218r';
 import {
   doc, getDoc, getDocs, updateDoc, collection, getCountFromServer,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -197,7 +197,7 @@ export async function offerGivePack({ role, uid, pack, toast = () => {} }) {
   } else return;
   try { sessionStorage.setItem('ll_givepack', JSON.stringify([...seen, pack.id])); } catch (e) {}
 
-  const who = role === 'parent' ? (options.length === 1 ? options[0].label : 'your child') : (options.length === 1 ? options[0].label : 'a class');
+  const who = role === 'parent' ? (options.length === 1 ? options[0].label : 'a student') : (options.length === 1 ? options[0].label : 'a class');
   document.body.insertAdjacentHTML('beforeend', `<div class="modal-overlay open" id="give-pack" role="dialog" aria-modal="true" aria-labelledby="give-pack-title"><div class="modal" style="max-width:440px">
     <div class="modal-header"><h2 id="give-pack-title">Give this pack to ${esc(who)}?</h2></div>
     <p style="margin:0 0 14px;color:var(--color-text-muted);font-size:0.92rem;line-height:1.5">“${esc(pack.name)}” now has questions, but ${role === 'parent' ? 'none of your students has' : 'none of your classes has'} it yet, so nobody can revise from it.</p>
@@ -220,6 +220,68 @@ export async function offerGivePack({ role, uid, pack, toast = () => {} }) {
       const err = document.getElementById('give-err'); err.textContent = 'Could not give it: ' + e.message; err.classList.add('visible');
     }
   });
+}
+// "Give to a student" / "Give to a class" for any pack (Ready-made packs tab, Dec 2026):
+// everyone listed, the ones who already have it ticked and greyed out
+export async function openGivePack({ role, uid, pack, toast = () => {}, onDone = null }) {
+  if (!pack?.id || document.getElementById('give-pack')) return;
+  let options = [];
+  if (role === 'parent') {
+    const snap = await getDocs(collection(db, 'users', uid, 'children')).catch(() => null);
+    const kids = []; snap?.forEach(d => kids.push({ id: d.id, ...d.data() }));
+    const live = await Promise.all(kids.map(k => getDoc(doc(db, 'users', k.id)).then(s => ({ ...k, ...(s.data() || {}) })).catch(() => k)));
+    options = live.map(k => { const groupIds = k.groupIds || (k.groupId ? [k.groupId] : []);
+      return { id: k.id, full: k.name || 'Student', groupIds, has: groupIds.includes(pack.id) || (k.packIds || []).includes(pack.id) }; });
+  } else if (role === 'teacher') {
+    const snap = await getDocs(collection(db, 'users', uid, 'classes')).catch(() => null);
+    snap?.forEach(d => { const c = { id: d.id, ...d.data() }; options.push({ id: c.id, full: c.name || 'Class', cls: c, has: (c.packIds || []).includes(pack.id) }); });
+  } else return;
+  options.sort((a, b) => a.full.localeCompare(b.full));
+  const noun = role === 'parent' ? 'student' : 'class';
+  const empty = role === 'parent'
+    ? `<p class="give-note">Add a student first, then give them this pack. <a href="parent.html#students">Add a student</a></p>`
+    : `<p class="give-note">Make a class first, then give it this pack. <a href="teacher-dashboard.html#classes">My classes</a></p>`;
+  document.body.insertAdjacentHTML('beforeend', `<div class="modal-overlay open" id="give-pack" role="dialog" aria-modal="true" aria-labelledby="give-pack-title"><div class="modal" style="max-width:440px">
+    <div class="modal-header"><h2 id="give-pack-title">Give “${esc(pack.name)}”</h2></div>
+    <p class="give-note">They'll revise from it as it is, and get any new questions and fixes we add.</p>
+    ${options.length ? `<div class="give-list">${options.map(o => `<label class="give-row${o.has ? ' has' : ''}"><input type="checkbox" value="${esc(o.id)}"${o.has ? ' checked disabled' : ''}> <span>${esc(o.full)}</span>${o.has ? '<small>Has it</small>' : ''}</label>`).join('')}</div>` : empty}
+    <div class="error-msg" id="give-err"></div>
+    <div class="modal-footer" style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn btn-secondary" data-give-close>Cancel</button>
+      ${options.length ? `<button class="btn btn-primary" id="give-go" disabled>Give it</button>` : ''}
+    </div>
+  </div></div>`);
+  if (!document.getElementById('give-pack-css')) document.head.insertAdjacentHTML('beforeend', `<style id="give-pack-css">
+    #give-pack .give-note { margin: 0 0 12px; color: var(--color-text-muted); font-size: 0.88rem; line-height: 1.5; }
+    #give-pack .give-note a { color: var(--color-primary); font-weight: 600; }
+    #give-pack .give-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; }
+    #give-pack .give-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--color-border); border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+    #give-pack .give-row input { width: 16px; height: 16px; accent-color: var(--color-primary); }
+    #give-pack .give-row.has { cursor: default; color: var(--color-text-muted); }
+    #give-pack .give-row small { margin-left: auto; font-weight: 600; font-size: 0.75rem; color: var(--color-success, #0d8a7c); }
+    #give-pack .modal-footer .btn { flex: 1; }
+  </style>`);
+  const box = document.getElementById('give-pack');
+  const close = () => box.remove();
+  box.querySelector('[data-give-close]').onclick = close;
+  box.addEventListener('click', e => { if (e.target === box) close(); });
+  box.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  const go = box.querySelector('#give-go');
+  const picked = () => [...box.querySelectorAll('.give-row input:checked:not(:disabled)')].map(i => options.find(o => o.id === i.value));
+  box.addEventListener('change', () => { const n = picked().length; if (go) { go.disabled = !n; go.textContent = n > 1 ? `Give it to ${n} ${noun === 'class' ? 'classes' : 'students'}` : 'Give it'; } });
+  if (go) go.onclick = async () => {
+    const list = picked(); if (!list.length) return;
+    go.disabled = true; go.textContent = 'Giving…';
+    try {
+      for (const o of list) { if (role === 'parent') await givePackToChild(uid, o, pack); else await givePackToClass(uid, o.cls, pack); }
+      close();
+      toast(`${list.map(o => o.full.split(' ')[0]).join(', ')} ${list.length === 1 ? 'now has' : 'now have'} “${pack.name}”.`, 'success');
+      onDone && onDone();
+    } catch (e) {
+      go.disabled = false; go.textContent = 'Give it';
+      const err = box.querySelector('#give-err'); err.textContent = 'Could not give it: ' + e.message; err.classList.add('visible');
+    }
+  };
 }
 export async function givePackToChild(parentUid, kid, pack) {
   const groupIds = [...new Set([...(kid.groupIds || []), pack.id])];
