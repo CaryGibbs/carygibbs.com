@@ -11,20 +11,20 @@
   <style>html.ll-wait .topnav, html.ll-wait .page, html.ll-wait .ll-slimfoot { visibility: hidden; }</style>
   <style>html.ll-pre body > .topnav, html.ll-pre body > .page { visibility: hidden; } /* shown once moved beside the menu */</style>
   <script>try { var t = localStorage.getItem('ll-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
-  <script src="dev-flag.js?v=20261218w"></script>
-  <script src="emoji-icons.js?v=20261218w"></script>
+  <script src="dev-flag.js?v=20261218x"></script>
+  <script src="emoji-icons.js?v=20261218x"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Paper quiz results</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261218w">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261218w">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261218w">
-  <link rel="manifest" href="manifest.webmanifest?v=20261218w">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261218x">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261218x">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261218x">
+  <link rel="manifest" href="manifest.webmanifest?v=20261218x">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261218w">
-  <script src="icons.js?v=20261218w"></script>
+  <link rel="stylesheet" href="theme.css?v=20261218x">
+  <script src="icons.js?v=20261218x"></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px;
@@ -83,11 +83,11 @@
     .done-box .big { font-family: var(--font-heading); font-size: 2.6rem; color: var(--color-primary); }
   </style>
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
-  <link rel="stylesheet" href="ui.css?v=20261218w">
+  <link rel="stylesheet" href="ui.css?v=20261218x">
 </head>
 <body>
 <script>if (window.LL_PRE) { document.body.classList.add('app-layout'); var _a = document.createElement('aside'); _a.id = 'app-sidebar'; document.body.appendChild(_a); }</script>
-<script src="shell-paint.js?v=20261218w"></script>
+<script src="shell-paint.js?v=20261218x"></script>
 <nav class="topnav">
   <a href="hub.html" class="nav-back" id="nav-back">← Back</a>
   <div class="nav-title">Paper quiz results</div>
@@ -151,14 +151,14 @@ window.llPaperLayout = function () {
 if (window.LL_PRE) window.llPaperLayout();
 </script>
 <script type="module">
-import { db, auth } from './firebase-config.js?v=20261218w';
-import { requireAuth, isStudent, hasRole, canUseAI, showToast, viewsOf } from './auth.js?v=20261218w';
-import { askClaude, jsonOf } from './ai.js?v=20261218w';
-import { showPlusUpsell } from './plus.js?v=20261218w';
-import { logEvent } from './log.js?v=20261218w';
-import { recordAnswers } from './srs.js?v=20261218w';
-import { awardXp } from './gamification.js?v=20261218w';
-import { okFromMarks, markingPrompt, readMarks, normCode } from './paper-log.js?v=20261218w';
+import { db, auth } from './firebase-config.js?v=20261218x';
+import { requireAuth, isStudent, hasRole, canUseAI, showToast, viewsOf } from './auth.js?v=20261218x';
+import { askClaude, jsonOf } from './ai.js?v=20261218x';
+import { showPlusUpsell } from './plus.js?v=20261218x';
+import { logEvent } from './log.js?v=20261218x';
+import { recordAnswers } from './srs.js?v=20261218x';
+import { awardXp } from './gamification.js?v=20261218x';
+import { okFromMarks, markingPrompt, readMarks, normCode } from './paper-log.js?v=20261218x';
 import { collection, doc, getDoc, getDocs, updateDoc, query, where, limit, arrayUnion }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -190,7 +190,7 @@ requireAuth(async (user, prof) => {
    sidebar as parent.html instead of a "← Back" bar. Students keep
    the Back bar, since they come here from Home. */
 async function mountAdultShell() {
-  const { mountShell } = await import('./shell.js?v=20261218w');
+  const { mountShell } = await import('./shell.js?v=20261218x');
   window.llPaperLayout();
   const foot = document.querySelector('.ll-slimfoot'); if (foot) document.querySelector('main.main').append(foot);
   const views = viewsOf(profile);
@@ -419,6 +419,6 @@ function showDone(stu, marks, xp) {
   window.scrollTo(0, 0);
 }
 </script>
-<script src="site.js?v=20261218w"></script>
+<script src="site.js?v=20261218x"></script>
 </body>
 </html>

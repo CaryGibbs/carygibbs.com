@@ -1,21 +1,23 @@
 // ============================================================
 // LOBE LIMPET: Account settings (parents, teachers, admins)
-// Opened from your name at the bottom of the sidebar. Holds your
-// details, password reset, plan, terms, and (at the very bottom, out
-// of the way) deleting your account.
+// Opened from your name at the bottom of the sidebar. Four tabs:
+//   You (details, password, sign out) · Plan (plan, AI allowance) ·
+//   Emails (and beta testing) · Privacy (terms, deleting your account)
+// Sharing your friend's code is its own window (openShareWindow), from
+// "Share Lobe Limpet" in the menu.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261218w';
+import { auth, db } from './firebase-config.js?v=20261218x';
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261218w';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261218w';
-import { openDeleteAccount } from './account.js?v=20261218w';
-import { formatAccountNo } from './account-no.js?v=20261218w';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261218w';
-import { sendPasswordEmail } from './mail.js?v=20261218w';
-import { openEmailChange } from './email-change.js?v=20261218w';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261218w';
-import { logEvent } from './log.js?v=20261218w';
+import { workerAction } from './ai.js?v=20261218x';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261218x';
+import { openDeleteAccount } from './account.js?v=20261218x';
+import { formatAccountNo } from './account-no.js?v=20261218x';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261218x';
+import { sendPasswordEmail } from './mail.js?v=20261218x';
+import { openEmailChange } from './email-change.js?v=20261218x';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261218x';
+import { logEvent } from './log.js?v=20261218x';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -23,7 +25,7 @@ const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'S
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';
 const dateText = ms => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
-export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
+export function openAccountSettings({ user, profile = {}, view = '', tab = 'you' } = {}) {
   if (!user) return;
   document.getElementById('acct-set')?.remove();
   injectStyle();
@@ -69,6 +71,10 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
     ? `You agreed to the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a> on ${dateText(profile.terms.at)}.`
     : `Read the <a href="terms.html" target="_blank" rel="noopener">Terms of use</a>.`;
 
+  // Four tabs, so the window stays short (Dec 2026). Sharing your friend's
+  // code moved out to its own window, from "Share Lobe Limpet" in the menu.
+  const TABS = [['you', 'You'], ['plan', 'Plan'], ['emails', profile.betaTester || isAdmin ? 'Emails and beta' : 'Emails'], ['privacy', 'Privacy']];
+  const startTab = TABS.some(t => t[0] === tab) ? tab : 'you';
   document.body.insertAdjacentHTML('beforeend', `
     <div class="as-overlay" id="acct-set" role="dialog" aria-modal="true" aria-labelledby="as-title">
       <div class="as-box">
@@ -76,8 +82,11 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
           <h2 id="as-title">Account settings</h2>
           <button class="as-x" aria-label="Close">✕</button>
         </div>
+        <div class="as-tabs" role="tablist" aria-label="Account settings">
+          ${TABS.map(([id, label]) => `<button type="button" role="tab" class="as-tab" id="as-tab-${id}" data-tab="${id}" aria-controls="as-panel-${id}" aria-selected="${id === startTab}">${label}</button>`).join('')}
+        </div>
 
-        <div class="as-group">You</div>
+        <div class="as-panel" id="as-panel-you" role="tabpanel" aria-labelledby="as-tab-you">
         <section class="as-sec">
           <h3>Your details</h3>
           <dl class="as-dl">
@@ -91,18 +100,12 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
 
         <section class="as-sec">
           <h3>Password</h3>
-          <p class="as-hint">We'll email you a link to set a new password.</p>
-          <button class="btn btn-secondary" id="as-reset">Email me a reset link</button>
+          <div class="as-row">
+            <button class="btn btn-secondary" id="as-reset">Email me a reset link</button>
+            <span class="as-hint">We'll email you a link to set a new one.</span>
+          </div>
           <span class="as-msg" id="as-reset-msg" role="status"></span>
         </section>
-
-        <section class="as-sec">
-          <h3>Your plan</h3>
-          <p id="as-plan">${plan}</p>
-          <span class="as-msg" id="as-plan-msg" role="status"></span>
-          <div id="as-ai"></div>
-        </section>
-        ${isParent || isAdmin ? '<section class="as-sec" id="as-share" hidden></section>' : ''}
 
         ${isStudent(profile) ? `<section class="as-sec">
           <h3>Show me how</h3>
@@ -112,9 +115,30 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
           <span class="as-msg" id="as-hints-msg" role="status"></span>`}
         </section>` : ''}
 
-        <div class="as-group">Emails${profile.betaTester || isAdmin ? ' and beta testing' : ''}</div>
-        <details class="as-sec as-fold" id="as-emails">
-          <summary><span><strong>Emails</strong><small id="as-email-sum"></small></span></summary>
+        <section class="as-sec">
+          <button class="btn btn-secondary" id="as-signout">Sign out</button>
+        </section>
+        </div>
+
+        <div class="as-panel" id="as-panel-plan" role="tabpanel" aria-labelledby="as-tab-plan" hidden>
+        <section class="as-sec">
+          <h3>Your plan</h3>
+          <p id="as-plan">${plan}</p>
+          <span class="as-msg" id="as-plan-msg" role="status"></span>
+        </section>
+        <section class="as-sec" id="as-ai-sec">
+          <div id="as-ai"><p class="as-hint">Loading this month's allowance…</p></div>
+        </section>
+        ${isParent || isAdmin ? `<section class="as-sec" id="as-share-link" hidden>
+          <h3>Share Lobe Limpet</h3>
+          <p class="as-hint">Know a family who might find it useful? Your friend's code gives them money off Plus. It's in the menu too: <strong>Share Lobe Limpet</strong>.</p>
+          <button class="btn btn-secondary" id="as-open-share">Share your code</button>
+        </section>` : ''}
+        </div>
+
+        <div class="as-panel" id="as-panel-emails" role="tabpanel" aria-labelledby="as-tab-emails" hidden>
+        <section class="as-sec">
+          <h3>Emails</h3>
           ${newsOK ? `<label class="as-check"><input type="checkbox" id="as-news" ${profile.emailPrefs?.news ? 'checked' : ''}>
             <span>Occasional news and ${isTeacher && !isParent ? 'tips' : 'revision tips'}<small>About once a month at most. Account emails, like password links, always come.</small></span></label>
           <span class="as-msg" id="as-news-msg" role="status"></span>` : '<p class="as-hint">We only send you account emails, like password links.</p>'}
@@ -125,22 +149,18 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
           </div>` : ''}
           ${views.length > 1 ? '<p class="as-hint" style="margin-top:10px;">These are for your whole account, so they\'re the same in every view.</p>' : ''}
           ${isAdmin ? '<p class="as-hint" style="margin-top:6px;">Email previews for checking how these look are in Admin → Site settings → Email previews.</p>' : ''}
-        </details>
-        ${profile.betaTester || isAdmin ? `<details class="as-sec as-fold" id="as-beta">
-          <summary><span><strong>Beta testing</strong><small id="as-beta-sum">${profile.betaTester && newsOK ? `Feedback tab · updates ${profile.emailPrefs?.betaUpdates === false ? 'off' : 'on'}` : 'The 🧪 Beta feedback tab'}</small></span></summary>
+        </section>
+        ${profile.betaTester || isAdmin ? `<section class="as-sec" id="as-beta">
+          <h3>Beta testing</h3>
           <p class="as-hint">${isAdmin && !profile.betaTester ? 'You see the 🧪 Beta feedback tab as an admin.' : "You're a beta tester, so you see the 🧪 Beta feedback tab on the right of every page."}</p>
           ${profile.betaTester && newsOK ? `<label class="as-check" style="margin:4px 0 10px;"><input type="checkbox" id="as-beta-upd" ${profile.emailPrefs?.betaUpdates === false ? '' : 'checked'}>
             <span>Beta tester updates<small>Occasional emails just for beta testers: what's new to try, and what we've changed from your feedback.</small></span></label>
           <span class="as-msg" id="as-beta-upd-msg" role="status"></span>` : ''}
           <button class="btn btn-secondary" id="as-beta-welcome">Show the beta feedback welcome again</button>
-        </details>` : ''}
+        </section>` : ''}
+        </div>
 
-        <div class="as-group">Privacy and account</div>
-        <section class="as-sec">
-          <h3>Signing out</h3>
-          <button class="btn btn-secondary" id="as-signout">Sign out</button>
-        </section>
-
+        <div class="as-panel" id="as-panel-privacy" role="tabpanel" aria-labelledby="as-tab-privacy" hidden>
         <section class="as-sec">
           <h3>Terms and privacy</h3>
           <p>${terms} How we look after your details: <a href="privacy.html" target="_blank" rel="noopener">Privacy notice</a>.</p>
@@ -158,20 +178,28 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
             : "Closes your account straight away and deletes it for good after 14 days: your sign-in, your progress and any revision packs you made. Plus you pay for stops at the end of the paid year. Students you look after must be removed first, unless another parent also looks after them."}</p>
           <button class="as-del" id="as-delete">Delete my account…</button>
         </section>`}
+        </div>
       </div>
     </div>`);
 
   const box = document.getElementById('acct-set');
-  // Emails: a one-line summary of what's on, kept up to date as boxes are ticked
-  const emailSum = () => {
-    const on = id => document.getElementById(id)?.checked;
-    const parts = document.getElementById('as-news') ? [`News ${on('as-news') ? 'on' : 'off'}`] : ['Account emails only'];
-    if (document.getElementById('as-weekly')) parts.push(`Sunday summary ${on('as-weekly') ? 'on' : 'off'}`);
-    if (document.getElementById('as-class')) parts.push(`Class summary ${on('as-class') ? 'on' : 'off'}`);
-    document.getElementById('as-email-sum').textContent = parts.join(' · ');
-  };
-  emailSum();
-  document.getElementById('as-emails').addEventListener('change', emailSum);
+  // Tabs (arrow keys move between them)
+  const tabBtns = [...box.querySelectorAll('.as-tab')];
+  const showTab = id => tabBtns.forEach(b => {
+    const on = b.dataset.tab === id;
+    b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+    document.getElementById('as-panel-' + b.dataset.tab).hidden = !on;
+  });
+  tabBtns.forEach((b, i) => {
+    b.onclick = () => showTab(b.dataset.tab);
+    b.onkeydown = e => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      const n = tabBtns[(i + d + tabBtns.length) % tabBtns.length];
+      n.focus(); showTab(n.dataset.tab);
+    };
+  });
+  showTab(startTab);
   const close = () => { box.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
@@ -229,7 +257,6 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
       await updateDoc(doc(db, 'users', user.uid), { 'emailPrefs.betaUpdates': on });
       profile.emailPrefs = { ...(profile.emailPrefs || {}), betaUpdates: on };
       bumsg.textContent = on ? 'On. Thanks!' : "Off. You won't get beta tester updates.";
-      document.getElementById('as-beta-sum').textContent = `Feedback tab · updates ${on ? 'on' : 'off'}`;
     } catch (e) { bu.checked = !on; bumsg.textContent = `Couldn't save: ${e.message}`; }
   };
   const bw = document.getElementById('as-beta-welcome');
@@ -246,21 +273,66 @@ export function openAccountSettings({ user, profile = {}, view = '' } = {}) {
   };
   fillPlan(user, profile).catch(e => console.warn('Plan details not loaded', e.message));
   fillAllowance(user, profile).catch(e => console.warn('AI allowance not loaded', e.message));
-  if (isParent || isAdmin) fillShare(user).catch(e => console.warn('Friend\'s code not loaded', e.message));
+  // Plan tab: a pointer to the share window, while friend's codes are switched on
+  if (isParent || isAdmin) shareIsLive().then(on => {
+    const sec = document.getElementById('as-share-link');
+    if (!on || !sec) return;
+    sec.hidden = false;
+    document.getElementById('as-open-share').onclick = () => { close(); openShareWindow({ user, profile }); };
+  }).catch(() => {});
   const del = document.getElementById('as-delete');
   if (del) del.onclick = () => { close(); openDeleteAccount({ uid: user.uid, name: profile.name || '', self: true, student: studentOnly }); };
 }
 
+// Are friend's codes switched on (Admin → Friend's codes)? The menu's
+// "Share Lobe Limpet" and the Plan tab's pointer only show while they are.
+export async function shareIsLive() {
+  const { getReferralSettings, referralsLive } = await import('./referral.js?v=20261218x');
+  return referralsLive(await getReferralSettings());
+}
+
+// "Share Lobe Limpet": its own window, opened from the menu (parent view)
+// or the Plan tab of Account settings. Moved out of Account settings, where
+// it was long and hard to find (Dec 2026).
+export function openShareWindow({ user } = {}) {
+  if (!user) return;
+  document.getElementById('share-win')?.remove();
+  injectStyle();
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="as-overlay" id="share-win" role="dialog" aria-modal="true" aria-labelledby="sw-title">
+      <div class="as-box">
+        <div class="as-head">
+          <h2 id="sw-title">Share Lobe Limpet</h2>
+          <button class="as-x" aria-label="Close">✕</button>
+        </div>
+        <section class="as-sec as-share" id="as-share"><p class="as-hint">Getting your code…</p></section>
+      </div>
+    </div>`);
+  const box = document.getElementById('share-win');
+  const close = () => { box.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  box.querySelector('.as-x').onclick = close;
+  box.addEventListener('click', e => { if (e.target === box) close(); });
+  box.querySelector('.as-x').focus();
+  const el = document.getElementById('as-share');
+  fillShare(user, el).then(ok => {
+    if (!ok && el.isConnected) el.innerHTML = '<p class="as-hint">Friend\'s codes aren\'t available just now. Please try again later.</p>';
+  }).catch(e => {
+    console.warn('Friend\'s code not loaded', e.message);
+    if (el.isConnected) el.innerHTML = `<p class="as-hint">Couldn't get your code: ${esc(e.message)}</p>`;
+  });
+}
+
 // Friend's code (referral.js): only while Admin has codes switched on.
 // Made the first time it's shown. Phase 1: no reward, just a discount for them.
-async function fillShare(user) {
-  const el = document.getElementById('as-share');
-  if (!el || user.isPreview) return;
-  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage, SHARE_KINDS, DEFAULT_SHARE_TEXTS } = await import('./referral.js?v=20261218w');
+async function fillShare(user, el) {
+  if (!el || user.isPreview) return false;
+  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage, SHARE_KINDS, DEFAULT_SHARE_TEXTS } = await import('./referral.js?v=20261218x');
   const settings = await getReferralSettings();
-  if (!referralsLive(settings)) return;
+  if (!referralsLive(settings)) return false;
   const r = await myCode();
-  if (!r?.on || !r.code || !el.isConnected) return;
+  if (!r?.on || !r.code || !el.isConnected) return false;
   const link = shareLink(r.code);
   // My children's first names, for {kids}
   const kids = [];
@@ -272,8 +344,7 @@ async function fillShare(user) {
   const msgFor = k => shareMessage(texts[k] || DEFAULT_SHARE_TEXTS[k], r, { kids });
   let msg = msgFor(kind);
   const fams = r.joined === 1 ? '1 family has' : `${r.joined} families have`;
-  el.hidden = false;
-  el.innerHTML = `<h3>Share Lobe Limpet</h3>
+  el.innerHTML = `
     ${r.ambassador ? '<p class="as-amb">🌟 Founding ambassador. Thank you for helping other families find us!</p>' : ''}
     <p>Know a family who might find it useful? Share your code and they'll get <strong>${r.pct}% off their first year</strong> of Plus.</p>
     <div class="as-code"><span class="as-code-val">${esc(r.code)}</span>
@@ -325,14 +396,16 @@ async function fillShare(user) {
   };
   const more = document.getElementById('as-share-more');
   if (more) more.onclick = () => { logShare('Shared another way'); navigator.share({ title: 'Lobe Limpet', text: msg }).catch(() => {}); };
+  return true;
 }
 
 // This month's AI use as a bar (ai-allowance.js); the person who pays sees who used it
 async function fillAllowance(user, profile) {
   const el = document.getElementById('as-ai');
-  if (!el || user.isPreview) return;
-  const a = await loadAllowance(user.uid, profile);
-  if (!a) return;
+  if (!el) return;
+  if (user.isPreview) { document.getElementById('as-ai-sec')?.setAttribute('hidden', ''); return; }
+  const a = await loadAllowance(user.uid, profile).catch(() => null);
+  if (!a) { document.getElementById('as-ai-sec')?.setAttribute('hidden', ''); return; }
   const names = {};
   if (a.payer && a.family) await Promise.all(Object.keys(a.family.members).filter(id => id !== user.uid).map(id =>
     getDoc(doc(db, 'users', id)).then(s => { if (s.exists()) names[id] = String(s.data().name || '').split(' ')[0]; }).catch(() => {})));
@@ -372,8 +445,16 @@ function injectStyle() {
   .as-head h2 { font-family: var(--font-heading, system-ui); font-size: 1.25rem; margin: 0; }
   .as-x { background: none; border: 0; font-size: 1.1rem; cursor: pointer; color: var(--color-text-muted); padding: 4px 8px; }
   .as-sec { border-top: 1px solid var(--color-border); padding: 14px 0; }
-  .as-group { font-family: var(--font-ui, system-ui); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--color-primary); margin: 18px 0 2px; }
-  .as-head + .as-group { margin-top: 4px; }
+  .as-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--color-border); margin: 8px 0 0; overflow-x: auto; }
+  .as-tab { font: inherit; font-family: var(--font-ui, system-ui); font-size: 0.9rem; font-weight: 600; background: none; border: 0; border-bottom: 2.5px solid transparent; margin-bottom: -1px; padding: 8px 12px; cursor: pointer; color: var(--color-text-muted); white-space: nowrap; }
+  .as-tab:hover { color: var(--color-text, #111); }
+  .as-tab[aria-selected="true"] { color: var(--color-primary); border-bottom-color: var(--color-primary); }
+  .as-panel { min-height: 240px; }
+  .as-panel > .as-sec:first-child { border-top: 0; }
+  .as-panel[hidden], .as-sec[hidden] { display: none; }
+  .as-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+  .as-row .as-hint { font-size: 0.82rem; }
+  .as-share { border-top: 0; padding-top: 4px; }
   .as-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; }
   .as-fold > summary::-webkit-details-marker { display: none; }
   .as-fold > summary > span { flex: 1; }
@@ -390,6 +471,7 @@ function injectStyle() {
   .as-dl { display: grid; grid-template-columns: 90px 1fr; gap: 4px 12px; margin: 0 0 6px; font-size: 0.92rem; }
   .as-dl dt { color: var(--color-text-muted); } .as-dl dd { margin: 0; word-break: break-word; }
   .as-hint { color: var(--color-text-muted); font-size: 0.82rem !important; }
+  span.as-msg:empty { display: none; }
   .as-msg { display: inline-block; margin-left: 10px; font-size: 0.85rem; color: var(--color-text-muted); }
   .as-check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; font-size: 0.92rem; }
   .as-check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--color-primary); flex-shrink: 0; }
@@ -407,7 +489,7 @@ function injectStyle() {
   .as-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
   .as-kind { font: inherit; font-size: 0.85rem; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--color-border); background: var(--color-surface); color: inherit; cursor: pointer; }
   .as-kind.on { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
-  .as-msg { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.9rem; line-height: 1.45; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-bg, #fff); color: inherit; resize: vertical; }
+  textarea.as-msg { display: block; margin: 0 0 10px; width: 100%; box-sizing: border-box; font: inherit; font-size: 0.9rem; line-height: 1.45; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-bg, #fff); color: inherit; resize: vertical; }
   .as-share-btns { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
   .as-del:hover { background: color-mix(in srgb, var(--color-danger, #c0392b) 10%, transparent); }
   </style>`);

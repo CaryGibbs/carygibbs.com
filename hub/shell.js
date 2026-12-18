@@ -2,6 +2,7 @@
 // CLASP: shared sidebar for the adult pages (parent, admin, teacher)
 // One navigation, same sections and labels everywhere:
 //   My Family · My students, then "View as <student>" shortcuts (parent view)
+//   Spread the word · Share Lobe Limpet (parent view, while friend's codes are on)
 //   Content  · Groups & questions, Users          (admin only)
 //   Promotions · Friend's codes                  (admin only)
 //   Site     · Site settings, Activity log        (admin only)
@@ -9,12 +10,12 @@
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261218w';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261218w';
-import { themeColour } from './themes.js?v=20261218w';
+import { db, auth } from './firebase-config.js?v=20261218x';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261218x';
+import { themeColour } from './themes.js?v=20261218x';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings } from './account-settings.js?v=20261218w';
-import { plusPillHtml } from './plus.js?v=20261218w';
+import { openAccountSettings, openShareWindow, shareIsLive } from './account-settings.js?v=20261218x';
+import { plusPillHtml } from './plus.js?v=20261218x';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -79,7 +80,11 @@ export function mountShell(user, profile, { view, active } = {}) {
       ${myPacksLink('parent', active)}
       <a class="nav-item${active === 'paper' ? ' active' : ''}" href="paper-results.html"><span class="nav-icon"><i data-icon="printer"></i></span><span>Paper quiz results</span></a>
       <div class="nav-section-label">Just for fun</div>
-      <a class="nav-item" href="challenge.html"><span class="nav-icon"><i data-icon="zap"></i></span><span>Challenges</span></a>`,
+      <a class="nav-item" href="challenge.html"><span class="nav-icon"><i data-icon="zap"></i></span><span>Challenges</span></a>
+      <div id="shell-share-wrap"${shareWasLive() ? '' : ' hidden'}>
+        <div class="nav-section-label">Spread the word</div>
+        <button class="nav-item" id="shell-share"><span class="nav-icon"><i data-icon="gift"></i></span><span>Share Lobe Limpet</span></button>
+      </div>`,
     teacher: `
       <a class="nav-item${active === 'home' ? ' active' : ''}" href="teacher-dashboard.html#home" data-ph="home">
         <span class="nav-icon"><i data-icon="house"></i></span><span>Home</span>
@@ -186,7 +191,7 @@ export function mountShell(user, profile, { view, active } = {}) {
     .nav-count { margin-left: 8px; display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: #ff7a59; color: #fff; font-size: 0.7rem; font-weight: 700; text-align: center; line-height: 1.5; }
     .nav-count[hidden] { display: none; }</style>`);
 
-  if (view === 'parent') loadChildShortcuts(user);
+  if (view === 'parent') { loadChildShortcuts(user); showShareItem(user, profile); }
   saveShell(view, V.colour);
   if (view === 'admin') { loadSupportCount(); loadRequestsCount(); loadFeedbackCount(); }
 }
@@ -201,7 +206,7 @@ export function setNavCount(id, n) {
 // (the same as "To build" in Admin → Subject requests)
 async function loadRequestsCount() {
   try {
-    const { normSubject } = await import('./subject-setup.js?v=20261218w');
+    const { normSubject } = await import('./subject-setup.js?v=20261218x');
     const snap = await getDocs(query(collection(db, 'subjectRequests'), where('status', '==', 'open')));
     setNavCount('nav-requests-count', new Set(snap.docs.map(d => { const r = d.data(); return `${r.level}|${normSubject(r.subject)}|${r.board || ''}`; })).size);
   } catch (e) { /* rules not published yet, or offline */ }
@@ -267,6 +272,23 @@ async function loadChildShortcuts(user) {
   }).join('');
   try { localStorage.setItem(kidsKey, wrap.innerHTML.replace(/ active"/g, '"')); } catch (e) {}
   saveShell('parent', VIEWS.parent.colour);
+}
+
+// "Share Lobe Limpet" (parent view): your friend's code, in its own window.
+// Shown only while friend's codes are switched on (Admin → Friend's codes);
+// the menu as last painted keeps it, so it doesn't pop in on each page.
+function shareWasLive() { try { return localStorage.getItem('ll-share-live') === '1'; } catch (e) { return false; } }
+function showShareItem(user, profile) {
+  const btn = document.getElementById('shell-share');
+  if (btn) btn.onclick = () => openShareWindow({ user, profile });
+  if (user.isPreview) return;
+  shareIsLive().then(on => {
+    const wrap = document.getElementById('shell-share-wrap');
+    if (!wrap || wrap.hidden === !on) return;
+    wrap.hidden = !on;
+    try { localStorage.setItem('ll-share-live', on ? '1' : '0'); } catch (e) {}
+    saveShell('parent', VIEWS.parent.colour);
+  }).catch(() => {});
 }
 
 // Keep the sidebar's student list fresh after adding/removing a student
