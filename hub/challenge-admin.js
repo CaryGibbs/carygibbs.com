@@ -6,7 +6,7 @@
 // Turn off a challenge (the student can't turn it back on).
 // All through the Worker (challengeAdminList, challengeOff, challengeBoardFull).
 // ============================================================
-import { workerAction } from './ai.js?v=20261218g';
+import { workerAction } from './ai.js?v=20261218h';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
 
@@ -15,10 +15,13 @@ export async function loadChallengeAdmin(box, { showToast }) {
   let d;
   try { d = await workerAction('challengeAdminList'); }
   catch (e) { box.innerHTML = `<div class="empty-state"><p>Could not load challenges: ${esc(e.message)}. (Has the updated Worker been deployed?)</p></div>`; return; }
-  const list = (d.list || []).sort((a, b) => (b.lastPlayAt || b.createdAt || 0) - (a.lastPlayAt || a.createdAt || 0));
+  const list = d.list || [];
   const made = list.filter(c => c.kind === 'student'), live = made.filter(c => c.status === 'live');
   const sum = k => list.reduce((a, c) => a + (c[k] || 0), 0);
   const players = sum('players'), linkPlayers = sum('linkPlayers'), shares = sum('shares');
+  const creator = c => c.kind === 'official' ? 'Lobe Limpet' : (c.by || 'a student');
+  const statusOf = c => c.held && c.adminOff ? 'reported' : c.kind === 'official' ? 'official' : c.adminOff ? 'off' : c.status !== 'live' ? 'draft' : c.active ? 'live' : 'stopped';
+  const st = box._chState || (box._chState = { q: '', sort: 'new', show: 'all' });
   box.innerHTML = `<div class="stat-row" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:var(--space-md)">
       ${[['Challenges made', made.length, `${live.length} published`], ['Players', players, `${linkPlayers} from a shared link`], ['Plays', sum('plays'), 'including replays'],
         ['Shares', shares, shares ? `${(linkPlayers / shares).toFixed(1)} new players per share` : 'none yet'], ['Sign-ups', d.joined || 0, d.funnel ? `${d.funnel.revisedWeek1} revised in week 1 · ${d.funnel.withParent} with a parent · ${d.funnel.plus} on Plus` : 'from a challenge']]
@@ -26,20 +29,76 @@ export async function loadChallengeAdmin(box, { showToast }) {
     </div>
     ${d.usage ? `<p style="color:var(--color-text-muted);font-size:0.85rem;margin:0 0 6px">This month: ${d.usage.made} made, ${(d.usage.input / 1000).toFixed(0)}k tokens in and ${(d.usage.output / 1000).toFixed(0)}k out (kept apart from students' own AI allowance).</p>` : ''}
     <p style="color:var(--color-text-muted);font-size:0.85rem;margin:0 0 var(--space-md)">New players per share above about 0.3 means it's spreading on its own. Students make up to 5 a day and 40 a month (settings/aiLimits challengesDay / challengesMonth; 0 pauses making).</p>
-    ${!list.length ? '<div class="empty-state"><p>No challenges yet.</p></div>' : list.map(c => `<div class="lib-row" data-code="${esc(c.code)}">
+    ${!list.length ? '<div class="empty-state"><p>No challenges yet.</p></div>' : `
+    <div class="ch-tools">
+      <label class="ch-search"><i data-icon="search"></i><input type="search" id="ch-q" placeholder="Search title, code, creator or topic" value="${esc(st.q)}" aria-label="Search challenges"></label>
+      <label class="ch-sel">Show <select id="ch-show">${[['all', 'All'], ['live', 'Live'], ['draft', 'Draft'], ['reported', 'Reported or paused'], ['off', 'Turned off or stopped'], ['official', 'Official']].map(([v, l]) => `<option value="${v}"${st.show === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="ch-sel">Sort <select id="ch-sort">${[['new', 'Newest first'], ['old', 'Oldest first'], ['az', 'Title A–Z'], ['by', 'Creator A–Z'], ['played', 'Last played'], ['players', 'Most players']].map(([v, l]) => `<option value="${v}"${st.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <span class="ch-count" id="ch-count"></span>
+    </div>
+    <div id="ch-list"></div>`}
+    <style>
+      .ch-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 var(--space-md); }
+      .ch-search { flex: 1 1 260px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--color-border); border-radius: 999px; padding: 0 14px; background: var(--color-surface); }
+      .ch-search svg { width: 16px; height: 16px; color: var(--color-text-muted); flex: none; }
+      .ch-search input { border: 0; background: none; padding: 9px 0; flex: 1; min-width: 0; font: inherit; color: var(--color-text); outline: none; }
+      .ch-search:focus-within { border-color: var(--color-primary); }
+      .ch-sel { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--color-text-muted); }
+      .ch-sel select { padding: 7px 10px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); font: inherit; color: var(--color-text); }
+      .ch-count { font-size: 0.82rem; color: var(--color-text-muted); margin-left: auto; }
+      #ch-list .lib-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: start; }
+      #ch-list .lib-row > span:first-child { min-width: 0; }
+      #ch-list .lib-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+      #ch-list .ch-dates { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8rem; color: var(--color-text-muted); margin: 4px 0 2px; }
+      #ch-list .ch-dates b { color: var(--color-text); font-weight: 600; }
+      @media (max-width: 760px) { #ch-list .lib-row { grid-template-columns: 1fr; } #ch-list .lib-actions { justify-content: flex-start; } }
+    </style>`;
+  const dateLong = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const timeOf = t => t ? new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
+  const rowHtml = c => `<div class="lib-row" data-code="${esc(c.code)}">
       <span><strong>${esc(c.title || c.code)}</strong> <code>${esc(c.code)}</code>
         ${c.held && c.adminOff ? '<span class="lib-status bad">Paused after reports</span>' : ''}${!c.held && c.reports ? `<span class="lib-status wait">${c.reports} report${c.reports === 1 ? '' : 's'}</span>` : ''}
         ${c.kind === 'official' ? '<span class="lib-status ok">Official</span>' : c.held && c.adminOff ? '' : c.adminOff ? '<span class="lib-status bad">Turned off by admin</span>' : c.status !== 'live' ? '<span class="lib-status wait">Draft</span>' : c.active ? '<span class="lib-status ok">Live</span>' : '<span class="lib-status wait">Stopped by the student</span>'}
-        <small>${c.kind === 'official' ? 'Official quiz' : `By ${esc(c.by || 'a student')} · topic "${esc(c.topic)}" · ${c.of} questions${c.dropped ? ` (${c.dropped} dropped by the check)` : ''} · made ${when(c.createdAt)}`}
-          · ${c.players} players (${c.linkPlayers} from links) · ${c.plays} plays · ${c.shares} shares · ${c.signups} sign-ups${c.lastPlayAt ? ` · last played ${when(c.lastPlayAt)}` : ''}</small></span>
+        <span class="ch-dates"><span>Created <b>${c.createdAt ? dateLong(c.createdAt) : 'unknown'}</b></span><span>Last played <b>${c.lastPlayAt ? `${dateLong(c.lastPlayAt)}, ${timeOf(c.lastPlayAt)}` : 'not yet'}</b></span></span>
+        <small>${c.kind === 'official' ? 'Official quiz' : `By ${esc(c.by || 'a student')} · topic "${esc(c.topic)}" · ${c.of} questions${c.dropped ? ` (${c.dropped} dropped by the check)` : ''}`}
+          · ${c.players} players (${c.linkPlayers} from links) · ${c.plays} plays · ${c.shares} shares · ${c.signups} sign-ups</small></span>
       <span class="lib-actions">
         ${c.kind !== 'official' ? `<button class="btn btn-secondary btn-sm" data-a="qs">Questions</button>` : ''}
         <button class="btn btn-secondary btn-sm" data-a="board">Scoreboard</button>
         <button class="btn btn-secondary btn-sm" data-a="who">Who shared</button>
         ${c.reports ? `<button class="btn btn-secondary btn-sm" data-a="reports">Reports (${c.reports})</button>` : ''}
         ${c.kind !== 'official' ? (c.adminOff ? `<button class="btn btn-secondary btn-sm" data-a="on">Allow again</button>` : `<button class="btn btn-secondary btn-sm" data-a="off">Turn off</button>`) : ''}
-      </span></div><div class="ch-more" data-for="${esc(c.code)}" style="margin:0 0 12px 12px"></div>`).join('')}`;
-  box.querySelectorAll('.lib-row [data-a]').forEach(b => b.addEventListener('click', async () => {
+      </span></div><div class="ch-more" data-for="${esc(c.code)}" style="margin:0 0 12px 12px"></div>`;
+  const byText = (a, b) => a.localeCompare(b, 'en-GB', { sensitivity: 'base', numeric: true });
+  const SORTS = {
+    new: (a, b) => (b.createdAt || 0) - (a.createdAt || 0),
+    old: (a, b) => (a.createdAt || 0) - (b.createdAt || 0),
+    az: (a, b) => byText(a.title || a.code, b.title || b.code),
+    by: (a, b) => byText(creator(a), creator(b)) || (b.createdAt || 0) - (a.createdAt || 0),
+    played: (a, b) => (b.lastPlayAt || 0) - (a.lastPlayAt || 0) || (b.createdAt || 0) - (a.createdAt || 0),
+    players: (a, b) => (b.players || 0) - (a.players || 0) || (b.createdAt || 0) - (a.createdAt || 0),
+  };
+  const SHOW = { all: () => true, live: c => statusOf(c) === 'live', draft: c => statusOf(c) === 'draft', reported: c => statusOf(c) === 'reported' || c.reports > 0, off: c => ['off', 'stopped'].includes(statusOf(c)), official: c => c.kind === 'official' };
+  const draw = () => {
+    const holder = box.querySelector('#ch-list');
+    if (!holder) return;
+    const words = st.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const rows = list.filter(SHOW[st.show] || SHOW.all)
+      .filter(c => { const hay = [c.title, c.code, creator(c), c.topic].join(' ').toLowerCase(); return words.every(w => hay.includes(w)); })
+      .sort(SORTS[st.sort] || SORTS.new);
+    holder.innerHTML = rows.length ? rows.map(rowHtml).join('') : '<div class="empty-state"><p>No challenges match.</p></div>';
+    box.querySelector('#ch-count').textContent = rows.length === list.length ? `${list.length} challenge${list.length === 1 ? '' : 's'}` : `Showing ${rows.length} of ${list.length}`;
+  };
+  if (list.length) {
+    box.querySelector('#ch-q').addEventListener('input', e => { st.q = e.target.value; draw(); });
+    box.querySelector('#ch-sort').addEventListener('change', e => { st.sort = e.target.value; draw(); });
+    box.querySelector('#ch-show').addEventListener('change', e => { st.show = e.target.value; draw(); });
+    draw();
+  }
+  if (box._chClick) box.removeEventListener('click', box._chClick);
+  box._chClick = async e => {
+    const b = e.target.closest('.lib-row [data-a]');
+    if (!b || !box.contains(b)) return;
     const code = b.closest('.lib-row').dataset.code, c = list.find(x => x.code === code), more = box.querySelector(`.ch-more[data-for="${code}"]`);
     if (b.dataset.a === 'qs') {
       more.innerHTML = more.dataset.v === 'qs' ? '' : `<ol style="font-size:0.88rem">${(c.questions || []).map(q => `<li>${esc(q.q)}<br><small>${q.opts.map((o, k) => k === q.a ? `<b>✓ ${esc(o)}</b>` : esc(o)).join(' · ')}</small></li>`).join('')}</ol>`;
@@ -88,5 +147,6 @@ export async function loadChallengeAdmin(box, { showToast }) {
     if (off && !confirm(`Turn off "${c.title}"? The link stops working, and ${c.by || 'the student'} can't turn it back on.`)) return;
     try { await workerAction('challengeOff', { code, off }); showToast(off ? 'Challenge turned off' : 'Challenge allowed again', 'success'); loadChallengeAdmin(box, { showToast }); }
     catch (e) { showToast(e.message, 'error'); }
-  }));
+  };
+  box.addEventListener('click', box._chClick);
 }
