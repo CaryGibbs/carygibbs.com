@@ -10,9 +10,9 @@
 //   offerGivePack(...)   after making content: "Give this pack to Jacob?"
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261218s';
-import { updateStudentPacks } from './packs.js?v=20261218s';
-import { logEvent } from './log.js?v=20261218s';
+import { db } from './firebase-config.js?v=20261218t';
+import { updateStudentPacks } from './packs.js?v=20261218t';
+import { logEvent } from './log.js?v=20261218t';
 import {
   doc, getDoc, getDocs, updateDoc, collection, getCountFromServer,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -96,7 +96,7 @@ export function appStep(profile = {}, who = 'student') {
 /* ── The checklist ───────────────────────────────────────── */
 // steps: [{ id, title, text, done, optional, plus, actions: [{ label, primary, act }], skip }]
 // Returns HTML; wire it with wireFirstSteps(el, steps, handlers)
-export function firstStepsHtml({ title, lead, doneLead = 'Your child can start revising. Their progress will show here as they go.', steps, compact = false }) {
+export function firstStepsHtml({ title, lead, doneLead = 'They can start revising. Their progress will show here as they go.', steps, compact = false }) {
   const core = steps.filter(s => !s.optional);
   const doneN = core.filter(s => s.done).length;
   const allDone = doneN === core.length;

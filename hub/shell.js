@@ -9,12 +9,12 @@
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261218s';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261218s';
-import { themeColour } from './themes.js?v=20261218s';
+import { db, auth } from './firebase-config.js?v=20261218t';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261218t';
+import { themeColour } from './themes.js?v=20261218t';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings } from './account-settings.js?v=20261218s';
-import { plusPillHtml } from './plus.js?v=20261218s';
+import { openAccountSettings } from './account-settings.js?v=20261218t';
+import { plusPillHtml } from './plus.js?v=20261218t';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -67,29 +67,31 @@ export function mountShell(user, profile, { view, active } = {}) {
 
   const sections = {
     parent: `
-      <div class="nav-section-label">My Family</div>
       <a class="nav-item${active === 'home' ? ' active' : ''}" href="parent.html#home" data-ph="home">
         <span class="nav-icon"><i data-icon="house"></i></span><span>Home</span>
       </a>
+      <div class="nav-section-label">Students</div>
+      <div id="shell-children"></div>
       <a class="nav-item${active === 'children' ? ' active' : ''}" href="parent.html#students" data-ph="students">
-        <span class="nav-icon"><i data-icon="users"></i></span><span>My students</span>
+        <span class="nav-icon"><i data-icon="users"></i></span><span>All students</span>
       </a>
+      <div class="nav-section-label">Revision</div>
       ${myPacksLink('parent', active)}
       <a class="nav-item${active === 'paper' ? ' active' : ''}" href="paper-results.html"><span class="nav-icon"><i data-icon="printer"></i></span><span>Paper quiz results</span></a>
-      <a class="nav-item" href="challenge.html"><span class="nav-icon"><i data-icon="zap"></i></span><span>Challenges</span></a>
-      <a class="nav-item" href="parent.html?firststeps=1#home"><span class="nav-icon"><i data-icon="list-checks"></i></span><span>Getting started</span></a>
-      <div id="shell-children"></div>`,
+      <div class="nav-section-label">Just for fun</div>
+      <a class="nav-item" href="challenge.html"><span class="nav-icon"><i data-icon="zap"></i></span><span>Challenges</span></a>`,
     teacher: `
-      <div class="nav-section-label">Teaching</div>
       <a class="nav-item${active === 'home' ? ' active' : ''}" href="teacher-dashboard.html#home" data-ph="home">
         <span class="nav-icon"><i data-icon="house"></i></span><span>Home</span>
       </a>
+      <div class="nav-section-label">Classes</div>
       <a class="nav-item${active === 'classes' ? ' active' : ''}" href="teacher-dashboard.html#classes" data-ph="classes">
         <span class="nav-icon"><i data-icon="school"></i></span><span>My classes</span>
       </a>
+      <div class="nav-section-label">Revision</div>
       ${myPacksLink('teacher', active)}
-      <a class="nav-item" href="challenge.html"><span class="nav-icon"><i data-icon="zap"></i></span><span>Challenges</span></a>
-      <a class="nav-item" href="teacher-dashboard.html?firststeps=1#home"><span class="nav-icon"><i data-icon="list-checks"></i></span><span>Getting started</span></a>`,
+      <div class="nav-section-label">Just for fun</div>
+      <a class="nav-item" href="challenge.html"><span class="nav-icon"><i data-icon="zap"></i></span><span>Challenges</span></a>`,
     student: `
       <div class="nav-section-label">My revision</div>
       <a class="nav-item" href="hub.html"><span class="nav-icon"><i data-icon="house"></i></span><span>Home</span></a>
@@ -136,6 +138,7 @@ export function mountShell(user, profile, { view, active } = {}) {
     <nav class="sidebar-nav">${navHtml}
     </nav>
     <div class="sidebar-footer">
+      ${(view === 'parent' || view === 'teacher') && !(profile.firstSteps && profile.firstSteps.doneAt) ? `<a class="nav-item" href="${view === 'parent' ? 'parent' : 'teacher-dashboard'}.html?firststeps=1#home"><span class="nav-icon"><i data-icon="list-checks"></i></span><span>Getting started</span></a>` : ''}
       <a class="nav-item" href="./"><span class="nav-icon"><i data-icon="globe"></i></span><span>Lobe Limpet website</span></a>
       <a class="nav-item" href="help.html#menu-${view}" target="_blank" rel="noopener"><span class="nav-icon"><i data-icon="circle-help"></i></span><span>Help</span></a>
       ${!isPlusTier(profile) && !hasFamilyPlus(profile) && !viewsOf(profile).includes('admin') ? `<a class="nav-item" href="plus.html" style="color:#e0643f;font-weight:700;"><span class="nav-icon"><i data-icon="sparkles"></i></span><span>Upgrade to Plus</span></a>` : ''}
@@ -197,7 +200,7 @@ export function setNavCount(id, n) {
 // (the same as "To build" in Admin → Subject requests)
 async function loadRequestsCount() {
   try {
-    const { normSubject } = await import('./subject-setup.js?v=20261218s');
+    const { normSubject } = await import('./subject-setup.js?v=20261218t');
     const snap = await getDocs(query(collection(db, 'subjectRequests'), where('status', '==', 'open')));
     setNavCount('nav-requests-count', new Set(snap.docs.map(d => { const r = d.data(); return `${r.level}|${normSubject(r.subject)}|${r.board || ''}`; })).size);
   } catch (e) { /* rules not published yet, or offline */ }
@@ -231,11 +234,15 @@ async function loadChildShortcuts(user) {
   snap?.forEach(d => kids.push({ id: d.id, ...d.data() }));
   kids.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   const onPage = /parent\.html$/.test(location.pathname) ? (location.hash.match(/^#progress\/([^/]+)/) || [])[1] : null;
-  wrap.innerHTML = (kids.length ? '<div class="nav-section-label">Your students</div>' : '') + kids.map(k => {
+  // First names on parent pages; a surname initial when two share a first name
+  const firstOf = n => String(n || 'Student').trim().split(/\s+/)[0];
+  const counts = {}; kids.forEach(k => { const f = firstOf(k.name).toLowerCase(); counts[f] = (counts[f] || 0) + 1; });
+  const shortName = n => { const parts = String(n || 'Student').trim().split(/\s+/); return counts[parts[0].toLowerCase()] > 1 && parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0]; };
+  wrap.innerHTML = kids.map(k => {
     const c = themeColour(k.theme);
-    return `<a class="nav-item nav-sub${onPage === k.id ? ' active' : ''}" href="parent.html#progress/${esc(k.id)}" data-student="${esc(k.id)}" title="${esc(k.name)}: progress and settings">
+    return `<a class="nav-item${onPage === k.id ? ' active' : ''}" href="parent.html#progress/${esc(k.id)}" data-student="${esc(k.id)}" title="${esc(k.name)}: progress and settings">
       <span class="nav-icon"><span class="nav-dot" style="background:${c}22;color:${c}">${esc((k.name || '?')[0])}</span></span>
-      <span>${esc(k.name || 'Student')}</span>
+      <span>${esc(shortName(k.name))}</span>
     </a>`;
   }).join('');
 }
