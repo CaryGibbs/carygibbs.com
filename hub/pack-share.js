@@ -27,8 +27,8 @@
 // ============================================================
 
 import { db } from './firebase-config.js?v=20261218t';
-import { hasRole } from './auth.js?v=20261218t';
-import { showToast } from './auth.js?v=20261218t';
+import { hasRole } from './auth.js?v=20261218u';
+import { showToast } from './auth.js?v=20261218u';
 import { logEvent } from './log.js?v=20261218t';
 import { showPlusUpsell } from './plus.js?v=20261218t';
 import {

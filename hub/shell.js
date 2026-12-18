@@ -10,7 +10,7 @@
 // ============================================================
 
 import { db, auth } from './firebase-config.js?v=20261218t';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261218t';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261218u';
 import { themeColour } from './themes.js?v=20261218t';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { openAccountSettings } from './account-settings.js?v=20261218t';

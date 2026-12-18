@@ -9,7 +9,7 @@
 // ============================================================
 
 import { db } from './firebase-config.js?v=20261218t';
-import { hasPlus } from './auth.js?v=20261218t';
+import { hasPlus } from './auth.js?v=20261218u';
 import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261218t';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 

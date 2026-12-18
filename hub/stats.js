@@ -531,7 +531,7 @@ async function renderCoverage(profile) {
     import('./firebase-config.js?v=20261218t'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
-  const { hasPlus } = await import('./auth.js?v=20261218t');
+  const { hasPlus } = await import('./auth.js?v=20261218u');
   const plus = hasPlus(profile);
   await Promise.all(slots.map(async slot => {
     const p = slot.dataset.p, sid = slot.dataset.s;

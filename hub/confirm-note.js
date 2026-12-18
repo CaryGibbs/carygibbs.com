@@ -10,7 +10,7 @@
 // ============================================================
 
 import { auth } from './firebase-config.js?v=20261218t';
-import { hasPlus, aiTrialLeft, isPreview, rolesOf } from './auth.js?v=20261218t';
+import { hasPlus, aiTrialLeft, isPreview, rolesOf } from './auth.js?v=20261218u';
 import { workerAction } from './ai.js?v=20261218t';
 import { sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 

@@ -8,7 +8,7 @@
 import { auth, db } from './firebase-config.js?v=20261218t';
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { workerAction } from './ai.js?v=20261218t';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261218t';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261218u';
 import { openDeleteAccount } from './account.js?v=20261218t';
 import { formatAccountNo } from './account-no.js?v=20261218t';
 import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261218t';

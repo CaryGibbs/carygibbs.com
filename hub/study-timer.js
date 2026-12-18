@@ -8,7 +8,7 @@
 // ============================================================
 
 import { db } from './firebase-config.js?v=20261218t';
-import { isPreview, isStudent } from './auth.js?v=20261218t';
+import { isPreview, isStudent } from './auth.js?v=20261218u';
 import { logEvent } from './log.js?v=20261218t';
 import { awardXp, repairOffer, loadStreakSettings } from './gamification.js?v=20261218t';
 import { doc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";

@@ -149,10 +149,24 @@ function showPracticeBar(student, viewer, viewerProfile) {
   if (sb) sb.onclick = () => openRealSettings(student, acc);
   // "Sign out" only leaves practice here, so say so
   document.querySelectorAll('[onclick*="doSignOut"]').forEach(b => { b.textContent = 'Exit practice'; });
-  const h = bar.offsetHeight;
+  // Pages laid out as a row (sidebar beside the page, like Revision packs):
+  // the bar gets its own full-width row on top instead of becoming a column
+  const bs = getComputedStyle(document.body);
+  const row = bs.display.includes('flex') && !bs.flexDirection.startsWith('column');
+  if (row) {
+    document.body.style.flexWrap = 'wrap';
+    document.body.style.alignContent = 'flex-start';
+    bar.style.flex = '0 0 100%';
+  }
   const style = document.createElement('style');
-  style.textContent = `.topnav{top:${h}px !important;} .jumpbar{top:${h + 64}px !important;}`;
+  const place = () => {
+    const h = bar.offsetHeight;
+    style.textContent = `.topnav{top:${h}px !important;} .jumpbar{top:${h + 64}px !important;}` +
+      (row ? ` body > .sidebar{top:${h}px !important;height:calc(100vh - ${h}px) !important;} .main > .topbar{top:${h}px !important;}` : '');
+  };
+  place();
   document.head.appendChild(style);
+  window.addEventListener('resize', place);
   // The tab title says it too
   const mark = () => { if (!document.title.includes('👁')) document.title = document.title.replace(/^(DEV · )?/, `$1👁 ${first} · `); };
   mark(); setTimeout(mark, 1500);

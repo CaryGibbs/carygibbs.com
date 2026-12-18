@@ -8,7 +8,7 @@
 // made it, so they and their students use all of it.
 // ============================================================
 
-import { hasPlus, hasRole, isPreview } from './auth.js?v=20261218t';
+import { hasPlus, hasRole, isPreview } from './auth.js?v=20261218u';
 import { logEvent } from './log.js?v=20261218t';
 import { showPlusUpsell } from './plus.js?v=20261218t';
 

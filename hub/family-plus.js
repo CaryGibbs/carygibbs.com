@@ -13,7 +13,7 @@
 
 import { db } from './firebase-config.js?v=20261218t';
 import { doc, getDoc, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { isPlusTier, coversFamily } from './auth.js?v=20261218t';
+import { isPlusTier, coversFamily } from './auth.js?v=20261218u';
 
 const isStudentRec = u => (Array.isArray(u?.roles) && u.roles.length ? u.roles : [u?.role || 'student']).includes('student');
 const parentsOf = s => [s.parentUid, ...(s.guardianIds || [])].filter(Boolean);
