@@ -5457,7 +5457,7 @@ async function hintAdminAction(env, user, body) {
    - Everything goes through here (the browser can't read or write these
      records), so no Firestore rules change is needed.
    Records:
-     challenges/{code}       { code, title, topic, questions[{q,opts,a,why}],
+     challenges/{code}       { code, title, topic, questions[{q,opts,a,why,flag?}],
                                ownerUid, ownerName (first name only), ownerFriend,
                                status draft|live, active, adminOff, kind, plays,
                                players, shares, signups, createdAt, publishedAt, model }
@@ -5479,6 +5479,10 @@ const CH_PLAYS_PER_DEVICE_DAY = 60;                 // plays from one browser a 
 const CH_WRITE_MODEL = 'claude-sonnet-5-5', CH_CHECK_MODEL = 'claude-haiku-5-5';
 const CH_NOTES_MAX = 20000, CH_NOTES_FREE = 2;        // challenges from your own notes: Plus, or 2 free a month
 const CH_REV_PER_DAY = 20;                          // challenges from revision questions (no AI) a day
+// Flag pictures (Dec 2026): a question can show one flag from the site's own set
+// (hub/assets/flags/{code}.svg, from flag-icons, MIT). The AI only names a code; the
+// picture always comes from our files, never from the AI or a user.
+const CH_FLAGS = Object.fromEntries('ad:Andorra|ae:United Arab Emirates|af:Afghanistan|ag:Antigua and Barbuda|ai:Anguilla|al:Albania|am:Armenia|ao:Angola|aq:Antarctica|ar:Argentina|as:American Samoa|at:Austria|au:Australia|aw:Aruba|ax:Aland Islands|az:Azerbaijan|ba:Bosnia and Herzegovina|bb:Barbados|bd:Bangladesh|be:Belgium|bf:Burkina Faso|bg:Bulgaria|bh:Bahrain|bi:Burundi|bj:Benin|bl:Saint Barthélemy|bm:Bermuda|bn:Brunei Darussalam|bo:Bolivia|bq:Bonaire, Sint Eustatius and Saba|br:Brazil|bs:Bahamas|bt:Bhutan|bv:Bouvet Island|bw:Botswana|by:Belarus|bz:Belize|ca:Canada|cc:Cocos (Keeling) Islands|cd:Democratic Republic of the Congo|cf:Central African Republic|cg:Republic of the Congo|ch:Switzerland|ci:Côte d\'Ivoire|ck:Cook Islands|cl:Chile|cm:Cameroon|cn:China|co:Colombia|cr:Costa Rica|cu:Cuba|cv:Cabo Verde|cw:Curaçao|cx:Christmas Island|cy:Cyprus|cz:Czechia|de:Germany|dj:Djibouti|dk:Denmark|dm:Dominica|do:Dominican Republic|dz:Algeria|ec:Ecuador|ee:Estonia|eg:Egypt|eh:Western Sahara|er:Eritrea|es:Spain|et:Ethiopia|eu:European Union|fi:Finland|fj:Fiji|fk:Falkland Islands|fm:Federated States of Micronesia|fo:Faroe Islands|fr:France|ga:Gabon|gb:United Kingdom|gb-eng:England|gb-sct:Scotland|gb-wls:Wales|gd:Grenada|ge:Georgia|gf:French Guiana|gg:Guernsey|gh:Ghana|gi:Gibraltar|gl:Greenland|gm:Gambia|gn:Guinea|gp:Guadeloupe|gq:Equatorial Guinea|gr:Greece|gs:South Georgia and the South Sandwich Islands|gt:Guatemala|gu:Guam|gw:Guinea-Bissau|gy:Guyana|hk:Hong Kong|hm:Heard Island and McDonald Islands|hn:Honduras|hr:Croatia|ht:Haiti|hu:Hungary|id:Indonesia|ie:Ireland|il:Israel|im:Isle of Man|in:India|io:British Indian Ocean Territory|iq:Iraq|ir:Iran|is:Iceland|it:Italy|je:Jersey|jm:Jamaica|jo:Jordan|jp:Japan|ke:Kenya|kg:Kyrgyzstan|kh:Cambodia|ki:Kiribati|km:Comoros|kn:Saint Kitts and Nevis|kp:North Korea|kr:South Korea|kw:Kuwait|ky:Cayman Islands|kz:Kazakhstan|la:Laos|lb:Lebanon|lc:Saint Lucia|li:Liechtenstein|lk:Sri Lanka|lr:Liberia|ls:Lesotho|lt:Lithuania|lu:Luxembourg|lv:Latvia|ly:Libya|ma:Morocco|mc:Monaco|md:Moldova|me:Montenegro|mf:Saint Martin|mg:Madagascar|mh:Marshall Islands|mk:North Macedonia|ml:Mali|mm:Myanmar|mn:Mongolia|mo:Macau|mp:Northern Mariana Islands|mq:Martinique|mr:Mauritania|ms:Montserrat|mt:Malta|mu:Mauritius|mv:Maldives|mw:Malawi|mx:Mexico|my:Malaysia|mz:Mozambique|na:Namibia|nc:New Caledonia|ne:Niger|nf:Norfolk Island|ng:Nigeria|ni:Nicaragua|nl:Netherlands|no:Norway|np:Nepal|nr:Nauru|nu:Niue|nz:New Zealand|om:Oman|pa:Panama|pe:Peru|pf:French Polynesia|pg:Papua New Guinea|ph:Philippines|pk:Pakistan|pl:Poland|pm:Saint Pierre and Miquelon|pn:Pitcairn|pr:Puerto Rico|ps:Palestine|pt:Portugal|pw:Palau|py:Paraguay|qa:Qatar|re:Réunion|ro:Romania|rs:Serbia|ru:Russia|rw:Rwanda|sa:Saudi Arabia|sb:Solomon Islands|sc:Seychelles|sd:Sudan|se:Sweden|sg:Singapore|sh:Saint Helena, Ascension and Tristan da Cunha|si:Slovenia|sj:Svalbard and Jan Mayen|sk:Slovakia|sl:Sierra Leone|sm:San Marino|sn:Senegal|so:Somalia|sr:Suriname|ss:South Sudan|st:Sao Tome and Principe|sv:El Salvador|sx:Sint Maarten|sy:Syria|sz:Eswatini|tc:Turks and Caicos Islands|td:Chad|tf:French Southern Territories|tg:Togo|th:Thailand|tj:Tajikistan|tk:Tokelau|tl:Timor-Leste|tm:Turkmenistan|tn:Tunisia|to:Tonga|tr:Turkey|tt:Trinidad and Tobago|tv:Tuvalu|tw:Taiwan|tz:Tanzania|ua:Ukraine|ug:Uganda|um:United States Minor Outlying Islands|un:United Nations|us:United States|uy:Uruguay|uz:Uzbekistan|va:Vatican City|vc:Saint Vincent and the Grenadines|ve:Venezuela|vg:British Virgin Islands|vi:US Virgin Islands|vn:Vietnam|vu:Vanuatu|wf:Wallis and Futuna|ws:Samoa|ye:Yemen|yt:Mayotte|za:South Africa|zm:Zambia|zw:Zimbabwe'.split('|').map(x => x.split(':')));
 // Official challenges: the questions live on the page; the answer key lives here
 const CH_OFFICIAL = {
   XMAS26: { title: 'The Christmas Quiz 2026', answers: [1, 2, 0, 3, 0, 2, 2, 1, 3, 0, 1, 2], rooms: true },
@@ -5510,7 +5514,7 @@ async function chIsPlus(tok, who) {
   return false;
 }
 const chPublic = c => ({ code: c.code, title: c.title, by: c.ownerName || '', kind: c.kind || 'student', subject: c.subject || '', topic: c.topic || '', of: (c.questions || []).length,
-  questions: (c.questions || []).map(q => ({ q: q.q, opts: q.opts, a: q.a, why: q.why })), friend: c.ownerFriend || '' });
+  questions: (c.questions || []).map(q => ({ q: q.q, opts: q.opts, a: q.a, why: q.why, ...(CH_FLAGS[q.flag] ? { flag: q.flag } : {}) })), friend: c.ownerFriend || '' });
 
 async function chUser(request) {
   const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
@@ -5545,8 +5549,13 @@ If it is OK, write exactly 10 questions:
 - Vary where the right answer sits (a is the 0-based index of the right option).
 - A catchy title for the quiz, max 40 characters.
 
+Flag pictures: only when a question is about a flag, you can show that flag as a picture by adding "flag" with its code: the lowercase ISO 3166-1 alpha-2 code (e.g. "np" for Nepal, "jp" for Japan), or "gb-eng", "gb-sct", "gb-wls", "eu", "un". The picture is a real image of that flag.
+- The best use is "Which country's flag is this?" with the flag shown and country names as the options. If the topic is flags, show a flag on most questions and mix in a few word questions.
+- When a flag is shown, don't describe it in words, and make sure it doesn't give away the answer to a different question.
+- Never show a flag on questions that aren't about that flag. No other kinds of pictures exist.
+
 Reply with JSON only:
-{"ok":true,"title":"...","questions":[{"q":"...","opts":["...","...","...","..."],"a":0,"why":"..."}]}
+{"ok":true,"title":"...","questions":[{"q":"...","opts":["...","...","...","..."],"a":0,"why":"...","flag":"np (only if showing a flag; leave out otherwise)"}]}
 or {"ok":false,"reason":"one short friendly sentence saying what to try instead"}`;
 }
 function chCheckPrompt(topic, qs) {
@@ -5555,7 +5564,9 @@ function chCheckPrompt(topic, qs) {
 - more than one option could be right, or the question is unclear
 - it is unkind, inappropriate for a 13-year-old, about someone's private life or appearance, or contains song lyrics
 
-${qs.map((q, i) => `${i}. ${q.q}\n   Options: ${q.opts.map((o, k) => `${k === q.a ? '[RIGHT] ' : ''}${o}`).join(' | ')}`).join('\n')}
+- it shows a flag picture (given below) that doesn't match the question or the marked answer
+
+${qs.map((q, i) => `${i}. ${q.q}${q.flag ? `\n   Picture shown: the flag of ${CH_FLAGS[q.flag]}` : ''}\n   Options: ${q.opts.map((o, k) => `${k === q.a ? '[RIGHT] ' : ''}${o}`).join(' | ')}`).join('\n')}
 
 Reply with JSON only: {"bad":[list of question numbers with a problem],"notes":["number: what's wrong"]}`;
 }
@@ -5565,7 +5576,8 @@ function chShape(list) {
     const opts = Array.isArray(q?.opts) ? q.opts.map(o => chClean(o, 80)).filter(Boolean) : [];
     const a = Number(q?.a);
     if (!chClean(q?.q, 200) || opts.length !== 4 || new Set(opts.map(o => o.toLowerCase())).size !== 4 || !(a >= 0 && a <= 3 && Number.isInteger(a))) continue;
-    out.push({ q: chClean(q.q, 200), opts, a, why: chClean(q.why, 220) });
+    const flag = String(q?.flag || '').toLowerCase().trim();
+    out.push({ q: chClean(q.q, 200), opts, a, why: chClean(q.why, 220), ...(CH_FLAGS[flag] ? { flag } : {}) });
   }
   return out.slice(0, 10);
 }
@@ -5641,7 +5653,10 @@ async function challengeMake(env, user, body) {
   await fsCommit(tok, [fsSetDoc(`challenges/${code}`, rec), inc(`challengeMade/${user.uid}_${day}`), inc(`challengeMade/${user.uid}_${month}`),
     ...(noteTry ? [inc(`challengeNotes/${user.uid}_${month}`)] : [])]);
   await workerLog(tok, user.uid, who, 'challenge.make', `Made challenge ${code}: ${rec.title}`).catch(() => {});
-  return { ok: true, challenge: { ...chPublic(rec), status: 'draft', topic } };
+  // The maker's check screen also names each flag, so a wrong picture is easy to spot
+  const pub = chPublic(rec);
+  pub.questions.forEach(q => { if (q.flag) q.flagName = CH_FLAGS[q.flag]; });
+  return { ok: true, challenge: { ...pub, status: 'draft', topic } };
 }
 
 // A challenge from real revision questions (after a quiz): no AI, live straight away.
