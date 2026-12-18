@@ -237,7 +237,7 @@ export function nextFixStep(profile, now = Date.now(), { skip = null } = {}) {
 
 /* ── Saving ─────────────────────────────────────────────── */
 async function fs() {
-  const [{ db }, f] = await Promise.all([import('./firebase-config.js?v=20261218l'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, f] = await Promise.all([import('./firebase-config.js?v=20261218m'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   return { db, ...f };
 }
 // A step opened from Fix my tests (notes or cards)
@@ -382,7 +382,7 @@ export function fixCardHtml(profile, { adult = false, first = 'They', preview = 
     const checks = list.filter(t => !t.fixed && t.next === 'check').sort((a, b) => a.checkFrom - b.checkFrom);
     const due = checks.filter(t => t.checkFrom <= now);
     const nextCheck = due.length ? `Check back ready now: ${due.map(t => t.name).slice(0, 3).join(', ')}${due.length > 3 ? ` and ${due.length - 3} more` : ''}.`
-      : checks.length ? `Next check back: ${checks[0].name}, from ${dayText(checks[0].checkFrom)}.` : '';
+      : checks.length ? `Next check back: ${checks[0].name}, ${new Date(checks[0].checkFrom).toDateString() === new Date(now).toDateString() ? `ready from ${new Date(checks[0].checkFrom).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' })} today` : `from ${dayText(checks[0].checkFrom)}`}.` : '';
     return { started, todo: list.length - started - sum.fixed, nextCheck };
   })();
   const pctW = n => sum.total && n ? Math.max(3, Math.round(n / sum.total * 100)) : 0;
@@ -562,7 +562,7 @@ export const pickedTests = el => [...el.querySelectorAll('.fx-test input:checked
    [{ packId, id, name, packName, topics: [{ id, name, status }] }] (Plus-locked topics left out) */
 export async function loadBoostChoices(profile) {
   const [{ loadPlanSubjects }, { topicMastery, routeOrder }, { topicLocked }, { db, collection, getDocs }] = await Promise.all([
-    import('./plan-view.js?v=20261218l'), import('./topic-mastery.js?v=20261218l'), import('./access.js?v=20261218l'),
+    import('./plan-view.js?v=20261218m'), import('./topic-mastery.js?v=20261218m'), import('./access.js?v=20261218m'),
     fs()]);
   const { groups, multi } = await loadPlanSubjects(profile, { content: false });
   const subs = groups.flatMap(g => g.subjects);
@@ -632,7 +632,7 @@ export async function writePracticeQuestions(t, profile) {
   const path = `content/${t.packId}/subjects/${t.subjectId}/topics/${t.id}`;
   const [tSnap, sSnap] = await Promise.all([getDoc(doc(db, path)), getDoc(doc(db, `content/${t.packId}/subjects/${t.subjectId}`))]);
   const kps = tSnap.data()?.keyPoints || [];
-  const tw = await import('./topic-wizard.js?v=20261218l');
+  const tw = await import('./topic-wizard.js?v=20261218m');
   const notes = tw.notesToText(kps);
   if (!notes) throw new Error(`${t.name} has no notes yet, so there's nothing to write questions from. Add notes to the topic first.`);
   const lost = (ins.lost || []).slice(0, 4).map(x => `${x.name} (${x.marks} mark${x.marks === 1 ? '' : 's'})`);
@@ -652,7 +652,7 @@ export async function writePracticeQuestions(t, profile) {
   const saved = [];
   (await getDocs(collection(db, `${path}/questions`)).catch(() => null))?.forEach(d => { const x = textOf(d.data()); if (x) saved.push(x); });
   const avoid = saved.length ? `\n\nQuestions already written. Do NOT repeat these:\n${saved.slice(-80).map(x => '- ' + x).join('\n')}` : '';
-  const { askClaude, textOf: replyText, findArrayLoose } = await import('./ai.js?v=20261218l');
+  const { askClaude, textOf: replyText, findArrayLoose } = await import('./ai.js?v=20261218m');
   const isQ = q => q && tw.QUESTION_TYPES.some(x => x.id === q.type);
   let qs = [];
   for (let i = 0; i < 2 && !qs.length; i++) {

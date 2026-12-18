@@ -15,9 +15,9 @@
 // student's own if they have no parent).
 // ============================================================
 
-import { auth } from './firebase-config.js?v=20261218l';
-import { PROXY_URL } from './ai.js?v=20261218l';
-import { isSchemed } from './methodmark.js?v=20261218l';
+import { auth } from './firebase-config.js?v=20261218m';
+import { PROXY_URL } from './ai.js?v=20261218m';
+import { isSchemed } from './methodmark.js?v=20261218m';
 
 export const HINT_TYPES = ['mcq', 'fill', 'method'];
 export const FREE_HINTS_DEFAULT = 2;
