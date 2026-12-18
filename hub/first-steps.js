@@ -10,9 +10,9 @@
 //   offerGivePack(...)   after making content: "Give this pack to Jacob?"
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261218a';
-import { updateStudentPacks } from './packs.js?v=20261218a';
-import { logEvent } from './log.js?v=20261218a';
+import { db } from './firebase-config.js?v=20261218c';
+import { updateStudentPacks } from './packs.js?v=20261218c';
+import { logEvent } from './log.js?v=20261218c';
 import {
   doc, getDoc, getDocs, updateDoc, collection, getCountFromServer,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";

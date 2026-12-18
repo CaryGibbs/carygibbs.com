@@ -12,10 +12,10 @@
 // No security-rules change: owners already update their own pack.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261218a';
-import { updateStudentPacks } from './packs.js?v=20261218a';
-import { givePackToChild, givePackToClass } from './first-steps.js?v=20261218a';
-import { logEvent } from './log.js?v=20261218a';
+import { db } from './firebase-config.js?v=20261218c';
+import { updateStudentPacks } from './packs.js?v=20261218c';
+import { givePackToChild, givePackToClass } from './first-steps.js?v=20261218c';
+import { logEvent } from './log.js?v=20261218c';
 import {
   doc, getDoc, getDocs, updateDoc, setDoc, addDoc, deleteDoc, collection, query, where, deleteField, getCountFromServer, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
