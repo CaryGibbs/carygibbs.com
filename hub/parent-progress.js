@@ -10,13 +10,13 @@
 // reuse the student's own Progress sections (stats.js), moved into place.
 // ============================================================
 
-import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261218u';
-import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261218u';
-import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261218u';
-import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261218u';
-import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261218u';
-import { dueEntries } from './srs.js?v=20261218u';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261218u';
+import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261218v';
+import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261218v';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261218v';
+import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261218v';
+import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261218v';
+import { dueEntries } from './srs.js?v=20261218v';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261218v';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -766,7 +766,7 @@ function qRight(q) {
 }
 async function findQuestions(s) {
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261218u'),
+    import('./firebase-config.js?v=20261218v'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
   const srs = S.profile.srs || {};
@@ -917,6 +917,24 @@ function rewardsTopHtml() {
     </div>
     <p class="pp-intro" style="margin-top:14px"><a href="#progress/${esc(S.uid)}/friends" data-go="friends" class="pp-link">See who ${esc(first)} is friends with <i data-icon="arrow-right"></i></a></p>`;
 }
+// The full friends league table, from the Worker (parents can't read friends' cards
+// directly). Only what friends already see of each other. Keeps the summary if it fails.
+async function loadParentLeague(uid, lg) {
+  let r = null;
+  try { r = await (await import('./ai.js?v=20261218v')).workerAction('parentLeague', { student: uid }); } catch (e) { console.warn('Friends league', e.message); return; }
+  if (!S || S.uid !== uid || !r?.cards?.length) return;
+  const wk = mondayOf();
+  const rows = r.cards.map(c => ({ ...c, pts: c.week === wk ? c.pts || 0 : 0, mins: c.week === wk ? c.mins || 0 : 0 }))
+    .sort((a, b) => b.pts - a.pts || b.mins - a.mins || (a.me ? -1 : b.me ? 1 : 0) || a.name.localeCompare(b.name));
+  let rank = 0, last = null;
+  const ranked = rows.map((c, i) => { if (c.pts !== last) { rank = i + 1; last = c.pts; } return { ...c, rank }; });
+  lg.innerHTML = `<div class="pp-card"><div class="pp-card-k">Friends league this week</div>
+    <div class="pp-tablewrap"><table class="pp-table pp-league">
+      <thead><tr><th scope="col">Place</th><th scope="col">Name</th><th scope="col">Level</th><th scope="col">Points</th><th scope="col">Revised</th></tr></thead>
+      <tbody>${ranked.map(c => `<tr${c.me ? ' class="pp-league-me"' : ''}><td>${c.pts ? c.rank : '–'}</td><td><b>${esc(c.name)}</b></td><td>${c.level ? `${esc(c.icon || '')} ${c.level}` : '–'}</td><td>${c.pts}</td><td>${c.mins ? fmtTime(c.mins * 60) : '–'}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="pp-line pp-muted">Points come from revising; the top 3 each week get pearls. A friend who hasn't opened Lobe Limpet this week shows 0 until they do.</p></div>`;
+}
 /* ── Friends tab: who they're friends with, their league week, what friends see ── */
 function friendsTabHtml() {
   const { first } = S;
@@ -931,7 +949,7 @@ function friendsTabHtml() {
 function mountFriends() {
   const box = S.root.querySelector('#pp-friends'), none = S.root.querySelector('#pp-nofriends');
   const uid = S.uid;
-  import('./friends.js?v=20261218u')
+  import('./friends.js?v=20261218v')
     .then(m => m.mountParentFriends(box, { studentId: uid, first: S.first, toast: S.ctx.act.toast }))
     .then(r => {
       if (!S || S.uid !== uid) return;
@@ -945,6 +963,7 @@ function mountFriends() {
       if (lg && card && accepted.length) lg.innerHTML = `<div class="pp-card"><div class="pp-card-k">Friends league this week</div>
         <div class="pp-big"><b>${thisWeek ? card.pts || 0 : 0}</b><span>league points${thisWeek && card.mins ? ` · ${fmtTime(card.mins * 60)} revised` : ''}</span></div>
         <p class="pp-line pp-muted">Racing ${accepted.length} friend${accepted.length === 1 ? '' : 's'}. Points come from revising; the top 3 each week get pearls.</p></div>`;
+      if (lg && accepted.length) loadParentLeague(uid, lg);
       // Overview: new friends in the last 7 days
       const fresh = accepted.filter(p => p.at && p.at >= Date.now() - 7 * DAY);
       const nf = S.root.querySelector('#pp-newfriend');
@@ -961,7 +980,7 @@ async function loadPackKinds() {
   const classIds = new Set(Object.values(p.classPacks || {}).flat());
   const ids = new Set([...(p.packIds || []), ...(p.groupIds || []), ...classIds, ...(p.myPackId ? [p.myPackId] : []),
     ...(p.sessions || []).map(x => x && x.groupId).filter(Boolean)]);
-  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261218u'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261218v'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   const out = {};
   await Promise.all([...ids].map(async id => {
     const sn = await fs.getDoc(fs.doc(db, 'content', id)).catch(() => null);
@@ -1039,6 +1058,8 @@ function addCss() {
 .pp-switch-wrap { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
 .pp-switch-l { font-size: .8rem; font-weight: 600; color: var(--color-text-muted); }
 @media (max-width: 600px) { .pp-switch-wrap { width: 100%; } }
+.pp-league-me td { background: color-mix(in srgb, var(--color-primary) 8%, transparent); }
+.pp-league td:first-child, .pp-league th:first-child { width: 64px; }
 .pp-newfriend { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--color-surface); border: 1px solid var(--color-border); font-size: .88rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pp-newfriend svg { width: 16px; height: 16px; color: var(--color-primary); }
 #pppanel-friends .pp-card { margin-bottom: 14px; }

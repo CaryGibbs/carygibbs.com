@@ -113,6 +113,10 @@
 //                       (friends/{a_b}): emails both students' parents and
 //                       carers once (notifiedAt), with what friends can see
 //                       and how to remove them (FB-16, Dec 2026)
+//   action 'parentLeague' a parent or carer of the student (or an admin): the
+//                       student's friends league, i.e. their own league card
+//                       and their accepted friends' cards, with only what
+//                       friends already see of each other (Dec 2026)
 //   action 'leagueChallengeSend'  a student: send one of their live challenges to
 //                       their friends league until Sunday night (5 a week)
 //   action 'leagueChallenges'     a student: this week's challenges from their
@@ -464,6 +468,13 @@ export default {
       if (!user) return fail(401, 'Please sign in to use this');
       try { return reply(200, await friendNotify(env, user, body, origin)); }
       catch (e) { return fail(e.status || 500, e.message || "The parent emails didn't send"); }
+    }
+
+    // ── Friends: a parent sees their student's friends league ──
+    if (body.action === 'parentLeague') {
+      if (!user) return fail(401, 'Please sign in to use this');
+      try { return reply(200, await parentLeague(env, user, body)); }
+      catch (e) { return fail(e.status || 500, e.message || "The friends league didn't load"); }
     }
 
     // ── Challenges (signed in): make, publish, claim a score, mine, manage, admin ──
@@ -4832,6 +4843,29 @@ async function sendNudge(env, user, body) {
    Called by either student once they're friends. Sends once (notifiedAt),
    to each student's parents and carers, naming the friend by first name and
    initial only. */
+// A parent's view of their student's friends league: the same card fields
+// friends see of each other (no subject keys), for accepted friends only
+async function parentLeague(env, user, body) {
+  const sid = String(body.student || '');
+  if (!/^[A-Za-z0-9]{10,128}$/.test(sid)) throw oops(400, 'No student given');
+  const tok = await serviceToken(env);
+  const [st, me] = await Promise.all([fsGet(tok, `users/${sid}`).catch(() => null), fsGet(tok, `users/${user.uid}`).catch(() => null)]);
+  if (!st || st.deleted) throw oops(404, "We couldn't find that student");
+  const admin = (me?.roles || []).includes('admin') || me?.role === 'admin';
+  if (!parentsOfDoc(st).includes(user.uid) && !admin) throw oops(403, 'Only their parents and carers can see this');
+  const pick = (c, mine) => c ? { me: !!mine, name: String(c.name || 'Friend').slice(0, 40), ini: String(c.ini || '').slice(0, 3), pic: c.pic || null, limpet: c.limpet || null,
+    title: c.title || null, level: c.level || 0, levelName: c.levelName || '', icon: c.icon || '', colour: c.colour || '', week: c.week || '', pts: c.pts || 0, mins: c.mins || 0 } : null;
+  const card = await fsGet(tok, `leagueCards/${sid}`).catch(() => null);
+  const ids = (card?.friends || []).filter(id => /^[A-Za-z0-9]{10,128}$/.test(id)).slice(0, 60);
+  const rows = await Promise.all(ids.map(async id => {
+    const pid = sid < id ? `${sid}_${id}` : `${id}_${sid}`;
+    const pair = await fsGet(tok, `friends/${pid}`).catch(() => null);
+    if (pair?.status !== 'accepted') return null;
+    return pick(await fsGet(tok, `leagueCards/${id}`).catch(() => null), false);
+  }));
+  return { ok: true, cards: [pick(card, true), ...rows].filter(Boolean) };
+}
+
 async function friendNotify(env, user, body, origin) {
   const id = String(body.pair || '');
   if (!/^[A-Za-z0-9]{10,128}_[A-Za-z0-9]{10,128}$/.test(id)) throw oops(400, 'No friendship given');
