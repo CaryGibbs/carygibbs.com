@@ -408,5 +408,28 @@
   D['users/' + SAM].teacherIds = [TEACHER];
   D['users/' + SAM].classes = { 'demo-10c': true };
 
+  // ── Sam's friends league (Dec 2026): three invented friends, so the Friends tab,
+  // subject leagues and Most time have something to show. Their league cards are
+  // what friends.js reads; subject keys are friends.js subjKey() of the subject name.
+  var SK = { bio: 'b9bc01e54d0e', chem: '5582b0ffec05', geo: 'e6b25ae12bd0', maths: 'b6f62080fbeb' };
+  D['users/' + SAM].league = { week: monday(NOW), pts: 286 };
+  D['users/' + SAM].friendCode = 'FR-SAM7Q';
+  // Sam's own card (the app refreshes it when he opens Home); the parent's Friends tab reads it
+  D['leagueCards/' + SAM] = { name: 'Sam M.', ini: 'SM', pic: true, level: 5, levelName: 'Master', icon: '⭐', colour: '',
+    limpet: { shell: 's_coral', pattern: 'p_plain', hat: 'h_none', bg: 'b_pool', extra: 'x_none', frame: 'f_rank', title: 't_none' },
+    week: monday(NOW), pts: 211, prev: null, friends: ['demo-fr-ruby', 'demo-fr-kai', 'demo-fr-maya'], subj: {}, mins: 73, at: NOW - 3600000 };
+  [['demo-fr-ruby', 'Ruby W.', 'RW', 7, 'Reef Diver|🐠', 341, 214, { s: 's_violet', p: 'p_stars', h: 'h_phones', b: 'b_lilac' }, [[SK.bio, 120], [SK.chem, 96], [SK.maths, 125]]],
+   ['demo-fr-kai', 'Kai O.', 'KO', 4, 'Expert|🔬', 255, 131, { s: 's_lagoon', p: 'p_waves', h: 'h_cap', b: 'b_sea' }, [[SK.chem, 140], [SK.geo, 75], [SK.maths, 40]]],
+   ['demo-fr-maya', 'Maya L.', 'ML', 6, 'Legend|🏆', 198, 167, { s: 's_sunset', p: 'p_spots', h: 'h_bow', b: 'b_coral' }, [[SK.bio, 88], [SK.geo, 110]]]
+  ].forEach(function (f) {
+    var subj = {}; f[8].forEach(function (x) { subj[x[0]] = x[1]; });
+    D['leagueCards/' + f[0]] = { name: f[1], ini: f[2], pic: true, level: f[3], levelName: f[4].split('|')[0], icon: f[4].split('|')[1], colour: f[3] >= 7 ? '#14b8a6' : '',
+      limpet: { shell: f[7].s, pattern: f[7].p, hat: f[7].h, bg: f[7].b, extra: 'x_none', frame: 'f_rank', title: 't_none' },
+      week: monday(NOW), pts: f[5], prev: null, friends: [SAM], subj: subj, mins: f[6], at: NOW - 3 * 3600000 };
+    var pair = SAM < f[0] ? SAM + '_' + f[0] : f[0] + '_' + SAM, names = {};
+    names[SAM] = 'Sam M.'; names[f[0]] = f[1].split(' ')[0];
+    D['friends/' + pair] = { members: [SAM, f[0]].sort(), by: f[0], to: SAM, names: names, status: 'accepted', at: NOW - 12 * DAY };
+  });
+
   window.__DEMO = D;
 })();
