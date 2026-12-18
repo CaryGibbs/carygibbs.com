@@ -1,7 +1,12 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script>document.documentElement.classList.add('ll-wait'); setTimeout(function () { document.documentElement.classList.remove('ll-wait'); }, 4000);</script>
+  <script>
+    // Last shown the parent menu on this device? Build the menu layout straight away
+    // (below), so nothing moves. Otherwise keep the page hidden until it's set up.
+    window.LL_PRE = false; try { window.LL_PRE = !!localStorage.getItem('ll-shell-parent'); } catch (e) {}
+    if (!window.LL_PRE) { document.documentElement.classList.add('ll-wait'); setTimeout(function () { document.documentElement.classList.remove('ll-wait'); }, 4000); }
+  </script>
   <style>html.ll-wait .topnav, html.ll-wait .page, html.ll-wait .ll-slimfoot { visibility: hidden; }</style>
   <script>try { var t = localStorage.getItem('ll-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
   <script src="dev-flag.js?v=20261218w"></script>
@@ -76,6 +81,7 @@
     .done-box .big { font-family: var(--font-heading); font-size: 2.6rem; color: var(--color-primary); }
   </style>
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
+  <link rel="stylesheet" href="ui.css?v=20261218w">
 </head>
 <body>
 <nav class="topnav">
@@ -120,6 +126,26 @@
     <span class="savebar-btns"><button class="btn btn-ghost" id="btn-cancel" type="button">Cancel</button><button class="btn btn-primary" id="btn-save" type="button" disabled><i data-icon="save"></i> Save results</button></span></div>
 </div>
 
+<script>
+// Parents: the same sidebar layout as parent.html (Dec 2026)
+window.llPaperLayout = function () {
+  if (document.getElementById('app-sidebar')) return;
+  var nav = document.querySelector('.topnav'), page = document.querySelector('.page');
+  var aside = document.createElement('aside'); aside.id = 'app-sidebar';
+  var main = document.createElement('main'); main.className = 'main';
+  nav.classList.add('topbar');
+  document.getElementById('nav-back').style.display = 'none';
+  var actions = document.createElement('div'); actions.className = 'topbar-actions';
+  var help = nav.querySelector('.help-btn'); if (help) actions.appendChild(help);
+  nav.appendChild(actions);
+  nav.parentNode.insertBefore(main, nav); main.appendChild(nav); main.appendChild(page);
+  var foot = document.querySelector('.ll-slimfoot'); if (foot) main.appendChild(foot);
+  main.parentNode.insertBefore(aside, main);
+  document.body.classList.add('app-layout');
+};
+if (window.LL_PRE) window.llPaperLayout();
+</script>
+<script src="shell-paint.js?v=20261218w"></script>
 <script type="module">
 import { db, auth } from './firebase-config.js?v=20261218w';
 import { requireAuth, isStudent, hasRole, canUseAI, showToast, viewsOf } from './auth.js?v=20261218w';
@@ -144,7 +170,7 @@ requireAuth(async (user, prof) => {
   $('nav-back').href = adult ? 'parent.html' : 'hub.html';
   // Show the page once it's in its final layout, so nothing jumps as it loads
   const show = () => document.documentElement.classList.remove('ll-wait');
-  if (adult) mountAdultShell().catch(e => console.warn('menu', e)).finally(show); else show();
+  if (adult) mountAdultShell().catch(e => console.warn('menu', e)).finally(show); else { undoAdultLayout(); show(); }
   $('photo-plus').hidden = canUseAI(profile);
   if (adult) {
     const snap = await getDocs(collection(db, 'users', me.uid, 'children')).catch(() => null);
@@ -160,26 +186,20 @@ requireAuth(async (user, prof) => {
    sidebar as parent.html instead of a "← Back" bar. Students keep
    the Back bar, since they come here from Home. */
 async function mountAdultShell() {
-  if (!document.querySelector('link[href^="ui.css"]')) {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'ui.css?v=20261218w';
-    await new Promise(r => { l.onload = l.onerror = r; document.head.appendChild(l); });
-  }
   const { mountShell } = await import('./shell.js?v=20261218w');
-  const nav = document.querySelector('.topnav'), page = document.querySelector('.page');
-  const aside = document.createElement('aside'); aside.id = 'app-sidebar';
-  const main = document.createElement('main'); main.className = 'main';
-  nav.classList.add('topbar');
-  $('nav-back').style.display = 'none';
-  const actions = document.createElement('div'); actions.className = 'topbar-actions';
-  const help = nav.querySelector('.help-btn'); if (help) actions.append(help);
-  nav.append(actions);
-  nav.before(main); main.append(nav, page);
-  // The slim footer (site.js) was added to the page before the menu existed: move it under the content
-  const foot = document.querySelector('.ll-slimfoot'); if (foot) main.append(foot);
-  main.before(aside);
-  document.body.classList.add('app-layout');
+  window.llPaperLayout();
+  const foot = document.querySelector('.ll-slimfoot'); if (foot) document.querySelector('main.main').append(foot);
   const views = viewsOf(profile);
   mountShell(me, profile, { view: views.includes('parent') ? 'parent' : undefined, active: 'paper' });
+}
+// Built the parent layout early but a student signed in: put the Back bar page back
+function undoAdultLayout() {
+  const aside = $('app-sidebar'); if (!aside) return;
+  const main = document.querySelector('main.main');
+  [...main.children].forEach(el => main.before(el));
+  main.remove(); aside.remove();
+  document.body.classList.remove('app-layout'); delete document.body.dataset.view;
+  const nav = document.querySelector('.topnav'); nav.classList.remove('topbar'); $('nav-back').style.display = '';
 }
 
 /* ── Finding a quiz ──────────────────────────────────────── */

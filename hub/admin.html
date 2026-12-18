@@ -974,6 +974,10 @@
   <link rel="stylesheet" href="ui.css?v=20261218w">
   <link rel="stylesheet" href="stats.css?v=20261218w">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
+  <!-- Revision packs (?mine=): keep the content hidden until it's set up for you, so it
+       doesn't swap and jump as it loads (Dec 2026). Shown after 3 seconds at most. -->
+  <script>if (/[?&]mine=/.test(location.search)) { document.documentElement.classList.add('ll-wait'); setTimeout(function () { document.documentElement.classList.remove('ll-wait'); }, 3000); }</script>
+  <style>html.ll-wait .content-area, html.ll-wait #breadcrumb { visibility: hidden; }</style>
 </head>
 <body class="app-layout">
 <div id="toast-container"></div>
@@ -2495,7 +2499,7 @@ function startMine(user, profile) {
     if (lib) lib.textContent = 'Packs shared by parents and teachers, checked by Lobe Limpet before they appear. With Plus, make your own copy to revise from and change however you like.';
   }
   mountShell(user, profile, { view: MINE, active: 'packs' });
-  loadGroups();
+  Promise.resolve(loadGroups()).catch(() => {}).finally(() => document.documentElement.classList.remove('ll-wait'));
   showPanel('groups');
   setupMineTabs();
   // A pack code from a share link (?code=, or kept by site.js before signing in)

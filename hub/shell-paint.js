@@ -12,7 +12,8 @@
     var q = new URLSearchParams(location.search), p = location.pathname;
     var view = /parent\.html$/.test(p) ? 'parent'
       : /teacher-dashboard\.html$/.test(p) ? 'teacher'
-      : /admin\.html$/.test(p) ? (q.get('mine') || 'admin') : null;
+      : /admin\.html$/.test(p) ? (q.get('mine') || 'admin')
+      : /paper-results\.html$/.test(p) ? 'parent' : null;
     if (!view) return;
     var html = localStorage.getItem('ll-shell-' + view);
     var a = document.getElementById('app-sidebar');
