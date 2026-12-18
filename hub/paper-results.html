@@ -170,6 +170,8 @@ async function mountAdultShell() {
   const help = nav.querySelector('.help-btn'); if (help) actions.append(help);
   nav.append(actions);
   nav.before(main); main.append(nav, page);
+  // The slim footer (site.js) was added to the page before the menu existed: move it under the content
+  const foot = document.querySelector('.ll-slimfoot'); if (foot) main.append(foot);
   main.before(aside);
   document.body.classList.add('app-layout');
   const views = viewsOf(profile);
