@@ -156,6 +156,16 @@
       flex-shrink: 0; padding: 3px 10px; border-radius: var(--radius-pill);
       font-size: 0.72rem; font-family: var(--font-ui); font-weight: 700;
       text-transform: uppercase; letter-spacing: 0.05em;
+      /* Same width for every type so question text always lines up */
+      box-sizing: border-box; width: 8.5rem; text-align: center;
+      white-space: nowrap; margin-top: 3px;
+    }
+    @media (max-width: 640px) {
+      /* Phones: pill sits above the question, text uses the full width */
+      .q-card { flex-wrap: wrap; row-gap: 8px; }
+      .q-type-badge { width: auto; margin-top: 0; }
+      .q-card .q-actions { margin-left: auto; margin-top: 0; }
+      .q-card .q-body { order: 3; flex-basis: 100%; }
     }
     .q-type-mcq     { background: rgba(108,99,255,0.12); color: #6c63ff; }
     .q-type-tf      { background: rgba(18,184,134,0.12); color: #12b886; }
