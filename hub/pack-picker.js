@@ -47,8 +47,9 @@ export function packMeta(p = {}) {
 
 export const PICKER_CSS = `
   .pp-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 2px 0 10px; }
-  .pp-levels { display: inline-flex; border: 1px solid var(--color-border); border-radius: 999px; overflow: hidden; }
-  .pp-levels button { border: 0; background: none; padding: 6px 12px; font-family: var(--font-ui); font-size: 0.8rem; font-weight: 700; color: var(--color-text-muted); cursor: pointer; }
+  .pp-levels { display: inline-flex; max-width: 100%; border: 1px solid var(--color-border); border-radius: 999px; overflow-x: auto; scrollbar-width: none; }
+  .pp-levels::-webkit-scrollbar { display: none; }
+  .pp-levels button { flex: none; white-space: nowrap; border: 0; background: none; padding: 6px 12px; font-family: var(--font-ui); font-size: 0.8rem; font-weight: 700; color: var(--color-text-muted); cursor: pointer; }
   .pp-levels button.on { background: var(--color-primary); color: var(--color-on-primary, #fff); }
   .pp-bar select, .pp-bar input { font: inherit; font-size: 0.85rem; padding: 6px 10px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text); margin: 0 !important; }
   .pp-bar select { width: auto !important; flex: 0 0 auto; }

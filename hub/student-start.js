@@ -22,7 +22,7 @@
 
 import { db } from './firebase-config.js?v=20261218a';
 import { listPacks, flatPackIds } from './packs.js?v=20261218a';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261218a';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261218b';
 import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261218a';
 import { studyEntries } from './gamification.js?v=20261218a';
 import { logEvent } from './log.js?v=20261218a';

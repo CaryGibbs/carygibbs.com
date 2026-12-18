@@ -34,7 +34,7 @@
 
 import { db } from './firebase-config.js?v=20261218a';
 import { listPacks, flatPackIds } from './packs.js?v=20261218a';
-import { packMeta } from './pack-picker.js?v=20261218a';
+import { packMeta } from './pack-picker.js?v=20261218b';
 import { logEvent } from './log.js?v=20261218a';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 

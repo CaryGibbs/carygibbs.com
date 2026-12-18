@@ -731,7 +731,19 @@
   .mp-tabbed .official-copy-sub { margin-top: 0; }
   .mp-head-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .use-bar .use-chip { padding: 5px 12px; font-size: 0.82rem; }
+  /* Ready-made packs: each subject a folded tile, several across; an opened one takes the full row */
+  #official-copy .pack-picker > .pp-group > .pp-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; align-items: start; margin-bottom: 6px; }
+  #official-copy .pack-picker > .pp-group > .pp-group > .pp-level { grid-column: 1 / -1; margin: 14px 0 0; font-size: 0.95rem; }
+  #official-copy .pack-picker > .pp-group > .pp-group[hidden] { display: none; }
+  #official-copy details.pp-fold { margin: 0; }
+  #official-copy details.pp-fold:hover { border-color: var(--color-primary); }
+  #official-copy details.pp-fold[open] { grid-column: 1 / -1; }
+  #official-copy details.pp-fold > summary { padding: 11px 14px; }
+  #official-copy details.pp-fold .pp-items { padding: 0 12px 12px; }
+  #official-copy .pp-bar { position: sticky; top: 0; z-index: 5; background: var(--color-bg); padding: 6px 0; }
   #groups-grid .add-card { min-height: 0; }
+  /* Wide rows (tabs, level buttons) scroll inside the page rather than widening it on a phone */
+  #panel-groups.mp-tabbed { contain: inline-size; }
   @media (max-width: 640px) { #groups-grid .add-card { padding: 16px; } }
   .item-card[hidden] { display: none; }
   .lib-status.unassigned { font-weight: 500; }
@@ -2305,7 +2317,7 @@ import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, add
 import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261218a';
 import { syncFamilyPlus } from './family-plus.js?v=20261218a';
 import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261218a';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261218a';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261218b';
 import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261218a';
 import { openPasswordHelp } from './password-help.js?v=20261218a';
 import { addDocumentButton } from './doc-text.js?v=20261218a';
@@ -7523,7 +7535,7 @@ async function renderOfficialToCopy() {
   setMineTabCount('official', packs.length);
   // Grouped by level and subject, with a filter bar when the list is long (pack-picker.js)
   const list = document.getElementById('official-copy-list');
-  list.innerHTML = pickerHtml({ official: packs, officialTitle: '', item: p => `
+  list.innerHTML = pickerHtml({ official: packs, officialTitle: '', fold: true, item: p => `
     <div class="official-copy-row">
       <span><strong>${esc(p.name)}</strong>${boardTagHtml(p)}${p.description ? `<small>${esc(p.description)}</small>` : ''}</span>
       <button class="pack-link-btn" data-action="copy-pack" data-official="1" data-id="${esc(p.id)}" data-name="${esc(p.name)}"><i data-icon="copy"></i> Make a copy${plusNow ? '' : plusTagHtml()}</button>

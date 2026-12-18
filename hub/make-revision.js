@@ -23,7 +23,7 @@
 
 import { db } from './firebase-config.js?v=20261218a';
 import { listPacks, ownPackFields, addOwnPackToStudent, flatPackIds, OWN_PACK_LIMIT } from './packs.js?v=20261218a';
-import { packMeta } from './pack-picker.js?v=20261218a';
+import { packMeta } from './pack-picker.js?v=20261218b';
 import { givePackToChild, givePackToClass } from './first-steps.js?v=20261218a';
 import { isLanguageSubject } from './spelling.js?v=20261218a';
 import { yearPackName } from './school-year.js?v=20261218a';
