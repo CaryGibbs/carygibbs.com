@@ -14,14 +14,14 @@
 // See claude/test-paper-insights.md.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261218j';
-import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261218j';
-import { logEvent } from './log.js?v=20261218j';
-import { showPlusUpsell } from './plus.js?v=20261218j';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261218j';
-import { pdfPaperPictures, docxParts } from './doc-text.js?v=20261218j';
+import { db } from './firebase-config.js?v=20261218k';
+import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261218k';
+import { logEvent } from './log.js?v=20261218k';
+import { showPlusUpsell } from './plus.js?v=20261218k';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261218k';
+import { pdfPaperPictures, docxParts } from './doc-text.js?v=20261218k';
 import { readingPrompt, mergeBatches, missingQuestions, sumQuestions, topicStats, skillStats, lostStats, resultText, examKeyOf, textPages, batchesOf, FOCUS_DAYS }
-  from './paper-insights-core.js?v=20261218j';
+  from './paper-insights-core.js?v=20261218k';
 import { doc, getDoc, getDocs, collection, updateDoc, FieldPath }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -466,7 +466,7 @@ export async function openPaperInsights(opts) {
       ${(ins.strengths || []).length ? `<div class="pi-h">💪 Strengths</div><div class="pi-chips">${chips(ins.strengths, 's')}</div>` : ''}
       ${(ins.getting || []).length ? `<div class="pi-h">📈 Getting there</div><div class="pi-chips">${chips(ins.getting, 'g')}</div>` : ''}
       ${(ins.focus || []).length ? `<div class="pi-h">🎯 Areas to work on</div><div class="pi-chips">${chips(ins.focus, 'f')}</div>` : ''}
-      ${(ins.focus || []).some(t => !t.id) ? `<p class="pi-muted pi-small">Some areas aren't topics in ${esc(ins.subject)} yet. Add them as topics to practise them.</p>` : ''}
+      ${[...(ins.focus || []), ...(ins.getting || [])].some(t => !t.id) ? `<p class="pi-muted pi-small">Some areas aren't topics in ${esc(ins.subject)} yet, so they can't be practised or boosted. Match them to a topic, or add them as topics, from Boost weaker areas.</p>` : ''}
       ${howLostHtml(ins.skills, ins.lost)}
       ${(ins.fixes || []).length ? `<div class="pi-h">🔧 Fix these</div><ul class="pi-fixes">${ins.fixes.map(f => fixHtml(f)).join('')}</ul>` : ''}
       ${ins.tip ? `<div class="pi-tip"><b>💡 Exam tip</b> ${esc(ins.tip)}</div>` : ''}

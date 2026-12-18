@@ -127,6 +127,38 @@ export function fixSummary(list) {
   return { total: list.length, fixed: list.filter(t => t.fixed).length };
 }
 
+/* Weaker areas from marked tests that aren't a topic in the pack yet (no id: the paper
+   reader couldn't match them), in the tests the boost covers (or the last LOOKBACK_DAYS).
+   They can't be boosted until they're matched to a topic or added as one.
+   [{ key, examKey, field: 'focus'|'getting', idx, name, level, exam, packId, subjectId, subject }] */
+export function unmatchedAreas(profile, now = Date.now()) {
+  const dive = deepDive(profile);
+  const keys = dive && !dive.allTests ? (Array.isArray(dive.keys) ? dive.keys : []) : null;
+  return Object.entries(profile?.examInsights || {})
+    .filter(([k, ins]) => ins && ins.packId && ins.subjectId && (keys ? keys.includes(k) : (ins.at || 0) >= now - LOOKBACK_DAYS * DAY))
+    .sort((a, b) => (b[1].at || 0) - (a[1].at || 0))
+    .flatMap(([k, ins]) => [['focus', 'work'], ['getting', 'getting']].flatMap(([field, level]) => (ins[field] || [])
+      .map((t, idx) => ({ t, idx })).filter(x => x.t && !x.t.id && x.t.name)
+      .map(({ t, idx }) => ({ key: `${k}|${field}|${idx}`, examKey: k, field, idx, name: t.name, level, exam: ins.exam || 'Test',
+        packId: ins.packId, subjectId: ins.subjectId, subject: ins.subject || '' }))));
+}
+
+/* Today's boost topics, as Today's plan shows them (today-plan.js): the ones done
+   today, then the next ones up to the day's number. [{ t, done }] */
+export function todayBoost(profile, now = Date.now()) {
+  if (!deepDive(profile)) return [];
+  const n = perDay(profile);
+  const did = boostedTodayList(profile, now);
+  const out = did.slice(0, n).map(t => ({ t, done: true }));
+  const skip = new Set(did.map(t => t.key));
+  for (let i = did.length; i < n; i++) {
+    const nx = nextFixStep(profile, now, { skip });
+    if (!nx || !nx.ready) break;
+    skip.add(nx.t.key); out.push({ t: nx.t, done: false });
+  }
+  return out;
+}
+
 // Links for each step of a topic
 export function stepHref(t, step) {
   const base = { groupId: t.packId, subjectId: t.subjectId, subjectName: t.subject || 'Subject' };
@@ -205,7 +237,7 @@ export function nextFixStep(profile, now = Date.now(), { skip = null } = {}) {
 
 /* ── Saving ─────────────────────────────────────────────── */
 async function fs() {
-  const [{ db }, f] = await Promise.all([import('./firebase-config.js?v=20261218j'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, f] = await Promise.all([import('./firebase-config.js?v=20261218k'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   return { db, ...f };
 }
 // A step opened from Fix my tests (notes or cards)
@@ -251,6 +283,34 @@ export async function saveBoost(uid, profile, { keys = [], allTests = false, pic
   profile.fixTests = fixTests;
   return fixTests;
 }
+/* A weaker area from a marked test that wasn't matched: link it to a topic.
+   The area keeps its name as written on the paper (area), and takes the topic's name and id. */
+export async function linkArea(uid, profile, a, topic) {
+  const { db, doc, updateDoc, FieldPath } = await fs();
+  const arr = (profile?.examInsights?.[a.examKey]?.[a.field] || []).slice();
+  const cur = arr[a.idx];
+  if (!cur || cur.id || cur.name !== a.name) throw new Error('The test results have changed. Please reload.');
+  arr[a.idx] = { ...cur, id: topic.id, name: topic.name || cur.name, area: cur.name };
+  await updateDoc(doc(db, 'users', uid), new FieldPath('examInsights', a.examKey, a.field), arr);
+  profile.examInsights[a.examKey][a.field] = arr;
+}
+// The topics in an area's subject, for Match to a topic: [{ id, name }]
+export async function subjectTopics(a) {
+  const { db, collection, getDocs } = await fs();
+  const snap = await getDocs(collection(db, `content/${a.packId}/subjects/${a.subjectId}/topics`));
+  const list = []; snap.forEach(d => { const t = d.data() || {}; if (!t.mixed) list.push({ id: d.id, name: t.name || 'Topic', order: t.order ?? 999 }); });
+  return list.sort((x, y) => x.order - y.order || x.name.localeCompare(y.name));
+}
+// Add the area as a new (empty) topic in the pack (pack owners only), then link it
+export async function addAreaTopic(uid, profile, a) {
+  const { db, collection, addDoc, serverTimestamp } = await fs();
+  const existing = await subjectTopics(a);
+  const ref = await addDoc(collection(db, `content/${a.packId}/subjects/${a.subjectId}/topics`), {
+    name: a.name, order: existing.length ? Math.max(...existing.map(t => t.order === 999 ? 0 : t.order)) + 1 : 0, keyPoints: [], createdAt: serverTimestamp() });
+  await linkArea(uid, profile, a, { id: ref.id, name: a.name });
+  return ref.id;
+}
+
 export async function stopDeepDive(uid, profile) {
   const { db, doc, updateDoc } = await fs();
   const fixTests = { ...(profile.fixTests || {}), stoppedAt: Date.now() };
@@ -280,7 +340,7 @@ export function fixCardHtml(profile, { adult = false, first = 'They', preview = 
       <div class="fx-k">🚀 Boost weaker areas</div>
       <div class="fx-h">${adult ? `Choose what ${F} works on first` : 'Choose what to work on first'}</div>
       <p class="fx-sub">Pick weaker topics, whole subjects, or the weak spots from marked tests, for the next few days or longer. ${adult ? 'They come' : 'They come'} first in Today's plan, straight after reviews.</p>
-      <div class="fx-acts"><button type="button" class="btn btn-primary btn-sm" data-fx-setup>Choose what to boost</button></div></div>`;
+      <div class="fx-acts"><button type="button" class="btn btn-primary btn-sm" data-fx-setup>Choose what to boost</button></div>${preview ? '' : (() => { const l = unmatchedAreas(profile, now); return l.length ? `<p class="fx-sub fx-warn">${l.length === 1 ? `"${esc(l[0].name)}"` : `${l.length} weaker areas`} from marked tests ${l.length === 1 ? "isn't" : "aren't"} a topic in the pack yet, so ${l.length === 1 ? "it can't" : "they can't"} be boosted until ${l.length === 1 ? "it's" : "they're"} matched to a topic or added as one. Start a boost with all weaker test areas to sort ${l.length === 1 ? 'it' : 'them'} out.</p>` : ''; })()}</div>`;
   const sum = fixSummary(list);
   const until = dive?.until ? new Date(dive.until + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
   const overdue = !!(dive?.until && new Date(dive.until + 'T23:59:59').getTime() < now);
@@ -357,7 +417,7 @@ export function fixCardHtml(profile, { adult = false, first = 'They', preview = 
           : `<button type="button" class="fx-btn" data-fx-ai="${esc(t.key)}" title="About 8 questions aimed at where marks were lost on the paper, added to this topic in your pack">✨ Add practice questions like the test</button>`) : ''}
       </div>` : !adult && (q || (t.fixed && !preview)) ? `<div class="fx-racts">${q ? `<span class="fx-done">✨ ${q.n} new practice question${q.n === 1 ? '' : 's'} added for this topic</span>` : ''}${t.fixed && !preview
         ? `<a class="fx-btn" href="${esc(stepHref(t, 'again'))}">Quiz again</a><a class="fx-btn" href="${esc(stepHref(t, 'notes'))}">Notes</a>` : ''}</div>` : '';
-    return `<div class="fx-row${t.fixed ? ' fixed' : ''}">
+    return `<div class="fx-row${t.fixed ? ' fixed' : ''}" data-fx-subj="${esc(t.subject || '')}">
       <div class="fx-top"><div><b>${esc(t.name)}</b><small>${esc([t.subject, srcText(t, { adult, first, setter })].filter(Boolean).join(' · '))}</small></div>${!adult && parentSet && t.by === 'student' ? '<span class="fx-tag">Added by you</span>' : ''}</div>
       <div class="fx-next${t.fixed ? ' ok' : ''}">${esc(nextText(t, now, adult, first))}</div>
       <div class="fx-steps">${stepPill(t, 'notes', 'Notes')}${stepPill(t, 'cards', 'Cards')}${stepPill(t, 'quiz', 'Quiz')}${stepPill(t, 'check', 'Check back')}</div>
@@ -371,6 +431,41 @@ export function fixCardHtml(profile, { adult = false, first = 'They', preview = 
   const rows = group(adult ? `Ready for ${F} to do now` : 'Ready to do now', '', ready)
     + group('Waiting for the check back', `The check-back quiz opens ${CHECK_DAYS} days after the first quiz, to see if it has stuck.`, waiting)
     + group('Boosted', adult ? `${F} can still practise these to close any gaps left.` : 'Still a gap or two? Quiz again or look at the notes any time.', fixed);
+  // Weaker areas that aren't topics yet: matched to a topic (anyone) or added as one (whoever owns the pack)
+  const loose = preview ? [] : unmatchedAreas(profile, now);
+  const looseRow = a => {
+    const canAdd = adult && canWrite && canWrite({ packId: a.packId });
+    return `<div class="fx-row fx-lrow" data-fx-subj="${esc(a.subject)}" data-fx-loose="${esc(a.key)}">
+      <div class="fx-top"><div><b>${esc(a.name)}</b><small>${esc([a.subject, `${a.level === 'work' ? 'to work on' : 'getting there'} in ${a.exam}`].join(' · '))}</small></div><span class="fx-tag fx-tag-warn">Not a topic yet</span></div>
+      <div class="fx-next">${canAdd ? `Not a topic in ${esc(a.subject || 'this subject')} yet, so there's nothing to practise. Match it to a topic, or add it as one.`
+        : `Not a topic in ${esc(a.subject || 'this subject')} yet, so there's nothing to practise. Match it to a topic${adult ? '' : ', or ask whoever made the pack to add it'}.`}</div>
+      <div class="fx-racts"><button type="button" class="fx-btn" data-fx-match>🔗 Match to a topic</button>${canAdd ? '<button type="button" class="fx-btn" data-fx-newtopic>➕ Add as a topic</button>' : ''}</div>
+      <div class="fx-lpick"></div>
+    </div>`;
+  };
+  const looseHtml = loose.length ? `<div class="fx-g fx-loose"><div class="fx-gh">Not in the boost yet <span>${loose.length}</span></div>
+      <p class="fx-gsub">${loose.length === 1 ? 'This weaker area' : 'These weaker areas'} from marked tests ${loose.length === 1 ? "isn't" : "aren't"} a topic in the pack yet, so ${loose.length === 1 ? "it can't" : "they can't"} be boosted.</p>${loose.map(looseRow).join('')}</div>` : '';
+  // Parents: one line per subject (topics, boosted, in today's plan, areas that need a topic), and today's list
+  const today = adult && dive ? todayBoost(profile, now) : [];
+  const subjSum = (() => {
+    if (!adult || (!list.length && !loose.length)) return '';
+    const by = new Map();
+    const get = n => { if (!by.has(n)) by.set(n, { n, total: 0, fixed: 0, today: 0, loose: 0 }); return by.get(n); };
+    list.forEach(t => { const o = get(t.subject || 'Other'); o.total++; if (t.fixed) o.fixed++; });
+    today.forEach(x => get(x.t.subject || 'Other').today++);
+    loose.forEach(a => get(a.subject || 'Other').loose++);
+    const rowsS = [...by.values()].sort((a, b) => b.loose - a.loose || b.today - a.today || b.total - a.total || a.n.localeCompare(b.n)).map(o => {
+      const bits = [o.total ? `${T(o.total)}` : '', o.total ? `${o.fixed} boosted` : '',
+        o.today ? `<span class="fx-ss-today">${o.today} in today's plan</span>` : '',
+        o.loose ? `<span class="fx-ss-warn">${o.loose} area${o.loose === 1 ? ' needs' : 's need'} a topic</span>` : ''].filter(Boolean).join(' · ');
+      return `<button type="button" class="fx-ss" data-fx-filter="${esc(o.n)}"><b>${esc(o.n)}</b><small>${bits}</small></button>`;
+    }).join('');
+    const todayLine = dive ? (today.length
+      ? `<p class="fx-today"><b>In ${F}'s Today's plan today:</b> ${today.map(x => `${x.done ? '✓ ' : ''}${esc(x.t.name)} <small>(${esc(x.t.subject || '')})</small>`).join(', ')}</p>`
+      : `<p class="fx-today"><b>Nothing to boost today:</b> the rest are waiting for their check back.</p>`) : '';
+    return `<div class="fx-sum"><div class="fx-gh">By subject</div>${todayLine}<div class="fx-ss-list">${rowsS}</div>
+      <p class="fx-key fx-filter-note" hidden>Showing one subject. <button type="button" class="fx-linkbtn" data-fx-filter="">Show all</button></p></div>`;
+  })();
   const next = !adult ? nextFixStep(profile, now) : null;
   const go = next && next.ready && !preview ? `<a class="btn btn-primary fx-go" href="${esc(next.href)}" data-fx-step="${next.step}" data-fx-key="${esc(next.t.key)}">${esc(next.title)}</a>` : '';
   const acts = adult
@@ -378,7 +473,12 @@ export function fixCardHtml(profile, { adult = false, first = 'They', preview = 
     : `<div class="fx-acts">${go}${preview ? '' : !dive ? `<button type="button" class="btn ${go ? 'btn-secondary' : 'btn-primary'} btn-sm" data-fx-setup>Choose what to boost</button>`
         : parentSet ? `<button type="button" class="btn btn-secondary btn-sm" data-fx-add>Add my own topics</button>`
         : `<button type="button" class="btn btn-secondary btn-sm" data-fx-setup>Change</button><button type="button" class="btn btn-ghost btn-sm" data-fx-stop>End the boost</button>`}</div>`;
-  return `<div class="fx-card" id="fix-my-tests">${head}${how}${acts}<div class="fx-list">${rows || `<p class="fx-sub">Nothing to boost in what was chosen.</p>`}</div></div>`;
+  const listHtml = rows || (loose.length ? '' : `<p class="fx-sub">Nothing to boost in what was chosen.</p>`);
+  // Parents: the summary first, then the topic-by-topic list folded underneath
+  const body = adult && subjSum
+    ? `${subjSum}<details class="fx-all"><summary>Every topic, step by step (${T(list.length)}${loose.length ? `, ${loose.length} not a topic yet` : ''})</summary><div class="fx-list">${looseHtml}${listHtml}</div></details>`
+    : `<div class="fx-list">${looseHtml}${listHtml}</div>`;
+  return `<div class="fx-card" id="fix-my-tests">${head}${how}${acts}${body}</div>`;
 }
 
 // Practice questions written for a topic: kept on the deep dive so the row can say so
@@ -449,7 +549,7 @@ export const pickedTests = el => [...el.querySelectorAll('.fx-test input:checked
    [{ packId, id, name, packName, topics: [{ id, name, status }] }] (Plus-locked topics left out) */
 export async function loadBoostChoices(profile) {
   const [{ loadPlanSubjects }, { topicMastery, routeOrder }, { topicLocked }, { db, collection, getDocs }] = await Promise.all([
-    import('./plan-view.js?v=20261218j'), import('./topic-mastery.js?v=20261218j'), import('./access.js?v=20261218j'),
+    import('./plan-view.js?v=20261218k'), import('./topic-mastery.js?v=20261218k'), import('./access.js?v=20261218k'),
     fs()]);
   const { groups, multi } = await loadPlanSubjects(profile, { content: false });
   const subs = groups.flatMap(g => g.subjects);
@@ -519,7 +619,7 @@ export async function writePracticeQuestions(t, profile) {
   const path = `content/${t.packId}/subjects/${t.subjectId}/topics/${t.id}`;
   const [tSnap, sSnap] = await Promise.all([getDoc(doc(db, path)), getDoc(doc(db, `content/${t.packId}/subjects/${t.subjectId}`))]);
   const kps = tSnap.data()?.keyPoints || [];
-  const tw = await import('./topic-wizard.js?v=20261218j');
+  const tw = await import('./topic-wizard.js?v=20261218k');
   const notes = tw.notesToText(kps);
   if (!notes) throw new Error(`${t.name} has no notes yet, so there's nothing to write questions from. Add notes to the topic first.`);
   const lost = (ins.lost || []).slice(0, 4).map(x => `${x.name} (${x.marks} mark${x.marks === 1 ? '' : 's'})`);
@@ -539,7 +639,7 @@ export async function writePracticeQuestions(t, profile) {
   const saved = [];
   (await getDocs(collection(db, `${path}/questions`)).catch(() => null))?.forEach(d => { const x = textOf(d.data()); if (x) saved.push(x); });
   const avoid = saved.length ? `\n\nQuestions already written. Do NOT repeat these:\n${saved.slice(-80).map(x => '- ' + x).join('\n')}` : '';
-  const { askClaude, textOf: replyText, findArrayLoose } = await import('./ai.js?v=20261218j');
+  const { askClaude, textOf: replyText, findArrayLoose } = await import('./ai.js?v=20261218k');
   const isQ = q => q && tw.QUESTION_TYPES.some(x => x.id === q.type);
   let qs = [];
   for (let i = 0; i < 2 && !qs.length; i++) {
@@ -581,6 +681,23 @@ export const FIX_CSS = `
 .fx-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
 .fx-list { display: flex; flex-direction: column; margin-top: 8px; }
 .fx-row { padding: 12px 0; border-top: 1px solid var(--color-border); }
+.fx-tag-warn { background: #fdecea; color: #b5442f; }
+.fx-loose .fx-gh { color: #b5442f; }
+.fx-lform { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.fx-lsel { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); font: .85rem var(--font-ui); max-width: 100%; }
+.fx-sum { margin: 14px 0 6px; }
+.fx-today { font-size: .86rem; margin: 0 0 8px; line-height: 1.5; }
+.fx-today small { color: var(--color-text-muted); }
+.fx-ss-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.fx-ss { text-align: left; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; padding: 9px 12px; cursor: pointer; font: inherit; color: var(--color-text); }
+.fx-ss:hover, .fx-ss.on { border-color: var(--color-primary); }
+.fx-ss b { display: block; font-size: .92rem; }
+.fx-ss small { color: var(--color-text-muted); font-size: .78rem; line-height: 1.4; }
+.fx-ss-today { color: var(--color-primary); font-weight: 700; }
+.fx-ss-warn { color: #b5442f; font-weight: 700; }
+.fx-linkbtn { background: none; border: 0; padding: 0; color: var(--color-primary); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+.fx-all { margin-top: 10px; }
+.fx-all > summary { cursor: pointer; font-weight: 700; font-size: .9rem; padding: 6px 0; color: var(--color-primary); }
 .fx-row.fixed .fx-steps { opacity: .7; }
 a.fx-btn { text-decoration: none; }
 .fx-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
@@ -638,6 +755,56 @@ export function wireFixCard(box, opts) {
   let choices = null;   // subjects and topics for the form, once loaded
   box.onclick = async e => {
     if (e.target.closest('[data-fx-step]')) { if (!opts.preview) stepClick(e, uid, profile); return; }
+    // By subject: show one subject's rows (opens the list), or all of them again
+    const flt = e.target.closest('[data-fx-filter]');
+    if (flt) {
+      const n = flt.dataset.fxFilter;
+      const all = box.querySelector('.fx-all'); if (all && n) all.open = true;
+      box.querySelectorAll('.fx-list .fx-row').forEach(r => { r.hidden = !!n && r.dataset.fxSubj !== n; });
+      box.querySelectorAll('.fx-list .fx-g').forEach(g => { g.hidden = !!n && ![...g.querySelectorAll('.fx-row')].some(r => !r.hidden); });
+      box.querySelectorAll('[data-fx-filter]').forEach(b => b.classList.toggle('on', !!n && b.dataset.fxFilter === n));
+      const note = box.querySelector('.fx-filter-note'); if (note) note.hidden = !n;
+      if (n && all) all.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
+    // A weaker area that isn't a topic yet: match it to one, or add it as one
+    const lrow = e.target.closest('[data-fx-loose]');
+    if (lrow && !opts.preview) {
+      const area = unmatchedAreas(profile).find(a => a.key === lrow.dataset.fxLoose); if (!area) return;
+      const pick = lrow.querySelector('.fx-lpick');
+      if (e.target.closest('[data-fx-match]')) {
+        pick.innerHTML = '<p class="fx-sub">Loading the topics…</p>';
+        try {
+          const topics = await subjectTopics(area);
+          pick.innerHTML = topics.length ? `<div class="fx-lform"><select class="fx-lsel" aria-label="Topic for ${esc(area.name)}"><option value="">Choose a topic in ${esc(area.subject || 'the subject')}…</option>${topics.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select>
+            <button type="button" class="btn btn-primary btn-sm" data-fx-link>Match</button><button type="button" class="btn btn-ghost btn-sm" data-fx-lcancel>Cancel</button></div>`
+            : `<p class="fx-sub">There are no topics in ${esc(area.subject || 'this subject')} yet.</p>`;
+          pick._topics = topics;
+        } catch (err) { pick.innerHTML = '<p class="fx-sub">Couldn\'t load the topics just now. Please try again.</p>'; }
+        return;
+      }
+      if (e.target.closest('[data-fx-lcancel]')) { pick.innerHTML = ''; return; }
+      if (e.target.closest('[data-fx-link]')) {
+        const id = pick.querySelector('.fx-lsel')?.value; const t = (pick._topics || []).find(x => x.id === id);
+        if (!t) { toast('Choose a topic first', 'error'); return; }
+        e.target.disabled = true;
+        try { await linkArea(uid, profile, area, t); toast(`${area.name} is now matched to ${t.name}, and in the boost`, 'success'); opts.onChange && opts.onChange(); }
+        catch (err) { e.target.disabled = false; toast(err.message?.includes('reload') ? err.message : 'Could not save. Please try again.', 'error'); }
+        return;
+      }
+      if (e.target.closest('[data-fx-newtopic]')) {
+        if (!confirm(`Add "${area.name}" as a new topic in ${area.subject || 'this subject'}? It starts empty: you can then add notes and questions to it.`)) return;
+        e.target.disabled = true;
+        try {
+          const tid = await addAreaTopic(uid, profile, area);
+          const href = url('admin.html', { mine: 'parent', pack: area.packId, subject: area.subjectId, topic: tid });
+          lrow.querySelector('.fx-racts').innerHTML = `<span class="fx-done">✓ Topic added and in the boost. Add notes and questions so there's something to practise.</span><a class="fx-btn" href="${esc(href)}">Add notes and questions</a><button type="button" class="fx-btn" data-fx-ldone>Done</button>`;
+          pick.innerHTML = '';
+        } catch (err) { e.target.disabled = false; toast('Could not add the topic. Please try again.', 'error'); }
+        return;
+      }
+      if (e.target.closest('[data-fx-ldone]')) { opts.onChange && opts.onChange(); return; }
+    }
     const setupBtn = e.target.closest('[data-fx-setup], [data-fx-add]');
     if (setupBtn) {
       const card = box.querySelector('.fx-card'); if (!card || card.querySelector('.fx-setup')) return;

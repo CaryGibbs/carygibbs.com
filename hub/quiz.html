@@ -1,21 +1,21 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261218j"></script>
-  <script src="emoji-icons.js?v=20261218j"></script>
+  <script src="dev-flag.js?v=20261218k"></script>
+  <script src="emoji-icons.js?v=20261218k"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261218j">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261218j">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261218j">
-  <link rel="manifest" href="manifest.webmanifest?v=20261218j">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261218k">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261218k">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261218k">
+  <link rel="manifest" href="manifest.webmanifest?v=20261218k">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261218j">
-  <script src="icons.js?v=20261218j"></script>
-  <script src="help-sheet.js?v=20261218j" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261218k">
+  <script src="icons.js?v=20261218k"></script>
+  <script src="help-sheet.js?v=20261218k" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -148,6 +148,7 @@
     .q-type-fill  { background: rgba(245,159,0,0.12);  color: #f59f00; }
     .q-type-match { background: rgba(14,165,233,0.12); color: #0ea5e9; }
     .q-type-short { background: rgba(250,82,82,0.12);  color: #fa5252; }
+    .q-fix-tag { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 0.72rem; font-family: var(--font-ui); font-weight: 700; margin-left: 6px; background: rgba(226,96,79,0.12); color: #c94a39; }
     .q-type-method { background: rgba(132,94,247,0.12); color: #845ef7; }
 
     /* ── Show your method (2-mark maths questions) ───────── */
@@ -511,7 +512,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261218j">
+  <link rel="stylesheet" href="ui.css?v=20261218k">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -597,6 +598,7 @@
       <div class="q-number">
         Question <span id="q-num">1</span> of <span id="q-total">10</span>
         <span class="q-type-pill" id="q-type-pill"></span>
+        <span class="q-fix-tag" id="q-fix-tag" hidden title="Written to practise where marks were lost on a marked test">🎯 From your test</span>
         <button type="button" class="q-report" id="q-report" title="Report a problem with this question"><i data-icon="flag"></i> Report</button>
       </div>
       <details class="q-passage" id="q-passage" hidden><summary id="q-passage-title"></summary><div class="q-passage-text" id="q-passage-text"></div></details>
@@ -809,27 +811,27 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261218j';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261218j';
-import { marksLeft, marksLeftText } from './marks.js?v=20261218j';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261218j';
-import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261218j';
-import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261218j';
-import { showPlusUpsell } from './plus.js?v=20261218j';
-import { askClaude, jsonOf, workerAction } from './ai.js?v=20261218j';
-import { awardXp, getLevelInfo, LEVELS, badgeById } from './gamification.js?v=20261218j';
-import { logEvent } from './log.js?v=20261218j';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261218j';
-import { showBadgePops } from './badge-pop.js?v=20261218j';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261218j';
-import { inOrder } from './order.js?v=20261218j';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261218j';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261218j';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261218j';
-import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261218j';
-import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261218j';
-import { hintable, fetchHints, stepsHtml, hintTriesText, HINT_CSS, FREE_HINTS_DEFAULT } from './hints.js?v=20261218j';
-import { quizKindOf, kindBarHtml, KINDS } from './kinds.js?v=20261218j';
+import { auth, db } from './firebase-config.js?v=20261218k';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261218k';
+import { marksLeft, marksLeftText } from './marks.js?v=20261218k';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261218k';
+import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261218k';
+import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261218k';
+import { showPlusUpsell } from './plus.js?v=20261218k';
+import { askClaude, jsonOf, workerAction } from './ai.js?v=20261218k';
+import { awardXp, getLevelInfo, LEVELS, badgeById } from './gamification.js?v=20261218k';
+import { logEvent } from './log.js?v=20261218k';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261218k';
+import { showBadgePops } from './badge-pop.js?v=20261218k';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261218k';
+import { inOrder } from './order.js?v=20261218k';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261218k';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261218k';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261218k';
+import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261218k';
+import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261218k';
+import { hintable, fetchHints, stepsHtml, hintTriesText, HINT_CSS, FREE_HINTS_DEFAULT } from './hints.js?v=20261218k';
+import { quizKindOf, kindBarHtml, KINDS } from './kinds.js?v=20261218k';
 addChartStyles();
 document.head.insertAdjacentHTML('beforeend', `<style>${HINT_CSS}</style>`);
 import {
@@ -850,6 +852,7 @@ const topicName   = params.get('topicName') || '';
 // topics=a,b,c (from a test on the hub): start with just those topics chosen
 const testTopics  = (params.get('topics') || '').split(',').filter(Boolean);
 const testName    = params.get('test') || '';
+const boostQuiz   = /^Boost\b/.test(testName);   // opened from Boost weaker areas (fix-tests.js stepHref)
 const reviewMode  = params.get('review') === '1';   // "Review today": questions that are due
 const examParam   = params.get('exam') === '1';     // open in Exam mode (Plus)
 // Diagnostic (A level look's first step): a whole subject, one question per topic
@@ -1438,12 +1441,24 @@ function diagPick() {
 function pickQuestions() {
   if (reviewMode) return groupBySubject(reviewList);
   if (diagMode) return diagPick();
-  const pool = questionPool.filter(q => selectedTypes.has(tkey(q)));
+  let pool = questionPool.filter(q => selectedTypes.has(tkey(q)));
   const hist = questionHistory();
+  // A Boost quiz: the practice questions written from the marked test lead
+  // (up to 6 of 10, fresh and missed ones first), the topic's usual questions fill the rest
+  const lead = [];
+  if (boostQuiz) {
+    const fix = pool.filter(q => q.source === 'fix');
+    if (fix.length) {
+      lead.push(...rankQuestions(fix, hist).slice(0, Math.min(fix.length, Math.ceil(Math.min(QUIZ_SIZE, pool.length) * 0.6))));
+      const used = new Set(lead.map(q => q.id));
+      pool = pool.filter(q => !used.has(q.id));
+    }
+  }
   const byType = {};
   pool.forEach(q => (byType[tkey(q)] = byType[tkey(q)] || []).push(q));
   const types = Object.keys(byType);
-  const size = Math.min(QUIZ_SIZE, pool.length);
+  const size = Math.min(QUIZ_SIZE - lead.length, pool.length);
+  if (size <= 0 || !types.length) return shuffle(lead);
 
   // Proportional quota per type (at least 1 each, where there's room)
   const quota = {};
@@ -1459,7 +1474,7 @@ function pickQuestions() {
 
   const picked = [];
   types.forEach(t => picked.push(...rankQuestions(byType[t], hist).slice(0, quota[t])));
-  return shuffle(picked);
+  return shuffle([...lead, ...picked]);
 }
 
 function beginQuestions() {
@@ -1777,6 +1792,7 @@ function renderQuestion() {
   const typePill = document.getElementById('q-type-pill');
   typePill.textContent = isExtended(q) ? 'Exam-style' : (typeLabels[q.type] || q.type);
   typePill.className = 'q-type-pill q-type-' + q.type;
+  document.getElementById('q-fix-tag').hidden = q.source !== 'fix';
 
   // Reading text shared by a set of questions: open for the first question on it,
   // then left as the student set it while they stay on the same text
@@ -3043,7 +3059,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261218j');
+    const { openSupport } = await import('./support.js?v=20261218k');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,
