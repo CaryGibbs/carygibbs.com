@@ -44,9 +44,9 @@ async def route(r):
         return await r.continue_()
     return await r.fulfill(status=204, body='')
 
-async def page_for(b, uid, w, h, mobile=False):
+async def page_for(b, uid, w, h, mobile=False, more=''):
     ctx = await b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, is_mobile=mobile, has_touch=mobile)
-    await ctx.add_init_script(f"window.__DEMO = {DEMO}; window.__DEMO_UID = {json.dumps(uid)};" + EXTRA +
+    await ctx.add_init_script(f"window.__DEMO = {DEMO}; window.__DEMO_UID = {json.dumps(uid)};" + EXTRA + more +
                               "try{localStorage.setItem('ll_lobey','all');localStorage.setItem('ll_install_dismissed', String(Date.now()));['demo-sam','demo-mia','demo-jess'].forEach(function(u){localStorage.setItem('ll_ww_'+u,'1')});}catch(e){}")
     await ctx.route('**/*', route)
     pg = await ctx.new_page()
@@ -304,6 +304,34 @@ async def parent_extra(b):
     await pg.evaluate("document.getElementById('tabbtn-subjects').click()"); await settle(pg, 900)
     await pg.evaluate("window.scrollTo(0,0)"); await pg.wait_for_timeout(300)
     await pg.screenshot(path=f'{OUT}/student-subjects.png')
+    await ctx.close()
+
+# Dec 2026: the Revision packs page (tabs, compact cards, ready-made packs folded by subject)
+PACKS_MORE = """(function(){ var D = window.__DEMO, t = Date.now(), ts = function(d){ return { __ts: t - d * 864e5 }; };
+  [['demo-x1','Year 9 (last year)',300],['demo-x2','Geography fieldwork',60],['demo-x3','Christmas maths practice',8]].forEach(function(p){
+    D['content/' + p[0]] = { name: p[1], visibility: 'private', ownerUid: 'demo-parent', createdAt: ts(p[2]) }; });
+  var off = { 'Year 6': [['SATs Maths',''],['SATs Reading',''],['SATs Grammar, Punctuation and Spelling','']],
+    'KS3': [['Science',''],['Maths',''],['English','']],
+    'GCSE': [['Biology','AQA'],['Biology','Edexcel'],['Biology','OCR'],['Chemistry','AQA'],['Chemistry','Edexcel'],['Physics','AQA'],['Combined Science','AQA'],['Maths','AQA'],['Maths','Edexcel'],['English Literature','AQA'],['English Language','AQA'],['History','AQA'],['History','Edexcel'],['Geography','AQA'],['French','AQA'],['Spanish','AQA'],['Computer Science','OCR'],['Business','AQA'],['Psychology','AQA']],
+    'A level': [['Biology','OCR'],['Chemistry','OCR'],['Maths','Edexcel'],['Economics','AQA'],['Psychology','AQA']] };
+  var n = 0; Object.keys(off).forEach(function(lv){ off[lv].forEach(function(x){
+    var nm = (lv === 'Year 6' ? '' : lv + ' ') + x[0] + (x[1] ? ' (' + x[1] + ')' : '');
+    D['content/demo-off' + (n++)] = { name: nm, visibility: 'official', level: lv, subject: x[0], examBoard: x[1], standard: true,
+      description: 'Notes, cheat sheets and quiz questions for every topic', createdAt: ts(90) }; }); });
+})();"""
+
+@scenario
+async def revision_packs(b):
+    ctx, pg = await page_for(b, 'demo-parent', 1280, 860, more=PACKS_MORE)
+    await pg.goto(f'{HUB}/admin.html?mine=parent'); await settle(pg, 3000)
+    await pg.evaluate("document.querySelector('[data-mp-tab=mine]').click(); window.scrollTo(0,0)"); await pg.wait_for_timeout(400)
+    await pg.screenshot(path=f'{OUT}/parent-revision-packs.png')
+    await pg.evaluate("document.querySelector('.pack-card [data-pm-toggle]').click()"); await pg.wait_for_timeout(400)
+    await pg.screenshot(path=f'{OUT}/_revision-packs-menu.png')
+    await pg.keyboard.press('Escape')
+    await pg.evaluate("document.querySelector('[data-mp-tab=official]').click()"); await pg.wait_for_timeout(500)
+    await pg.evaluate("[...document.querySelectorAll('#official-copy summary')].find(s => /Biology/.test(s.textContent) && s.closest('[data-pp-group]').parentElement.textContent.includes('GCSE')).click()"); await pg.wait_for_timeout(400)
+    await pg.screenshot(path=f'{OUT}/parent-ready-made-packs.png')
     await ctx.close()
 
 async def main(names):
