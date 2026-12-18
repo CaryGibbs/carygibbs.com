@@ -14,8 +14,8 @@
 // picHtml(pic, { small }) returns safe HTML, or '' for anything it doesn't know.
 // The Worker checks the same list (chPic in ai-proxy.js), so the two must match.
 // ============================================================
-import { MAP_META } from './map-meta.js?v=20261218z';
-import { chartSvg } from './q-chart.js?v=20261218z';
+import { MAP_META } from './map-meta.js?v=20261219a';
+import { chartSvg } from './q-chart.js?v=20261219a';
 
 const CODE = /^[a-z]{2}(-[a-z]{3})?$/;
 const n = (v, lo, hi) => { const x = Number(v); return Number.isFinite(x) && x >= lo && x <= hi ? x : null; };
@@ -45,6 +45,17 @@ const arrow = (rot = 0, col = WH, w = 18) => `<g transform="rotate(${rot} 100 10
 const bar = `<path d="M38 38 L162 162" stroke="${RED}" stroke-width="16"/>`;   // the red bar runs top left to bottom right
 const k = (d, w = 10) => `<path d="${d}" fill="none" stroke="${K}" stroke-width="${w}" stroke-linecap="butt" stroke-linejoin="miter"/>`;
 const tk = (d, w = 9) => `<path d="${d}" fill="none" stroke="${K}" stroke-width="${w}"/>`;
+// Three arrows going clockwise round a circle, as on UK roundabout signs (traffic goes clockwise)
+function circling(cx, cy, r, col, w) {
+  const P = (a, rr = r) => [cx + rr * Math.sin(a), cy - rr * Math.cos(a)], f = v => v.toFixed(1);
+  return [0, 1, 2].map(i => {
+    const a0 = (i * 120 + 20) * Math.PI / 180, a1 = a0 + 75 * Math.PI / 180;
+    const [x0, y0] = P(a0), [x1, y1] = P(a1), tx = Math.cos(a1), ty = Math.sin(a1);   // clockwise direction at the end
+    const [ox, oy] = P(a1, r + w * 1.1), [ix, iy] = P(a1, r - w * 1.1);
+    return `<path d="M${f(x0)} ${f(y0)} A${r} ${r} 0 0 1 ${f(x1)} ${f(y1)}" fill="none" stroke="${col}" stroke-width="${w}"/>` +
+      `<path d="M${f(ox)} ${f(oy)} L${f(x1 + tx * w * 1.6)} ${f(y1 + ty * w * 1.6)} L${f(ix)} ${f(iy)} Z" fill="${col}"/>`;
+  }).join('');
+}
 const SPEEDS = [10, 20, 30, 40, 50, 60, 70];
 export const SIGNS = {
   ...Object.fromEntries(SPEEDS.map(s => [`speed-${s}`, [`${s} mph speed limit`, () => S(ring(num(s)))]])),
@@ -63,7 +74,7 @@ export const SIGNS = {
   'turn-right-ahead': ['Turn right ahead', () => S(blue(`<path d="M80 160 V100 Q80 84 96 84 H120" fill="none" stroke="${WH}" stroke-width="20"/><path d="M116 56 L154 84 L116 112 Z" fill="${WH}"/>`))],
   'keep-left': ['Keep left', () => S(blue(arrow(-135)))],
   'keep-right': ['Keep right', () => S(blue(arrow(135)))],
-  'mini-roundabout': ['Mini-roundabout (give way to traffic from the immediate right)', () => S(blue([0, 120, 240].map(r => `<g transform="rotate(${r} 100 100)"><path d="M100 46 A54 54 0 0 0 53 73" fill="none" stroke="${WH}" stroke-width="14"/><path d="M40 60 L66 92 L38 92 Z" fill="${WH}" transform="rotate(-8 53 80)"/></g>`).join('')))],
+  'mini-roundabout': ['Mini-roundabout (give way to traffic from the immediate right)', () => S(blue(circling(100, 100, 46, WH, 14)))],
   'min-speed-30': ['Minimum speed 30 mph', () => S(blue(num(30, 70, WH)))],
   'end-min-speed': ['End of minimum speed', () => S(blue(num(30, 70, WH) + bar))],
   'one-way': ['One-way traffic', () => S(`<rect x="4" y="54" width="192" height="92" rx="6" fill="${BLUE}" stroke="${WH}" stroke-width="4"/><path d="M28 92 H130 V70 L172 100 L130 130 V108 H28 Z" fill="${WH}"/>`)],
@@ -74,7 +85,7 @@ export const SIGNS = {
   'staggered-junction': ['Staggered junction', () => S(tri(k('M100 156 V70 M100 132 H134 M100 98 H66', 11)))],
   'bend-right': ['Bend to the right', () => S(tri(k('M84 156 V124 Q84 100 104 88 L114 82', 11) + `<path d="M104 66 L130 74 L118 98 Z" fill="${K}"/>`))],
   'bend-left': ['Bend to the left', () => S(tri(k('M116 156 V124 Q116 100 96 88 L86 82', 11) + `<path d="M96 66 L70 74 L82 98 Z" fill="${K}"/>`))],
-  'roundabout': ['Roundabout ahead', () => S(tri([0, 120, 240].map(r => `<g transform="rotate(${r} 100 118)"><path d="M100 92 A26 26 0 0 0 77 105" fill="none" stroke="${K}" stroke-width="9"/><path d="M68 96 L86 112 L70 116 Z" fill="${K}"/></g>`).join('')))],
+  'roundabout': ['Roundabout ahead', () => S(tri(circling(100, 122, 24, K, 8)))],
   'road-narrows-both': ['Road narrows on both sides', () => S(tri(k('M80 156 V136 L90 116 V76 M120 156 V136 L110 116 V76', 8)))],
   'road-narrows-right': ['Road narrows on the right', () => S(tri(k('M84 156 V76 M120 156 V136 L104 116 V76', 8)))],
   'road-narrows-left': ['Road narrows on the left', () => S(tri(k('M116 156 V76 M80 156 V136 L96 116 V76', 8)))],

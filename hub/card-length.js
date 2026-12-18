@@ -9,9 +9,9 @@
 // student shares them. Until they're ready, a simple cut-down is shown.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261218z';
-import { askClaude, jsonOf } from './ai.js?v=20261218z';
-import { studentFor } from './level-of.js?v=20261218z';
+import { db } from './firebase-config.js?v=20261219a';
+import { askClaude, jsonOf } from './ai.js?v=20261219a';
+import { studentFor } from './level-of.js?v=20261219a';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const LENGTHS = [

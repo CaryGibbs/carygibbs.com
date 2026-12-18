@@ -5609,7 +5609,7 @@ Pictures: a question can show one picture by adding "pic". Only these exist (any
   {"type":"graph","xMin":-5,"xMax":5,"yMin":-5,"yMax":5,"grid":true,"curves":[{"kind":"line","m":2,"c":1}]}
   {"type":"rays","rays":[0,130],"angles":[{"from":0,"to":1,"label":"?"}]}   (rays in degrees, anticlockwise from pointing right)
   {"type":"venn","sets":["A","B"],"values":{"A":5,"AB":3,"B":7,"out":2}}
-Use a picture only when the question is about it and seeing it is the point (e.g. "Which country's flag is this?", "What does this sign mean?", "What time does this clock show?", "Which element is missing from this tile?"). If the topic suits pictures (flags, countries, road signs, hazard symbols, telling the time, fractions, the periodic table, charts), put one on most questions and mix in a few word questions. When a picture is shown, don't describe it in words, and make sure the picture and its numbers match the marked answer exactly. Never use pictures on other topics.
+Use a picture only when the question is about it and seeing it is the point (e.g. "Which country's flag is this?", "What does this sign mean?", "What time does this clock show?", "Which element is missing from this tile?"). If the topic suits pictures (flags, countries, road signs, hazard symbols, telling the time, fractions, the periodic table, charts), put one on most questions and mix in a few word questions. When a picture is shown, don't describe it in words, and make sure the picture and its numbers match the marked answer exactly. The picture must never give the answer away: don't ask about something anyone could answer just by looking at it (counting the stars on the EU flag while it's shown, reading the number on a speed limit sign that's shown), unless reading it is the skill being tested (telling the time, reading a chart). Ask what it means, where it is, or what it stands for instead. Never use pictures on other topics.
 
 Reply with JSON only:
 {"ok":true,"title":"...","questions":[{"q":"...","opts":["...","...","...","..."],"a":0,"why":"...","pic":{"t":"flag","c":"np"} (only if showing a picture; leave out otherwise)}]}
@@ -5621,7 +5621,8 @@ function chCheckPrompt(topic, qs) {
 - more than one option could be right, or the question is unclear
 - it is unkind, inappropriate for a 13-year-old, about someone's private life or appearance, or contains song lyrics
 
-- it shows a picture (described below) that doesn't match the question or the marked answer, or that gives the answer away
+- it shows a picture (described below) that doesn't match the question or the marked answer
+- the picture gives the answer away: the answer can be read or counted straight off the picture (e.g. the number of stars on a flag that is shown), unless reading it is the skill being tested (telling the time, reading a chart)
 
 ${qs.map((q, i) => `${i}. ${q.q}${q.pic ? `\n   Picture shown: ${chPicText(q.pic)}` : ''}\n   Options: ${q.opts.map((o, k) => `${k === q.a ? '[RIGHT] ' : ''}${o}`).join(' | ')}`).join('\n')}
 
@@ -5687,7 +5688,8 @@ async function challengeMake(env, user, body) {
   let qs = chShape(w.json?.questions);
   let flagged = [];
   if (qs.length) {
-    const c = await hintClaude(env, CH_CHECK_MODEL, chCheckPrompt(topic, qs), 1500).catch(() => null);
+    // Picture questions are harder to check (does the picture give it away?), so they get the stronger model
+    const c = await hintClaude(env, qs.some(q => q.pic) ? CH_WRITE_MODEL : CH_CHECK_MODEL, chCheckPrompt(topic, qs), 1500).catch(() => null);
     if (c) {
       input += c.input; output += c.output;
       flagged = (Array.isArray(c.json?.bad) ? c.json.bad : []).map(Number).filter(n => n >= 0 && n < qs.length);
