@@ -697,6 +697,7 @@ export const FIX_CSS = `
 .fx-ss-warn { color: #b5442f; font-weight: 700; }
 .fx-linkbtn { background: none; border: 0; padding: 0; color: var(--color-primary); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
 .fx-all { margin-top: 10px; }
+.fx-filter-note[hidden], .fx-list [hidden] { display: none !important; }
 .fx-all > summary { cursor: pointer; font-weight: 700; font-size: .9rem; padding: 6px 0; color: var(--color-primary); }
 .fx-row.fixed .fx-steps { opacity: .7; }
 a.fx-btn { text-decoration: none; }
