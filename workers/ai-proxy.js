@@ -4860,9 +4860,9 @@ async function friendNotify(env, user, body, origin) {
           `Hi${firstName(p.name) ? ' ' + escH(firstName(p.name)) : ''},`,
           `${escH(first)} and <b>${friend}</b> are now friends on Lobe Limpet, so they're in each other's weekly friends league.`,
           `Friends only see each other's first name and initial, limpet picture, level, weekly league points and how long they've actively revised this week, plus points in any subject they both study. They can't see quiz scores, tests or subjects they don't share, and there's no chat or messaging.`,
-          `If you'd rather they weren't friends, you can remove them in Lobe Limpet: open ${escH(first)}'s page, then Rewards.`,
+          `If you'd rather they weren't friends, you can remove them in Lobe Limpet: open ${escH(first)}'s page, then Friends.`,
         ],
-        button: { label: `See ${first}'s friends`, url: `${site}/parent.html#progress/${encodeURIComponent(sid)}/rewards` },
+        button: { label: `See ${first}'s friends`, url: `${site}/parent.html#progress/${encodeURIComponent(sid)}/friends` },
         footer: `We tell parents and carers whenever a student adds a friend. Questions? Just reply to this email.`,
       };
       try {

@@ -9,8 +9,8 @@
 // ============================================================
 
 import { hasPlus, hasRole, isPreview } from './auth.js?v=20261218u';
-import { logEvent } from './log.js?v=20261218t';
-import { showPlusUpsell } from './plus.js?v=20261218t';
+import { logEvent } from './log.js?v=20261218u';
+import { showPlusUpsell } from './plus.js?v=20261218u';
 
 export const isPlusOnly = topic => topic?.plusOnly === true;
 // Locked for this person: a Plus only topic and they don't have Plus

@@ -11,7 +11,7 @@
 // Admin → Users (on load, and when Plus is switched on or off).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261218t';
+import { db } from './firebase-config.js?v=20261218u';
 import { doc, getDoc, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { isPlusTier, coversFamily } from './auth.js?v=20261218u';
 

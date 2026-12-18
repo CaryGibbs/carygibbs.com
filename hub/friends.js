@@ -28,13 +28,13 @@
 // the Worker keeps these, so no rules change). Bragging rights only: no league
 // points, pearls or study time. Unplayed ones put a dot on Home.
 // ═══════════════════════════════════════════════════════════
-import { db } from './firebase-config.js?v=20261218t';
+import { db } from './firebase-config.js?v=20261218u';
 import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261218t';
-import { getLevelInfo, checkBadges } from './gamification.js?v=20261218t';
-import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261218t';
-import { mondayOf, isoDay, weekSubjectPoints, weekMinutes, MINUTES_DAY_CAP } from './tide.js?v=20261218t';
-import { lookFor } from './looks.js?v=20261218t';
+import { workerAction } from './ai.js?v=20261218u';
+import { getLevelInfo, checkBadges } from './gamification.js?v=20261218u';
+import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261218u';
+import { mondayOf, isoDay, weekSubjectPoints, weekMinutes, MINUTES_DAY_CAP } from './tide.js?v=20261218u';
+import { lookFor } from './looks.js?v=20261218u';
 /* Weekly cap on the league card: 7 days at the daily cap (rules allow up to 4200). */
 const MINUTES_WEEK_CAP = 7 * MINUTES_DAY_CAP;
 
@@ -342,7 +342,7 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
     lc = friendIds.length && !preview ? lcList : [];
     const lcNew = lc.filter(c => !c.mine && !c.played).length;
     if (!preview && friendIds.length) won = won || await settle(uid, profile, cards, friendIds).catch(e => { console.warn('League prize', e.message); return null; });
-    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261218t').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
+    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261218u').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
     const me = myCard || { name: shortName(profile.name), pts: profile.league?.week === week ? profile.league.pts : 0 };
     const rows = ranked([{ uid, name: me.name, pts: me.pts || 0, card: myCard || me },
       ...friendIds.map(id => ({ uid: id, name: cards[id]?.name || '', fallback: pairs.find(p => p.members.includes(id))?.names?.[id], pts: ptsFor(cards[id], week), card: cards[id] }))]);
@@ -505,23 +505,27 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
 
 /* ── Parent: My students → Progress ────────────────────────── */
 export async function mountParentFriends(box, { studentId, first = 'They', toast = () => {} }) {
-  if (!box) return;
+  if (!box) return { pairs: [], card: null };
   if (!document.getElementById('fl-css')) document.head.insertAdjacentHTML('beforeend', `<style id="fl-css">${CSS}</style>`);
   box.innerHTML = '';
   const card = await getDoc(doc(db, 'leagueCards', studentId)).then(d => d.exists() ? d.data() : null).catch(() => null);
   const ids = card?.friends || [];
-  if (!ids.length) return;
-  const pairs = (await Promise.all(ids.map(id => getDoc(doc(db, 'friends', pairOf(studentId, id))).then(d => d.exists() ? { id: d.id, ...d.data() } : null).catch(() => null))))
+  const pairs = !ids.length ? [] : (await Promise.all(ids.map(id => getDoc(doc(db, 'friends', pairOf(studentId, id))).then(d => d.exists() ? { id: d.id, ...d.data() } : null).catch(() => null))))
     .filter(p => p && ['accepted', 'pending'].includes(p.status));
-  if (!pairs.length) return;
-  box.innerHTML = `<div class="fl" style="margin-top:16px">
-    <div class="fl-head"><span class="fl-title">👫 ${esc(first)}'s friends on Lobe Limpet</span></div>
-    <p class="fl-sub">Friends see each other's first name and initial, limpet picture, level, weekly league points and active revision time, plus league points in any subject they both study. No quiz scores, tests or messages, and no subjects they don't share.</p>
-    ${pairs.map(p => { const other = p.members.find(m => m !== studentId); return `<div class="fl-req"><span><b>${esc(p.names?.[other] || 'A friend')}</b> ${p.status === 'pending' ? '(asked, not yet accepted)' : ''}</span>${p.status === 'accepted' ? `<button class="fl-x" data-prm="${esc(p.id)}">Remove</button>` : ''}</div>`; }).join('')}
+  if (!pairs.length) return { pairs, card };
+  const when = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }) : '';
+  const nameOf = p => p.names?.[p.members.find(m => m !== studentId)] || 'A friend';
+  const friends = pairs.filter(p => p.status === 'accepted').sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const asks = pairs.filter(p => p.status === 'pending');
+  box.innerHTML = `<div class="fl" style="margin-top:4px">
+    <div class="fl-head"><span class="fl-title">${esc(first)}'s friends <small style="font-weight:600;color:var(--color-text-muted)">${friends.length}</small></span></div>
+    ${friends.length ? friends.map(p => `<div class="fl-req"><span><b>${esc(nameOf(p))}</b> <small style="color:var(--color-text-muted)">${p.at ? `friends since ${esc(when(p.at))}` : ''}</small></span><button class="fl-x" data-prm="${esc(p.id)}" data-nm="${esc(nameOf(p))}">Remove</button></div>`).join('') : `<p class="fl-sub">No friends yet.</p>`}
+    ${asks.length ? `<div class="fl-title" style="margin:12px 0 6px;font-size:0.9rem">Waiting for an answer</div>${asks.map(p => `<div class="fl-req"><span>${p.by === studentId ? `${esc(first)} asked <b>${esc(nameOf(p))}</b>` : `<b>${esc(nameOf(p))}</b> asked ${esc(first)}`} <small style="color:var(--color-text-muted)">${esc(when(p.at))}</small></span></div>`).join('')}` : ''}
   </div>`;
   box.querySelectorAll('[data-prm]').forEach(b => b.onclick = async () => {
-    if (!confirm(`Remove this friend from ${first}'s friends league?`)) return;
+    if (!confirm(`Remove ${b.dataset.nm} from ${first}'s friends? They'll leave each other's friends league.`)) return;
     try { await removeFriend(b.dataset.prm); toast('Friend removed', 'success'); mountParentFriends(box, { studentId, first, toast }); }
     catch (e) { toast('Could not remove. Try again.', 'error'); }
   });
+  return { pairs, card };
 }

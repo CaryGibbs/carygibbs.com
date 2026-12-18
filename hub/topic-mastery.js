@@ -12,8 +12,8 @@
 // topic.mixed = true for a "mixed practice" topic that draws on all the others.
 // ============================================================
 
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261218t';
-import { STRONG, WEAK, MIN_MARKS } from './paper-insights-core.js?v=20261218t';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261218u';
+import { STRONG, WEAK, MIN_MARKS } from './paper-insights-core.js?v=20261218u';
 
 export const STATUS = {
   never:   { label: 'Not started',   colour: '#8a8f98', tint: 'rgba(138,143,152,0.14)' },

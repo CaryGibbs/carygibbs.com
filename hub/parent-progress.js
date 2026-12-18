@@ -10,13 +10,13 @@
 // reuse the student's own Progress sections (stats.js), moved into place.
 // ============================================================
 
-import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261218t';
-import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261218t';
-import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261218t';
-import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261218t';
-import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261218t';
-import { dueEntries } from './srs.js?v=20261218t';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261218t';
+import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261218u';
+import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261218u';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261218u';
+import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261218u';
+import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261218u';
+import { dueEntries } from './srs.js?v=20261218u';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261218u';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -25,6 +25,7 @@ export const TABS = [
   { id: 'tests', label: 'Tests', icon: 'file-text' },
   { id: 'activity', label: 'Activity', icon: 'clock' },
   { id: 'rewards', label: 'Rewards', icon: 'award' },
+  { id: 'friends', label: 'Friends', icon: 'users' },        // who they're friends with (Dec 2026; was under Rewards)
   { id: 'settings', label: 'Settings', icon: 'settings' },   // Manage, on the page (parent.html mounts it)
 ];
 const DAY = 86400000;
@@ -91,7 +92,7 @@ function render() {
     <div class="pp-tabs" role="tablist" aria-label="${esc(first)}'s progress">
       ${TABS.map(t => `<button type="button" role="tab" id="pptab-${t.id}" data-tab="${t.id}" aria-controls="pppanel-${t.id}" aria-selected="false" tabindex="-1"${t.id === 'settings' ? ' class="pp-tab-settings"' : ''}>${t.id === 'settings' ? '<i data-icon="settings"></i> ' : ''}${esc(t.label)}</button>`).join('')}
     </div>
-    <section class="pp-panel" role="tabpanel" id="pppanel-overview" aria-labelledby="pptab-overview" hidden>${overviewHtml()}</section>
+    <section class="pp-panel" role="tabpanel" id="pppanel-overview" aria-labelledby="pptab-overview" hidden><div id="pp-newfriend"></div>${overviewHtml()}</section>
     <section class="pp-panel" role="tabpanel" id="pppanel-subjects" aria-labelledby="pptab-subjects" hidden>
       <p class="pp-intro">How each subject is going, with time spent and the score trend. Open a subject to see its topics, weakest first, and the questions most often got wrong. <button type="button" class="pp-edit" data-manage="packs">Change revision packs</button></p>
     </section>
@@ -104,6 +105,7 @@ function render() {
       <div class="plan-week" id="pp-plan"></div>
     </section>
     <section class="pp-panel" role="tabpanel" id="pppanel-rewards" aria-labelledby="pptab-rewards" hidden>${rewardsTopHtml()}</section>
+    <section class="pp-panel" role="tabpanel" id="pppanel-friends" aria-labelledby="pptab-friends" hidden>${friendsTabHtml()}</section>
     <section class="pp-panel" role="tabpanel" id="pppanel-settings" aria-labelledby="pptab-settings" hidden></section>
   </div>`;
 
@@ -764,7 +766,7 @@ function qRight(q) {
 }
 async function findQuestions(s) {
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261218t'),
+    import('./firebase-config.js?v=20261218u'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
   const srs = S.profile.srs || {};
@@ -913,15 +915,41 @@ function rewardsTopHtml() {
         <button type="button" class="pp-edit" data-manage="goals">Change the weekly goal</button>
       </div>
     </div>
+    <p class="pp-intro" style="margin-top:14px"><a href="#progress/${esc(S.uid)}/friends" data-go="friends" class="pp-link">See who ${esc(first)} is friends with <i data-icon="arrow-right"></i></a></p>`;
+}
+/* ── Friends tab: who they're friends with, their league week, what friends see ── */
+function friendsTabHtml() {
+  const { first } = S;
+  return `<div id="pp-league"></div>
     <div id="pp-friends"></div>
-    <p class="pp-empty" id="pp-nofriends" hidden>${esc(first)} hasn't added any friends yet. Friends race each other in a weekly league and only see first names, limpets, levels, league points and time revised (plus points in subjects they share).</p>`;
+    <p class="pp-empty" id="pp-nofriends" hidden>${esc(first)} hasn't added any friends yet. Students add friends with a friend code, from the Friends tab on their Home page.</p>
+    <div class="pp-card pp-fsee">
+      <div class="pp-card-k">What friends can see</div>
+      <p class="pp-line">First name and initial, limpet picture, level, weekly league points and time revised this week, plus league points in subjects they both study. Not quiz scores, tests or subjects they don't share, and there are no messages. You get an email when ${esc(first)} and someone become friends.</p>
+    </div>`;
 }
 function mountFriends() {
   const box = S.root.querySelector('#pp-friends'), none = S.root.querySelector('#pp-nofriends');
   const uid = S.uid;
-  import('./friends.js?v=20261218t')
+  import('./friends.js?v=20261218u')
     .then(m => m.mountParentFriends(box, { studentId: uid, first: S.first, toast: S.ctx.act.toast }))
-    .then(() => { if (S && S.uid === uid && none) none.hidden = !!box.innerHTML.trim(); })
+    .then(r => {
+      if (!S || S.uid !== uid) return;
+      if (none) none.hidden = !!box.innerHTML.trim();
+      const pairs = r?.pairs || [], card = r?.card;
+      const nameOf = p => p.names?.[p.members.find(m => m !== uid)] || 'A friend';
+      // Her own league week (parents can read their student's card, not the friends')
+      const lg = S.root.querySelector('#pp-league');
+      const accepted = pairs.filter(p => p.status === 'accepted');
+      const thisWeek = card && card.week === mondayOf();
+      if (lg && card && accepted.length) lg.innerHTML = `<div class="pp-card"><div class="pp-card-k">Friends league this week</div>
+        <div class="pp-big"><b>${thisWeek ? card.pts || 0 : 0}</b><span>league points${thisWeek && card.mins ? ` · ${fmtTime(card.mins * 60)} revised` : ''}</span></div>
+        <p class="pp-line pp-muted">Racing ${accepted.length} friend${accepted.length === 1 ? '' : 's'}. Points come from revising; the top 3 each week get pearls.</p></div>`;
+      // Overview: new friends in the last 7 days
+      const fresh = accepted.filter(p => p.at && p.at >= Date.now() - 7 * DAY);
+      const nf = S.root.querySelector('#pp-newfriend');
+      if (nf && fresh.length) nf.innerHTML = `<p class="pp-newfriend"><i data-icon="users"></i> New friend${fresh.length === 1 ? '' : 's'} this week: ${fresh.map(p => esc(nameOf(p))).join(', ')}. <a href="#progress/${esc(uid)}/friends" data-go="friends" class="pp-link">See ${esc(S.first)}'s friends</a></p>`;
+    })
     .catch(e => console.warn('Friends', e.message));
 }
 
@@ -933,7 +961,7 @@ async function loadPackKinds() {
   const classIds = new Set(Object.values(p.classPacks || {}).flat());
   const ids = new Set([...(p.packIds || []), ...(p.groupIds || []), ...classIds, ...(p.myPackId ? [p.myPackId] : []),
     ...(p.sessions || []).map(x => x && x.groupId).filter(Boolean)]);
-  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261218t'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261218u'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   const out = {};
   await Promise.all([...ids].map(async id => {
     const sn = await fs.getDoc(fs.doc(db, 'content', id)).catch(() => null);
@@ -1011,6 +1039,10 @@ function addCss() {
 .pp-switch-wrap { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
 .pp-switch-l { font-size: .8rem; font-weight: 600; color: var(--color-text-muted); }
 @media (max-width: 600px) { .pp-switch-wrap { width: 100%; } }
+.pp-newfriend { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--color-surface); border: 1px solid var(--color-border); font-size: .88rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pp-newfriend svg { width: 16px; height: 16px; color: var(--color-primary); }
+#pppanel-friends .pp-card { margin-bottom: 14px; }
+.pp-fsee .pp-line { font-size: .86rem; color: var(--color-text-muted); }
 .pp-switch { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 3px; background: var(--color-surface-2); border-radius: 18px; padding: 3px; }
 .pp-switch a { padding: 7px 13px; border-radius: 999px; font-size: .84rem; font-weight: 600; color: var(--color-text-muted); text-decoration: none; }
 .pp-switch a.on { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-card); }
