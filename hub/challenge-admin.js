@@ -6,9 +6,44 @@
 // Turn off a challenge (the student can't turn it back on).
 // All through the Worker (challengeAdminList, challengeOff, challengeBoardFull).
 // ============================================================
-import { workerAction } from './ai.js?v=20261218h';
+import { workerAction } from './ai.js?v=20261218i';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+
+/* ── What challenges cost (an estimate). Challenge AI use is counted per month
+   in challengeUsage (tokens in and out, writing plus the safety check together).
+   Priced at the writing model's list price, so a little high (the check runs on
+   the cheaper model). Keep PRICES in step with admin.html. ─────────────────── */
+const PRICES = { 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10], 'claude-haiku-5-5': [0.10, 0.50], 'claude-sonnet-4-5': [3, 15] }; // US$ per million [in, out]
+const USD_TO_GBP = 0.78;          // rough exchange rate
+const gbp = v => v < 0.01 ? 'under 1p' : v < 1 ? `${Math.round(v * 100)}p` : `£${v.toFixed(2)}`;
+const monthName = m => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); };
+function costHtml(d) {
+  const months = Array.isArray(d.usageMonths) ? d.usageMonths.slice() : (d.usage ? [{ month: d.thisMonth || '', ...d.usage }] : []);
+  if (!months.length) return '';
+  const [pin, pout] = PRICES[d.models?.write] || PRICES['claude-sonnet-5-5'];
+  const cost = m => ((m.input || 0) * pin + (m.output || 0) * pout) / 1e6 * USD_TO_GBP;
+  const now = new Date();
+  const thisKey = d.thisMonth || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const [ty, tm] = thisKey.split('-').map(Number);
+  const lastKey = tm === 1 ? `${ty - 1}-12` : `${ty}-${String(tm - 1).padStart(2, '0')}`;
+  const pick = k => months.find(m => m.month === k) || { month: k, made: 0, input: 0, output: 0 };
+  const cur = pick(thisKey), prev = pick(lastKey);
+  const all = months.reduce((a, m) => ({ made: a.made + (m.made || 0), input: a.input + (m.input || 0), output: a.output + (m.output || 0) }), { made: 0, input: 0, output: 0 });
+  const first = months.map(m => m.month).sort()[0];
+  const daysIn = new Date(ty, tm, 0).getDate(), dayNow = Math.max(1, now.getDate());
+  const pace = cost(cur) / dayNow * daysIn;
+  const each = all.made ? cost(all) / all.made : 0;
+  const card = (l, n, sub) => `<div class="card" style="padding:12px 16px;min-width:150px"><div style="font-size:0.78rem;color:var(--color-text-muted)">${l}</div><div style="font-size:1.5rem;font-weight:800">${n}</div><div style="font-size:0.75rem;color:var(--color-text-muted)">${sub}</div></div>`;
+  return `<div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--color-text-muted);margin:0 0 8px">AI cost of making challenges (estimate)</div>
+    <div class="stat-row" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px">
+      ${card('So far this month', gbp(cost(cur)), `${cur.made} made in ${monthName(thisKey).split(' ')[0]} · ${((cur.input + cur.output) / 1000).toFixed(0)}k tokens`)}
+      ${card('This month at this pace', `~${gbp(pace)}`, `${dayNow} of ${daysIn} days so far`)}
+      ${card('Last month', gbp(cost(prev)), `${prev.made} made in ${monthName(lastKey).split(' ')[0]}`)}
+      ${card('All time', gbp(cost(all)), `${all.made} made since ${monthName(first)}${each ? ` · about ${gbp(each)} each` : ''}`)}
+    </div>
+    <p style="color:var(--color-text-muted);font-size:0.8rem;margin:0 0 6px">Kept apart from students' own AI allowance. Priced at list prices with £1 = $${(1 / USD_TO_GBP).toFixed(2)}; a little high, as the safety check uses a cheaper model. Your Claude Console shows the exact spend for everything.</p>`;
+}
 
 export async function loadChallengeAdmin(box, { showToast }) {
   box.innerHTML = `<div class="empty-state"><div class="spinner" style="margin:0 auto;"></div></div>`;
@@ -27,7 +62,7 @@ export async function loadChallengeAdmin(box, { showToast }) {
         ['Shares', shares, shares ? `${(linkPlayers / shares).toFixed(1)} new players per share` : 'none yet'], ['Sign-ups', d.joined || 0, d.funnel ? `${d.funnel.revisedWeek1} revised in week 1 · ${d.funnel.withParent} with a parent · ${d.funnel.plus} on Plus` : 'from a challenge']]
         .map(([l, n, s]) => `<div class="card" style="padding:12px 16px;min-width:150px"><div style="font-size:0.78rem;color:var(--color-text-muted)">${l}</div><div style="font-size:1.5rem;font-weight:800">${n}</div><div style="font-size:0.75rem;color:var(--color-text-muted)">${s}</div></div>`).join('')}
     </div>
-    ${d.usage ? `<p style="color:var(--color-text-muted);font-size:0.85rem;margin:0 0 6px">This month: ${d.usage.made} made, ${(d.usage.input / 1000).toFixed(0)}k tokens in and ${(d.usage.output / 1000).toFixed(0)}k out (kept apart from students' own AI allowance).</p>` : ''}
+    ${costHtml(d)}
     <p style="color:var(--color-text-muted);font-size:0.85rem;margin:0 0 var(--space-md)">New players per share above about 0.3 means it's spreading on its own. Students make up to 5 a day and 40 a month (settings/aiLimits challengesDay / challengesMonth; 0 pauses making).</p>
     ${!list.length ? '<div class="empty-state"><p>No challenges yet.</p></div>' : `
     <div class="ch-tools">

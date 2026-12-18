@@ -5956,7 +5956,11 @@ async function challengeManage(env, user, body) {
       if (p) plus++;
     }
     const use = await fsGet(tok, `challengeUsage/${londonMonth()}`).catch(() => null);
-    return { ok: true, joined: joined.length, funnel: { revisedWeek1: revised, withParent: parents, plus }, usage: use ? { made: use.made || 0, input: use.inputTokens || 0, output: use.outputTokens || 0 } : null, list: list.map(c => ({ code: c.code || c.id, title: c.title, topic: c.topic || '', kind: c.kind || 'student', status: c.status, active: c.active !== false, adminOff: !!c.adminOff,
+    // Every month's challenge AI use, for the cost estimate (this month, last month, all time)
+    const months = await fsRunStrict(tok, { from: [{ collectionId: 'challengeUsage' }], limit: 120 }).catch(() => []);
+    return { ok: true, joined: joined.length, funnel: { revisedWeek1: revised, withParent: parents, plus }, usage: use ? { made: use.made || 0, input: use.inputTokens || 0, output: use.outputTokens || 0 } : null,
+      usageMonths: months.map(m => ({ month: m.month || m.id || '', made: Number(m.made) || 0, input: Number(m.inputTokens) || 0, output: Number(m.outputTokens) || 0 })).filter(m => m.month),
+      thisMonth: londonMonth(), models: { write: CH_WRITE_MODEL, check: CH_CHECK_MODEL }, list: list.map(c => ({ code: c.code || c.id, title: c.title, topic: c.topic || '', kind: c.kind || 'student', status: c.status, active: c.active !== false, adminOff: !!c.adminOff,
       by: c.ownerName || '', ownerUid: c.ownerUid || '', of: (c.questions || []).length, dropped: c.dropped || 0, plays: c.plays || 0, players: c.players || 0, linkPlayers: c.linkPlayers || 0,
       shares: c.shares || 0, signups: c.signups || 0, createdAt: c.createdAt || 0, lastPlayAt: c.lastPlayAt || 0, questions: c.questions || [], reports: c.reports || 0, held: !!c.held, lastReportAt: c.lastReportAt || 0 })) };
   }
