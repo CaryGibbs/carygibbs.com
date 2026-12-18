@@ -565,6 +565,7 @@ test('students cannot mark parents as told', async () => { await seedFriends('ac
 test('a student writes only their own league card', () => assertFails(setDoc(doc(as('S'), 'leagueCards/S2'), { name: 'x', pts: 0, week: 'w' })));
 test('a league card can hold subject points and minutes', () => assertSucceeds(setDoc(doc(as('S'), 'leagueCards/S'), { name: 'S', pts: 40, week: 'w', subj: { a1b2c3d4e5f6: 20 }, mins: 95 })));
 test('a league card cannot claim silly minutes', () => assertFails(setDoc(doc(as('S'), 'leagueCards/S'), { name: 'S', pts: 40, week: 'w', mins: 5000 })));
+test('a league card can hold a long study week (8 hours a day)', () => assertSucceeds(setDoc(doc(as('S'), 'leagueCards/S'), { name: 'S', pts: 40, week: 'w', mins: 3360 })));
 test('a league card cannot hold a long subject list', () => assertFails(setDoc(doc(as('S'), 'leagueCards/S'), { name: 'S', pts: 40, week: 'w', subj: Object.fromEntries(Array.from({ length: 21 }, (_, i) => ['k' + i, 1])) })));
 test('a league card cannot claim silly points', () => assertFails(setDoc(doc(as('S'), 'leagueCards/S'), { name: 'S', pts: 99999, week: 'w' })));
 test('a league prize needs a new week settled', async () => {

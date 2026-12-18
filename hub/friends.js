@@ -28,13 +28,15 @@
 // the Worker keeps these, so no rules change). Bragging rights only: no league
 // points, pearls or study time. Unplayed ones put a dot on Home.
 // ═══════════════════════════════════════════════════════════
-import { db } from './firebase-config.js?v=20261218i';
+import { db } from './firebase-config.js?v=20261218j';
 import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261218i';
-import { getLevelInfo, checkBadges } from './gamification.js?v=20261218i';
-import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261218i';
-import { mondayOf, isoDay, weekSubjectPoints, weekMinutes } from './tide.js?v=20261218i';
-import { lookFor } from './looks.js?v=20261218i';
+import { workerAction } from './ai.js?v=20261218j';
+import { getLevelInfo, checkBadges } from './gamification.js?v=20261218j';
+import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261218j';
+import { mondayOf, isoDay, weekSubjectPoints, weekMinutes, MINUTES_DAY_CAP } from './tide.js?v=20261218j';
+import { lookFor } from './looks.js?v=20261218j';
+/* Weekly cap on the league card: 7 days at the daily cap (rules allow up to 4200). */
+const MINUTES_WEEK_CAP = 7 * MINUTES_DAY_CAP;
 
 export const PRIZES = [30, 20, 10];
 export const MIN_LEAGUE = 3;
@@ -162,7 +164,7 @@ export async function saveCard(uid, profile, { pairs = [], now = new Date() } = 
     week, pts: Math.min(1050, pts),
     prev: mine && mine.week && mine.week !== week ? { week: mine.week, pts: mine.pts || 0 } : (mine?.prev || null),
     friends: pairs.filter(p => p.status === 'accepted' || p.status === 'pending').map(p => p.members.find(m => m !== uid)).slice(0, 60),
-    subj, mins: Math.min(1260, weekMinutes(profile, now)),
+    subj, mins: Math.min(MINUTES_WEEK_CAP, weekMinutes(profile, now)),
   };
   delete card.limpet.on;
   const same = mine && JSON.stringify({ ...mine, at: 0 }) === JSON.stringify({ ...card, at: 0 });
@@ -340,7 +342,7 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
     lc = friendIds.length && !preview ? lcList : [];
     const lcNew = lc.filter(c => !c.mine && !c.played).length;
     if (!preview && friendIds.length) won = won || await settle(uid, profile, cards, friendIds).catch(e => { console.warn('League prize', e.message); return null; });
-    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261218i').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
+    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261218j').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
     const me = myCard || { name: shortName(profile.name), pts: profile.league?.week === week ? profile.league.pts : 0 };
     const rows = ranked([{ uid, name: me.name, pts: me.pts || 0, card: myCard || me },
       ...friendIds.map(id => ({ uid: id, name: cards[id]?.name || '', fallback: pairs.find(p => p.members.includes(id))?.names?.[id], pts: ptsFor(cards[id], week), card: cards[id] }))]);
@@ -355,7 +357,7 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
     shared.sort((a, b) => a.name.localeCompare(b.name));
     if (board !== 'all' && board !== 'time' && !shared.some(x => x.k === board)) board = 'all';
     const subjNow = shared.find(x => x.k === board);
-    const myMins = myCard?.mins ?? Math.min(1260, weekMinutes(profile));
+    const myMins = myCard?.mins ?? Math.min(MINUTES_WEEK_CAP, weekMinutes(profile));
     const minsOf = r => r.uid === uid ? myMins : thisWeek(r.card) ? (r.card.mins || 0) : 0;
     let boardRows = rows.map(r => ({ ...r, mins: minsOf(r) }));
     if (board === 'time') {
@@ -370,7 +372,7 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
     const chips = friendIds.length ? `<div class="fl-boards" role="group" aria-label="Which league">
       ${[{ k: 'all', name: '🏆 All subjects' }, ...shared.map(x => ({ k: x.k, name: x.name })), { k: 'time', name: '⏱️ Most time' }]
         .map(b => `<button class="fl-chip" data-board="${esc(b.k)}" aria-pressed="${board === b.k}">${esc(b.name)}</button>`).join('')}</div>` : '';
-    const timeNote = 'Time studied is active revision this week (quizzes, reviews and Learn); idle time doesn\'t count, and 3 hours a day at most.';
+    const timeNote = 'Time studied is active revision this week (quizzes, reviews and Learn); idle time doesn\'t count.';
     const subLine = board === 'time'
       ? `Ranked by time studied this week, Monday to Sunday. ${timeNote}`
       : subjNow ? `${esc(subjNow.name)} points this week, for friends who study it too. Same points as the main league, without Tide Tasks (150 a day at most).`

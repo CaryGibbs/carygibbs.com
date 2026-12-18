@@ -228,8 +228,9 @@ export function weekSubjectPoints(profile, now = new Date()) {
    already active-only (study-timer.js pauses after 2 idle minutes). Quiz time
    is start to finish, so each quiz counts at most 90 seconds a question
    (a timed paper: its time plus half again), so leaving a quiz open doesn't
-   win. At most 180 minutes a day. */
-export const MINUTES_DAY_CAP = 180;
+   win. At most 480 minutes (8 hours) a day: only a safety limit, since idle
+   time is already left out (FB-133, 18 Dec 2026; was 3 hours). */
+export const MINUTES_DAY_CAP = 480;
 export function quizActiveSecs(s) {
   const secs = secsOf(s);
   if (s.timedPaper?.minutes) return Math.min(secs, s.timedPaper.minutes * 90);
