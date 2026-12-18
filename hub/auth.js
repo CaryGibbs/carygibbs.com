@@ -307,7 +307,7 @@ async function startPractice(user) {
   const profile = student;
   await withFamilyPlus(profile, P.studentUid);
   await withFamilyTrial(profile);
-  if (profile.theme) document.body.setAttribute('data-theme', profile.theme);
+  if (profile.theme) { document.body.setAttribute('data-theme', profile.theme); rememberTheme(profile.theme); }
   return { user, profile };
 }
 
@@ -363,7 +363,7 @@ export function requireAuth(callback) {
       // and people stay signed in for weeks, so we note it ourselves (at most
       // every 6 hours, so it costs next to nothing). Not while viewing as someone.
       if (!user.isPreview) markSeen(user.uid, profile);
-      if (profile.theme) document.body.setAttribute('data-theme', profile.theme);
+      if (profile.theme) { document.body.setAttribute('data-theme', profile.theme); rememberTheme(profile.theme); }
       callback(user, profile);
     } catch(e) {
       // Network trouble: keep them signed in and offer a retry, rather than bouncing to login
@@ -421,6 +421,10 @@ export function trialSheetsText(profile, unit = 'revision list') {
   return `${n} ${unit}${n === 1 ? '' : 's'}`;
 }
 // The adult views a person can switch between, in a fixed order
+// The last theme shown on this device, so pages can start in it rather than
+// flashing a different one while sign-in loads (Dec 2026)
+function rememberTheme(t) { try { localStorage.setItem('ll-theme', t); } catch (e) {} }
+
 export function viewsOf(profile) {
   const r = rolesOf(profile);
   return ['parent', 'teacher', 'admin'].filter(v => r.has(v));
