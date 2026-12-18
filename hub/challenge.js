@@ -11,18 +11,18 @@
 // (friends.js). ?league=1 (from the league's "Challenge the league" button or
 // a quiz's "Challenge my league") ticks "Send to my friends league".
 // ============================================================
-import { auth, db } from './firebase-config.js?v=20261218d';
+import { auth, db } from './firebase-config.js?v=20261218e';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { workerAction } from './ai.js?v=20261218d';
-import { readDocument } from './doc-text.js?v=20261218d';
-import { mountCodeBox } from './code-box.js?v=20261218d';
+import { workerAction } from './ai.js?v=20261218e';
+import { readDocument } from './doc-text.js?v=20261218e';
+import { mountCodeBox } from './code-box.js?v=20261218e';
 
 const app = document.getElementById('make');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LIVE = /(^|\.)lobelimpet\.com$/.test(location.hostname);
 const SITE = LIVE ? 'https://lobelimpet.com/' : location.origin + location.pathname.replace(/[^/]*$/, '');
-const linkOf = code => `${SITE}play.html?c=${code}`;
+const linkOf = code => `${SITE}play.html?c=${code}&by=m`;  // by=m: players from the maker's own link
 const IDEAS = ['Capital cities', 'Premier League', '2000s pop music', 'Harry Potter', 'Formula 1', 'World flags', 'The human body', 'Space', 'Disney films', 'Ancient Egypt', 'Olympic Games', 'Famous inventions'];
 function toast(msg) {
   const t = document.createElement('div'); t.className = 'p-toast'; t.textContent = msg; t.setAttribute('role', 'status');
@@ -201,13 +201,16 @@ function shared(c, { send = false } = {}) {
       <p class="p-small">Or friends go to <b>lobelimpet.com/play</b> and type the code <b style="letter-spacing:2px;color:var(--p-text)">${esc(c.code)}</b></p>
       <div class="p-row" style="margin-top:10px">
         ${navigator.share ? '<button type="button" class="p-btn p-btn-alt" id="s-share">Share</button>' : ''}
-        <a class="p-btn p-btn-alt" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text + '\n' + url)}">WhatsApp</a>
+        <a class="p-btn p-btn-alt" id="s-wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text + '\n' + url)}">WhatsApp</a>
         <button type="button" class="p-btn p-btn-alt" id="s-copy">Copy link</button></div></div>
     ${isStudentAcc ? `<div class="p-card" id="s-league"><h2>🏆 Your friends league</h2>${leagueHtml(inLeague)}</div>` : ''}
     <button type="button" class="p-btn p-btn-alt p-btn-wide" id="s-new">Make another</button>
     <div id="c-mine"></div>`;
-  document.getElementById('s-share')?.addEventListener('click', () => navigator.share({ title: c.title, text, url }).catch(() => {}));
-  document.getElementById('s-copy').addEventListener('click', () => (navigator.clipboard ? navigator.clipboard.writeText(text + '\n' + url) : Promise.reject()).then(() => toast('Link copied')).catch(() => window.prompt('Copy this:', url)));
+  // The maker's shares count too (Admin → Challenges → Who shared)
+  const counted = () => workerAction('challengeShare', { code: c.code, by: 'm' }).catch(() => {});
+  document.getElementById('s-wa').addEventListener('click', counted);
+  document.getElementById('s-share')?.addEventListener('click', () => { counted(); navigator.share({ title: c.title, text, url }).catch(() => {}); });
+  document.getElementById('s-copy').addEventListener('click', () => { counted(); (navigator.clipboard ? navigator.clipboard.writeText(text + '\n' + url) : Promise.reject()).then(() => toast('Link copied')).catch(() => window.prompt('Copy this:', url)); });
   document.getElementById('s-new').addEventListener('click', () => form());
   wireLeague(c);
   if (send && !inLeague) sendToLeague(c);

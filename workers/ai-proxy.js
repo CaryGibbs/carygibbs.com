@@ -466,7 +466,7 @@ export default {
     }
 
     // ── Challenges (signed in): make, publish, claim a score, mine, manage, admin ──
-    if (['challengeMake', 'challengeFromRevision', 'challengePublish', 'challengeClaim', 'myChallenges', 'challengeOff', 'challengeKick', 'challengeBoardFull', 'challengeAdminList', 'leagueChallengeSend', 'leagueChallenges'].includes(body.action)) {
+    if (['challengeMake', 'challengeFromRevision', 'challengePublish', 'challengeClaim', 'myChallenges', 'challengeOff', 'challengeKick', 'challengeBoardFull', 'challengeSharers', 'challengeAdminList', 'leagueChallengeSend', 'leagueChallenges'].includes(body.action)) {
       if (!user) return fail(401, 'Please sign in to use this');
       try {
         if (body.action === 'challengeMake') return reply(200, await challengeMake(env, user, body));
@@ -5434,6 +5434,10 @@ async function hintAdminAction(env, user, body) {
 const CH_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CH_CODE_RE = /^[A-HJ-NP-Z2-9]{6}$|^XMAS26$/;
 const CH_DEVICE_RE = /^[a-z0-9]{16,40}$/;
+// Who passed a link on (Dec 2026): a player's device, or 'm' for the challenge's maker
+const chBy = v => { v = String(v || ''); return v === 'm' || CH_DEVICE_RE.test(v) ? v : ''; };
+const chSharerBump = (code, key, field) => ({ update: { name: `${DOCS}/challengeSharers/${code}_${key}`, fields: { code: fsVal(code), key: fsVal(key), lastAt: fsVal(Date.now()) } },
+  updateMask: { fieldPaths: ['code', 'key', 'lastAt'] }, updateTransforms: [{ fieldPath: field, increment: { integerValue: '1' } }] });
 const CH_PER_DAY = 5, CH_PER_MONTH = 40;            // made per student (settings/aiLimits.challengesDay / challengesMonth)
 const CH_PLAYS_PER_IP_DAY = 3000;                   // plays from one connection a day (a whole school can share one)
 const CH_PLAYS_PER_DEVICE_DAY = 60;                 // plays from one browser a day
@@ -5713,6 +5717,8 @@ async function challengePlay(env, request, body) {
   const ms = Math.max(key.length * 1000, Math.min(3600000, Math.round(Number(body.ms) || 0)));
   // Rooms (official challenges only): the sharer's link names the room
   const room = official && official.rooms ? (CH_DEVICE_RE.test(String(body.room || '')) ? String(body.room) : device) : '';
+  // Whose link brought them (kept from their first play; never themselves)
+  let by = chBy(body.by); if (by === device) by = '';
   const user = await chUser(request);
   let name = '', uid = '';
   if (user) { const who = await fsGet(tok, `users/${user.uid}`).catch(() => null); if (who && !who.deleted) { uid = user.uid; name = chShort(who.name); } }
@@ -5728,7 +5734,7 @@ async function challengePlay(env, request, body) {
   const now = Date.now();
   // "Not you? Change nickname" (signed out): a new name, and no longer linked to whoever was signed in before
   const rename = !uid && body.rename === true && !!nick;
-  const rec = { code, room: prev?.room ?? room, device, nick: nick || prev?.nick || '', uid: uid || (rename ? '' : prev?.uid) || '', name: name || (rename ? '' : prev?.name) || '',
+  const rec = { code, room: prev?.room ?? room, by: prev ? (prev.by || '') : by, device, nick: nick || prev?.nick || '', uid: uid || (rename ? '' : prev?.uid) || '', name: name || (rename ? '' : prev?.name) || '',
     score: better ? score : prev.score, ms: better ? ms : prev.ms, of: key.length, firstAt: prev?.firstAt || now, at: better ? now : (prev.at || now), lastAt: now,
     // A hidden entry stays hidden when its player renames or replays, but not for a different
     // signed-in account on the same device (shown under their own real name)
@@ -5741,6 +5747,7 @@ async function challengePlay(env, request, body) {
     updateMask: { fieldPaths: official ? ['code', 'title', 'kind', 'status', 'lastPlayAt'] : ['lastPlayAt'] },
     updateTransforms: [{ fieldPath: 'plays', increment: { integerValue: '1' } }, ...(prev ? [] : [{ fieldPath: 'players', increment: { integerValue: '1' } }]),
       ...(body.via === 'link' && !prev ? [{ fieldPath: 'linkPlayers', increment: { integerValue: '1' } }] : [])] });
+  if (!prev && by) writes.push(chSharerBump(code, by, 'players'));
   await fsCommit(tok, writes);
   return { ok: true, score, of: key.length, best: rec.score, room: rec.room, board: await chBoard(tok, code, rec.room, device) };
 }
@@ -5761,8 +5768,9 @@ async function challengeShare(env, request, body) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
   if ((await bumpCounter(tok, `rateLimits/chshare_${await sha(ip + PROJECT_ID)}_${londonDay()}`)) >= 1500) return { ok: false };
   if (!CH_OFFICIAL[code] && !(await fsGet(tok, `challenges/${code}`).catch(() => null))) return { ok: false };
+  const by = chBy(body.by || body.device);
   await fsCommit(tok, [{ update: { name: `${DOCS}/challenges/${code}`, fields: { code: fsVal(code) } }, updateMask: { fieldPaths: ['code'] },
-    updateTransforms: [{ fieldPath: 'shares', increment: { integerValue: '1' } }] }]);
+    updateTransforms: [{ fieldPath: 'shares', increment: { integerValue: '1' } }] }, ...(by ? [chSharerBump(code, by, 'shares')] : [])]);
   return { ok: true };
 }
 
@@ -5784,6 +5792,7 @@ async function challengeClaim(env, user, body) {
     joined = true;
     writes.push({ update: { name: `${DOCS}/users/${user.uid}`, fields: { joinedVia: fsVal({ kind: 'challenge', code, by: c?.ownerUid || '', at: Date.now() }) } }, updateMask: { fieldPaths: ['joinedVia'] } });
     if (c) writes.push({ update: { name: `${DOCS}/challenges/${code}`, fields: { code: fsVal(code) } }, updateMask: { fieldPaths: ['code'] }, updateTransforms: [{ fieldPath: 'signups', increment: { integerValue: '1' } }] });
+    if (play?.by) writes.push(chSharerBump(code, play.by, 'signups'));
   }
   if (writes.length) await fsCommit(tok, writes);
   return { ok: true, joined, title: c?.title || CH_OFFICIAL[code]?.title || '', score: play?.score ?? null, of: play?.of ?? null };
@@ -5924,6 +5933,31 @@ async function challengeManage(env, user, body) {
     const rows = await fsRunStrict(tok, { from: [{ collectionId: 'challengePlays' }], where: { fieldFilter: { field: { fieldPath: 'code' }, op: 'EQUAL', value: { stringValue: code } } }, limit: 2000 });
     rows.sort((a, b) => (b.score || 0) - (a.score || 0) || (a.ms || 9e9) - (b.ms || 9e9));
     return { ok: true, rows: rows.map(r => ({ device: r.device, name: r.uid ? r.name : r.nick, member: !!r.uid, score: r.score, of: r.of, plays: r.plays || 1, hidden: !!r.hidden })) };
+  }
+  // Admin: who passed the link on, and who played from each person's link.
+  // Before 18 Dec 2026 nothing named the sharer; for the Christmas quiz the group
+  // scoreboard (room) is the nearest thing, so those players show under whoever started the group.
+  if (body.action === 'challengeSharers') {
+    if (!isAdmin) throw oops(403, 'Admins only');
+    const [rows, sh] = await Promise.all([
+      fsRunStrict(tok, { from: [{ collectionId: 'challengePlays' }], where: { fieldFilter: { field: { fieldPath: 'code' }, op: 'EQUAL', value: { stringValue: code } } }, limit: 3000 }),
+      fsRunStrict(tok, { from: [{ collectionId: 'challengeSharers' }], where: { fieldFilter: { field: { fieldPath: 'code' }, op: 'EQUAL', value: { stringValue: code } } }, limit: 3000 }).catch(() => [])]);
+    const byDev = new Map(rows.map(r => [r.device, r]));
+    const label = key => { const r = byDev.get(key);
+      return key === 'm' ? { name: c.ownerName || 'The maker', member: true, maker: true } : r ? { name: (r.uid ? r.name : r.nick) || 'Player', member: !!r.uid } : { name: 'Someone who shared without posting a score', member: false }; };
+    const groups = new Map();
+    const g = key => { if (!groups.has(key)) groups.set(key, { key, ...label(key), shares: 0, signups: 0, players: [], earlier: false }); return groups.get(key); };
+    for (const s of sh) { const x = g(s.key); x.shares = s.shares || 0; x.signups = s.signups || 0; }
+    let untagged = 0;
+    for (const r of rows) {
+      let key = r.by || '', earlier = false;
+      if (!key && r.room && r.room !== r.device) { key = r.room; earlier = true; }
+      if (!key) { untagged++; continue; }
+      const x = g(key); if (earlier) x.earlier = true;
+      x.players.push({ name: (r.uid ? r.name : r.nick) || 'Player', member: !!r.uid, score: r.score || 0, of: r.of || 0, at: r.firstAt || r.at || 0, earlier, hidden: !!r.hidden });
+    }
+    const list = [...groups.values()].sort((a, b) => b.players.length - a.players.length || b.shares - a.shares);
+    return { ok: true, list, untagged, total: rows.length };
   }
   throw oops(400, 'Unknown action');
 }

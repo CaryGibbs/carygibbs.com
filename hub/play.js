@@ -55,7 +55,7 @@ function idToken() {
   if (!tokenP) tokenP = (async () => {
     try {
       const [{ auth }, { onAuthStateChanged }] = await Promise.all([
-        import('./firebase-config.js?v=20261218d'),
+        import('./firebase-config.js?v=20261218e'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'),
       ]);
       const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); setTimeout(() => res(null), 4000); });
@@ -84,8 +84,13 @@ let C = null;            // { code, title, by, kind, questions, friend }
 const dare = { from: cleanName(P.get('from')), s: parseInt(P.get('s'), 10) };
 const room = /^[a-z0-9]{16,40}$/.test(P.get('r') || '') ? P.get('r') : '';
 const cameByLink = !!(room || P.get('from') || P.get('c'));
-// Clean the dare out of the address bar, so a copied link doesn't carry someone else's score
-if (P.get('from') || P.get('s')) { const u = new URL(location.href); u.searchParams.delete('from'); u.searchParams.delete('s'); history.replaceState(null, '', u.pathname + u.search); }
+// Whose link brought them (by = the sharer's device, or 'm' for the maker), kept for this challenge
+// so a later play still counts it. Admin → Challenges → Who shared shows it.
+const linkCode = (official?.code || P.get('c') || '').toUpperCase();
+const inBy = /^([a-z0-9]{16,40}|m)$/.test(P.get('by') || '') ? P.get('by') : '';
+if (inBy && linkCode) store.set('ll_by_' + linkCode, inBy);
+// Clean the dare (and the sharer's tag) out of the address bar, so a copied link doesn't carry someone else's score
+if (P.get('from') || P.get('s') || P.get('by')) { const u = new URL(location.href); u.searchParams.delete('from'); u.searchParams.delete('s'); u.searchParams.delete('by'); history.replaceState(null, '', u.pathname + u.search); }
 
 let i = 0, answers = [], marks = [], t0 = 0, ms = 0, posted = null, myRoom = room;
 
@@ -239,6 +244,7 @@ function shareUrl(name) {
   if (official && myRoom) u.searchParams.set('r', myRoom);
   if (name) u.searchParams.set('from', name);
   u.searchParams.set('s', score);
+  u.searchParams.set('by', DEVICE);
   return u.toString();
 }
 // WhatsApp on a computer (Mac and Windows) shows every emoji in shared text as �,
@@ -285,7 +291,7 @@ function finish() {
   const doPost = async (nick, rename = false) => {
     postBox.innerHTML = '<div class="p-spin" aria-label="Saving"></div>';
     try {
-      const d = await api('challengePlay', { code: C.code, device: DEVICE, nick, answers, ms, room: myRoom || undefined, via: cameByLink ? 'link' : 'direct', ...(rename ? { rename: true } : {}) }, true);
+      const d = await api('challengePlay', { code: C.code, device: DEVICE, nick, answers, ms, room: myRoom || undefined, by: store.get('ll_by_' + C.code, '') || undefined, via: cameByLink ? 'link' : 'direct', ...(rename ? { rename: true } : {}) }, true);
       posted = d; myRoom = d.room || myRoom; if (official && myRoom) store.set('ll_room_' + C.code, myRoom);
       if (nick) store.set('ll_nick', nick);
       postBox.innerHTML = '';
@@ -321,7 +327,7 @@ function finish() {
   const wa = document.getElementById('p-wa');
   const setShare = () => { wa.href = 'https://wa.me/?text=' + encodeURIComponent(shareText() + '\n' + shareUrl(myName())); };
   setShare();
-  const counted = () => api('challengeShare', { code: C.code }).catch(() => {});
+  const counted = () => api('challengeShare', { code: C.code, device: DEVICE }).catch(() => {});
   wa.addEventListener('click', counted);
   document.getElementById('p-share')?.addEventListener('click', () => { counted(); navigator.share({ title: C.title, text: shareText(), url: shareUrl(myName()) }).catch(() => {}); });
   document.getElementById('p-copy').addEventListener('click', () => {
