@@ -10,13 +10,13 @@
 // reuse the student's own Progress sections (stats.js), moved into place.
 // ============================================================
 
-import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261218r';
-import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261218r';
-import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261218r';
-import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261218r';
-import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261218r';
-import { dueEntries } from './srs.js?v=20261218r';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261218r';
+import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261218s';
+import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261218s';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261218s';
+import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261218s';
+import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261218s';
+import { dueEntries } from './srs.js?v=20261218s';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261218s';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -66,15 +66,17 @@ function render() {
   const packs = (ctx.packNames || []).filter(Boolean);
   const kids = (ctx.kids || []).filter(k => k.uid);
   root.innerHTML = `<div class="pp">
+    <div class="pp-top">
+      <a class="pp-back" href="#home"><i data-icon="arrow-left"></i> Back to Home</a>
+      ${kids.length > 1 ? `<div class="pp-switch-wrap"><span class="pp-switch-l" id="pp-switch-l">Students</span><div class="pp-switch" role="group" aria-labelledby="pp-switch-l">${kids.map(k => `<a href="#progress/${esc(k.uid)}/${esc(S.tab)}" class="${k.uid === S.uid ? 'on' : ''}"${k.uid === S.uid ? ' aria-current="page"' : ''}>${esc((k.name || '').split(' ')[0] || 'Student')}</a>`).join('')}</div></div>` : ''}
+    </div>
     <div class="pp-head">
       <div class="pp-titles">
-        <a class="pp-back" href="#home"><i data-icon="arrow-left"></i> Back to Home</a>
         <h1>${esc(first)}</h1>
         <div class="pp-login"><i data-icon="log-in"></i> ${esc(lastLoginText({ ...child, ...profile }))}</div>
         <div class="pp-sub" id="pp-packline">${[year, packs.length ? `Revision packs: ${packs.map(esc).join(', ')}` : 'No revision packs yet'].filter(Boolean).join(' · ')} <button type="button" class="pp-edit" data-manage="packs">${packs.length ? 'Change' : 'Choose packs'}</button></div>
       </div>
       <div class="pp-actions">
-        ${kids.length > 1 ? `<div class="pp-switch" role="group" aria-label="Student">${kids.map(k => `<a href="#progress/${esc(k.uid)}/${esc(S.tab)}" class="${k.uid === S.uid ? 'on' : ''}"${k.uid === S.uid ? ' aria-current="page"' : ''}>${esc((k.name || '').split(' ')[0] || 'Student')}</a>`).join('')}</div>` : ''}
         <button type="button" class="btn btn-secondary" data-act="viewas"><i data-icon="eye"></i> View as ${esc(first)}</button>
         <div class="more-wrap"><button type="button" class="btn btn-secondary" aria-haspopup="menu" aria-expanded="false" onclick="toggleMore(this)">More ▾</button>
           <div class="more-menu" role="menu" hidden>
@@ -504,9 +506,15 @@ function subjectsTableHtml() {
   });
   // Flashcard sets after revision packs; within each, most time first
   const isCards = o => o.packs.size > 0 && [...o.packs].every(id => id === profile.myPackId);
-  const list = Object.entries(rows).filter(([, o]) => o.last >= now - 120 * DAY).sort((a, b) => isCards(a[1]) - isCards(b[1]) || b[1].secs - a[1].secs || b[1].last - a[1].last);
+  // Subjects only from packs no longer on the account: left out here, named under the table
+  const cur = new Set([...(profile.groupIds || []), ...(profile.groupId ? [profile.groupId] : []), ...(profile.packIds || []), ...(profile.selfPackIds || []),
+    ...Object.values(profile.classPacks || {}).flat(), ...(profile.myPackId ? [profile.myPackId] : [])].filter(Boolean));
+  const isEarlier = o => o.packs.size > 0 && ![...o.packs].some(id => cur.has(id));
+  const earlierNames = Object.entries(rows).filter(([, o]) => o.last >= now - 120 * DAY && isEarlier(o)).map(([n]) => n).sort();
+  const earlierLine = earlierNames.length ? `<p class="pp-line pp-muted" style="padding:0 18px 14px;font-size:.84rem">Earlier ${earlierNames.length === 1 ? 'subject' : 'subjects'} not in ${esc(first)}'s packs now: ${earlierNames.map(esc).join(', ')}. <a href="#progress/${esc(S.uid)}/subjects" data-go="subjects" class="pp-link">See the history</a></p>` : '';
+  const list = Object.entries(rows).filter(([, o]) => o.last >= now - 120 * DAY && !isEarlier(o)).sort((a, b) => isCards(a[1]) - isCards(b[1]) || b[1].secs - a[1].secs || b[1].last - a[1].last);
   const head = `<div class="pp-card-h"><h2>Subjects at a glance</h2><a href="#progress/${esc(S.uid)}/subjects" data-go="subjects" class="pp-link">Topic by topic <i data-icon="arrow-right"></i></a></div>`;
-  if (!list.length) return `${head}<p class="pp-line pp-muted" style="padding:0 18px 18px">Subjects show here once ${esc(first)} has done a quiz or some learning.</p>`;
+  if (!list.length) return `${head}<p class="pp-line pp-muted" style="padding:0 18px 18px">Subjects show here once ${esc(first)} has done a quiz or some learning.</p>${earlierLine}`;
   const lastText = t => { const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / DAY); return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 7 ? `${d} days ago` : short(dayKey(t)); };
   return `${head}<div class="pp-tablewrap"><table class="pp-table">
     <thead><tr><th scope="col">Subject</th><th scope="col">Recent score</th><th scope="col">Trend</th><th scope="col">Time (4 weeks)</th><th scope="col">Last practised</th></tr></thead>
@@ -517,7 +525,7 @@ function subjectsTableHtml() {
       const trend = d === null ? '<span class="pp-muted">Too early</span>' : t.dir === 'up' ? `<span class="pp-up">Up ${d}</span>` : t.dir === 'down' ? `<span class="pp-down">Down ${-d}</span>` : '<span class="pp-muted">Steady</span>';
       const stale = now - o.last >= 10 * DAY;
       return `<tr class="pp-subrow" data-subject="${esc(n)}"><th scope="row"><a href="#progress/${esc(S.uid)}/subjects" class="pp-sublink" data-subject="${esc(n)}">${esc(n)}</a>${packTagsHtml([...o.packs])}</th><td>${r === null ? '<span class="pp-muted">No quizzes</span>' : `${r}% <small class="pp-muted">${esc(t.basis)}</small>`}</td><td>${trend}</td><td>${o.secs ? fmtTime(o.secs) : '<span class="pp-muted">–</span>'}</td><td${stale ? ' class="pp-down"' : ''}>${lastText(o.last)}</td></tr>`;
-    }).join('')}</tbody></table></div>`;
+    }).join('')}</tbody></table></div>${earlierLine}`;
 }
 
 function upcomingExams() {
@@ -756,7 +764,7 @@ function qRight(q) {
 }
 async function findQuestions(s) {
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261218r'),
+    import('./firebase-config.js?v=20261218s'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
   const srs = S.profile.srs || {};
@@ -911,7 +919,7 @@ function rewardsTopHtml() {
 function mountFriends() {
   const box = S.root.querySelector('#pp-friends'), none = S.root.querySelector('#pp-nofriends');
   const uid = S.uid;
-  import('./friends.js?v=20261218r')
+  import('./friends.js?v=20261218s')
     .then(m => m.mountParentFriends(box, { studentId: uid, first: S.first, toast: S.ctx.act.toast }))
     .then(() => { if (S && S.uid === uid && none) none.hidden = !!box.innerHTML.trim(); })
     .catch(e => console.warn('Friends', e.message));
@@ -925,7 +933,7 @@ async function loadPackKinds() {
   const classIds = new Set(Object.values(p.classPacks || {}).flat());
   const ids = new Set([...(p.packIds || []), ...(p.groupIds || []), ...classIds, ...(p.myPackId ? [p.myPackId] : []),
     ...(p.sessions || []).map(x => x && x.groupId).filter(Boolean)]);
-  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261218r'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261218s'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   const out = {};
   await Promise.all([...ids].map(async id => {
     const sn = await fs.getDoc(fs.doc(db, 'content', id)).catch(() => null);
@@ -999,6 +1007,10 @@ function addCss() {
 .pp-login svg { width: 14px; height: 14px; }
 .pp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pp-actions .btn { padding: 9px 14px; font-size: .86rem; }
+.pp-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: -10px; }
+.pp-switch-wrap { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+.pp-switch-l { font-size: .8rem; font-weight: 600; color: var(--color-text-muted); }
+@media (max-width: 600px) { .pp-switch-wrap { width: 100%; } }
 .pp-switch { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 3px; background: var(--color-surface-2); border-radius: 18px; padding: 3px; }
 .pp-switch a { padding: 7px 13px; border-radius: 999px; font-size: .84rem; font-weight: 600; color: var(--color-text-muted); text-decoration: none; }
 .pp-switch a.on { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-card); }

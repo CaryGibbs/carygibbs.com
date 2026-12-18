@@ -3,11 +3,11 @@
 // Next goals, revision time, time by subject, badge collection.
 // ============================================================
 
-import { BADGE_FAMILIES, TIERS, REPEATS, badgeProgress, studyEntries } from './gamification.js?v=20261218r';
-import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261218r';
-import { inOrder } from './order.js?v=20261218r';
-import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261218r';
-import { pastTests, latestTest } from './paper-insights-core.js?v=20261218r';
+import { BADGE_FAMILIES, TIERS, REPEATS, badgeProgress, studyEntries } from './gamification.js?v=20261218s';
+import { loadCardSets, cardSetsHtml } from './card-sets.js?v=20261218s';
+import { inOrder } from './order.js?v=20261218s';
+import { topicLastQuizzed, coverageOf, lastText, STALE_DAYS } from './coverage.js?v=20261218s';
+import { pastTests, latestTest } from './paper-insights-core.js?v=20261218s';
 
 /* ── Markup ──────────────────────────────────────────────── */
 // Section ids (goals, time, subjects, badges) are the jump-link targets.
@@ -62,7 +62,7 @@ export function renderStats(profile, { goalLimit = 6, paper = null } = {}) {
   renderGoals(progress, goalLimit);
   renderBadges(progress);
   renderTimeStats(sessions, studyEntries(profile));
-  renderSubjectStats(sessions, studyEntries(profile));
+  renderSubjectStats(sessions, studyEntries(profile), currentPackIds(profile));
   renderCoverage(profile).catch(e => console.warn('Topic coverage not loaded', e.message));
   renderCardSets(profile);
   renderTests(profile, paper);
@@ -146,7 +146,7 @@ function renderTests(profile, paper = null) {
   // A test's marked paper: details, fixes, teacher's comments (or add one)
   if (paper) sec.querySelectorAll('[data-tr-open]').forEach(b => b.onclick = async () => {
     const t = rows.find(x => x.key === b.dataset.trOpen); if (!t) return;
-    const m = await import('./paper-insights.js?v=20261218r');
+    const m = await import('./paper-insights.js?v=20261218s');
     m.openPaperInsights({ ...paper, exam: t.e, studentName: profile.name || '',
       onSaved: (plan, ins) => { profile.plan = plan; profile.examInsights = { ...(profile.examInsights || {}), [t.key]: ins }; renderTests(profile, paper); } });
   });
@@ -457,15 +457,20 @@ function sparkHtml(list) {
 }
 const day = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
 
-function renderSubjectStats(sessions, study) {
+// Every pack on the student's account now (chosen, class, own, flashcards)
+function currentPackIds(p = {}) {
+  return new Set([...(p.groupIds || []), ...(p.groupId ? [p.groupId] : []), ...(p.packIds || []), ...(p.selfPackIds || []),
+    ...Object.values(p.classPacks || {}).flat(), ...(p.myPackId ? [p.myPackId] : [])].filter(Boolean));
+}
+function renderSubjectStats(sessions, study, current = null) {
   const subj = {};
-  const row = name => subj[name] = subj[name] || { secs: 0, studySecs: 0, quizzes: [], last: 0, ids: null };
+  const row = name => subj[name] = subj[name] || { secs: 0, studySecs: 0, quizzes: [], last: 0, ids: null, packs: new Set() };
   const reviews = [];
   sessions.forEach(s => {
     if (isReview(s)) { reviews.push(s); }
     const r = row(s.subject || 'Other');
     r.secs += secsOf(s); r.last = Math.max(r.last, s.date || 0);
-    if (!isReview(s)) r.quizzes.push(s);
+    if (!isReview(s)) { r.quizzes.push(s); if (s.groupId) r.packs.add(s.groupId); }
     if (!isReview(s) && s.groupId && s.subjectId && !r.ids) r.ids = [s.groupId, s.subjectId];   // newest first
   });
   study.forEach(e => {
@@ -479,7 +484,10 @@ function renderSubjectStats(sessions, study) {
     return;
   }
   const maxSecs = Math.max(1, ...rows.map(([, r]) => r.secs));
-  list.innerHTML = rows.map(([name, r]) => {
+  // Subjects only from packs no longer on the account (e.g. last year's pack): history kept,
+  // folded away at the bottom so they don't read as current revision (Dec 2026)
+  const earlier = ([, r]) => !!current && r.packs.size > 0 && ![...r.packs].some(id => current.has(id));
+  const rowHtml = ([name, r]) => {
     const t = scoreTrend(r.quizzes);
     const quizSecs = r.secs - r.studySecs;
     const parts = [
@@ -500,11 +508,16 @@ function renderSubjectStats(sessions, study) {
       </summary>
       <div class="tr-topics">${r.ids ? `<div class="tr-cov" data-p="${esc(r.ids[0])}" data-s="${esc(r.ids[1])}"></div>` : ''}${topicsHtml(r.quizzes)}</div>
     </details>`;
-  }).join('') + (reviews.length ? (() => {
+  };
+  const now = rows.filter(x => !earlier(x)), old = rows.filter(earlier);
+  list.innerHTML = now.map(rowHtml).join('') + (reviews.length ? (() => {
     const t = scoreTrend(reviews);
     return `<div class="subject-row tr-review"><div class="subject-top"><div class="subject-name">Reviews <span class="tr-note">(mixed topics, counted separately)</span></div></div>
       <div class="tr-line"><div class="subject-meta">${trendHtml(t)}</div>${sparkHtml(reviews)}</div></div>`;
-  })() : '');
+  })() : '') + (old.length ? `<details class="tr-earlier">
+      <summary><span class="tr-earlier-h">Earlier subjects <span class="tr-earlier-n">${old.length}</span></span><span class="tr-note">Not in the current revision packs. The history is kept here.</span></summary>
+      <div class="tr-earlier-list">${old.map(rowHtml).join('')}</div></details>` : '');
+  if (!now.length && !reviews.length && old.length) list.insertAdjacentHTML('afterbegin', '<div class="st-empty">No quizzes or studying in the current revision packs yet.</div>');
   if (!list.dataset.trWired) { list.dataset.trWired = '1'; list.addEventListener('toggle', onTopicToggle, true); }
 }
 
@@ -515,10 +528,10 @@ async function renderCoverage(profile) {
   const slots = [...document.querySelectorAll('#subject-list .tr-cov')];
   if (!slots.length) return;
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261218r'),
+    import('./firebase-config.js?v=20261218s'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
-  const { hasPlus } = await import('./auth.js?v=20261218r');
+  const { hasPlus } = await import('./auth.js?v=20261218s');
   const plus = hasPlus(profile);
   await Promise.all(slots.map(async slot => {
     const p = slot.dataset.p, sid = slot.dataset.s;
@@ -598,7 +611,7 @@ async function onTopicToggle(e) {
     box.innerHTML = '<div class="tr-note">Loading…</div>';
     try {
       const [{ db }, fs] = await Promise.all([
-        import('./firebase-config.js?v=20261218r'),
+        import('./firebase-config.js?v=20261218s'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
       ]);
       await Promise.all(missed.map(async ([id]) => {
