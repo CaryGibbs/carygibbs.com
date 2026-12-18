@@ -462,6 +462,7 @@ export async function handleSignOut() {
   await Promise.race([logEvent('account.signout'), new Promise(r => setTimeout(r, 1500))]);
   await signOut(auth);
   try { localStorage.removeItem('ll_home'); } catch (e) {} // the next person to sign in gets their own home
+  try { Object.keys(localStorage).filter(k => k.startsWith('ll-shell')).forEach(k => localStorage.removeItem(k)); } catch (e) {} // and their own menu
   window.location.href = 'login.html';
 }
 
