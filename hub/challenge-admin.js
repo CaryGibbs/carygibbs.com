@@ -6,7 +6,7 @@
 // Turn off a challenge (the student can't turn it back on).
 // All through the Worker (challengeAdminList, challengeOff, challengeBoardFull).
 // ============================================================
-import { workerAction } from './ai.js?v=20261218e';
+import { workerAction } from './ai.js?v=20261218f';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
 
@@ -28,13 +28,15 @@ export async function loadChallengeAdmin(box, { showToast }) {
     <p style="color:var(--color-text-muted);font-size:0.85rem;margin:0 0 var(--space-md)">New players per share above about 0.3 means it's spreading on its own. Students make up to 5 a day and 40 a month (settings/aiLimits challengesDay / challengesMonth; 0 pauses making).</p>
     ${!list.length ? '<div class="empty-state"><p>No challenges yet.</p></div>' : list.map(c => `<div class="lib-row" data-code="${esc(c.code)}">
       <span><strong>${esc(c.title || c.code)}</strong> <code>${esc(c.code)}</code>
-        ${c.kind === 'official' ? '<span class="lib-status ok">Official</span>' : c.adminOff ? '<span class="lib-status bad">Turned off by admin</span>' : c.status !== 'live' ? '<span class="lib-status wait">Draft</span>' : c.active ? '<span class="lib-status ok">Live</span>' : '<span class="lib-status wait">Stopped by the student</span>'}
+        ${c.held && c.adminOff ? '<span class="lib-status bad">Paused after reports</span>' : ''}${!c.held && c.reports ? `<span class="lib-status wait">${c.reports} report${c.reports === 1 ? '' : 's'}</span>` : ''}
+        ${c.kind === 'official' ? '<span class="lib-status ok">Official</span>' : c.held && c.adminOff ? '' : c.adminOff ? '<span class="lib-status bad">Turned off by admin</span>' : c.status !== 'live' ? '<span class="lib-status wait">Draft</span>' : c.active ? '<span class="lib-status ok">Live</span>' : '<span class="lib-status wait">Stopped by the student</span>'}
         <small>${c.kind === 'official' ? 'Official quiz' : `By ${esc(c.by || 'a student')} · topic "${esc(c.topic)}" · ${c.of} questions${c.dropped ? ` (${c.dropped} dropped by the check)` : ''} · made ${when(c.createdAt)}`}
           · ${c.players} players (${c.linkPlayers} from links) · ${c.plays} plays · ${c.shares} shares · ${c.signups} sign-ups${c.lastPlayAt ? ` · last played ${when(c.lastPlayAt)}` : ''}</small></span>
       <span class="lib-actions">
         ${c.kind !== 'official' ? `<button class="btn btn-secondary btn-sm" data-a="qs">Questions</button>` : ''}
         <button class="btn btn-secondary btn-sm" data-a="board">Scoreboard</button>
         <button class="btn btn-secondary btn-sm" data-a="who">Who shared</button>
+        ${c.reports ? `<button class="btn btn-secondary btn-sm" data-a="reports">Reports (${c.reports})</button>` : ''}
         ${c.kind !== 'official' ? (c.adminOff ? `<button class="btn btn-secondary btn-sm" data-a="on">Allow again</button>` : `<button class="btn btn-secondary btn-sm" data-a="off">Turn off</button>`) : ''}
       </span></div><div class="ch-more" data-for="${esc(c.code)}" style="margin:0 0 12px 12px"></div>`).join('')}`;
   box.querySelectorAll('.lib-row [data-a]').forEach(b => b.addEventListener('click', async () => {
@@ -54,6 +56,17 @@ export async function loadChallengeAdmin(box, { showToast }) {
           try { await workerAction('challengeKick', { code, device: h.dataset.d, hidden: h.dataset.h === '1' }); h.closest('tr').style.opacity = h.dataset.h === '1' ? '.5' : '1'; h.textContent = h.dataset.h === '1' ? 'Show' : 'Hide'; h.dataset.h = h.dataset.h === '1' ? '0' : '1'; }
           catch (e) { showToast(e.message, 'error'); }
         }));
+      } catch (e) { more.innerHTML = esc(e.message); }
+      return;
+    }
+    if (b.dataset.a === 'reports') {
+      if (more.dataset.v === 'reports') { more.innerHTML = ''; more.dataset.v = ''; return; }
+      more.innerHTML = 'Loading…'; more.dataset.v = 'reports';
+      const WHY = { rude: 'Rude or offensive', unkind: 'About a real person or unkind', wrong: 'Wrong answers', other: 'Something else' };
+      try {
+        const r = await workerAction('challengeReports', { code });
+        more.innerHTML = `<ul style="font-size:0.85rem;margin:0">${r.rows.map(x => `<li>${esc(WHY[x.why] || x.why)} · ${when(x.at)}</li>`).join('')}</ul>
+          <p style="font-size:0.8rem;color:var(--color-text-muted)">Three reports from different people pause a challenge. Check the questions, then Turn off, or Allow again if it's fine.</p>`;
       } catch (e) { more.innerHTML = esc(e.message); }
       return;
     }

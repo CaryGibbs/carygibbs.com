@@ -11,7 +11,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body.play { min-height: 100vh; background: radial-gradient(1200px 600px at 50% -200px, #1d5a6e 0%, var(--p-bg) 60%) fixed, var(--p-bg);
+body.play { min-height: 100vh; background: var(--p-pattern, none) 0 0 / 240px 240px, radial-gradient(1200px 600px at 50% -200px, var(--p-glow, #1d5a6e) 0%, var(--p-bg) 60%) fixed, var(--p-bg);
   color: var(--p-text); font-family: 'Inter', system-ui, -apple-system, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 .play a { color: var(--p-sea); }
 .play h1, .play h2, .play h3 { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 8px; line-height: 1.15; }
@@ -21,7 +21,7 @@ body.play { min-height: 100vh; background: radial-gradient(1200px 600px at 50% -
 .p-top { display: flex; align-items: center; justify-content: space-between; max-width: 560px; margin: 0 auto; padding: 14px 16px; }
 .p-mark { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--p-text) !important; font-family: 'Fredoka', system-ui, sans-serif; font-weight: 600; font-size: 1.15rem; }
 .p-mark img { width: 26px; height: 26px; }
-.p-mark span { color: var(--p-coral); }
+.p-mark span { color: #ff7a59; }
 .p-top-link { font-size: 0.85rem; font-weight: 600; color: var(--p-muted) !important; text-decoration: none; padding: 6px 12px; border: 1px solid var(--p-line); border-radius: 999px; }
 
 /* Buttons */
@@ -97,7 +97,7 @@ body.play { min-height: 100vh; background: radial-gradient(1200px 600px at 50% -
 .p-board-more { text-align: center; font-size: 0.85rem; color: var(--p-muted); margin: 8px 0 0; }
 
 /* The sign-up card: one clear step */
-.p-join { background: linear-gradient(160deg, #1f5568 0%, #163f50 70%); border: 2px solid var(--p-coral); }
+.p-join { background: linear-gradient(160deg, var(--p-card2) 0%, var(--p-card) 70%); border: 2px solid var(--p-coral); }
 .p-join h2 { font-size: 1.35rem; }
 .p-ticks { list-style: none; padding: 0; margin: 10px 0 16px; }
 .p-ticks li { position: relative; padding-left: 26px; margin: 6px 0; }
@@ -125,3 +125,20 @@ body.play { min-height: 100vh; background: radial-gradient(1200px 600px at 50% -
 @keyframes pspin { to { transform: rotate(360deg); } }
 .p-toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #fff; color: var(--p-bg); font-weight: 700; padding: 10px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.3); z-index: 9; }
 @media (prefers-reduced-motion: reduce) { .p-spin { animation-duration: 3s; } .p-btn { transition: none; } }
+
+/* ── Quiz looks (play-themes.js): line art and colours by subject ── */
+.p-wrap, .p-top { position: relative; z-index: 1; }
+.p-art { width: 88px; height: 88px; margin: 0 auto 12px; color: var(--p-sea); padding: 14px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 1px solid var(--p-line); }
+.p-art svg { width: 100%; height: 100%; display: block; }
+.p-art-sm { width: 64px; height: 64px; padding: 10px; margin-bottom: 6px; }
+/* Christmas: pine green, gold and red, with gentle snow */
+body[data-theme="christmas"] .p-card { border-color: rgba(255,209,102,0.16); }
+body[data-theme="christmas"] .p-art { color: #ffd166; background: radial-gradient(circle at 50% 40%, rgba(255,209,102,0.18), rgba(255,255,255,0.04) 70%); border-color: rgba(255,209,102,0.35); box-shadow: 0 0 40px rgba(255,209,102,0.15); }
+body[data-theme="christmas"] .p-topic { color: #ff8d8f; }
+body[data-theme="christmas"] .p-dare { background: linear-gradient(135deg, #c8343a 0%, #e5484d 100%); }
+body[data-theme="christmas"] .p-hero h1 { text-shadow: 0 2px 18px rgba(255,209,102,0.18); }
+body[data-theme="christmas"] .p-top { border-bottom: 3px dashed rgba(229,72,77,0.35); }
+.p-snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.p-snow i { position: absolute; top: -10px; border-radius: 50%; background: #fff; animation: psnow linear infinite; }
+@keyframes psnow { to { transform: translate3d(30px, 105vh, 0); } }
+@media (prefers-reduced-motion: reduce) { .p-snow { display: none; } }

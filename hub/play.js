@@ -1,3 +1,4 @@
+import { themeFor, applyTheme, heroArt, artImage, lookOf } from './play-themes.js?v=20261218f';
 // ============================================================
 // LOBE LIMPET PLAY: challenges and trivia, no account needed
 // (project doc claude/trivia-section.md)
@@ -25,6 +26,12 @@ const LIVE = /(^|\.)lobelimpet\.com$/.test(location.hostname);
 const SITE = LIVE ? 'https://lobelimpet.com/' : location.origin + location.pathname.replace(/[^/]*$/, '');
 const P = new URLSearchParams(location.search);
 const app = document.getElementById('play');
+let TH = 'quiz';   // the quiz's look (play-themes.js): fixed line art only, never pictures from users or AI
+const useTheme = () => { TH = themeFor(C, official); applyTheme(TH); };
+// A name in someone else's link isn't checked by the Worker, so rude ones are dropped here
+const RUDE = ['fuck', 'fuk', 'shit', 'cunt', 'twat', 'wank', 'bitch', 'bastard', 'dick', 'cock', 'pussy', 'slag', 'slut', 'whore', 'nigg', 'fag', 'retard', 'spaz', 'paki', 'rape', 'porn', 'sex', 'nazi', 'hitler', 'kys', 'penis', 'vagina', 'boob', 'tits', 'arse', 'anal', 'piss', 'prick', 'bollock', 'tosser', 'knob', 'bellend', 'nonce', 'pedo', 'paedo'];
+const isRude = n => { const l = String(n).toLowerCase().replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's'), flat = l.replace(/[^a-z]/g, ''), words = l.split(/[^a-z]+/).filter(Boolean);
+  return RUDE.some(w => w.length >= 5 ? flat.includes(w) : words.some(x => x.startsWith(w))); };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cleanName = s => String(s || '').normalize('NFKC').replace(/[^A-Za-z0-9 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
@@ -55,7 +62,7 @@ function idToken() {
   if (!tokenP) tokenP = (async () => {
     try {
       const [{ auth }, { onAuthStateChanged }] = await Promise.all([
-        import('./firebase-config.js?v=20261218e'),
+        import('./firebase-config.js?v=20261218f'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'),
       ]);
       const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); setTimeout(() => res(null), 4000); });
@@ -81,7 +88,7 @@ function toast(msg) {
 // ── What we're playing ──────────────────────────────────────
 const official = window.TRIVIA || null;
 let C = null;            // { code, title, by, kind, questions, friend }
-const dare = { from: cleanName(P.get('from')), s: parseInt(P.get('s'), 10) };
+const dare = { from: isRude(cleanName(P.get('from'))) ? '' : cleanName(P.get('from')), s: parseInt(P.get('s'), 10) };
 const room = /^[a-z0-9]{16,40}$/.test(P.get('r') || '') ? P.get('r') : '';
 const cameByLink = !!(room || P.get('from') || P.get('c'));
 // Whose link brought them (by = the sharer's device, or 'm' for the maker), kept for this challenge
@@ -113,6 +120,7 @@ async function boot() {
     // Coming back without a link: the group scoreboard they played on last time
     if (!myRoom) myRoom = store.get('ll_room_' + C.code, '') || '';
     else store.set('ll_room_' + C.code, myRoom);
+    useTheme();
     return intro();
   }
   const code = String(P.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -122,6 +130,7 @@ async function boot() {
     const d = await api('challengeGet', { code }, true);
     if (!d.ok) return gone(d.reason);
     C = d.challenge;
+    useTheme();
     if (C.status === 'draft') toast('Only you can see this until you publish it');
     intro();
   } catch (e) { gone('error', e.message); }
@@ -165,6 +174,7 @@ function intro() {
     ? `<div class="p-dare">${dare.from ? esc(dare.from) : 'Your friend'} scored <b>${dare.s}/${N}</b>. Can you beat that?</div>` : '';
   app.innerHTML = `${dareLine}
     <div class="p-hero">
+      ${heroArt(TH)}
       <p class="p-kicker">${C.kind === 'official' ? esc(official?.kicker || 'Quiz') : isRevision() ? `📚 Revision challenge${C.subject ? ' · ' + esc(C.subject) : ''}` : 'Fun challenge'}</p>
       <h1>${esc(C.title)}</h1>
       ${C.by ? `<p class="p-by">Made by ${esc(C.by)}</p>` : ''}
@@ -172,8 +182,10 @@ function intro() {
     </div>
     <button type="button" class="p-btn p-btn-main p-btn-wide" id="p-go">${dareLine ? 'Take the challenge' : 'Start'}</button>
     <div id="p-lead" class="p-small" style="text-align:center;margin-top:12px"></div>
-    <p style="text-align:center;margin:8px 0 0"><a href="#" id="p-see">See the scoreboard</a></p>`;
+    <p style="text-align:center;margin:8px 0 0"><a href="#" id="p-see">See the scoreboard</a></p>
+    ${reportLink()}`;
   document.getElementById('p-go').addEventListener('click', start);
+  wireReport();
   document.getElementById('p-see').addEventListener('click', e => { e.preventDefault(); scoreboard(); });
   // Who's ahead (a nudge to play)
   api('challengeBoard', { code: C.code, device: DEVICE, room: myRoom || undefined }).then(d => {
@@ -262,6 +274,7 @@ function finish() {
   const vs = dare.s >= 0 && dare.s <= N ? `<span class="p-vs">${score > dare.s ? `You beat ${esc(dare.from || 'them')}! 🏆` : score === dare.s ? `A draw with ${esc(dare.from || 'them')}` : `${esc(dare.from || 'They')} wins this time`}</span>` : '';
   const savedNick = store.get('ll_nick', '');
   app.innerHTML = `<div class="p-card p-result">
+      ${heroArt(TH).replace('p-art', 'p-art p-art-sm')}
       <p class="p-kicker">${esc(C.title)}</p>
       <p class="p-score">${score}<small>/${N}</small></p>
       ${vs}
@@ -284,7 +297,8 @@ function finish() {
       </div>
     </div>
     ${joinCard(score, N)}
-    <button type="button" class="p-btn p-btn-alt p-btn-wide" id="p-again">Play again</button>`;
+    <button type="button" class="p-btn p-btn-alt p-btn-wide" id="p-again">Play again</button>
+    ${reportLink()}`;
 
   // Post the score: signed in, or a nickname they've used before, goes straight on
   const postBox = document.getElementById('p-post');
@@ -344,6 +358,7 @@ function finish() {
   });
   document.getElementById('p-again').addEventListener('click', () => { start(); window.scrollTo({ top: 0 }); });
   wireJoin(score, N);
+  wireReport();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -390,17 +405,37 @@ function wireJoin(score, N) {
 }
 
 // ── Story picture (1080 × 1350) ─────────────────────────────
+// ── Report (Dec 2026): anyone playing can flag a challenge. Three reports from
+// different people pause it until an admin looks (Admin → Content → Challenges).
+const reportLink = () => C.kind === 'official' ? '' : `<p class="p-foot" style="margin-top:14px"><a href="#" id="p-report">Report this challenge</a></p><div id="p-report-box"></div>`;
+function wireReport() {
+  const a = document.getElementById('p-report'); if (!a) return;
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    if (store.get('ll_reported_' + C.code, '')) return toast("Thanks, you've already reported this one");
+    const box = document.getElementById('p-report-box');
+    box.innerHTML = `<div class="p-card"><h2>What's wrong?</h2><div class="p-ideas">
+      ${[['rude', 'Rude or offensive'], ['unkind', 'About a real person or unkind'], ['wrong', 'Wrong answers'], ['other', 'Something else']].map(([k, t]) => `<button type="button" class="p-idea" data-why="${k}">${t}</button>`).join('')}</div></div>`;
+    box.querySelectorAll('[data-why]').forEach(b => b.addEventListener('click', async () => {
+      box.innerHTML = '<div class="p-spin" aria-label="Sending"></div>';
+      try { await api('challengeReport', { code: C.code, device: DEVICE, why: b.dataset.why }); store.set('ll_reported_' + C.code, '1'); box.innerHTML = '<p class="p-small" style="text-align:center">Thanks. We\'ll take a look.</p>'; }
+      catch (x) { box.innerHTML = '<p class="p-small" style="text-align:center">That didn\'t send. Please try again in a moment.</p>'; }
+    }));
+  });
+}
+
 function storyCard(score, N, name) {
   const W = 1080, H = 1350;
-  const draw = () => {
+  const L = lookOf(TH);
+  const draw = art => {
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d');
-    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0c2a36'); g.addColorStop(1, '#1d5a6e');
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, L.bg); g.addColorStop(1, L.glow);
     x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.fillStyle = 'rgba(255,122,89,0.32)'; x.beginPath(); x.arc(W - 40, 120, 220, 0, 7); x.fill();
-    x.fillStyle = 'rgba(95,214,192,0.12)'; x.beginPath(); x.arc(60, H - 140, 300, 0, 7); x.fill();
+    // The quiz's line art, large and faint, in two corners
+    if (art) { x.globalAlpha = 0.16; x.drawImage(art, W - 330, -40, 420, 420); x.globalAlpha = 0.09; x.drawImage(art, -120, H - 420, 460, 460); x.globalAlpha = 1; }
     x.textAlign = 'center';
-    x.fillStyle = '#5fd6c0'; x.font = '800 40px "Plus Jakarta Sans", system-ui, sans-serif';
+    x.fillStyle = L.kick; x.font = '800 40px "Plus Jakarta Sans", system-ui, sans-serif';
     x.fillText((C.kind === 'official' ? (official?.kicker || 'QUIZ') : isRevision() ? 'REVISION CHALLENGE' : 'CHALLENGE').toUpperCase(), W / 2, 170);
     x.fillStyle = '#fff'; x.font = '800 66px "Plus Jakarta Sans", system-ui, sans-serif';
     wrap(x, C.title, W / 2, 260, 900, 78);
@@ -412,7 +447,7 @@ function storyCard(score, N, name) {
     x.fillStyle = '#fff'; x.font = '800 70px "Plus Jakarta Sans", system-ui, sans-serif';
     x.fillText(`Can you beat ${name || 'me'}?`, W / 2, 1050);
     // Easy to find without the link: the address to type, and the code
-    x.fillStyle = '#ff7a59'; x.font = '600 56px Fredoka, system-ui, sans-serif';
+    x.fillStyle = L.btn; x.font = '600 56px Fredoka, system-ui, sans-serif';
     x.fillText(C.kind === 'official' ? 'lobelimpet.com/' + String(official?.page || 'christmas-quiz.html').replace(/\.html$/, '') : 'lobelimpet.com/play', W / 2, 1200);
     if (C.kind !== 'official') { x.fillStyle = '#a9c7cf'; x.font = '700 44px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillText('Code  ' + C.code.split('').join(' '), W / 2, 1270); }
     c.toBlob(blob => {
@@ -422,7 +457,7 @@ function storyCard(score, N, name) {
       else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it, then send the link too.'); }
     }, 'image/png');
   };
-  (document.fonts?.ready || Promise.resolve()).then(draw);
+  Promise.all([document.fonts?.ready || Promise.resolve(), artImage(TH, '#ffffff')]).then(([, art]) => draw(art));
 }
 function wrap(x, text, cx, y, maxW, lh) {
   const words = String(text).split(' '); let line = '', lines = [];

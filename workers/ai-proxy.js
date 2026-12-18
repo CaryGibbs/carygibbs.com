@@ -354,11 +354,12 @@ export default {
     }
 
     // ── Challenges (signed out or in): get one, send a round, the scoreboard, a share ──
-    if (['challengeGet', 'challengePlay', 'challengeBoard', 'challengeShare'].includes(body.action)) {
+    if (['challengeGet', 'challengePlay', 'challengeBoard', 'challengeShare', 'challengeReport'].includes(body.action)) {
       try {
         if (body.action === 'challengeGet') return reply(200, await challengeGet(env, request, body));
         if (body.action === 'challengePlay') return reply(200, await challengePlay(env, request, body));
         if (body.action === 'challengeBoard') return reply(200, await challengeBoard(env, body));
+        if (body.action === 'challengeReport') return reply(200, await challengeReport(env, request, body));
         return reply(200, await challengeShare(env, request, body));
       } catch (e) { return fail(e.status || 500, e.message || 'Something went wrong'); }
     }
@@ -466,7 +467,7 @@ export default {
     }
 
     // ── Challenges (signed in): make, publish, claim a score, mine, manage, admin ──
-    if (['challengeMake', 'challengeFromRevision', 'challengePublish', 'challengeClaim', 'myChallenges', 'challengeOff', 'challengeKick', 'challengeBoardFull', 'challengeSharers', 'challengeAdminList', 'leagueChallengeSend', 'leagueChallenges'].includes(body.action)) {
+    if (['challengeMake', 'challengeFromRevision', 'challengePublish', 'challengeClaim', 'myChallenges', 'challengeOff', 'challengeKick', 'challengeBoardFull', 'challengeSharers', 'challengeReports', 'challengeAdminList', 'leagueChallengeSend', 'leagueChallenges'].includes(body.action)) {
       if (!user) return fail(401, 'Please sign in to use this');
       try {
         if (body.action === 'challengeMake') return reply(200, await challengeMake(env, user, body));
@@ -5453,11 +5454,16 @@ const CH_RUDE = ['fuck', 'fuk', 'shit', 'cunt', 'twat', 'wank', 'bitch', 'bastar
 function chNick(s) {
   const n = String(s || '').normalize('NFKC').replace(/[^A-Za-z0-9 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
   if (n.length < 2) return '';
-  const leet = x => x.toLowerCase().replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's');
-  const flat = leet(n).replace(/[^a-z]/g, ''), words = leet(n).split(/[^a-z]+/).filter(Boolean);
-  // Long words anywhere; short ones only at the start of a word (so Essex and Scunthorpe-style names are fine)
-  if (CH_RUDE.some(w => w.length >= 5 ? flat.includes(w) : words.some(x => x.startsWith(w)) || flat.startsWith(w))) return null;   // null: not allowed
+  if (chRude(n)) return null;   // null: not allowed
   return n;
+}
+// Long words anywhere; short ones only at the start of a word (so Essex and Scunthorpe-style names are fine).
+// Titles skip words that real school topics use (Sexual reproduction, Nazi Germany).
+const CH_TITLE_OK = new Set(['sex', 'penis', 'vagina', 'anal', 'nazi', 'hitler', 'admin', 'lobelimpet', 'moderator']);
+function chRude(text, forTitle = false) {
+  const leet = x => x.toLowerCase().replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/5/g, 's');
+  const flat = leet(text).replace(/[^a-z]/g, ''), words = leet(text).split(/[^a-z]+/).filter(Boolean);
+  return CH_RUDE.some(w => !(forTitle && CH_TITLE_OK.has(w)) && (w.length >= 5 ? flat.includes(w) : words.some(x => x.startsWith(w)) || (!forTitle && flat.startsWith(w))));
 }
 const chShort = name => { const w = String(name || '').trim().split(/\s+/).filter(Boolean); return (w[0] || 'Student').slice(0, 20) + (w.length > 1 ? ` ${w[w.length - 1][0].toUpperCase()}` : ''); };
 const chCode = () => { const b = crypto.getRandomValues(new Uint8Array(6)); return [...b].map(x => CH_ALPHA[x % CH_ALPHA.length]).join(''); };
@@ -5469,7 +5475,7 @@ async function chIsPlus(tok, who) {
   if (familyOf(who)) return isPlusRecord(await fsGet(tok, `users/${who.plusFrom}`).catch(() => null));
   return false;
 }
-const chPublic = c => ({ code: c.code, title: c.title, by: c.ownerName || '', kind: c.kind || 'student', subject: c.subject || '', of: (c.questions || []).length,
+const chPublic = c => ({ code: c.code, title: c.title, by: c.ownerName || '', kind: c.kind || 'student', subject: c.subject || '', topic: c.topic || '', of: (c.questions || []).length,
   questions: (c.questions || []).map(q => ({ q: q.q, opts: q.opts, a: q.a, why: q.why })), friend: c.ownerFriend || '' });
 
 async function chUser(request) {
@@ -5544,6 +5550,7 @@ async function challengeMake(env, user, body) {
   if (!['student', 'parent', 'teacher'].some(r => roles.has(r)) && !isAdmin) throw oops(403, 'Challenges are made from a Lobe Limpet account');
   const topic = chClean(body.topic, 80);
   if (topic.length < 3) throw oops(400, 'Type a topic, such as "Premier League legends" or "capital cities"');
+  if (chRude(topic, true)) throw oops(400, 'Please pick a different topic');
   const level = ['easy', 'hard'].includes(body.level) ? body.level : 'mixed';
   // From their own notes: Plus, or a few free tries a month
   const notes = chClean(String(body.notes || '').replace(/\r/g, ''), CH_NOTES_MAX);
@@ -5663,6 +5670,8 @@ async function challengePublish(env, user, body) {
   const qs = (c.questions || []).filter((q, i) => !remove.has(i));
   if (qs.length < 5) throw oops(400, 'Keep at least 5 questions');
   const title = chClean(body.title, 50) || c.title;
+  // The title goes on the play page and the story picture, so it gets the rude-word check too
+  if (chRude(title, true)) throw oops(400, 'Please pick a different title');
   await fsCommit(tok, [{ update: { name: `${DOCS}/challenges/${code}`, fields: { questions: fsVal(qs), title: fsVal(title), status: fsVal('live'), publishedAt: fsVal(Date.now()) } },
     updateMask: { fieldPaths: ['questions', 'title', 'status', 'publishedAt'] } }]);
   return { ok: true, challenge: chPublic({ ...c, questions: qs, title }) };
@@ -5771,6 +5780,31 @@ async function challengeShare(env, request, body) {
   const by = chBy(body.by || body.device);
   await fsCommit(tok, [{ update: { name: `${DOCS}/challenges/${code}`, fields: { code: fsVal(code) } }, updateMask: { fieldPaths: ['code'] },
     updateTransforms: [{ fieldPath: 'shares', increment: { integerValue: '1' } }] }, ...(by ? [chSharerBump(code, by, 'shares')] : [])]);
+  return { ok: true };
+}
+
+// Someone flagged a challenge (anyone playing can). One report per browser; three from
+// different connections pause it (adminOff + held) until an admin looks and allows it again.
+const CH_REPORT_WHY = ['rude', 'unkind', 'wrong', 'other'];
+const CH_HOLD_AT = 3;
+async function challengeReport(env, request, body) {
+  const code = String(body.code || '').toUpperCase(), device = String(body.device || ''), why = CH_REPORT_WHY.includes(body.why) ? body.why : 'other';
+  if (!CH_CODE_RE.test(code) || !CH_DEVICE_RE.test(device) || CH_OFFICIAL[code]) throw oops(400, 'Bad request');
+  const tok = await serviceToken(env);
+  const ip = await sha((request.headers.get('CF-Connecting-IP') || 'unknown') + PROJECT_ID);
+  if ((await bumpCounter(tok, `rateLimits/chreport_${ip}_${londonDay()}`)) >= 20) throw oops(429, 'Thanks, we have your reports');
+  const c = await fsGet(tok, `challenges/${code}`);
+  if (!c) throw oops(404, "We couldn't find that challenge");
+  const id = `${code}_${device}`;
+  if (await fsGet(tok, `challengeReports/${id}`).catch(() => null)) return { ok: true };
+  await fsCommit(tok, [{ update: { name: `${DOCS}/challengeReports/${id}`, fields: fsVal({ code, device, why, ip, at: Date.now() }).mapValue.fields } },
+    { update: { name: `${DOCS}/challenges/${code}`, fields: { lastReportAt: fsVal(Date.now()) } }, updateMask: { fieldPaths: ['lastReportAt'] },
+      updateTransforms: [{ fieldPath: 'reports', increment: { integerValue: '1' } }] }]);
+  // Distinct connections, so one person can't pause a challenge alone
+  const all = await fsRunStrict(tok, { from: [{ collectionId: 'challengeReports' }], where: { fieldFilter: { field: { fieldPath: 'code' }, op: 'EQUAL', value: { stringValue: code } } }, limit: 500 });
+  if (!c.adminOff && new Set(all.map(r => r.ip)).size >= CH_HOLD_AT) {
+    await fsCommit(tok, [{ update: { name: `${DOCS}/challenges/${code}`, fields: { adminOff: fsVal(true), held: fsVal(true) } }, updateMask: { fieldPaths: ['adminOff', 'held'] } }]);
+  }
   return { ok: true };
 }
 
@@ -5904,7 +5938,7 @@ async function challengeManage(env, user, body) {
     const use = await fsGet(tok, `challengeUsage/${londonMonth()}`).catch(() => null);
     return { ok: true, joined: joined.length, funnel: { revisedWeek1: revised, withParent: parents, plus }, usage: use ? { made: use.made || 0, input: use.inputTokens || 0, output: use.outputTokens || 0 } : null, list: list.map(c => ({ code: c.code || c.id, title: c.title, topic: c.topic || '', kind: c.kind || 'student', status: c.status, active: c.active !== false, adminOff: !!c.adminOff,
       by: c.ownerName || '', ownerUid: c.ownerUid || '', of: (c.questions || []).length, dropped: c.dropped || 0, plays: c.plays || 0, players: c.players || 0, linkPlayers: c.linkPlayers || 0,
-      shares: c.shares || 0, signups: c.signups || 0, createdAt: c.createdAt || 0, lastPlayAt: c.lastPlayAt || 0, questions: c.questions || [] })) };
+      shares: c.shares || 0, signups: c.signups || 0, createdAt: c.createdAt || 0, lastPlayAt: c.lastPlayAt || 0, questions: c.questions || [], reports: c.reports || 0, held: !!c.held, lastReportAt: c.lastReportAt || 0 })) };
   }
   const code = String(body.code || '').toUpperCase();
   if (!CH_CODE_RE.test(code)) throw oops(400, 'No challenge given');
@@ -5915,7 +5949,7 @@ async function challengeManage(env, user, body) {
   if (body.action === 'challengeOff') {
     const off = body.off !== false;
     if (isAdmin && !mine) {
-      await fsCommit(tok, [{ update: { name: `${DOCS}/challenges/${code}`, fields: { adminOff: fsVal(off) } }, updateMask: { fieldPaths: ['adminOff'] } }]);
+      await fsCommit(tok, [{ update: { name: `${DOCS}/challenges/${code}`, fields: { adminOff: fsVal(off), held: fsVal(false) } }, updateMask: { fieldPaths: ['adminOff', 'held'] } }]);
       await workerLog(tok, user.uid, who, 'admin.challenge', `${off ? 'Turned off' : 'Allowed again'} challenge ${code}: ${c.title}`).catch(() => {});
     } else {
       if (c.adminOff) throw oops(403, 'Lobe Limpet has turned this challenge off');
@@ -5937,6 +5971,11 @@ async function challengeManage(env, user, body) {
   // Admin: who passed the link on, and who played from each person's link.
   // Before 18 Dec 2026 nothing named the sharer; for the Christmas quiz the group
   // scoreboard (room) is the nearest thing, so those players show under whoever started the group.
+  if (body.action === 'challengeReports') {
+    if (!isAdmin) throw oops(403, 'Admins only');
+    const rows = await fsRunStrict(tok, { from: [{ collectionId: 'challengeReports' }], where: { fieldFilter: { field: { fieldPath: 'code' }, op: 'EQUAL', value: { stringValue: code } } }, limit: 500 });
+    return { ok: true, rows: rows.map(r => ({ why: r.why, at: r.at })).sort((a, b) => b.at - a.at) };
+  }
   if (body.action === 'challengeSharers') {
     if (!isAdmin) throw oops(403, 'Admins only');
     const [rows, sh] = await Promise.all([
