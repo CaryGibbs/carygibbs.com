@@ -3956,6 +3956,7 @@ async function restoreBinned(id) {
     const back = await restorePack({ pack: { id, name: p.data.name, binned: p.data.binned }, role: MINE || 'admin', uid: currentAdminUid });
     showToast(`“${p.data.name}” restored${back.length ? ` and given back to ${back.join(', ')}` : ''}.`, 'success');
     loadGroups();
+    if (MINE) showMineTab('mine');
   } catch (e) { showToast('Could not restore it: ' + e.message, 'error'); }
 }
 function deleteForever(id, name) {
@@ -7706,6 +7707,7 @@ async function copyPackClicked(btn) {
     if (MINE) await afterOwnPackMade(r.id);
     showToast(`Copied: "${r.name}" (${r.items} items). Rename it from its ⋯ menu.`, 'success');
     await loadGroups();
+    if (MINE) showMineTab('mine');
   } catch (e) {
     showToast('Copy failed: ' + e.message, 'error');
     btn.disabled = false; btn.innerHTML = label;
