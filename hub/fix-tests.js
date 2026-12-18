@@ -237,7 +237,7 @@ export function nextFixStep(profile, now = Date.now(), { skip = null } = {}) {
 
 /* ── Saving ─────────────────────────────────────────────── */
 async function fs() {
-  const [{ db }, f] = await Promise.all([import('./firebase-config.js?v=20261218k'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, f] = await Promise.all([import('./firebase-config.js?v=20261218l'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   return { db, ...f };
 }
 // A step opened from Fix my tests (notes or cards)
@@ -375,11 +375,24 @@ export function fixCardHtml(profile, { adult = false, first = 'They', preview = 
         <div><b>Boosted</b><span>${FIX_PCT}% or more on the check back. Still a gap or two? Quiz again any time: boosted topics stay in your reviews too.</span></div>
       </div></details>`;
   const T = n => `${n} topic${n === 1 ? '' : 's'}`;
+  // Progress for the headline: started = notes, cards or a quiz done but not yet boosted
+  const isStarted = t => !t.fixed && !!(t.quiz || t.notes || t.cards);
+  const prog = (() => {
+    const started = list.filter(isStarted).length;
+    const checks = list.filter(t => !t.fixed && t.next === 'check').sort((a, b) => a.checkFrom - b.checkFrom);
+    const due = checks.filter(t => t.checkFrom <= now);
+    const nextCheck = due.length ? `Check back ready now: ${due.map(t => t.name).slice(0, 3).join(', ')}${due.length > 3 ? ` and ${due.length - 3} more` : ''}.`
+      : checks.length ? `Next check back: ${checks[0].name}, from ${dayText(checks[0].checkFrom)}.` : '';
+    return { started, todo: list.length - started - sum.fixed, nextCheck };
+  })();
+  const pctW = n => sum.total && n ? Math.max(3, Math.round(n / sum.total * 100)) : 0;
   const head = dive
     ? `<div class="fx-k">🚀 Boost weaker areas${!adult && parentSet ? ` · set by ${esc(setter || 'your parent')}` : ''}</div>
        <div class="fx-h">${adult ? `${F} is boosting ${T(sum.total)}` : parentSet ? `Your priority: ${T(sum.total)}` : `You're boosting ${T(sum.total)}`}${until && !overdue ? ` until ${esc(until)}` : ''}</div>
-       <div class="fx-meta"><b>${sum.fixed} of ${sum.total} boosted</b> · ${perDayText(profile)} in Today's plan${adult ? ` · set by ${dive.by === 'student' ? F : 'you'}` : ''}</div>
-       <div class="fx-bar" role="img" aria-label="${sum.fixed} of ${sum.total} topics boosted"><i style="width:${sum.total ? Math.max(3, Math.round(sum.fixed / sum.total * 100)) : 0}%"></i></div>
+       <div class="fx-prog"><span class="fx-p fx-p-ok"><b>${sum.fixed}</b> boosted</span><span class="fx-p fx-p-on"><b>${prog.started}</b> started</span><span class="fx-p"><b>${prog.todo}</b> not started yet</span></div>
+       <div class="fx-bar" role="img" aria-label="${sum.fixed} boosted, ${prog.started} started, ${prog.todo} not started, of ${sum.total} topics"><i style="width:${pctW(sum.fixed)}%"></i><i class="fx-bar-on" style="width:${pctW(prog.started)}%"></i></div>
+       <p class="fx-meta-sub">${prog.nextCheck ? `${esc(prog.nextCheck)} ` : ''}A topic is boosted when ${adult ? F : 'you'} score${adult ? 's' : ''} ${FIX_PCT}% or more on its check-back quiz, ${CHECK_DAYS} days after the first quiz.</p>
+       <div class="fx-meta">${perDayText(profile)} in Today's plan${adult ? ` · set by ${dive.by === 'student' ? F : 'you'}` : ''}</div>
        <p class="fx-sub">${fromText ? `From ${fromText}. ` : ''}${adult ? 'They come' : 'They come'} first in Today's plan each day, straight after reviews.</p>
        ${overdue && (adult || !parentSet) ? `<p class="fx-sub fx-warn">The finish date (${esc(until)}) has passed. Carry on, change the date, or end it.</p>` : ''}`
     : `<div class="fx-k">🚀 Boost weaker areas</div>
@@ -450,12 +463,12 @@ export function fixCardHtml(profile, { adult = false, first = 'They', preview = 
   const subjSum = (() => {
     if (!adult || (!list.length && !loose.length)) return '';
     const by = new Map();
-    const get = n => { if (!by.has(n)) by.set(n, { n, total: 0, fixed: 0, today: 0, loose: 0 }); return by.get(n); };
-    list.forEach(t => { const o = get(t.subject || 'Other'); o.total++; if (t.fixed) o.fixed++; });
+    const get = n => { if (!by.has(n)) by.set(n, { n, total: 0, fixed: 0, started: 0, today: 0, loose: 0 }); return by.get(n); };
+    list.forEach(t => { const o = get(t.subject || 'Other'); o.total++; if (t.fixed) o.fixed++; else if (isStarted(t)) o.started++; });
     today.forEach(x => get(x.t.subject || 'Other').today++);
     loose.forEach(a => get(a.subject || 'Other').loose++);
     const rowsS = [...by.values()].sort((a, b) => b.loose - a.loose || b.today - a.today || b.total - a.total || a.n.localeCompare(b.n)).map(o => {
-      const bits = [o.total ? `${T(o.total)}` : '', o.total ? `${o.fixed} boosted` : '',
+      const bits = [o.total ? `${T(o.total)}` : '', o.total ? `${o.started} started` : '', o.total ? `${o.fixed} boosted` : '',
         o.today ? `<span class="fx-ss-today">${o.today} in today's plan</span>` : '',
         o.loose ? `<span class="fx-ss-warn">${o.loose} area${o.loose === 1 ? ' needs' : 's need'} a topic</span>` : ''].filter(Boolean).join(' · ');
       return `<button type="button" class="fx-ss" data-fx-filter="${esc(o.n)}"><b>${esc(o.n)}</b><small>${bits}</small></button>`;
@@ -549,7 +562,7 @@ export const pickedTests = el => [...el.querySelectorAll('.fx-test input:checked
    [{ packId, id, name, packName, topics: [{ id, name, status }] }] (Plus-locked topics left out) */
 export async function loadBoostChoices(profile) {
   const [{ loadPlanSubjects }, { topicMastery, routeOrder }, { topicLocked }, { db, collection, getDocs }] = await Promise.all([
-    import('./plan-view.js?v=20261218k'), import('./topic-mastery.js?v=20261218k'), import('./access.js?v=20261218k'),
+    import('./plan-view.js?v=20261218l'), import('./topic-mastery.js?v=20261218l'), import('./access.js?v=20261218l'),
     fs()]);
   const { groups, multi } = await loadPlanSubjects(profile, { content: false });
   const subs = groups.flatMap(g => g.subjects);
@@ -619,7 +632,7 @@ export async function writePracticeQuestions(t, profile) {
   const path = `content/${t.packId}/subjects/${t.subjectId}/topics/${t.id}`;
   const [tSnap, sSnap] = await Promise.all([getDoc(doc(db, path)), getDoc(doc(db, `content/${t.packId}/subjects/${t.subjectId}`))]);
   const kps = tSnap.data()?.keyPoints || [];
-  const tw = await import('./topic-wizard.js?v=20261218k');
+  const tw = await import('./topic-wizard.js?v=20261218l');
   const notes = tw.notesToText(kps);
   if (!notes) throw new Error(`${t.name} has no notes yet, so there's nothing to write questions from. Add notes to the topic first.`);
   const lost = (ins.lost || []).slice(0, 4).map(x => `${x.name} (${x.marks} mark${x.marks === 1 ? '' : 's'})`);
@@ -639,7 +652,7 @@ export async function writePracticeQuestions(t, profile) {
   const saved = [];
   (await getDocs(collection(db, `${path}/questions`)).catch(() => null))?.forEach(d => { const x = textOf(d.data()); if (x) saved.push(x); });
   const avoid = saved.length ? `\n\nQuestions already written. Do NOT repeat these:\n${saved.slice(-80).map(x => '- ' + x).join('\n')}` : '';
-  const { askClaude, textOf: replyText, findArrayLoose } = await import('./ai.js?v=20261218k');
+  const { askClaude, textOf: replyText, findArrayLoose } = await import('./ai.js?v=20261218l');
   const isQ = q => q && tw.QUESTION_TYPES.some(x => x.id === q.type);
   let qs = [];
   for (let i = 0; i < 2 && !qs.length; i++) {
@@ -661,6 +674,14 @@ export const FIX_CSS = `
 .fx-bar { height: 8px; border-radius: 4px; background: var(--color-surface-2); overflow: hidden; }
 .fx-bar i { display: block; height: 100%; background: var(--color-success, #0e9f6e); border-radius: 4px; }
 .fx-meta { font-size: .9rem; color: var(--color-text); margin: 0 0 8px; }
+.fx-prog { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .9rem; margin: 2px 0 6px; color: var(--color-text-muted); }
+.fx-p b { font-size: 1.05rem; color: var(--color-text); margin-right: 3px; }
+.fx-p::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--color-surface-2); border: 1px solid var(--color-border); margin-right: 6px; vertical-align: 1px; }
+.fx-p-ok::before { background: var(--color-success, #0e9f6e); border-color: transparent; }
+.fx-p-on::before { background: #e0a43a; border-color: transparent; }
+.fx-bar { display: flex; }
+.fx-bar i.fx-bar-on { background: #e0a43a; border-radius: 0 4px 4px 0; }
+.fx-meta-sub { font-size: .8rem; color: var(--color-text-muted); margin: 6px 0 4px; }
 .fx-how { margin: 12px 0 0; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-2); }
 .fx-how summary { cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: .88rem; color: var(--color-text); }
 .fx-how-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 18px; padding: 0 14px 12px; }
