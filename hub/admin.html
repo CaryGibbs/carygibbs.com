@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
   <link rel="stylesheet" href="theme.css?v=20261218a">
-  <script src="icons.js?v=20261218a"></script>
+  <script src="icons.js?v=20261218b"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -675,14 +675,64 @@
   .use-bar { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .use-chip { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 999px; padding: 6px 14px; font: inherit; font-family: var(--font-ui); font-size: 0.85rem; font-weight: 600; color: var(--color-text-muted); cursor: pointer; }
   .use-chip.on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
-  .use-pill { position: absolute; top: 14px; left: 14px; display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+  .use-pill { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-ui); font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
   .use-pill.yes { background: color-mix(in srgb, var(--color-success, #0d8a7c) 15%, transparent); color: var(--color-success, #0d8a7c); }
-  .use-pill.yes::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .use-pill.yes::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .use-pill.no { background: var(--color-surface-2); color: var(--color-text-muted); }
-  .item-card.in-use { border-left: 5px solid var(--color-success, #0d8a7c); }
-  .item-card.in-use .item-card-emoji, .item-card.not-used .item-card-emoji { margin-top: 26px; }
-  .item-card.not-used { opacity: 0.72; }
-  .item-card.not-used:hover { opacity: 1; }
+  /* Pack cards: compact, with the less-used actions in a ⋯ menu */
+  #groups-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .item-card.pack-card { display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 12px 16px; }
+  .item-card.pack-card:hover { transform: none; }
+  .item-card.pack-card.in-use { box-shadow: inset 4px 0 0 var(--color-success, #0d8a7c); }
+  .item-card.pack-card.in-use:hover { box-shadow: inset 4px 0 0 var(--color-success, #0d8a7c), var(--shadow-glow); }
+  .item-card.not-used { opacity: 1; }
+  .item-card.not-used .pc-icon { background: var(--color-surface-2); color: var(--color-text-muted); }
+  .pc-top { display: flex; align-items: flex-start; gap: 12px; }
+  .pc-icon { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--color-primary-glow); color: var(--color-primary); }
+  .pc-icon svg { width: 20px; height: 20px; }
+  .pc-title { flex: 1; min-width: 0; }
+  .pc-title .item-card-name { margin: 1px 0 3px; font-size: 1rem; line-height: 1.25; overflow-wrap: anywhere; }
+  .pc-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+  .pc-tags .pack-badge { margin: 0; display: inline-flex; align-items: center; gap: 4px; }
+  .pc-tags .pack-badge svg { width: 11px; height: 11px; }
+  .pc-desc { font-size: 0.8rem; color: var(--color-text-muted); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pc-lines { display: flex; flex-direction: column; gap: 3px; padding-top: 8px; border-top: 1px solid var(--color-border); margin-top: auto; }
+  .pc-lines .lib-status { margin: 0; display: flex; gap: 5px; align-items: center; line-height: 1.35; }
+  .pc-lines .lib-status svg { width: 13px; height: 13px; flex: none; }
+  .pc-lines .lib-status.unassigned { display: block; }
+  .pc-lines .lib-status a { color: var(--color-primary); font-weight: 600; }
+  .pm-wrap { position: relative; flex: none; margin: -4px -4px 0 0; }
+  .pm-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--color-text-muted); cursor: pointer; display: grid; place-items: center; }
+  .pm-btn:hover, .pm-btn[aria-expanded="true"] { background: var(--color-surface-2); border-color: var(--color-border); color: var(--color-text); }
+  .pm-btn svg { width: 18px; height: 18px; }
+  .pm-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 60; min-width: 232px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.16); padding: 6px; display: flex; flex-direction: column; }
+  .pm-menu[hidden] { display: none; }
+  .pm-menu button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; border: 0; background: none; border-radius: 6px; font: 500 0.86rem var(--font-ui); color: var(--color-text); cursor: pointer; white-space: nowrap; }
+  .pm-menu button svg { width: 16px; height: 16px; color: var(--color-text-muted); flex: none; }
+  .pm-menu button:hover, .pm-menu button:focus-visible { background: var(--color-surface-2); outline: none; }
+  .pm-menu button.danger, .pm-menu button.danger svg { color: var(--color-danger); }
+  .pm-sep { height: 1px; background: var(--color-border); margin: 5px 4px; }
+  .pm-label { font: 700 0.68rem var(--font-ui); text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted); padding: 6px 10px 2px; }
+  .item-card.menu-open { z-index: 30; }
+  /* My packs: tabs instead of one long page */
+  .mp-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--color-border); margin: 0 0 var(--space-md); overflow-x: auto; scrollbar-width: none; }
+  .mp-tabs::-webkit-scrollbar { display: none; }
+  .mp-tabs button { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; font: 600 0.9rem var(--font-ui); color: var(--color-text-muted); cursor: pointer; white-space: nowrap; }
+  .mp-tabs button svg { width: 16px; height: 16px; }
+  .mp-tabs button:hover { color: var(--color-text); }
+  .mp-tabs button[aria-selected="true"] { color: var(--color-primary); border-bottom-color: var(--color-primary); }
+  .mp-tabs .mp-n { font-size: 0.72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--color-surface-2); color: var(--color-text-muted); }
+  .mp-tabs .mp-n:empty { display: none; }
+  .mp-tabs button[aria-selected="true"] .mp-n { background: var(--color-primary-glow); color: var(--color-primary); }
+  .mp-tabs button.mp-gone { display: none; }
+  .mp-tabbed .mp-off { display: none !important; }
+  .mp-tabbed .official-copy { margin-top: 0; }
+  .mp-tabbed .official-copy-head { display: none; }
+  .mp-tabbed .official-copy-sub { margin-top: 0; }
+  .mp-head-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .use-bar .use-chip { padding: 5px 12px; font-size: 0.82rem; }
+  #groups-grid .add-card { min-height: 0; }
+  @media (max-width: 640px) { #groups-grid .add-card { padding: 16px; } }
   .item-card[hidden] { display: none; }
   .lib-status.unassigned { font-weight: 500; }
   .lib-search { width: 100%; padding: 9px 12px; border-radius: var(--radius-button); margin-bottom: 10px; font-size: 0.9rem; }
@@ -2423,7 +2473,7 @@ function startMine(user, profile) {
   mountShell(user, profile, { view: MINE, active: 'packs' });
   loadGroups();
   showPanel('groups');
-  document.getElementById('pack-code-box').hidden = false;
+  setupMineTabs();
   // A pack code from a share link (?code=, or kept by site.js before signing in)
   const linkCode = new URLSearchParams(location.search).get('code');
   const packCode = linkCode ? tidyPackCode(linkCode) : pendingPackCode();
@@ -3722,7 +3772,61 @@ function assignedHtml(id) {
   const lines = [];
   if (a?.students.size) lines.push(`<span class="lib-status assigned"><i data-icon="users"></i> Assigned to ${esc(list(a.students).join(', '))}</span>`);
   if (a?.classes.size) lines.push(`<span class="lib-status assigned"><i data-icon="school"></i> In ${a.classes.size === 1 ? 'class' : 'classes'} ${esc(list(a.classes).join(', '))}</span>`);
-  return lines.join('') || `<span class="lib-status unassigned">Not assigned to anyone yet · <a href="${MINE === 'teacher' ? 'teacher-dashboard.html#classes' : 'parent.html#students'}">${MINE === 'teacher' ? 'Give it to a class' : 'Give it to a student'}</a></span>`;
+  return lines.join('') || `<span class="lib-status unassigned">Not assigned yet · <a href="${MINE === 'teacher' ? 'teacher-dashboard.html#classes' : 'parent.html#students'}">${MINE === 'teacher' ? 'Give it to a class' : 'Give it to a student'}</a></span>`;
+}
+
+/* ── My packs: tabs (My packs · Ready-made · Community library · Recently deleted)
+   so the page isn't one long scroll. Each section keeps its own show/hide logic
+   (the `hidden` attribute); a tab only shows when its section has something. */
+const MP_TABS = [
+  { key: 'mine', icon: 'folder', label: () => 'My packs', el: () => document.getElementById('groups-grid') },
+  { key: 'official', icon: 'sparkles', label: () => 'Ready-made packs', el: () => document.getElementById('official-copy') },
+  { key: 'library', icon: 'library', label: () => 'Community library', el: () => document.getElementById('library-browse') },
+  { key: 'bin', icon: 'trash-2', label: () => 'Recently deleted', el: () => document.getElementById('pack-bin') },
+];
+let mpTab = 'mine';
+function setupMineTabs() {
+  const panel = document.getElementById('panel-groups');
+  if (panel.querySelector('.mp-tabs')) return;
+  panel.classList.add('mp-tabbed');
+  // "Got a pack code?" moves up next to Make revision (no more box at the bottom)
+  const make = panel.querySelector('.panel-header [data-action="new-group"]');
+  const btns = document.createElement('div');
+  btns.className = 'mp-head-btns';
+  make.replaceWith(btns);
+  btns.appendChild(make);
+  btns.insertAdjacentHTML('beforeend', `<button class="btn btn-secondary" data-action="got-pack-code" title="Another parent or teacher can share a pack with a code like PK-7KQ2M. Your family's first shared pack is free."><i data-icon="key-round"></i> Got a pack code?</button>`);
+  document.getElementById('pack-code-box').hidden = true;
+  panel.querySelector('.panel-header').insertAdjacentHTML('afterend', `<div class="mp-tabs" role="tablist" aria-label="Packs">${MP_TABS.map(t =>
+    `<button type="button" role="tab" data-mp-tab="${t.key}" aria-selected="false"><i data-icon="${t.icon}"></i> ${t.label()} <span class="mp-n"></span></button>`).join('')}</div>`);
+  panel.querySelector('.mp-tabs').addEventListener('click', e => { const b = e.target.closest('[data-mp-tab]'); if (b) showMineTab(b.dataset.mpTab); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-goto-tab]'); if (b) { e.preventDefault(); showMineTab(b.dataset.gotoTab); } });
+  // Sections show and hide themselves as they load: keep the tabs in step
+  new MutationObserver(() => refreshMineTabs()).observe(panel, { attributes: true, attributeFilter: ['hidden'], subtree: true, childList: true });
+  showMineTab('mine');
+}
+function refreshMineTabs() {
+  const bar = document.querySelector('#panel-groups .mp-tabs');
+  if (!bar) return;
+  MP_TABS.forEach(t => {
+    const el = t.el(), gone = t.key !== 'mine' && (!el || el.hidden);
+    bar.querySelector(`[data-mp-tab="${t.key}"]`)?.classList.toggle('mp-gone', gone);
+    el?.classList.toggle('mp-off', t.key !== mpTab);
+  });
+  const cur = MP_TABS.find(t => t.key === mpTab);
+  if (mpTab !== 'mine' && (!cur.el() || cur.el().hidden)) showMineTab('mine');
+}
+function showMineTab(key) {
+  mpTab = key;
+  document.querySelectorAll('#panel-groups [data-mp-tab]').forEach(b => {
+    const on = b.dataset.mpTab === key;
+    b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+  });
+  refreshMineTabs();
+}
+function setMineTabCount(key, n) {
+  const el = document.querySelector(`#panel-groups [data-mp-tab="${key}"] .mp-n`);
+  if (el) el.textContent = n ? String(n) : '';
 }
 
 async function loadGroups() {
@@ -3772,13 +3876,16 @@ async function loadGroups() {
   binnedPacks = binnedPacks.filter(p => !binExpired(p.data));
   for (let i = list.length - 1; i >= 0; i--) if (isBinned(list[i].data)) list.splice(i, 1);
   renderBin();
+  setMineTabCount('mine', list.length);
+  setMineTabCount('bin', binnedPacks.length);
   grid.innerHTML = '';
   if (MINE && !list.length) grid.insertAdjacentHTML('beforeend', `<div class="empty-state" style="grid-column:1/-1;">
       <div class="empty-state-icon"><i data-icon="folder"></i></div>
       <h3>No revision yet</h3>
       <p>${STUDENT ? 'Pick a subject, then fill it from a photo of your class notes or a revision list, have it built for you, or type your own notes and questions.' : 'Pick a subject, then fill it from a photo of a school sheet, have it built for you, or use one of our ready-made packs.'}</p>
       <p class="ex-shape">Works best as <strong>${STUDENT ? 'Year 9' : 'Sam · Year 9'}</strong> → <strong>Geography</strong> → <strong>Rivers</strong>, <strong>Coasts</strong>, <strong>Weather</strong>: one pack per school year, a topic for each part of the course. Got a test coming up? <a href="${STUDENT ? 'hub.html' : 'parent.html#home'}">Add a test</a> sets it all up for you. <a href="help.html#organise" target="_blank" rel="noopener">More tips</a></p>
-      <button class="btn btn-primary" data-action="new-group" style="margin-top:10px">＋ Make revision</button></div>`);
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px"><button class="btn btn-primary" data-action="new-group">＋ Make revision</button>
+      <button class="btn btn-secondary" data-goto-tab="official"><i data-icon="sparkles"></i> Browse ready-made packs</button></div></div>`);
   if (!MINE && list.length) {
     // Admin: Lobe Limpet packs grouped by level and subject, with a filter bar (pack-picker.js)
     grid.insertAdjacentHTML('beforeend', `<div class="admin-picker" style="grid-column:1/-1;">${pickerHtml({ official: list.map(p => ({ id: p.id, ...p.data })), officialTitle: '',
@@ -3869,40 +3976,100 @@ function deleteForever(id, name) {
 
 function groupCard(id, data) {
   const div = document.createElement('div');
-  div.className = 'item-card';
+  div.className = 'item-card pack-card';
+  const used = MINE && !STUDENT ? packInUse(id) : null;
   if (MINE && !STUDENT) {
-    const used = packInUse(id);
     div.classList.add(used ? 'in-use' : 'not-used');
     div.dataset.use = used ? 'yes' : 'no';
   }
+  const tags = [
+    MINE && !STUDENT ? `<span class="use-pill ${used ? 'yes">In use' : 'no">Not in use'}</span>` : '',
+    // (no "Private" badge on every card: the page says all your packs are private)
+  ].join('');
+  const lines = [
+    MINE && !STUDENT ? assignedHtml(id) : '',
+    MINE && !STUDENT ? libraryStatusHtml(data) : '',
+    MINE && !STUDENT && data.shareCode && data.shareOn && !data.sharedFrom ? `<span class="lib-status ok"><i data-icon="key-round"></i> Shared with code ${esc(data.shareCode)}</span>` : '',
+    MINE && data.sharedFrom ? `<span class="lib-status assigned" title="Added with code ${esc(data.sharedFrom)}. Packs added from a code can't be shared on."><i data-icon="key-round"></i> Shared by ${esc(data.sharedBy || 'another parent')}</span>` : '',
+  ].join('');
   div.innerHTML = `
-    <div class="item-card-actions">
-      <button class="icon-btn icon-btn-edit" data-action="edit-group" data-id="${id}" data-name="${esc(data.name)}" title="Edit"><i data-icon="pencil"></i></button>
-      <button class="icon-btn icon-btn-del" data-action="del-group" data-id="${id}" data-name="${esc(data.name)}" title="Delete"><i data-icon="trash-2"></i></button>
+    <div class="pc-top">
+      <div class="pc-icon"><i data-icon="folder"></i></div>
+      <div class="pc-title">
+        <div class="item-card-name">${esc(data.name)}</div>
+        ${tags ? `<div class="pc-tags">${tags}</div>` : ''}
+      </div>
+      <div class="pm-wrap">
+        <button type="button" class="pm-btn" data-pm-toggle aria-haspopup="menu" aria-expanded="false" title="More for ${esc(data.name)}" aria-label="More for ${esc(data.name)}"><i data-icon="ellipsis"></i></button>
+        <div class="pm-menu" role="menu" hidden>${packMenuHtml(id, data)}</div>
+      </div>
     </div>
-    ${MINE && !STUDENT ? `<span class="use-pill ${packInUse(id) ? 'yes">In use' : 'no">Not in use'}</span>` : ''}
-    <div class="item-card-emoji"><i data-icon="folder"></i></div>
-    <div class="item-card-name">${esc(data.name)}</div>
-    <div class="item-card-meta">${esc(data.description || 'No description')}</div>
-    ${MINE ? `<span class="pack-badge"${STUDENT ? ' title="Only you can change it. Your parents and teachers can see it."' : ''}><i data-icon="lock"></i> Private</span>` : ''}
-    ${MINE && !STUDENT ? assignedHtml(id) : ''}
-    ${MINE && !STUDENT ? libraryStatusHtml(data) : ''}
-    ${MINE && !STUDENT && data.shareCode && data.shareOn && !data.sharedFrom ? `<span class="lib-status ok"><i data-icon="key-round"></i> Shared with code ${esc(data.shareCode)}</span>` : ''}
-    ${MINE && data.sharedFrom ? `<span class="lib-status assigned" title="Added with code ${esc(data.sharedFrom)}. Packs added from a code can't be shared on."><i data-icon="key-round"></i> Shared by ${esc(data.sharedBy || 'another parent')}</span>` : ''}
-    <div class="pack-card-foot">
-      <button class="pack-link-btn" data-action="copy-pack" data-id="${id}" data-name="${esc(data.name)}" title="Make a copy of this pack"><i data-icon="copy"></i> Make a copy</button>
-      ${!MINE && isOfficialPack(data) ? `<button class="pack-link-btn" data-action="free-sample" data-id="${id}" data-name="${esc(data.name)}" title="Choose which topics are free and which need Plus"><i data-icon="sparkles"></i> Free sample</button>` : ''}
-      ${!MINE ? `<button class="pack-link-btn" data-action="make-private" data-id="${id}" data-name="${esc(data.name)}" title="Move into your own My packs, visible only to you and the students you give it to"><i data-icon="lock"></i> Move to My packs</button>` : ''}
-      ${MINE && !STUDENT && !data.sharedFrom ? libraryButtonHtml(id, data) : ''}
-      ${MINE && !STUDENT && !data.sharedFrom ? `<button class="pack-link-btn" data-action="pack-code" data-id="${id}" data-name="${esc(data.name)}" title="Give other parents a code so they can add their own copy"><i data-icon="key-round"></i> ${data.shareCode && data.shareOn ? 'Pack code' : 'Share with a code'}</button>` : ''}
-      ${MINE && iAmAdmin ? `<button class="pack-link-btn" data-action="make-official" data-id="${id}" data-name="${esc(data.name)}" title="Make this an official Lobe Limpet pack, available to every parent and teacher"><i data-icon="globe"></i> Make official</button>` : ''}
-    </div>`;
+    ${data.description ? `<div class="pc-desc">${esc(data.description)}</div>` : ''}
+    ${lines ? `<div class="pc-lines">${lines}</div>` : ''}`;
   div.addEventListener('click', e => {
-    if (e.target.closest('[data-action]')) return;
+    if (e.target.closest('[data-action],[data-pm-toggle],.pm-menu,a')) return;
     openGroup(id, data);
   });
   return div;
 }
+// The ⋯ menu on a pack card: everything you can do with the pack, grouped
+function packMenuHtml(id, data) {
+  const n = esc(data.name);
+  const item = (action, icon, label, extra = '', cls = '') => `<button type="button" role="menuitem"${cls ? ` class="${cls}"` : ''} data-action="${action}" data-id="${id}" data-name="${n}"${extra}><i data-icon="${icon}"></i> ${label}</button>`;
+  const open = `<button type="button" role="menuitem" data-pm-open><i data-icon="folder-open"></i> Open</button>`;
+  const main = [open, item('edit-group', 'pencil', 'Rename or edit details'), item('copy-pack', 'copy', 'Make a copy')];
+  const share = [];
+  if (MINE && !STUDENT && !data.sharedFrom) {
+    share.push(item('pack-code', 'key-round', data.shareCode && data.shareOn ? 'Pack code' : 'Share with a code'));
+    const st = libStatusOf(data);
+    if (st === 'pending' || st === 'update') share.push(item('lib-withdraw', 'x', 'Withdraw from library review'));
+    else if (st === 'live') share.push(item('lib-share', 'library', 'Update community copy'), item('lib-unpublish', 'library', 'Remove from community library'));
+    else share.push(item('lib-share', 'library', 'Share to community library'));
+  }
+  if (MINE && iAmAdmin) share.push(item('make-official', 'globe', 'Make official'));
+  if (!MINE && isOfficialPack(data)) share.push(item('free-sample', 'sparkles', 'Free sample topics'));
+  if (!MINE) share.push(item('make-private', 'lock', 'Move to My packs'));
+  return [
+    main.join(''),
+    share.length ? `<div class="pm-sep"></div><div class="pm-label">Share</div>${share.join('')}` : '',
+    `<div class="pm-sep"></div>${item('del-group', 'trash-2', 'Delete pack', '', 'danger')}`,
+  ].join('');
+}
+function closePackMenus(except) {
+  document.querySelectorAll('.pm-menu:not([hidden])').forEach(m => {
+    if (m === except) return;
+    m.hidden = true;
+    m.previousElementSibling?.setAttribute('aria-expanded', 'false');
+    m.closest('.item-card')?.classList.remove('menu-open');
+  });
+}
+document.addEventListener('click', e => {
+  const tog = e.target.closest('[data-pm-toggle]');
+  if (tog) {
+    const menu = tog.nextElementSibling, opening = menu.hidden;
+    closePackMenus(menu);
+    menu.hidden = !opening;
+    tog.setAttribute('aria-expanded', String(opening));
+    tog.closest('.item-card')?.classList.toggle('menu-open', opening);
+    if (opening) {
+      // Open upwards if there isn't room below
+      menu.style.top = ''; menu.style.bottom = '';
+      const r = menu.getBoundingClientRect();
+      if (r.bottom > window.innerHeight - 8 && tog.getBoundingClientRect().top > r.height + 16) { menu.style.top = 'auto'; menu.style.bottom = 'calc(100% + 4px)'; }
+      menu.querySelector('button')?.focus({ preventScroll: true });
+    }
+    return;
+  }
+  const openBtn = e.target.closest('[data-pm-open]');
+  if (openBtn) { closePackMenus(); openBtn.closest('.item-card')?.click(); return; }
+  if (e.target.closest('.pm-menu [data-action]')) { setTimeout(() => closePackMenus(), 0); return; }
+  if (!e.target.closest('.pm-menu')) closePackMenus();
+}, true);
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const open = document.querySelector('.pm-menu:not([hidden])');
+  if (open) { closePackMenus(); open.previousElementSibling?.focus(); }
+});
 
 function openGroup(id, data) {
   // If data not passed, look it up — for delegation-triggered case
@@ -5724,6 +5891,7 @@ async function loadLibraryBrowse() {
     libraryPacks.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'en-GB'));
   } catch (e) { libraryPacks = []; console.warn('Library not available', e.message); }
   box.hidden = false;
+  setMineTabCount('library', libraryPacks.length);
   const search = document.getElementById('library-search');
   if (!search.dataset.wired) { search.dataset.wired = '1'; search.addEventListener('input', renderLibraryBrowse); }
   renderLibraryBrowse();
@@ -7351,6 +7519,7 @@ async function renderOfficialToCopy() {
   const box = document.getElementById('official-copy');
   const packs = (await listPacks(currentAdminUid).catch(() => [])).filter(p => !p.mine && p.official);
   box.hidden = !packs.length;
+  setMineTabCount('official', packs.length);
   // Grouped by level and subject, with a filter bar when the list is long (pack-picker.js)
   const list = document.getElementById('official-copy-list');
   list.innerHTML = pickerHtml({ official: packs, officialTitle: '', item: p => `
@@ -7463,6 +7632,7 @@ async function copyUserPack(btn, p) {
   if (!p) return;
   const label = btn.innerHTML;
   btn.disabled = true; btn.textContent = 'Copying…';
+  if (btn.closest('.pm-menu')) showToast('Copying…', 'info');
   try {
     const r = await copyPack(p.id, { toMine: true });
     btn.innerHTML = '✓ Copied';
@@ -7534,7 +7704,7 @@ async function copyPackClicked(btn) {
   try {
     const r = await copyPack(btn.dataset.id);
     if (MINE) await afterOwnPackMade(r.id);
-    showToast(`Copied: "${r.name}" (${r.items} items). Rename it with the pencil.`, 'success');
+    showToast(`Copied: "${r.name}" (${r.items} items). Rename it from its ⋯ menu.`, 'success');
     await loadGroups();
   } catch (e) {
     showToast('Copy failed: ' + e.message, 'error');
