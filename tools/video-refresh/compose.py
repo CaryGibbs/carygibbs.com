@@ -43,6 +43,16 @@ def content(kind, p, k):
         nud=zoom_crop(img('shots/parent-nudge.png'), p, 1.05, (960,520))
         a=smooth((k-12)/9)
         return Image.blend(home,nud,a) if a<1 else nud
+    if kind=='friends':   # All subjects, then Most time (Dec 2026)
+        a=smooth((k-72)/14)
+        A=zoom_crop(img('shots/friends.png'),p,1.1,(960,560)); 
+        if a<=0: return A
+        B=zoom_crop(img('shots/friends-time.png'),p,1.1,(960,560)); return Image.blend(A,B,a) if a<1 else B
+    if kind=='tests':     # a marked test, then Boost to close the gaps (Dec 2026)
+        a=smooth((k-64)/14)
+        A=zoom_crop(img('shots/test-result.png'),p,1.12,(760,520))
+        if a<=0: return A
+        B=zoom_crop(img('shots/boost.png'),p,1.12,(820,560)); return Image.blend(A,B,a) if a<1 else B
     if kind=='grid':
         return pan_crop(img('shots/teacher-grid.png'), p, 330)
     if kind=='pscroll':
@@ -55,7 +65,7 @@ def content(kind, p, k):
         return zoom_crop(img('shots/teacher-home-tall.png'), p, 1.12, (1100,640), src=(1920,1498))
     if kind=='grid45':
         return zoom_crop(img('shots/teacher-grid.png'), p, 1.15, (900,700), src=(1920,1498))
-LOBEY={'family':((1497,662),'lobey_family'),'wave':((1533,662),'lobey_wave'),'map':((1533,662),'lobey_map'),'family45':((819,916),'lobey45_family'),'map45':((870,916),'lobey45_map'),'grad':((1533,662),'lobey_grad'),'grad45':((870,916),'lobey45_grad')}
+LOBEY={'family':((1497,662),'lobey_family'),'wave':((1533,662),'lobey_wave'),'map':((1533,662),'lobey_map'),'family45':((819,916),'lobey45_family'),'map45':((870,916),'lobey45_map'),'grad':((1533,662),'lobey_grad'),'streak':((1533,662),'lobey_streak'),'grad45':((870,916),'lobey45_grad')}
 def scene_frame(sc, f, base, bgpatch):
     ws,we=sc['ws'],sc['we']; p=(f-ws)/(we-ws); k=f-ws
     out=Image.fromarray(base.copy())

@@ -1,0 +1,1 @@
+{"video": "students-web", "out": "out/students-web.mp4", "scenes": [{"kind": "scroll", "s0": 719, "s1": 732, "e0": 857, "e1": 870}, {"kind": "friends", "s0": 1139, "s1": 1151, "e0": 1279, "e1": 1291, "lobey": "streak"}, {"kind": "tests", "s0": 1279, "s1": 1291, "e0": 1416, "e1": 1428, "lobey": "grad"}], "bg": 1550}

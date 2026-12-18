@@ -47,3 +47,19 @@ New "Knowledge that sticks" scene (14 Dec 2026, `sticks/`)
 Refresh on 17 Dec 2026 (Home's five tabs, kind labels, parent Home with Boost)
 - Re-filmed with cap.py, cap2.py, cap3.py (What's what pop-up hidden in HIDE), then compose.py with s.json, v.json, p.json, p45.json and t2.json
   (teachers-web: the student's Today plan only; class grid and teacher home unchanged). Parent poster remade with poster.py. 720p copies remade.
+
+Refresh on 18 Dec 2026 (new menu, Today without the fun chips, friends league, marked test and Boost)
+- Why: the parent menu was regrouped, the Challenge and Christmas quiz chips left Today, and Cary wanted the friends league
+  (racing on time revised), marked tests and Boost pushed harder.
+- Filmed from the in-app demo with `cap-dec18.py desk phone parent` (uses `capx.py`): Today scrolls (scroll/, pscroll/), the friends league
+  (All subjects, then Most time), the Tests tab (latest marked test, then Boost) and parent home and nudge. The demo's Sam now has three
+  friends (demo/demo-data.js) so the league has rows.
+- `compose.py` gained two kinds: `friends` (All subjects → Most time) and `tests` (marked test → Boost), and the `streak` Lobey
+  (`lobey-streak-grad.py`; family, wave and 4:5 family from `lobey-family-wave.py`).
+  students-web (`sw.json`, bg frame 1550): Today's plan (719–870); the old badges scene (1139–1291) is now the friends league;
+  the marked test scene (1279–1428) now ends on Boost. parents-web (`p.json`), parents-social-4x5 (`p45.json`), teachers-web (`t2.json`)
+  and students-social-vertical (`v.json`) re-run with the new screens. Parent poster remade (poster.py, parents part only).
+- `caption.py capsw.json` swaps a two-line caption: "Weekly goals, badges and levels / keep you going." became
+  "Race your friends on points / and time revised." (Plus Jakarta Sans 800, 52px, fitted to the old line). The old caption's opacity is
+  measured where the captions before and after (frames 1100, 1350) have no ink, and during crossfades the line is rebuilt from a clean
+  background, the other caption and the new one, so nothing ghosts. Fonts: woff from @fontsource converted to TTF with fontTools.
