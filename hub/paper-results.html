@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
+  <script>document.documentElement.classList.add('ll-wait'); setTimeout(function () { document.documentElement.classList.remove('ll-wait'); }, 4000);</script>
+  <style>html.ll-wait .topnav, html.ll-wait .page, html.ll-wait .ll-slimfoot { visibility: hidden; }</style>
   <script>try { var t = localStorage.getItem('ll-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
   <script src="dev-flag.js?v=20261218v"></script>
   <script src="emoji-icons.js?v=20261218v"></script>
@@ -140,7 +142,9 @@ requireAuth(async (user, prof) => {
   me = user; profile = prof;
   const adult = !isStudent(profile);
   $('nav-back').href = adult ? 'parent.html' : 'hub.html';
-  if (adult) mountAdultShell().catch(e => console.warn('menu', e));
+  // Show the page once it's in its final layout, so nothing jumps as it loads
+  const show = () => document.documentElement.classList.remove('ll-wait');
+  if (adult) mountAdultShell().catch(e => console.warn('menu', e)).finally(show); else show();
   $('photo-plus').hidden = canUseAI(profile);
   if (adult) {
     const snap = await getDocs(collection(db, 'users', me.uid, 'children')).catch(() => null);
