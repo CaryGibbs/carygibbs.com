@@ -5,9 +5,11 @@
     // Last shown the parent menu on this device? Build the menu layout straight away
     // (below), so nothing moves. Otherwise keep the page hidden until it's set up.
     window.LL_PRE = false; try { window.LL_PRE = !!localStorage.getItem('ll-shell-parent'); } catch (e) {}
+    if (window.LL_PRE) document.documentElement.classList.add('ll-pre');
     if (!window.LL_PRE) { document.documentElement.classList.add('ll-wait'); setTimeout(function () { document.documentElement.classList.remove('ll-wait'); }, 4000); }
   </script>
   <style>html.ll-wait .topnav, html.ll-wait .page, html.ll-wait .ll-slimfoot { visibility: hidden; }</style>
+  <style>html.ll-pre body > .topnav, html.ll-pre body > .page { visibility: hidden; } /* shown once moved beside the menu */</style>
   <script>try { var t = localStorage.getItem('ll-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
   <script src="dev-flag.js?v=20261218w"></script>
   <script src="emoji-icons.js?v=20261218w"></script>
@@ -84,6 +86,8 @@
   <link rel="stylesheet" href="ui.css?v=20261218w">
 </head>
 <body>
+<script>if (window.LL_PRE) { document.body.classList.add('app-layout'); var _a = document.createElement('aside'); _a.id = 'app-sidebar'; document.body.appendChild(_a); }</script>
+<script src="shell-paint.js?v=20261218w"></script>
 <nav class="topnav">
   <a href="hub.html" class="nav-back" id="nav-back">← Back</a>
   <div class="nav-title">Paper quiz results</div>
@@ -129,9 +133,10 @@
 <script>
 // Parents: the same sidebar layout as parent.html (Dec 2026)
 window.llPaperLayout = function () {
-  if (document.getElementById('app-sidebar')) return;
+  if (document.querySelector('main.main')) return;
   var nav = document.querySelector('.topnav'), page = document.querySelector('.page');
-  var aside = document.createElement('aside'); aside.id = 'app-sidebar';
+  var aside = document.getElementById('app-sidebar');
+  if (!aside) { aside = document.createElement('aside'); aside.id = 'app-sidebar'; }
   var main = document.createElement('main'); main.className = 'main';
   nav.classList.add('topbar');
   document.getElementById('nav-back').style.display = 'none';
@@ -140,12 +145,11 @@ window.llPaperLayout = function () {
   nav.appendChild(actions);
   nav.parentNode.insertBefore(main, nav); main.appendChild(nav); main.appendChild(page);
   var foot = document.querySelector('.ll-slimfoot'); if (foot) main.appendChild(foot);
-  main.parentNode.insertBefore(aside, main);
+  if (!aside.parentNode) main.parentNode.insertBefore(aside, main);
   document.body.classList.add('app-layout');
 };
 if (window.LL_PRE) window.llPaperLayout();
 </script>
-<script src="shell-paint.js?v=20261218w"></script>
 <script type="module">
 import { db, auth } from './firebase-config.js?v=20261218w';
 import { requireAuth, isStudent, hasRole, canUseAI, showToast, viewsOf } from './auth.js?v=20261218w';
@@ -194,6 +198,7 @@ async function mountAdultShell() {
 }
 // Built the parent layout early but a student signed in: put the Back bar page back
 function undoAdultLayout() {
+  document.documentElement.classList.remove('ll-pre');
   const aside = $('app-sidebar'); if (!aside) return;
   const main = document.querySelector('main.main');
   [...main.children].forEach(el => main.before(el));
