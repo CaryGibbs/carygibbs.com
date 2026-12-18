@@ -431,3 +431,23 @@ body.app-layout[data-view] .nav-item.active .nav-icon { color: var(--view-colour
 .empty-state-icon.has-lobey, .results-icon.has-lobey, .review-icon.has-lobey { width: auto !important; height: auto !important; background: none !important; border-radius: 0 !important; }
 .results-icon.has-lobey { display: flex; justify-content: center; }
 .review-icon.has-lobey .lobey-img { width: 52px; }
+
+/* ── Hold the menu's space while sign-in loads (Dec 2026) ──
+   The sidebar is filled in by shell.js once the person is signed in.
+   Until then it is empty, so without this each page first laid out full
+   width and then jumped across when the menu arrived (and, on phones,
+   jumped down when the top bar arrived). */
+@media (min-width: 861px) {
+  body.app-layout > #app-sidebar:empty {
+    width: 248px; min-width: 248px; flex-shrink: 0;
+    background: var(--color-surface); border-right: 1px solid var(--color-border);
+    position: sticky; top: 0; height: 100vh; height: 100dvh;
+  }
+}
+@media (max-width: 860px) {
+  body.app-layout > #app-sidebar:empty { display: none; }
+  body.app-layout:not(:has(#shell-mobilebar))::before {
+    content: ''; display: block; height: 56px; flex-shrink: 0;
+    background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+  }
+}

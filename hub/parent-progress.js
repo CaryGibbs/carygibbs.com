@@ -10,13 +10,13 @@
 // reuse the student's own Progress sections (stats.js), moved into place.
 // ============================================================
 
-import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261218v';
-import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261218v';
-import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261218v';
-import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261218v';
-import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261218v';
-import { dueEntries } from './srs.js?v=20261218v';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261218v';
+import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261218w';
+import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261218w';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261218w';
+import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261218w';
+import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261218w';
+import { dueEntries } from './srs.js?v=20261218w';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261218w';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -766,7 +766,7 @@ function qRight(q) {
 }
 async function findQuestions(s) {
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261218v'),
+    import('./firebase-config.js?v=20261218w'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
   const srs = S.profile.srs || {};
@@ -921,7 +921,7 @@ function rewardsTopHtml() {
 // directly). Only what friends already see of each other. Keeps the summary if it fails.
 async function loadParentLeague(uid, lg) {
   let r = null;
-  try { r = await (await import('./ai.js?v=20261218v')).workerAction('parentLeague', { student: uid }); } catch (e) { console.warn('Friends league', e.message); return; }
+  try { r = await (await import('./ai.js?v=20261218w')).workerAction('parentLeague', { student: uid }); } catch (e) { console.warn('Friends league', e.message); return; }
   if (!S || S.uid !== uid || !r?.cards?.length) return;
   const wk = mondayOf();
   const rows = r.cards.map(c => ({ ...c, pts: c.week === wk ? c.pts || 0 : 0, mins: c.week === wk ? c.mins || 0 : 0 }))
@@ -949,7 +949,7 @@ function friendsTabHtml() {
 function mountFriends() {
   const box = S.root.querySelector('#pp-friends'), none = S.root.querySelector('#pp-nofriends');
   const uid = S.uid;
-  import('./friends.js?v=20261218v')
+  import('./friends.js?v=20261218w')
     .then(m => m.mountParentFriends(box, { studentId: uid, first: S.first, toast: S.ctx.act.toast }))
     .then(r => {
       if (!S || S.uid !== uid) return;
@@ -980,7 +980,7 @@ async function loadPackKinds() {
   const classIds = new Set(Object.values(p.classPacks || {}).flat());
   const ids = new Set([...(p.packIds || []), ...(p.groupIds || []), ...classIds, ...(p.myPackId ? [p.myPackId] : []),
     ...(p.sessions || []).map(x => x && x.groupId).filter(Boolean)]);
-  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261218v'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261218w'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   const out = {};
   await Promise.all([...ids].map(async id => {
     const sn = await fs.getDoc(fs.doc(db, 'content', id)).catch(() => null);
