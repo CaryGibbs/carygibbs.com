@@ -274,7 +274,7 @@ requireAuth(async (user, prof) => {
   me = user; profile = prof;
   if (!isPreview()) $('plus-link').innerHTML = plusPillHtml(profile);
   if (!isStudent(profile)) {
-    $('sets').innerHTML = `<div class="empty"><h2>Flashcard sets are made by students</h2><p>Students make their own sets here. To make revision for your students, use My packs.</p><a class="btn btn-primary" href="hub.html">Back</a></div>`;
+    $('sets').innerHTML = `<div class="empty"><h2>Flashcard sets are made by students</h2><p>Students make their own sets here. To make revision for your students, use Revision packs.</p><a class="btn btn-primary" href="hub.html">Back</a></div>`;
     $('btn-new-set').hidden = true; $('btn-enter-code').hidden = true; $('btn-import-new').hidden = true; return;
   }
   if (readOnly()) { $('btn-new-set').hidden = true; $('btn-enter-code').hidden = true; $('btn-import-new').hidden = true; }

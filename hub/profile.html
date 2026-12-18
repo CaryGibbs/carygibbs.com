@@ -406,7 +406,7 @@ async function showPacks(user, profile) {
       <div style="flex:1;"><strong>${esc(names[id] || 'A revision pack')}</strong><div style="font-size:0.82rem;color:var(--color-text-muted);">${esc(SOURCE_TEXT[src] || '')}</div></div>
       ${src === 'own' && !isPreview() ? `<a class="btn btn-ghost" style="padding:6px 12px;font-size:0.8rem;" href="admin.html?mine=student&pack=${encodeURIComponent(id)}">Edit</a>` : ''}
       ${src === 'self' && !isPreview() ? `<button class="btn btn-ghost" style="padding:6px 12px;font-size:0.8rem;" data-rm-pack="${esc(id)}">Remove</button>` : ''}</div>`;
-  }).join('') + `<p class="card-length-help" style="margin-top:10px;">Packs from a parent or class can only be changed by them. Packs you made are changed in My packs.</p>`
+  }).join('') + `<p class="card-length-help" style="margin-top:10px;">Packs from a parent or class can only be changed by them. Packs you made are changed in Revision packs.</p>`
     : `<p class="card-length-help">No packs yet. Add a Lobe Limpet pack for your subjects, or join a class from Home.</p>`;
   box.querySelectorAll('[data-rm-pack]').forEach(b => b.onclick = async () => {
     if (!confirm(`Remove "${names[b.dataset.rmPack] || 'this pack'}"? Your scores so far are kept.`)) return;

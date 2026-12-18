@@ -235,7 +235,7 @@ export function openAddRevision({ uid, profile, toast = () => {}, preview = fals
       <div class="ss-route"><strong>✏️ Make your own pack</strong>
         <p>Your subjects and topics, with notes and quiz questions from your class notes, a revision list, or typed in.</p>
         <a class="btn btn-primary" href="admin.html?mine=student&start=newpack"><i data-icon="folder"></i> Make a pack</a>
-        <a class="btn btn-ghost" href="admin.html?mine=student" style="margin-left:4px">My packs</a></div>
+        <a class="btn btn-ghost" href="admin.html?mine=student" style="margin-left:4px">Revision packs</a></div>
       <div class="ss-route"><strong>📚 Pick a ready-made pack</strong>
         <p>GCSE and A level packs for your exam board, with notes and quizzes. Each subject has free topics to try.</p>
         <button class="btn btn-secondary" data-ss="choose">Choose a pack</button></div>

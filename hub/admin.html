@@ -2465,12 +2465,12 @@ function startMine(user, profile) {
   iAmAdmin = hasRole(profile, 'admin');
   const parts = (profile.name || '').trim().split(/\s+/);
   libraryName = `${parts[0] || 'A'}${parts.length > 1 ? ' ' + parts[parts.length - 1][0] + '.' : ''} (${MINE})`;
-  document.title = 'Lobe Limpet — My packs';
+  document.title = 'Lobe Limpet — Revision packs';
   document.body.classList.add('mine-mode');
   if (!canAI) { document.body.classList.add('no-ai'); document.querySelectorAll(PLUS_BUTTONS).forEach(b => b.classList.add('needs-plus')); }
   const back = MINE === 'teacher' ? 'teacher-dashboard.html#classes' : STUDENT ? 'hub.html' : 'parent.html#students';
   const backLabel = MINE === 'teacher' ? 'My classes' : STUDENT ? 'Home' : 'My students';
-  document.querySelector('#panel-groups .panel-title').textContent = 'My packs';
+  document.querySelector('#panel-groups .panel-title').textContent = 'Revision packs';
   document.querySelector('#panel-groups .panel-header [data-action="new-group"]').textContent = '＋ Make revision';
   document.querySelector('#panel-subjects .panel-header [data-action="new-subject"]').textContent = '＋ Add a subject';
   document.querySelector('#panel-groups .panel-subtitle').innerHTML = STUDENT
@@ -3558,7 +3558,7 @@ function updateBreadcrumb() {
   if (currentPanel === 'promotions') { bc.innerHTML = `<span>Promotions</span>${sep}<span class="breadcrumb-current">Friend's codes</span>`; return; }
   if (currentPanel === 'settings') { bc.innerHTML = `<span>Site</span>${sep}<span class="breadcrumb-current">Site settings</span>`; return; }
   // Content: Content › Groups › group › subject › topic (last one is the current page)
-  const crumbs = [`<span style="cursor:pointer;" data-bc="groups">${MINE ? 'My packs' : 'Revision packs'}</span>`];
+  const crumbs = [`<span style="cursor:pointer;" data-bc="groups">Revision packs</span>`];
   if (selectedGroup)   crumbs.push(`<span style="cursor:pointer;" data-bc="group">${esc(selectedGroup.name)}</span>`);
   if (selectedSubject) crumbs.push(`<span style="cursor:pointer;" data-bc="subject">${esc(selectedSubject.emoji)} ${esc(selectedSubject.name)}</span>`);
   if (selectedTopic)   crumbs.push(`<span>${esc(selectedTopic.name)}</span>`);
@@ -7649,7 +7649,7 @@ async function copyUserPack(btn, p) {
   try {
     const r = await copyPack(p.id, { toMine: true });
     btn.innerHTML = '✓ Copied';
-    showToast(`Copied "${p.name}" into your My packs: ${r.info.topics} topics, ${r.info.questions} questions. Open My packs (Parent view) to tidy it, then Make official.`, 'success');
+    showToast(`Copied "${p.name}" into your My packs: ${r.info.topics} topics, ${r.info.questions} questions. Open Revision packs (Parent view) to tidy it, then Make official.`, 'success');
   } catch (e) {
     showToast('Copy failed: ' + e.message, 'error');
     btn.disabled = false; btn.innerHTML = label;
@@ -7752,7 +7752,7 @@ async function confirmMakePrivate(id, name) {
   const mine = u => u.parentUid === currentAdminUid || (u.guardianIds || []).includes(currentAdminUid);
   const others = holders.filter(u => !mine(u));
   document.getElementById('confirm-msg').textContent =
-    `"${name}" will become your own private pack, in My packs (Parent view). Only you and the students who have it will see it; other parents and teachers won't be able to choose it.`
+    `"${name}" will become your own private pack, in Revision packs → My packs (Parent view). Only you and the students who have it will see it; other parents and teachers won't be able to choose it.`
     + (holders.length ? ` ${holders.length} student${holders.length > 1 ? 's' : ''} keep${holders.length > 1 ? '' : 's'} it.` : '')
     + (others.length ? ` Note: ${others.map(u => u.name || u.email || 'a student').join(', ')} ${others.length > 1 ? 'are' : 'is'} not one of your students. They keep access, but you'll need to manage the pack for them.` : '');
   confirmCallback = async () => {

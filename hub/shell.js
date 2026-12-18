@@ -20,7 +20,7 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
 // "My packs": the pack builder, opened for a parent or teacher
 const myPacksLink = (view, active) => `<a class="nav-item${active === 'packs' ? ' active' : ''}" href="admin.html?mine=${view}">
-        <span class="nav-icon"><i data-icon="folder"></i></span><span>My packs</span>
+        <span class="nav-icon"><i data-icon="folder"></i></span><span>Revision packs</span>
       </a>`;
 
 // Each adult page belongs to one "view". The view is shown clearly
@@ -31,7 +31,7 @@ export const VIEWS = {
   admin:   { label: 'Admin view',   icon: 'shield', colour: '#8e2c6b', home: 'admin.html' },
   teacher: { label: 'Teacher view', icon: 'school', colour: '#3f5bd0', home: 'teacher-dashboard.html' },
   // A student in My packs (admin.html?mine=student): not one of the adult views
-  student: { label: 'My packs', icon: 'graduation-cap', colour: '#e0643f', home: 'hub.html' },
+  student: { label: 'Revision packs', icon: 'graduation-cap', colour: '#e0643f', home: 'hub.html' },
 };
 
 // view:   'parent' | 'admin' | 'teacher' | 'student'  (which workspace this page is)

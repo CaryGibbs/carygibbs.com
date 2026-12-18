@@ -83,7 +83,7 @@ function form(err = '', keep = {}) {
       <button type="button" data-m="topic" class="${mode === 'topic' ? 'on' : ''}">🎉 Fun challenge</button>
       <button type="button" data-m="notes" class="${mode === 'notes' ? 'on' : ''}">📚 Revision challenge</button>
     </div>
-    <p class="p-small" style="margin:-4px 0 12px">${mode === 'notes' ? 'From your own notes. Or finish any quiz in My packs and tap ⚡ to send those questions.' : 'Any topic you like: sport, music, films, places, history. Just for fun.'}</p>
+    <p class="p-small" style="margin:-4px 0 12px">${mode === 'notes' ? 'From your own notes. Or finish any quiz in your revision and tap ⚡ to send those questions.' : 'Any topic you like: sport, music, films, places, history. Just for fun.'}</p>
     <div class="p-card">
       ${mode === 'notes' ? `
       <label class="p-small" for="c-topic" style="display:block;font-weight:700;color:var(--p-text);margin-bottom:6px">What's it on?</label>
@@ -104,7 +104,7 @@ function form(err = '', keep = {}) {
       <button type="button" class="p-btn p-btn-main p-btn-wide" id="c-go" style="margin-top:6px">Make my challenge</button>
       <p class="p-small" style="margin:10px 0 0">Keep it to things anyone can look up: sport, music, films, games, places, history, science${audience === 'friends' ? '. Not people you know, your school or your class.' : ', or a school topic. Not about real people you know.'}</p>
     </div>
-    <p class="p-small" style="text-align:center">${audience === 'friends' ? 'Revising? Finish any quiz in Lobe Limpet and tap <b>⚡ Challenge a friend on this</b> to send them the same questions.' : 'From your packs: open any quiz in My packs, finish it, and tap <b>⚡ Challenge</b> to send those questions as a challenge.'}</p>
+    <p class="p-small" style="text-align:center">${audience === 'friends' ? 'Revising? Finish any quiz in Lobe Limpet and tap <b>⚡ Challenge a friend on this</b> to send them the same questions.' : 'From your packs: open any quiz in your revision, finish it, and tap <b>⚡ Challenge</b> to send those questions as a challenge.'}</p>
     ${xmasOn() ? `<a class="p-card" href="christmas-quiz.html" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--p-text)">
       <span style="font-size:2rem">🎄</span><span><b>The Christmas Quiz</b><span class="p-small" style="display:block">${audience === 'class' ? 'A ready-made end-of-term quiz for your class.' : audience === 'friends' ? 'Play it, then challenge your friends.' : 'Ready-made for the family: play it, then send it round.'}</span></span></a>` : ''}
     <div id="c-mine"></div>`;

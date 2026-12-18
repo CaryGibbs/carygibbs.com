@@ -334,7 +334,7 @@ export async function openPackShare(packId, packName, ctx) {
     <div class="pks-code">${esc(code)}</div>
     ${d.name && d.name !== packName ? `<p class="pks-muted">Other parents see it as "${esc(d.name)}".</p>` : ''}
     ${off ? '<p class="pks-off">This code has been turned off by Lobe Limpet.</p>'
-      : on ? `<p>Give this code or link to other parents. They tap <strong>Got a code?</strong> in My packs, see what's in it, and add their own copy. Each family's first shared pack is free.</p>
+      : on ? `<p>Give this code or link to other parents. They tap <strong>Got a pack code?</strong> in Revision packs, see what's in it, and add their own copy. Each family's first shared pack is free.</p>
         <input class="pks-link" id="pks-link" readonly value="${esc(link)}">
         <p class="pks-muted" style="margin-top:8px">Shared copy saved ${esc(when)}: ${esc(countsText(d.info))}. ${copies ? `${plural(copies, 'family has', 'families have')} added a copy.` : 'Nobody has added a copy yet.'}</p>
         <p class="pks-muted">Added more since? <strong>Update shared copy</strong> so people who add it from now on get the latest. Copies already added don't change.</p>`
@@ -431,7 +431,7 @@ export function openGotPackCode(ctx, prefill = '') {
       <p class="pks-muted" style="margin:4px 0 0">${esc(countsText(d.info))} · shared by ${esc(d.ownerName || 'a parent')}</p>
       ${outlineHtml(d)}
       ${mine ? '<p class="pks-muted" style="margin-top:8px">This is your own pack.</p>'
-        : ctx.plus || free !== 'used' ? `<p class="pks-muted" style="margin-top:8px">You'll get your own copy in My packs${ctx.student ? ', on your Home page,' : ' to give to your students'} to change however you like.${ctx.plus ? '' : free === 'free' ? ' <strong>Your family\'s first shared pack is free.</strong> Plus lets you add as many as you like.' : ''}</p>`
+        : ctx.plus || free !== 'used' ? `<p class="pks-muted" style="margin-top:8px">You'll get your own copy in Revision packs${ctx.student ? ', on your Home page,' : ' to give to your students'} to change however you like.${ctx.plus ? '' : free === 'free' ? ' <strong>Your family\'s first shared pack is free.</strong> Plus lets you add as many as you like.' : ''}</p>`
         : `<p class="pks-muted" style="margin-top:8px">Your family has already added its free shared pack${fam.name ? ` ("${esc(fam.name)}"${fam.by ? `, added by ${esc(fam.by)}` : ''})` : ''}. Plus lets you add as many as you like, each yours to change however you like.</p>`}`;
     found.className = 'pks-found';
     const acts = box.querySelector('.pks-actions');

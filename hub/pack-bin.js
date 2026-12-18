@@ -309,7 +309,7 @@ export async function openDeleteItem({ kind, pack, subject, topic = null, uid, o
   const what = kind === 'subject' ? [plural(c.topics, 'topic'), plural(c.notes, 'note'), plural(c.questions, 'question')] : [plural(c.notes, 'note'), plural(c.questions, 'question')];
   box.querySelector('#dp-body').innerHTML = `
     <p class="dp-line">It has <strong>${esc(what.join(', '))}</strong>${kind === 'topic' ? `, in ${esc(subject.name)}` : ''}.</p>
-    <p class="dp-line">Students using “${esc(pack.name)}” won't see it any more. It goes to <strong>Recently deleted</strong> at the bottom of My packs for ${BIN_DAYS} days, where you can restore it with their progress. After that it's deleted for good.</p>
+    <p class="dp-line">Students using “${esc(pack.name)}” won't see it any more. It goes to the <strong>Recently deleted</strong> tab in Revision packs for ${BIN_DAYS} days, where you can restore it with their progress. After that it's deleted for good.</p>
     ${kind === 'subject' ? `<label class="dp-type">To delete it, type the subject's name: <b>${esc(name)}</b>
       <input id="dp-name" class="form-input" autocomplete="off" spellcheck="false" placeholder="${esc(name)}"></label>` : ''}`;
   const go = box.querySelector('#dp-go'), input = box.querySelector('#dp-name');
