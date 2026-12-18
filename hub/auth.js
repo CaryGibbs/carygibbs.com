@@ -2,11 +2,11 @@
 // CLASP — Shared Auth Utilities (Firestore version)
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261217y';
-import { ensureAccountNo } from './account-no.js?v=20261217y';
+import { auth, db } from './firebase-config.js?v=20261218a';
+import { ensureAccountNo } from './account-no.js?v=20261218a';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent, setLogActor, pageRole } from './log.js?v=20261217y';
+import { logEvent, setLogActor, pageRole } from './log.js?v=20261218a';
 
 // Never wait forever on the network: give up after `ms` so the UI can recover
 function withTimeout(promise, ms, label = 'Request') {
@@ -520,8 +520,16 @@ export function generatePassword() {
 }
 
 export function showToast(msg, type = 'info') {
-  const container = document.getElementById('toast-container');
-  if (!container) return;
+  // Some pages have no toast area of their own; make one so messages
+  // (especially errors) are never silently lost
+  let container = document.getElementById('toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    container.setAttribute('role', 'status');
+    container.setAttribute('aria-live', 'polite');
+    document.body.appendChild(container);
+  }
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
   toast.textContent = msg;
