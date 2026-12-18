@@ -359,7 +359,7 @@ export default {
         if (body.action === 'challengeGet') return reply(200, await challengeGet(env, request, body));
         if (body.action === 'challengePlay') return reply(200, await challengePlay(env, request, body));
         if (body.action === 'challengeBoard') return reply(200, await challengeBoard(env, body));
-        if (body.action === 'challengeReport') return reply(200, await challengeReport(env, request, body));
+        if (body.action === 'challengeReport') return reply(200, await challengeReport(env, request, body, origin));
         return reply(200, await challengeShare(env, request, body));
       } catch (e) { return fail(e.status || 500, e.message || 'Something went wrong'); }
     }
@@ -5787,7 +5787,7 @@ async function challengeShare(env, request, body) {
 // different connections pause it (adminOff + held) until an admin looks and allows it again.
 const CH_REPORT_WHY = ['rude', 'unkind', 'wrong', 'other'];
 const CH_HOLD_AT = 3;
-async function challengeReport(env, request, body) {
+async function challengeReport(env, request, body, origin) {
   const code = String(body.code || '').toUpperCase(), device = String(body.device || ''), why = CH_REPORT_WHY.includes(body.why) ? body.why : 'other';
   if (!CH_CODE_RE.test(code) || !CH_DEVICE_RE.test(device) || CH_OFFICIAL[code]) throw oops(400, 'Bad request');
   const tok = await serviceToken(env);
@@ -5802,8 +5802,28 @@ async function challengeReport(env, request, body) {
       updateTransforms: [{ fieldPath: 'reports', increment: { integerValue: '1' } }] }]);
   // Distinct connections, so one person can't pause a challenge alone
   const all = await fsRunStrict(tok, { from: [{ collectionId: 'challengeReports' }], where: { fieldFilter: { field: { fieldPath: 'code' }, op: 'EQUAL', value: { stringValue: code } } }, limit: 500 });
-  if (!c.adminOff && new Set(all.map(r => r.ip)).size >= CH_HOLD_AT) {
+  const paused = !c.adminOff && new Set(all.map(r => r.ip)).size >= CH_HOLD_AT;
+  if (paused) {
     await fsCommit(tok, [{ update: { name: `${DOCS}/challenges/${code}`, fields: { adminOff: fsVal(true), held: fsVal(true) } }, updateMask: { fieldPaths: ['adminOff', 'held'] } }]);
+  }
+  // Tell admin@ about every report (at most 10 emails per challenge), and always when one is paused
+  if (env.RESEND_API_KEY && (paused || all.length <= 10)) {
+    const WHY = { rude: 'Rude or offensive', unkind: 'About a real person or unkind', wrong: 'Wrong answers', other: 'Something else' };
+    const tally = CH_REPORT_WHY.map(k => [WHY[k], all.filter(r => r.why === k).length]).filter(([, n]) => n).map(([t, n]) => `${t}: ${n}`).join('<br>');
+    const parts = {
+      heading: paused ? `Challenge paused after reports: ${c.title}` : `Challenge reported: ${c.title}`,
+      paras: [
+        `Someone reported <strong>${escH(c.title)}</strong> (code ${escH(code)}, made by ${escH(c.ownerName || 'a student')}) as: <strong>${escH(WHY[why])}</strong>.`,
+        paused ? `It now has reports from ${CH_HOLD_AT} or more different people, so it's <strong>paused</strong>: the link no longer works until you allow it again.`
+          : `It's still live. ${CH_HOLD_AT} reports from different people pause it automatically.`,
+        `All reports so far (${all.length}):<br>${tally}`,
+      ],
+      button: { label: 'Open Challenges in Admin', url: `${siteFor(origin)}/admin.html#challenges` },
+      after: ['Check the questions and scoreboard, then Turn off, or Allow again if it looks fine.'],
+      footer: 'You get one of these for each report on a challenge (up to 10), and whenever one is paused.',
+    };
+    await resendSend(env, { to: ALERT_TO, subject: `${paused ? '⏸️ Paused' : '🚩 Reported'}: ${c.title}`, html: emailHtml(parts), text: emailText(parts), kind: 'alert' })
+      .catch(e => console.warn('Report email not sent', e.message));
   }
   return { ok: true };
 }

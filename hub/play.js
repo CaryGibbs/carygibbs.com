@@ -1,4 +1,4 @@
-import { themeFor, applyTheme, heroArt, artImage, lookOf } from './play-themes.js?v=20261218f';
+import { themeFor, applyTheme, heroArt, artImage, lookOf } from './play-themes.js?v=20261218g';
 // ============================================================
 // LOBE LIMPET PLAY: challenges and trivia, no account needed
 // (project doc claude/trivia-section.md)
@@ -62,7 +62,7 @@ function idToken() {
   if (!tokenP) tokenP = (async () => {
     try {
       const [{ auth }, { onAuthStateChanged }] = await Promise.all([
-        import('./firebase-config.js?v=20261218f'),
+        import('./firebase-config.js?v=20261218g'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'),
       ]);
       const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); setTimeout(() => res(null), 4000); });
@@ -178,7 +178,8 @@ function intro() {
       <p class="p-kicker">${C.kind === 'official' ? esc(official?.kicker || 'Quiz') : isRevision() ? `📚 Revision challenge${C.subject ? ' · ' + esc(C.subject) : ''}` : 'Fun challenge'}</p>
       <h1>${esc(C.title)}</h1>
       ${C.by ? `<p class="p-by">Made by ${esc(C.by)}</p>` : ''}
-      <div class="p-meta"><span class="p-chip">${N} questions</span><span class="p-chip">About ${Math.max(1, Math.round(N * 15 / 60))} min</span><span class="p-chip">No sign-up</span></div>
+      <div class="p-meta"><span class="p-chip">${N} questions</span><span class="p-chip">About ${Math.max(1, Math.round(N * 15 / 60))} min</span><span class="p-chip">Free to play</span></div>
+      ${homeUrl === 'login.html' ? '<p class="p-small" style="margin:-6px 0 16px">Play now, then keep your score with a free account.</p>' : ''}
     </div>
     <button type="button" class="p-btn p-btn-main p-btn-wide" id="p-go">${dareLine ? 'Take the challenge' : 'Start'}</button>
     <div id="p-lead" class="p-small" style="text-align:center;margin-top:12px"></div>
