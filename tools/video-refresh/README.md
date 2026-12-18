@@ -63,3 +63,5 @@ Refresh on 18 Dec 2026 (new menu, Today without the fun chips, friends league, m
   "Race your friends on points / and time revised." (Plus Jakarta Sans 800, 52px, fitted to the old line). The old caption's opacity is
   measured where the captions before and after (frames 1100, 1350) have no ink, and during crossfades the line is rebuilt from a clean
   background, the other caption and the new one, so nothing ghosts. Fonts: woff from @fontsource converted to TTF with fontTools.
+
+- 18 Dec 2026 (later): end cards and intro line changed to "From SATs to GCSEs, A levels, and beyond." in parents web and 4:5, teachers web and 4:5, with `tagline-dec18.py tg18_N.json` (same method as tagline.py; teachers web intro box widened to 556–1370 to catch the whole old line).
