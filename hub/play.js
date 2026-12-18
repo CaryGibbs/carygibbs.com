@@ -1,4 +1,5 @@
-import { themeFor, applyTheme, heroArt, artImage, lookOf } from './play-themes.js?v=20261218y';
+import { themeFor, applyTheme, heroArt, artImage, lookOf } from './play-themes.js?v=20261218z';
+import { picHtml, picSrc, picOf } from './pics.js?v=20261218z';
 // ============================================================
 // LOBE LIMPET PLAY: challenges and trivia, no account needed
 // (project doc claude/trivia-section.md)
@@ -62,7 +63,7 @@ function idToken() {
   if (!tokenP) tokenP = (async () => {
     try {
       const [{ auth }, { onAuthStateChanged }] = await Promise.all([
-        import('./firebase-config.js?v=20261218y'),
+        import('./firebase-config.js?v=20261218z'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'),
       ]);
       const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); setTimeout(() => res(null), 4000); });
@@ -217,18 +218,15 @@ function start() { i = 0; answers = []; marks = []; posted = null; t0 = Date.now
 function bar() {
   return `<div class="p-bar" aria-hidden="true">${C.questions.map((_, k) => `<i class="${k < marks.length ? (marks[k] ? 'ok' : 'no') : k === i ? 'now' : ''}"></i>`).join('')}</div>`;
 }
-// Flag pictures come only from the site's own set (assets/flags, flag-icons, MIT)
-const FLAG_RE = /^[a-z]{2}(-[a-z]{3})?$/;
-const flagSrc = f => FLAG_RE.test(f || '') ? `assets/flags/${f}.svg` : '';
 function ask() {
   const q = C.questions[i], N = C.questions.length, right = marks.filter(Boolean).length;
-  const pic = flagSrc(q.flag), nextPic = flagSrc(C.questions[i + 1]?.flag);
-  if (nextPic) new Image().src = nextPic;   // ready before they tap Next
+  const pic = picHtml(picOf(q)), nextPic = picSrc(picOf(C.questions[i + 1]));
+  if (nextPic) new Image().src = nextPic;   // ready before they tap Next (pictures: pics.js)
   app.innerHTML = `<div class="p-card">
     <div class="p-qtop"><span>${i + 1} of ${N}</span><span class="p-tally" aria-label="${right} right, ${marks.length - right} wrong"><span class="ok">✓ ${right}</span>&nbsp; <span class="no">✗ ${marks.length - right}</span></span></div>
     ${bar()}
     ${q.topic ? `<p class="p-topic">${esc(q.topic)}</p>` : ''}
-    ${pic ? `<img class="p-flag" src="${pic}" alt="A flag" width="240" height="180" decoding="async">` : ''}
+    ${pic}
     <p class="p-q">${esc(q.q)}</p>
     <div class="p-opts">${q.opts.map((o, k) => `<button type="button" class="p-opt" data-k="${k}">${esc(o)}</button>`).join('')}</div>
     <div id="p-after" aria-live="polite"></div></div>`;

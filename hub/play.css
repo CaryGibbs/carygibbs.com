@@ -60,9 +60,18 @@ body.play { min-height: 100vh; background: var(--p-pattern, none) 0 0 / 240px 24
 .p-bar i.now { background: var(--p-muted); } .p-bar i.ok { background: var(--p-ok); } .p-bar i.no { background: var(--p-no); }
 .p-topic { font-size: 0.72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--p-coral2); margin: 0 0 6px; }
 .p-q { font: 800 1.25rem/1.3 'Plus Jakarta Sans', 'Inter', sans-serif; margin: 0 0 16px; }
-.p-flag { display: block; width: min(240px, 70%); height: auto; aspect-ratio: 4 / 3; margin: 4px auto 16px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.35)); }
-.p-qflag { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 0.8rem; color: var(--p-muted); }
-.p-qflag img { width: 48px; height: 36px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.35)); }
+.pic { display: block; width: min(260px, 75%); height: auto; margin: 4px auto 16px; }
+.pic svg { display: block; width: 100%; height: auto; }
+.pic-flag, .pic-outline, .pic-hazard, .pic-sign, .pic-element, .pic-clock, .pic-fraction { filter: drop-shadow(0 2px 6px rgba(0,0,0,.35)); }
+.pic-flag, .pic-outline { aspect-ratio: 4 / 3; }
+.pic-hazard, .pic-sign, .pic-clock, .pic-fraction, .pic-element { width: min(190px, 60%); }
+.pic-map { width: min(340px, 100%); }
+.pic-map svg { border-radius: 12px; }
+.pic-chart { width: min(380px, 100%); background: #fff; border-radius: 12px; padding: 8px; box-sizing: border-box; }
+.pic-chart svg { max-width: none !important; }
+.pic.pic-small { width: 64px; margin: 0; flex: 0 0 auto; }
+.pic-small.pic-map, .pic-small.pic-chart { width: 110px; padding: 3px; }
+.p-qflag { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; font-size: 0.8rem; color: var(--p-muted); }
 .p-opts { display: grid; gap: 10px; }
 .p-opt { text-align: left; font: 600 1rem 'Inter', sans-serif; color: var(--p-text); background: var(--p-card2); border: 2px solid transparent; border-radius: 14px; padding: 14px 16px; cursor: pointer; transition: border-color .12s, background .12s; }
 .p-opt:hover:not(:disabled) { border-color: var(--p-sea); }

@@ -1,6 +1,6 @@
 # Flag pictures
 
-Country flags for challenge questions (Dec 2026). From flag-icons by Panayiotis Lipiridis
+Country flags for challenge questions (see also pics.js) (Dec 2026). From flag-icons by Panayiotis Lipiridis
 (MIT licence, see LICENSE.txt), 4x3 versions: every ISO country plus England (gb-eng),
 Scotland (gb-sct), Wales (gb-wls), the EU (eu) and the UN (un).
 

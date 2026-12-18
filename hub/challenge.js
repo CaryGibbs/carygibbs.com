@@ -11,12 +11,13 @@
 // (friends.js). ?league=1 (from the league's "Challenge the league" button or
 // a quiz's "Challenge my league") ticks "Send to my friends league".
 // ============================================================
-import { auth, db } from './firebase-config.js?v=20261218y';
+import { auth, db } from './firebase-config.js?v=20261218z';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { workerAction } from './ai.js?v=20261218y';
-import { readDocument } from './doc-text.js?v=20261218y';
-import { mountCodeBox } from './code-box.js?v=20261218y';
+import { workerAction } from './ai.js?v=20261218z';
+import { readDocument } from './doc-text.js?v=20261218z';
+import { mountCodeBox } from './code-box.js?v=20261218z';
+import { picHtml, picOf } from './pics.js?v=20261218z';
 
 const app = document.getElementById('make');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -159,16 +160,14 @@ function plusNote() {
     <a class="p-btn p-btn-alt" href="plus.html">See what Plus adds</a></div>`);
 }
 
-// Flag pictures: only codes from the site's own set (assets/flags)
-const flagSrc = f => /^[a-z]{2}(-[a-z]{3})?$/.test(f || '') ? `assets/flags/${f}.svg` : '';
 function review() {
   const qs = draft.questions;
   app.innerHTML = `<div class="p-hero" style="text-align:left;padding-left:0"><p class="p-kicker">Check your questions</p><h1>Happy with these?</h1>
-      <p class="p-muted">Take out any you don't like, then publish. The right answers are in green${qs.some(q => flagSrc(q.flag)) ? ', and check each flag matches its question' : ''}.</p></div>
+      <p class="p-muted">Take out any you don't like, then publish. The right answers are in green${qs.some(q => picOf(q)) ? ', and check each picture matches its question' : ''}.</p></div>
     <div class="p-card">
       <label class="p-small" for="c-title" style="display:block;font-weight:700;color:var(--p-text);margin-bottom:6px">Title</label>
       <input class="p-input" id="c-title" maxlength="50" value="${esc(draft.title)}">
-      <ol class="p-qlist">${qs.map((q, k) => `<li data-k="${k}" class="${removed.has(k) ? 'off' : ''}"><span class="p-qtext">${k + 1}. ${esc(q.q)}${flagSrc(q.flag) ? `<span class="p-qflag"><img src="${flagSrc(q.flag)}" alt="" width="48" height="36"><span>Picture: flag of ${esc(q.flagName || q.flag.toUpperCase())}</span></span>` : ''}<small>✓ ${esc(q.opts[q.a])}</small></span>
+      <ol class="p-qlist">${qs.map((q, k) => `<li data-k="${k}" class="${removed.has(k) ? 'off' : ''}"><span class="p-qtext">${k + 1}. ${esc(q.q)}${picHtml(picOf(q)) ? `<span class="p-qflag">${picHtml(picOf(q), { small: true })}<span>Picture: ${esc(q.picText || 'see the play page')}</span></span>` : ''}<small>✓ ${esc(q.opts[q.a])}</small></span>
         <button type="button" class="p-x" data-k="${k}">${removed.has(k) ? 'Put back' : 'Remove'}</button></li>`).join('')}</ol>
       <p class="p-err" id="c-err"></p>
       <div class="p-row" style="margin-top:8px"><button type="button" class="p-btn p-btn-main" id="c-pub">Publish and share</button><button type="button" class="p-btn p-btn-alt" id="c-redo">Start again</button></div>

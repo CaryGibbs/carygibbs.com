@@ -5457,7 +5457,7 @@ async function hintAdminAction(env, user, body) {
    - Everything goes through here (the browser can't read or write these
      records), so no Firestore rules change is needed.
    Records:
-     challenges/{code}       { code, title, topic, questions[{q,opts,a,why,flag?}],
+     challenges/{code}       { code, title, topic, questions[{q,opts,a,why,pic?}],
                                ownerUid, ownerName (first name only), ownerFriend,
                                status draft|live, active, adminOff, kind, plays,
                                players, shares, signups, createdAt, publishedAt, model }
@@ -5479,10 +5479,54 @@ const CH_PLAYS_PER_DEVICE_DAY = 60;                 // plays from one browser a 
 const CH_WRITE_MODEL = 'claude-sonnet-5-5', CH_CHECK_MODEL = 'claude-haiku-5-5';
 const CH_NOTES_MAX = 20000, CH_NOTES_FREE = 2;        // challenges from your own notes: Plus, or 2 free a month
 const CH_REV_PER_DAY = 20;                          // challenges from revision questions (no AI) a day
-// Flag pictures (Dec 2026): a question can show one flag from the site's own set
-// (hub/assets/flags/{code}.svg, from flag-icons, MIT). The AI only names a code; the
-// picture always comes from our files, never from the AI or a user.
+// Pictures (Dec 2026): a question can carry `pic`, drawn by hub/pics.js. The AI only gives a
+// code or numbers; every picture comes from the site's own files or is drawn from numbers,
+// never from the AI or a user. These lists must match pics.js and hub/assets:
+//   flag (assets/flags, flag-icons MIT), outline + map (assets/maps, Natural Earth),
+//   hazard (assets/hazards, GHS), sign (UK road signs drawn in pics.js), clock, fraction,
+//   element (periodic table tile), chart (any q-chart.js drawing type).
 const CH_FLAGS = Object.fromEntries('ad:Andorra|ae:United Arab Emirates|af:Afghanistan|ag:Antigua and Barbuda|ai:Anguilla|al:Albania|am:Armenia|ao:Angola|aq:Antarctica|ar:Argentina|as:American Samoa|at:Austria|au:Australia|aw:Aruba|ax:Aland Islands|az:Azerbaijan|ba:Bosnia and Herzegovina|bb:Barbados|bd:Bangladesh|be:Belgium|bf:Burkina Faso|bg:Bulgaria|bh:Bahrain|bi:Burundi|bj:Benin|bl:Saint Barthélemy|bm:Bermuda|bn:Brunei Darussalam|bo:Bolivia|bq:Bonaire, Sint Eustatius and Saba|br:Brazil|bs:Bahamas|bt:Bhutan|bv:Bouvet Island|bw:Botswana|by:Belarus|bz:Belize|ca:Canada|cc:Cocos (Keeling) Islands|cd:Democratic Republic of the Congo|cf:Central African Republic|cg:Republic of the Congo|ch:Switzerland|ci:Côte d\'Ivoire|ck:Cook Islands|cl:Chile|cm:Cameroon|cn:China|co:Colombia|cr:Costa Rica|cu:Cuba|cv:Cabo Verde|cw:Curaçao|cx:Christmas Island|cy:Cyprus|cz:Czechia|de:Germany|dj:Djibouti|dk:Denmark|dm:Dominica|do:Dominican Republic|dz:Algeria|ec:Ecuador|ee:Estonia|eg:Egypt|eh:Western Sahara|er:Eritrea|es:Spain|et:Ethiopia|eu:European Union|fi:Finland|fj:Fiji|fk:Falkland Islands|fm:Federated States of Micronesia|fo:Faroe Islands|fr:France|ga:Gabon|gb:United Kingdom|gb-eng:England|gb-sct:Scotland|gb-wls:Wales|gd:Grenada|ge:Georgia|gf:French Guiana|gg:Guernsey|gh:Ghana|gi:Gibraltar|gl:Greenland|gm:Gambia|gn:Guinea|gp:Guadeloupe|gq:Equatorial Guinea|gr:Greece|gs:South Georgia and the South Sandwich Islands|gt:Guatemala|gu:Guam|gw:Guinea-Bissau|gy:Guyana|hk:Hong Kong|hm:Heard Island and McDonald Islands|hn:Honduras|hr:Croatia|ht:Haiti|hu:Hungary|id:Indonesia|ie:Ireland|il:Israel|im:Isle of Man|in:India|io:British Indian Ocean Territory|iq:Iraq|ir:Iran|is:Iceland|it:Italy|je:Jersey|jm:Jamaica|jo:Jordan|jp:Japan|ke:Kenya|kg:Kyrgyzstan|kh:Cambodia|ki:Kiribati|km:Comoros|kn:Saint Kitts and Nevis|kp:North Korea|kr:South Korea|kw:Kuwait|ky:Cayman Islands|kz:Kazakhstan|la:Laos|lb:Lebanon|lc:Saint Lucia|li:Liechtenstein|lk:Sri Lanka|lr:Liberia|ls:Lesotho|lt:Lithuania|lu:Luxembourg|lv:Latvia|ly:Libya|ma:Morocco|mc:Monaco|md:Moldova|me:Montenegro|mf:Saint Martin|mg:Madagascar|mh:Marshall Islands|mk:North Macedonia|ml:Mali|mm:Myanmar|mn:Mongolia|mo:Macau|mp:Northern Mariana Islands|mq:Martinique|mr:Mauritania|ms:Montserrat|mt:Malta|mu:Mauritius|mv:Maldives|mw:Malawi|mx:Mexico|my:Malaysia|mz:Mozambique|na:Namibia|nc:New Caledonia|ne:Niger|nf:Norfolk Island|ng:Nigeria|ni:Nicaragua|nl:Netherlands|no:Norway|np:Nepal|nr:Nauru|nu:Niue|nz:New Zealand|om:Oman|pa:Panama|pe:Peru|pf:French Polynesia|pg:Papua New Guinea|ph:Philippines|pk:Pakistan|pl:Poland|pm:Saint Pierre and Miquelon|pn:Pitcairn|pr:Puerto Rico|ps:Palestine|pt:Portugal|pw:Palau|py:Paraguay|qa:Qatar|re:Réunion|ro:Romania|rs:Serbia|ru:Russia|rw:Rwanda|sa:Saudi Arabia|sb:Solomon Islands|sc:Seychelles|sd:Sudan|se:Sweden|sg:Singapore|sh:Saint Helena, Ascension and Tristan da Cunha|si:Slovenia|sj:Svalbard and Jan Mayen|sk:Slovakia|sl:Sierra Leone|sm:San Marino|sn:Senegal|so:Somalia|sr:Suriname|ss:South Sudan|st:Sao Tome and Principe|sv:El Salvador|sx:Sint Maarten|sy:Syria|sz:Eswatini|tc:Turks and Caicos Islands|td:Chad|tf:French Southern Territories|tg:Togo|th:Thailand|tj:Tajikistan|tk:Tokelau|tl:Timor-Leste|tm:Turkmenistan|tn:Tunisia|to:Tonga|tr:Turkey|tt:Trinidad and Tobago|tv:Tuvalu|tw:Taiwan|tz:Tanzania|ua:Ukraine|ug:Uganda|um:United States Minor Outlying Islands|un:United Nations|us:United States|uy:Uruguay|uz:Uzbekistan|va:Vatican City|vc:Saint Vincent and the Grenadines|ve:Venezuela|vg:British Virgin Islands|vi:US Virgin Islands|vn:Vietnam|vu:Vanuatu|wf:Wallis and Futuna|ws:Samoa|ye:Yemen|yt:Mayotte|za:South Africa|zm:Zambia|zw:Zimbabwe'.split('|').map(x => x.split(':')));
+const CH_MAPS = new Set('ad,ae,af,ag,ai,al,am,ao,aq,ar,as,at,au,aw,ax,az,ba,bb,bd,be,bf,bg,bh,bi,bj,bl,bm,bn,bo,br,bs,bt,bw,by,bz,ca,cd,cf,cg,ch,ci,ck,cl,cm,cn,co,cr,cu,cv,cw,cy,cz,de,dj,dk,dm,do,dz,ec,ee,eg,eh,er,es,et,fi,fj,fk,fm,fo,fr,ga,gb,gd,ge,gg,gh,gl,gm,gn,gq,gr,gs,gt,gu,gw,gy,hk,hm,hn,hr,ht,hu,id,ie,il,im,in,io,iq,ir,is,it,je,jm,jo,jp,ke,kg,kh,ki,km,kn,kp,kr,kw,ky,kz,la,lb,lc,li,lk,lr,ls,lt,lu,lv,ly,ma,mc,md,me,mf,mg,mh,mk,ml,mm,mn,mo,mp,mr,ms,mt,mu,mv,mw,mx,my,mz,na,nc,ne,nf,ng,ni,nl,no,np,nr,nu,nz,om,pa,pe,pf,pg,ph,pk,pl,pm,pn,pr,ps,pt,pw,py,qa,ro,rs,ru,rw,sa,sb,sc,sd,se,sg,sh,si,sk,sl,sm,sn,so,sr,ss,st,sv,sx,sy,sz,tc,td,tf,tg,th,tj,tl,tm,tn,to,tr,tt,tw,tz,ua,ug,us,uy,uz,va,vc,ve,vg,vi,vn,vu,wf,ws,ye,za,zm,zw'.split(','));
+const CH_SIGNS = Object.fromEntries('speed-10:10 mph speed limit|speed-20:20 mph speed limit|speed-30:30 mph speed limit|speed-40:40 mph speed limit|speed-50:50 mph speed limit|speed-60:60 mph speed limit|speed-70:70 mph speed limit|nsl:National speed limit applies|stop:Stop and give way|give-way:Give way to traffic on the major road|no-entry:No entry for vehicular traffic|no-vehicles:No vehicles|no-right-turn:No right turn|no-left-turn:No left turn|no-u-turn:No U-turns|no-stopping:No stopping (clearway)|no-waiting:No waiting|ahead-only:Ahead only|turn-left-ahead:Turn left ahead|turn-right-ahead:Turn right ahead|keep-left:Keep left|keep-right:Keep right|mini-roundabout:Mini-roundabout (give way to traffic from the immediate right)|min-speed-30:Minimum speed 30 mph|end-min-speed:End of minimum speed|one-way:One-way traffic|crossroads:Crossroads|t-junction:T-junction|side-road-right:Side road on the right|side-road-left:Side road on the left|staggered-junction:Staggered junction|bend-right:Bend to the right|bend-left:Bend to the left|roundabout:Roundabout ahead|road-narrows-both:Road narrows on both sides|road-narrows-right:Road narrows on the right|road-narrows-left:Road narrows on the left|two-way-traffic:Two-way traffic straight ahead|traffic-signals:Traffic signals ahead|steep-hill-down:Steep hill downwards|steep-hill-up:Steep hill upwards|uneven-road:Uneven road|other-danger:Other danger (a plate says what)'.split('|').map(x => x.split(':')));
+const CH_HAZARDS = {"ghs01":"Explosive","ghs02":"Flammable","ghs03":"Oxidising","ghs04":"Gas under pressure","ghs05":"Corrosive","ghs06":"Acute toxicity (toxic)","ghs07":"Harmful or irritant (health hazard)","ghs08":"Serious health hazard","ghs09":"Hazardous to the environment"};
+const CH_ELEMENTS = 'Hydrogen,Helium,Lithium,Beryllium,Boron,Carbon,Nitrogen,Oxygen,Fluorine,Neon,Sodium,Magnesium,Aluminium,Silicon,Phosphorus,Sulfur,Chlorine,Argon,Potassium,Calcium,Scandium,Titanium,Vanadium,Chromium,Manganese,Iron,Cobalt,Nickel,Copper,Zinc,Gallium,Germanium,Arsenic,Selenium,Bromine,Krypton,Rubidium,Strontium,Yttrium,Zirconium,Niobium,Molybdenum,Technetium,Ruthenium,Rhodium,Palladium,Silver,Cadmium,Indium,Tin,Antimony,Tellurium,Iodine,Xenon,Caesium,Barium,Lanthanum,Cerium,Praseodymium,Neodymium,Promethium,Samarium,Europium,Gadolinium,Terbium,Dysprosium,Holmium,Erbium,Thulium,Ytterbium,Lutetium,Hafnium,Tantalum,Tungsten,Rhenium,Osmium,Iridium,Platinum,Gold,Mercury,Thallium,Lead,Bismuth,Polonium,Astatine,Radon,Francium,Radium,Actinium,Thorium,Protactinium,Uranium,Neptunium,Plutonium,Americium,Curium,Berkelium,Californium,Einsteinium,Fermium,Mendelevium,Nobelium,Lawrencium,Rutherfordium,Dubnium,Seaborgium,Bohrium,Hassium,Meitnerium,Darmstadtium,Roentgenium,Copernicium,Nihonium,Flerovium,Moscovium,Livermorium,Tennessine,Oganesson'.split(',');
+const CH_CHARTS = new Set(['bar', 'line', 'pie', 'pictogram', 'table', 'shape', 'rays', 'grid', 'cuboid', 'graph', 'econ', 'scatter', 'histogram', 'boxplot',
+  'numberline', 'tree', 'venn', 'climate', 'pyramid', 'circle', 'vector', 'forces', 'energy', 'optics', 'circuit']);
+const chNum = (v, lo, hi) => { const x = Number(v); return Number.isFinite(x) && x >= lo && x <= hi ? Math.round(x) : null; };
+// A picture we can show (a tidy copy), or null. Same rules as cleanPic in pics.js
+function chPic(p, flag) {
+  if (!p && flag) p = { t: 'flag', c: flag };
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
+  const t = String(p.t || ''), c = String(p.c || '').toLowerCase().trim();
+  if (t === 'flag') return CH_FLAGS[c] ? { t, c } : null;
+  if (t === 'outline' || t === 'map') return CH_MAPS.has(c) ? { t, c } : null;
+  if (t === 'hazard') return CH_HAZARDS[c] ? { t, c } : null;
+  if (t === 'sign') return CH_SIGNS[c] ? { t, c } : null;
+  if (t === 'clock') { const h = chNum(p.h, 1, 12), m = chNum(p.m, 0, 59); return h != null && m != null ? { t, h, m } : null; }
+  if (t === 'fraction') { const d = chNum(p.d, 1, 12), n = chNum(p.n, 0, 12); return d != null && n != null && n <= d ? { t, n, d, s: p.s === 'bar' ? 'bar' : 'pie' } : null; }
+  if (t === 'element') { const z = chNum(p.z, 1, 118); return z != null ? { t, z, hide: ['symbol', 'name', 'number'].includes(p.hide) ? p.hide : '' } : null; }
+  if (t === 'chart') {
+    const ch = p.chart;
+    if (!ch || typeof ch !== 'object' || Array.isArray(ch) || !CH_CHARTS.has(ch.type)) return null;
+    let json = ''; try { json = JSON.stringify(ch); } catch (e) { return null; }
+    return json.length <= 8000 ? { t, chart: JSON.parse(json) } : null;
+  }
+  return null;
+}
+// What a picture shows, in words: for the answer checker and the maker's check screen
+function chPicText(p) {
+  if (!p) return '';
+  if (p.t === 'flag') return `the flag of ${CH_FLAGS[p.c]}`;
+  if (p.t === 'outline') return `the outline shape of ${CH_FLAGS[p.c]}`;
+  if (p.t === 'map') return `a world map with ${CH_FLAGS[p.c]} picked out`;
+  if (p.t === 'hazard') return `the hazard symbol for ${CH_HAZARDS[p.c]}`;
+  if (p.t === 'sign') return `the UK road sign: ${CH_SIGNS[p.c]}`;
+  if (p.t === 'clock') return `a clock showing ${p.h}:${String(p.m).padStart(2, '0')}`;
+  if (p.t === 'fraction') return `a ${p.s === 'bar' ? 'bar' : 'circle'} split into ${p.d} equal parts with ${p.n} shaded`;
+  if (p.t === 'element') return `the periodic table tile for ${CH_ELEMENTS[p.z - 1]} (number ${p.z})${p.hide ? `, with its ${p.hide} hidden` : ''}`;
+  if (p.t === 'chart') return `a ${p.chart.type} drawing: ${JSON.stringify(p.chart).slice(0, 1500)}`;
+  return '';
+}
 // Official challenges: the questions live on the page; the answer key lives here
 const CH_OFFICIAL = {
   XMAS26: { title: 'The Christmas Quiz 2026', answers: [1, 2, 0, 3, 0, 2, 2, 1, 3, 0, 1, 2], rooms: true },
@@ -5514,7 +5558,7 @@ async function chIsPlus(tok, who) {
   return false;
 }
 const chPublic = c => ({ code: c.code, title: c.title, by: c.ownerName || '', kind: c.kind || 'student', subject: c.subject || '', topic: c.topic || '', of: (c.questions || []).length,
-  questions: (c.questions || []).map(q => ({ q: q.q, opts: q.opts, a: q.a, why: q.why, ...(CH_FLAGS[q.flag] ? { flag: q.flag } : {}) })), friend: c.ownerFriend || '' });
+  questions: (c.questions || []).map(q => ({ q: q.q, opts: q.opts, a: q.a, why: q.why, ...(chPic(q.pic, q.flag) ? { pic: chPic(q.pic, q.flag) } : {}) })), friend: c.ownerFriend || '' });
 
 async function chUser(request) {
   const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
@@ -5549,13 +5593,26 @@ If it is OK, write exactly 10 questions:
 - Vary where the right answer sits (a is the 0-based index of the right option).
 - A catchy title for the quiz, max 40 characters.
 
-Flag pictures: only when a question is about a flag, you can show that flag as a picture by adding "flag" with its code: the lowercase ISO 3166-1 alpha-2 code (e.g. "np" for Nepal, "jp" for Japan), or "gb-eng", "gb-sct", "gb-wls", "eu", "un". The picture is a real image of that flag.
-- The best use is "Which country's flag is this?" with the flag shown and country names as the options. If the topic is flags, show a flag on most questions and mix in a few word questions.
-- When a flag is shown, don't describe it in words, and make sure it doesn't give away the answer to a different question.
-- Never show a flag on questions that aren't about that flag. No other kinds of pictures exist.
+Pictures: a question can show one picture by adding "pic". Only these exist (anything else is dropped):
+- {"t":"flag","c":"np"}  a country's flag. c is the lowercase ISO 3166-1 alpha-2 code, or "gb-eng", "gb-sct", "gb-wls", "eu", "un".
+- {"t":"outline","c":"it"}  the outline shape of a country (ISO code). {"t":"map","c":"it"}  a world map zoomed in with that country picked out.
+- {"t":"sign","c":"speed-30"}  a UK road sign. c is one of: speed-10 = 10 mph speed limit, speed-20 = 20 mph speed limit, speed-30 = 30 mph speed limit, speed-40 = 40 mph speed limit, speed-50 = 50 mph speed limit, speed-60 = 60 mph speed limit, speed-70 = 70 mph speed limit, nsl = National speed limit applies, stop = Stop and give way, give-way = Give way to traffic on the major road, no-entry = No entry for vehicular traffic, no-vehicles = No vehicles, no-right-turn = No right turn, no-left-turn = No left turn, no-u-turn = No U-turns, no-stopping = No stopping (clearway), no-waiting = No waiting, ahead-only = Ahead only, turn-left-ahead = Turn left ahead, turn-right-ahead = Turn right ahead, keep-left = Keep left, keep-right = Keep right, mini-roundabout = Mini-roundabout (give way to traffic from the immediate right), min-speed-30 = Minimum speed 30 mph, end-min-speed = End of minimum speed, one-way = One-way traffic, crossroads = Crossroads, t-junction = T-junction, side-road-right = Side road on the right, side-road-left = Side road on the left, staggered-junction = Staggered junction, bend-right = Bend to the right, bend-left = Bend to the left, roundabout = Roundabout ahead, road-narrows-both = Road narrows on both sides, road-narrows-right = Road narrows on the right, road-narrows-left = Road narrows on the left, two-way-traffic = Two-way traffic straight ahead, traffic-signals = Traffic signals ahead, steep-hill-down = Steep hill downwards, steep-hill-up = Steep hill upwards, uneven-road = Uneven road, other-danger = Other danger (a plate says what).
+- {"t":"hazard","c":"ghs02"}  a GHS hazard symbol: ghs01 explosive, ghs02 flammable, ghs03 oxidising, ghs04 gas under pressure, ghs05 corrosive, ghs06 toxic, ghs07 harmful/irritant, ghs08 serious health hazard, ghs09 hazardous to the environment.
+- {"t":"clock","h":3,"m":45}  an analogue clock (h 1 to 12, m 0 to 59).
+- {"t":"fraction","n":3,"d":8,"s":"pie"}  a circle ("pie") or bar ("bar") in d equal parts (2 to 12), n shaded.
+- {"t":"element","z":6,"hide":"symbol"}  a periodic table tile (atomic number z) showing number, symbol and name; hide one of "symbol", "name", "number" (or "" for none).
+- {"t":"chart","chart":{...}}  a plain exam-style drawing, for example:
+  {"type":"bar","title":"Pets","yLabel":"Pupils","max":10,"step":2,"bars":[{"label":"Cats","value":6},{"label":"Dogs","value":8}]}
+  {"type":"line","yLabel":"Temperature (°C)","max":30,"step":5,"points":[{"label":"Mon","value":12},{"label":"Tue","value":18}]}
+  {"type":"pie","slices":[{"label":"Walk","value":90},{"label":"Bus","value":270}]}
+  {"type":"numberline","min":0,"max":10,"step":1,"marks":[{"at":7,"label":"A"}]}
+  {"type":"graph","xMin":-5,"xMax":5,"yMin":-5,"yMax":5,"grid":true,"curves":[{"kind":"line","m":2,"c":1}]}
+  {"type":"rays","rays":[0,130],"angles":[{"from":0,"to":1,"label":"?"}]}   (rays in degrees, anticlockwise from pointing right)
+  {"type":"venn","sets":["A","B"],"values":{"A":5,"AB":3,"B":7,"out":2}}
+Use a picture only when the question is about it and seeing it is the point (e.g. "Which country's flag is this?", "What does this sign mean?", "What time does this clock show?", "Which element is missing from this tile?"). If the topic suits pictures (flags, countries, road signs, hazard symbols, telling the time, fractions, the periodic table, charts), put one on most questions and mix in a few word questions. When a picture is shown, don't describe it in words, and make sure the picture and its numbers match the marked answer exactly. Never use pictures on other topics.
 
 Reply with JSON only:
-{"ok":true,"title":"...","questions":[{"q":"...","opts":["...","...","...","..."],"a":0,"why":"...","flag":"np (only if showing a flag; leave out otherwise)"}]}
+{"ok":true,"title":"...","questions":[{"q":"...","opts":["...","...","...","..."],"a":0,"why":"...","pic":{"t":"flag","c":"np"} (only if showing a picture; leave out otherwise)}]}
 or {"ok":false,"reason":"one short friendly sentence saying what to try instead"}`;
 }
 function chCheckPrompt(topic, qs) {
@@ -5564,9 +5621,9 @@ function chCheckPrompt(topic, qs) {
 - more than one option could be right, or the question is unclear
 - it is unkind, inappropriate for a 13-year-old, about someone's private life or appearance, or contains song lyrics
 
-- it shows a flag picture (given below) that doesn't match the question or the marked answer
+- it shows a picture (described below) that doesn't match the question or the marked answer, or that gives the answer away
 
-${qs.map((q, i) => `${i}. ${q.q}${q.flag ? `\n   Picture shown: the flag of ${CH_FLAGS[q.flag]}` : ''}\n   Options: ${q.opts.map((o, k) => `${k === q.a ? '[RIGHT] ' : ''}${o}`).join(' | ')}`).join('\n')}
+${qs.map((q, i) => `${i}. ${q.q}${q.pic ? `\n   Picture shown: ${chPicText(q.pic)}` : ''}\n   Options: ${q.opts.map((o, k) => `${k === q.a ? '[RIGHT] ' : ''}${o}`).join(' | ')}`).join('\n')}
 
 Reply with JSON only: {"bad":[list of question numbers with a problem],"notes":["number: what's wrong"]}`;
 }
@@ -5576,8 +5633,8 @@ function chShape(list) {
     const opts = Array.isArray(q?.opts) ? q.opts.map(o => chClean(o, 80)).filter(Boolean) : [];
     const a = Number(q?.a);
     if (!chClean(q?.q, 200) || opts.length !== 4 || new Set(opts.map(o => o.toLowerCase())).size !== 4 || !(a >= 0 && a <= 3 && Number.isInteger(a))) continue;
-    const flag = String(q?.flag || '').toLowerCase().trim();
-    out.push({ q: chClean(q.q, 200), opts, a, why: chClean(q.why, 220), ...(CH_FLAGS[flag] ? { flag } : {}) });
+    const pic = chPic(q?.pic, String(q?.flag || '').toLowerCase().trim());
+    out.push({ q: chClean(q.q, 200), opts, a, why: chClean(q.why, 220), ...(pic ? { pic } : {}) });
   }
   return out.slice(0, 10);
 }
@@ -5653,15 +5710,15 @@ async function challengeMake(env, user, body) {
   await fsCommit(tok, [fsSetDoc(`challenges/${code}`, rec), inc(`challengeMade/${user.uid}_${day}`), inc(`challengeMade/${user.uid}_${month}`),
     ...(noteTry ? [inc(`challengeNotes/${user.uid}_${month}`)] : [])]);
   await workerLog(tok, user.uid, who, 'challenge.make', `Made challenge ${code}: ${rec.title}`).catch(() => {});
-  // The maker's check screen also names each flag, so a wrong picture is easy to spot
+  // The maker's check screen also says what each picture shows, so a wrong one is easy to spot
   const pub = chPublic(rec);
-  pub.questions.forEach(q => { if (q.flag) q.flagName = CH_FLAGS[q.flag]; });
+  pub.questions.forEach(q => { if (q.pic) q.picText = chPicText(q.pic); });
   return { ok: true, challenge: { ...pub, status: 'draft', topic } };
 }
 
 // A challenge from real revision questions (after a quiz): no AI, live straight away.
 // The questions are read with the student's own sign-in, so they can only use
-// questions they can see. Multiple choice and true/false only; no pictures or charts.
+// questions they can see. Multiple choice and true/false only; charts come across, uploaded pictures don't.
 async function challengeFromRevision(env, user, body) {
   const tok = await serviceToken(env);
   const who = await fsGet(tok, `users/${user.uid}`);
@@ -5677,7 +5734,11 @@ async function challengeFromRevision(env, user, body) {
   const docs = await Promise.all(refs.map(r => fsGetAs(user.idToken, `${hintBase(r.p, r.s, r.t)}/questions/${encSeg(r.q)}`).catch(() => null)));
   const qs = [];
   for (const d of docs) {
-    if (!d || d.deleted || d.binned || d.imageUrl || d.chart) continue;
+    if (!d || d.deleted || d.binned || d.imageUrl) continue;
+    // Charts are drawn from numbers on the play page, so they come across (pictures uploaded by people don't)
+    const pic = d.chart ? chPic({ t: 'chart', chart: d.chart }) : null;
+    if (d.chart && !pic) continue;
+    if ((d.options || []).some(o => o && o.chart)) continue;   // drawings as the answers: not in challenges yet
     const text = chClean(qTextOf(d), 200);
     if (!text) continue;
     if (d.type === 'mcq') {
@@ -5686,14 +5747,14 @@ async function challengeFromRevision(env, user, body) {
       if (right.length !== 1 || opts.length < 2) continue;
       const wrong = opts.filter(o => !o.ok).sort(() => Math.random() - 0.5).slice(0, 3);
       const all = [...wrong, right[0]].sort(() => Math.random() - 0.5);
-      qs.push({ q: text, opts: all.map(o => o.t), a: all.indexOf(right[0]), why: chClean(d.explanation, 220) });
+      qs.push({ q: text, opts: all.map(o => o.t), a: all.indexOf(right[0]), why: chClean(d.explanation, 220), ...(pic ? { pic } : {}) });
     } else if (d.type === 'tf') {
       const yes = d.answer === true || String(d.answer).trim().toLowerCase() === 'true';
-      qs.push({ q: text, opts: ['True', 'False'], a: yes ? 0 : 1, why: chClean(d.explanation, 220) });
+      qs.push({ q: text, opts: ['True', 'False'], a: yes ? 0 : 1, why: chClean(d.explanation, 220), ...(pic ? { pic } : {}) });
     }
     if (qs.length >= 10) break;
   }
-  if (qs.length < 5) throw oops(400, 'Not enough of these questions work as a challenge (it needs 5 multiple choice or true/false questions without pictures). Try a quiz on a bigger topic.');
+  if (qs.length < 5) throw oops(400, 'Not enough of these questions work as a challenge (it needs 5 multiple choice or true/false questions without uploaded pictures). Try a quiz on a bigger topic.');
   let code = '';
   for (let k = 0; k < 5 && !code; k++) { const c = chCode(); if (!(await fsGet(tok, `challenges/${c}`).catch(() => null))) code = c; }
   if (!code) throw oops(500, 'Please try again');

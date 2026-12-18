@@ -7,17 +7,17 @@
 // "Share Lobe Limpet" in the menu.
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261218y';
+import { auth, db } from './firebase-config.js?v=20261218z';
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261218y';
-import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261218y';
-import { openDeleteAccount } from './account.js?v=20261218y';
-import { formatAccountNo } from './account-no.js?v=20261218y';
-import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261218y';
-import { sendPasswordEmail } from './mail.js?v=20261218y';
-import { openEmailChange } from './email-change.js?v=20261218y';
-import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261218y';
-import { logEvent } from './log.js?v=20261218y';
+import { workerAction } from './ai.js?v=20261218z';
+import { hasPlus, hasFamilyPlus, aiTrialLeft, trialSheetsText, viewsOf, isStudent, handleSignOut } from './auth.js?v=20261218z';
+import { openDeleteAccount } from './account.js?v=20261218z';
+import { formatAccountNo } from './account-no.js?v=20261218z';
+import { getBilling, getPricing, paidPlus, giftOf, gbp, dateText as shortDate, openBillingPortal } from './billing.js?v=20261218z';
+import { sendPasswordEmail } from './mail.js?v=20261218z';
+import { openEmailChange } from './email-change.js?v=20261218z';
+import { loadAllowance, allowanceHtml } from './ai-allowance.js?v=20261218z';
+import { logEvent } from './log.js?v=20261218z';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const ROLE = { admin: 'Admin', teacher: 'Teacher', parent: 'Parent', student: 'Student' };
@@ -287,7 +287,7 @@ export function openAccountSettings({ user, profile = {}, view = '', tab = 'you'
 // Are friend's codes switched on (Admin → Friend's codes)? The menu's
 // "Share Lobe Limpet" and the Plan tab's pointer only show while they are.
 export async function shareIsLive() {
-  const { getReferralSettings, referralsLive } = await import('./referral.js?v=20261218y');
+  const { getReferralSettings, referralsLive } = await import('./referral.js?v=20261218z');
   return referralsLive(await getReferralSettings());
 }
 
@@ -328,7 +328,7 @@ export function openShareWindow({ user } = {}) {
 // Made the first time it's shown. Phase 1: no reward, just a discount for them.
 async function fillShare(user, el) {
   if (!el || user.isPreview) return false;
-  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage, SHARE_KINDS, DEFAULT_SHARE_TEXTS } = await import('./referral.js?v=20261218y');
+  const { getReferralSettings, referralsLive, myCode, shareLink, demoLink, shareMessage, SHARE_KINDS, DEFAULT_SHARE_TEXTS } = await import('./referral.js?v=20261218z');
   const settings = await getReferralSettings();
   if (!referralsLive(settings)) return false;
   const r = await myCode();
