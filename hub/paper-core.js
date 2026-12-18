@@ -11,9 +11,9 @@
 // The page is opened in its own window to print (see paper.js).
 // ============================================================
 
-import { marksOf } from './question-marks.js?v=20261218n';
-import { chartHtml, CHART_CSS } from './q-chart.js?v=20261218n';
-import { BRAND_MARK } from './brand-mark.js?v=20261218n';
+import { marksOf } from './question-marks.js?v=20261218o';
+import { chartHtml, CHART_CSS } from './q-chart.js?v=20261218o';
+import { BRAND_MARK } from './brand-mark.js?v=20261218o';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
