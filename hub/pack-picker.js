@@ -122,7 +122,8 @@ export function pickerHtml({ mine = [], official = [], item, mineTitle = 'My pac
     <div class="pp-none" hidden>No packs match. Try another level, board or word.</div></div>`;
 }
 
-export function wirePicker(container) {
+// opts.level: a level (or list of levels, first one present wins) to start filtered to
+export function wirePicker(container, opts = {}) {
   const root = container?.querySelector?.('.pack-picker') || container;
   if (!root) return;
   const st = { level: '', board: '', q: '' };
@@ -176,5 +177,7 @@ export function wirePicker(container) {
   root.addEventListener('change', e => { if (e.target.matches?.('input[type="checkbox"]')) apply(); });
   // Start with ticked subjects open, the rest folded
   root.querySelectorAll('[data-pp-fold]').forEach(d => { if (d.querySelector('input:checked')) d.open = true; });
+  const want = [].concat(opts.level || []).find(l => root.querySelector(`[data-pp-level="${CSS.escape(l)}"]`));
+  if (want) { st.level = want; root.querySelectorAll('[data-pp-level]').forEach(x => x.classList.toggle('on', x.dataset.ppLevel === want)); }
   apply();
 }
