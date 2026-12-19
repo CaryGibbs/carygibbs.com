@@ -14,8 +14,8 @@
 // picHtml(pic, { small }) returns safe HTML, or '' for anything it doesn't know.
 // The Worker checks the same list (chPic in ai-proxy.js), so the two must match.
 // ============================================================
-import { MAP_META } from './map-meta.js?v=20261219a';
-import { chartSvg } from './q-chart.js?v=20261219a';
+import { MAP_META } from './map-meta.js?v=20261219b';
+import { chartSvg } from './q-chart.js?v=20261219b';
 
 const CODE = /^[a-z]{2}(-[a-z]{3})?$/;
 const n = (v, lo, hi) => { const x = Number(v); return Number.isFinite(x) && x >= lo && x <= hi ? x : null; };
@@ -97,6 +97,10 @@ export const SIGNS = {
   'other-danger': ['Other danger (a plate says what)', () => S(tri(`<rect x="92" y="78" width="16" height="50" rx="3" fill="${K}"/><circle cx="100" cy="144" r="9" fill="${K}"/>`))],
 };
 
+// Road signs are drawn here, not official artwork, so each one must be checked against the
+// Highway Code before it's used anywhere students see it. Only these codes are used (picture
+// rounds, AI questions); the Worker's CH_SIGNS_OK must match. Empty until Cary has checked them.
+export const SIGNS_CHECKED = [];
 export const HAZARDS = { ghs01: 'Explosive', ghs02: 'Flammable', ghs03: 'Oxidising', ghs04: 'Gas under pressure', ghs05: 'Corrosive',
   ghs06: 'Acute toxicity (toxic)', ghs07: 'Harmful or irritant (health hazard)', ghs08: 'Serious health hazard', ghs09: 'Hazardous to the environment' };
 
@@ -135,7 +139,7 @@ function worldMap(c) {
   const sw = (vw / 1000 * 1.6).toFixed(2), small = Math.min(w, h) < 8;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vx.toFixed(0)} ${vy.toFixed(0)} ${vw.toFixed(0)} ${H.toFixed(0)}" class="pic-svg pic-map">` +
     `<rect x="0" y="0" width="1000" height="520" fill="#9fd3e6"/>` +
-    `<use href="assets/maps/world.svg#all" fill="#e9e2cf" stroke="#7a8c8f" stroke-width="${sw}"/>` +
+    `<use href="assets/maps/world.svg#land" fill="#e9e2cf" stroke="#7a8c8f" stroke-width="${sw}"/>` +
     `<use href="assets/maps/world.svg#${c}" fill="#ff7a59" stroke="#7a2b17" stroke-width="${sw}"/>` +
     (small ? `<circle cx="${cx}" cy="${cy}" r="${(vw / 1000 * 14).toFixed(1)}" fill="none" stroke="#c8102e" stroke-width="${(vw / 1000 * 4).toFixed(2)}"/>` : '') + `</svg>`;
 }
@@ -146,7 +150,7 @@ export function cleanPic(p) {
   const t = p.t, c = String(p.c || '').toLowerCase();
   if (t === 'flag' || t === 'outline' || t === 'map') return CODE.test(c) && (t === 'flag' || MAP_META[c]) ? { t, c } : null;
   if (t === 'hazard') return HAZARDS[c] ? { t, c } : null;
-  if (t === 'sign') return SIGNS[c] ? { t, c } : null;
+  if (t === 'sign') return SIGNS[c] && (SIGNS_CHECKED.includes(c) || p.preview === true) ? { t, c } : null;   // preview: the admin check sheet only
   if (t === 'clock') { const h = n(p.h, 1, 12), m = n(p.m, 0, 59); return h != null && m != null ? { t, h: Math.round(h), m: Math.round(m) } : null; }
   if (t === 'fraction') { const d = n(p.d, 1, 12), nu = n(p.n, 0, 12); return d != null && nu != null && nu <= d ? { t, n: Math.round(nu), d: Math.round(d), s: p.s === 'bar' ? 'bar' : 'pie' } : null; }
   if (t === 'element') { const z = n(p.z, 1, 118); return z != null ? { t, z: Math.round(z), hide: ['symbol', 'name', 'number'].includes(p.hide) ? p.hide : '' } : null; }

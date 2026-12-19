@@ -6,7 +6,7 @@
 // Turn off a challenge (the student can't turn it back on).
 // All through the Worker (challengeAdminList, challengeOff, challengeBoardFull).
 // ============================================================
-import { workerAction } from './ai.js?v=20261219a';
+import { workerAction } from './ai.js?v=20261219b';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
 
@@ -156,7 +156,7 @@ export async function loadChallengeAdmin(box, { showToast }) {
     if (b.dataset.a === 'reports') {
       if (more.dataset.v === 'reports') { more.innerHTML = ''; more.dataset.v = ''; return; }
       more.innerHTML = 'Loading…'; more.dataset.v = 'reports';
-      const WHY = { rude: 'Rude or offensive', unkind: 'About a real person or unkind', wrong: 'Wrong answers', other: 'Something else' };
+      const WHY = { rude: 'Rude or offensive', unkind: 'About a real person or unkind', wrong: 'Wrong answers', picture: 'Wrong or misleading picture', other: 'Something else' };
       try {
         const r = await workerAction('challengeReports', { code });
         more.innerHTML = `<ul style="font-size:0.85rem;margin:0">${r.rows.map(x => `<li>${esc(WHY[x.why] || x.why)} · ${when(x.at)}</li>`).join('')}</ul>

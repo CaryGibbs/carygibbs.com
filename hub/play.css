@@ -154,3 +154,13 @@ body[data-theme="christmas"] .p-top { border-bottom: 3px dashed rgba(229,72,77,0
 .p-snow i { position: absolute; top: -10px; border-radius: 50%; background: #fff; animation: psnow linear infinite; }
 @keyframes psnow { to { transform: translate3d(30px, 105vh, 0); } }
 @media (prefers-reduced-motion: reduce) { .p-snow { display: none; } }
+/* Picture rounds (pictures.html) */
+.p-dip { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; font: inherit; color: var(--p-text); cursor: pointer; background: linear-gradient(135deg, rgba(255,122,89,0.22), rgba(95,214,192,0.14)); border-color: var(--p-coral); }
+.p-dip b { font: 800 1.15rem 'Plus Jakarta Sans', 'Inter', sans-serif; }
+.p-dip-k { font-size: 0.72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--p-coral2); }
+.p-sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.p-set { display: flex; flex-direction: column; gap: 3px; text-align: left; font: inherit; color: var(--p-text); background: var(--p-card); border: 1px solid var(--p-line); border-radius: 16px; padding: 14px; cursor: pointer; }
+.p-set:hover { border-color: var(--p-sea); }
+.p-set b { font-size: 0.98rem; }
+.p-set-ic { font-size: 1.6rem; line-height: 1; margin-bottom: 4px; }
+.p-set-best { font-size: 0.75rem; font-weight: 700; color: var(--p-sea); min-height: 1em; }

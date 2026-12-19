@@ -1,5 +1,6 @@
-import { themeFor, applyTheme, heroArt, artImage, lookOf } from './play-themes.js?v=20261219a';
-import { picHtml, picSrc, picOf } from './pics.js?v=20261219a';
+import { themeFor, applyTheme, heroArt, artImage, lookOf } from './play-themes.js?v=20261219b';
+import { picHtml, picSrc, picOf } from './pics.js?v=20261219b';
+import { setForTopic, SETS } from './rounds.js?v=20261219b';
 // ============================================================
 // LOBE LIMPET PLAY: challenges and trivia, no account needed
 // (project doc claude/trivia-section.md)
@@ -63,7 +64,7 @@ function idToken() {
   if (!tokenP) tokenP = (async () => {
     try {
       const [{ auth }, { onAuthStateChanged }] = await Promise.all([
-        import('./firebase-config.js?v=20261219a'),
+        import('./firebase-config.js?v=20261219b'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'),
       ]);
       const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); setTimeout(() => res(null), 4000); });
@@ -302,6 +303,7 @@ function finish() {
       </div>
     </div>
     ${joinCard(score, N)}
+    ${keepGoing()}
     <button type="button" class="p-btn p-btn-alt p-btn-wide" id="p-again">Play again</button>
     ${reportLink()}`;
 
@@ -380,6 +382,18 @@ function drawBoard(b, N) {
 }
 
 // ── Into Lobe Limpet: one clear step ────────────────────────
+// Liked it? More to play. Picture rounds are made by code (free, always right); a topic with no
+// picture set sends signed-in players to make round 2 themselves (no AI is spent on anonymous players)
+function keepGoing() {
+  if (official) return '';
+  const set = setForTopic(`${C.title} ${C.topic || ''}`);
+  if (set) return `<div class="p-card"><h2>Keep going</h2><p class="p-small" style="margin:0 0 10px">More ${esc(SETS[set].title.toLowerCase())}, as many rounds as you like.</p>
+    <a class="p-btn p-btn-main p-btn-wide" href="pictures.html?set=${set}&mode=round">Play 10 more</a></div>`;
+  if (likelyIn) return `<div class="p-card"><h2>Want another round?</h2><p class="p-small" style="margin:0 0 10px">Make round 2 on ${esc(C.topic || C.title)} and send it back to ${esc(C.by || 'them')}.</p>
+    <a class="p-btn p-btn-main p-btn-wide" href="challenge.html?topic=${encodeURIComponent(C.topic || C.title)}">Make round 2</a></div>`;
+  return `<div class="p-card"><h2>Want more?</h2><p class="p-small" style="margin:0 0 10px">Try the picture rounds: flags, maps, symbols and more. Free, as many as you like.</p>
+    <a class="p-btn p-btn-alt p-btn-wide" href="pictures.html">Picture rounds</a></div>`;
+}
 function joinCard(score, N) {
   if (likelyIn && fromLeague) {
     return `<div class="p-card p-join"><h2>How did your league do?</h2>
@@ -420,7 +434,7 @@ function wireReport() {
     if (store.get('ll_reported_' + C.code, '')) return toast("Thanks, you've already reported this one");
     const box = document.getElementById('p-report-box');
     box.innerHTML = `<div class="p-card"><h2>What's wrong?</h2><div class="p-ideas">
-      ${[['rude', 'Rude or offensive'], ['unkind', 'About a real person or unkind'], ['wrong', 'Wrong answers'], ['other', 'Something else']].map(([k, t]) => `<button type="button" class="p-idea" data-why="${k}">${t}</button>`).join('')}</div></div>`;
+      ${[['rude', 'Rude or offensive'], ['unkind', 'About a real person or unkind'], ['wrong', 'Wrong answers'], ...(C.questions.some(q => picOf(q)) ? [['picture', 'Wrong or misleading picture']] : []), ['other', 'Something else']].map(([k, t]) => `<button type="button" class="p-idea" data-why="${k}">${t}</button>`).join('')}</div></div>`;
     box.querySelectorAll('[data-why]').forEach(b => b.addEventListener('click', async () => {
       box.innerHTML = '<div class="p-spin" aria-label="Sending"></div>';
       try { await api('challengeReport', { code: C.code, device: DEVICE, why: b.dataset.why }); store.set('ll_reported_' + C.code, '1'); box.innerHTML = '<p class="p-small" style="text-align:center">Thanks. We\'ll take a look.</p>'; }

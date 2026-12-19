@@ -5485,10 +5485,14 @@ const CH_REV_PER_DAY = 20;                          // challenges from revision 
 //   flag (assets/flags, flag-icons MIT), outline + map (assets/maps, Natural Earth),
 //   hazard (assets/hazards, GHS), sign (UK road signs drawn in pics.js), clock, fraction,
 //   element (periodic table tile), chart (any q-chart.js drawing type).
-const CH_FLAGS = Object.fromEntries('ad:Andorra|ae:United Arab Emirates|af:Afghanistan|ag:Antigua and Barbuda|ai:Anguilla|al:Albania|am:Armenia|ao:Angola|aq:Antarctica|ar:Argentina|as:American Samoa|at:Austria|au:Australia|aw:Aruba|ax:Aland Islands|az:Azerbaijan|ba:Bosnia and Herzegovina|bb:Barbados|bd:Bangladesh|be:Belgium|bf:Burkina Faso|bg:Bulgaria|bh:Bahrain|bi:Burundi|bj:Benin|bl:Saint Barthélemy|bm:Bermuda|bn:Brunei Darussalam|bo:Bolivia|bq:Bonaire, Sint Eustatius and Saba|br:Brazil|bs:Bahamas|bt:Bhutan|bv:Bouvet Island|bw:Botswana|by:Belarus|bz:Belize|ca:Canada|cc:Cocos (Keeling) Islands|cd:Democratic Republic of the Congo|cf:Central African Republic|cg:Republic of the Congo|ch:Switzerland|ci:Côte d\'Ivoire|ck:Cook Islands|cl:Chile|cm:Cameroon|cn:China|co:Colombia|cr:Costa Rica|cu:Cuba|cv:Cabo Verde|cw:Curaçao|cx:Christmas Island|cy:Cyprus|cz:Czechia|de:Germany|dj:Djibouti|dk:Denmark|dm:Dominica|do:Dominican Republic|dz:Algeria|ec:Ecuador|ee:Estonia|eg:Egypt|eh:Western Sahara|er:Eritrea|es:Spain|et:Ethiopia|eu:European Union|fi:Finland|fj:Fiji|fk:Falkland Islands|fm:Federated States of Micronesia|fo:Faroe Islands|fr:France|ga:Gabon|gb:United Kingdom|gb-eng:England|gb-sct:Scotland|gb-wls:Wales|gd:Grenada|ge:Georgia|gf:French Guiana|gg:Guernsey|gh:Ghana|gi:Gibraltar|gl:Greenland|gm:Gambia|gn:Guinea|gp:Guadeloupe|gq:Equatorial Guinea|gr:Greece|gs:South Georgia and the South Sandwich Islands|gt:Guatemala|gu:Guam|gw:Guinea-Bissau|gy:Guyana|hk:Hong Kong|hm:Heard Island and McDonald Islands|hn:Honduras|hr:Croatia|ht:Haiti|hu:Hungary|id:Indonesia|ie:Ireland|il:Israel|im:Isle of Man|in:India|io:British Indian Ocean Territory|iq:Iraq|ir:Iran|is:Iceland|it:Italy|je:Jersey|jm:Jamaica|jo:Jordan|jp:Japan|ke:Kenya|kg:Kyrgyzstan|kh:Cambodia|ki:Kiribati|km:Comoros|kn:Saint Kitts and Nevis|kp:North Korea|kr:South Korea|kw:Kuwait|ky:Cayman Islands|kz:Kazakhstan|la:Laos|lb:Lebanon|lc:Saint Lucia|li:Liechtenstein|lk:Sri Lanka|lr:Liberia|ls:Lesotho|lt:Lithuania|lu:Luxembourg|lv:Latvia|ly:Libya|ma:Morocco|mc:Monaco|md:Moldova|me:Montenegro|mf:Saint Martin|mg:Madagascar|mh:Marshall Islands|mk:North Macedonia|ml:Mali|mm:Myanmar|mn:Mongolia|mo:Macau|mp:Northern Mariana Islands|mq:Martinique|mr:Mauritania|ms:Montserrat|mt:Malta|mu:Mauritius|mv:Maldives|mw:Malawi|mx:Mexico|my:Malaysia|mz:Mozambique|na:Namibia|nc:New Caledonia|ne:Niger|nf:Norfolk Island|ng:Nigeria|ni:Nicaragua|nl:Netherlands|no:Norway|np:Nepal|nr:Nauru|nu:Niue|nz:New Zealand|om:Oman|pa:Panama|pe:Peru|pf:French Polynesia|pg:Papua New Guinea|ph:Philippines|pk:Pakistan|pl:Poland|pm:Saint Pierre and Miquelon|pn:Pitcairn|pr:Puerto Rico|ps:Palestine|pt:Portugal|pw:Palau|py:Paraguay|qa:Qatar|re:Réunion|ro:Romania|rs:Serbia|ru:Russia|rw:Rwanda|sa:Saudi Arabia|sb:Solomon Islands|sc:Seychelles|sd:Sudan|se:Sweden|sg:Singapore|sh:Saint Helena, Ascension and Tristan da Cunha|si:Slovenia|sj:Svalbard and Jan Mayen|sk:Slovakia|sl:Sierra Leone|sm:San Marino|sn:Senegal|so:Somalia|sr:Suriname|ss:South Sudan|st:Sao Tome and Principe|sv:El Salvador|sx:Sint Maarten|sy:Syria|sz:Eswatini|tc:Turks and Caicos Islands|td:Chad|tf:French Southern Territories|tg:Togo|th:Thailand|tj:Tajikistan|tk:Tokelau|tl:Timor-Leste|tm:Turkmenistan|tn:Tunisia|to:Tonga|tr:Turkey|tt:Trinidad and Tobago|tv:Tuvalu|tw:Taiwan|tz:Tanzania|ua:Ukraine|ug:Uganda|um:United States Minor Outlying Islands|un:United Nations|us:United States|uy:Uruguay|uz:Uzbekistan|va:Vatican City|vc:Saint Vincent and the Grenadines|ve:Venezuela|vg:British Virgin Islands|vi:US Virgin Islands|vn:Vietnam|vu:Vanuatu|wf:Wallis and Futuna|ws:Samoa|ye:Yemen|yt:Mayotte|za:South Africa|zm:Zambia|zw:Zimbabwe'.split('|').map(x => x.split(':')));
-const CH_MAPS = new Set('ad,ae,af,ag,ai,al,am,ao,aq,ar,as,at,au,aw,ax,az,ba,bb,bd,be,bf,bg,bh,bi,bj,bl,bm,bn,bo,br,bs,bt,bw,by,bz,ca,cd,cf,cg,ch,ci,ck,cl,cm,cn,co,cr,cu,cv,cw,cy,cz,de,dj,dk,dm,do,dz,ec,ee,eg,eh,er,es,et,fi,fj,fk,fm,fo,fr,ga,gb,gd,ge,gg,gh,gl,gm,gn,gq,gr,gs,gt,gu,gw,gy,hk,hm,hn,hr,ht,hu,id,ie,il,im,in,io,iq,ir,is,it,je,jm,jo,jp,ke,kg,kh,ki,km,kn,kp,kr,kw,ky,kz,la,lb,lc,li,lk,lr,ls,lt,lu,lv,ly,ma,mc,md,me,mf,mg,mh,mk,ml,mm,mn,mo,mp,mr,ms,mt,mu,mv,mw,mx,my,mz,na,nc,ne,nf,ng,ni,nl,no,np,nr,nu,nz,om,pa,pe,pf,pg,ph,pk,pl,pm,pn,pr,ps,pt,pw,py,qa,ro,rs,ru,rw,sa,sb,sc,sd,se,sg,sh,si,sk,sl,sm,sn,so,sr,ss,st,sv,sx,sy,sz,tc,td,tf,tg,th,tj,tl,tm,tn,to,tr,tt,tw,tz,ua,ug,us,uy,uz,va,vc,ve,vg,vi,vn,vu,wf,ws,ye,za,zm,zw'.split(','));
+const CH_FLAGS = Object.fromEntries('ad:Andorra|ae:United Arab Emirates|af:Afghanistan|ag:Antigua and Barbuda|ai:Anguilla|al:Albania|am:Armenia|ao:Angola|aq:Antarctica|ar:Argentina|as:American Samoa|at:Austria|au:Australia|aw:Aruba|ax:Aland Islands|az:Azerbaijan|ba:Bosnia and Herzegovina|bb:Barbados|bd:Bangladesh|be:Belgium|bf:Burkina Faso|bg:Bulgaria|bh:Bahrain|bi:Burundi|bj:Benin|bl:Saint Barthélemy|bm:Bermuda|bn:Brunei|bo:Bolivia|bq:Bonaire, Sint Eustatius and Saba|br:Brazil|bs:Bahamas|bt:Bhutan|bv:Bouvet Island|bw:Botswana|by:Belarus|bz:Belize|ca:Canada|cc:Cocos (Keeling) Islands|cd:Democratic Republic of the Congo|cf:Central African Republic|cg:Republic of the Congo|ch:Switzerland|ci:Côte d\'Ivoire|ck:Cook Islands|cl:Chile|cm:Cameroon|cn:China|co:Colombia|cr:Costa Rica|cu:Cuba|cv:Cabo Verde|cw:Curaçao|cx:Christmas Island|cy:Cyprus|cz:Czechia|de:Germany|dj:Djibouti|dk:Denmark|dm:Dominica|do:Dominican Republic|dz:Algeria|ec:Ecuador|ee:Estonia|eg:Egypt|eh:Western Sahara|er:Eritrea|es:Spain|et:Ethiopia|eu:European Union|fi:Finland|fj:Fiji|fk:Falkland Islands|fm:Federated States of Micronesia|fo:Faroe Islands|fr:France|ga:Gabon|gb:United Kingdom|gb-eng:England|gb-sct:Scotland|gb-wls:Wales|gd:Grenada|ge:Georgia|gf:French Guiana|gg:Guernsey|gh:Ghana|gi:Gibraltar|gl:Greenland|gm:Gambia|gn:Guinea|gp:Guadeloupe|gq:Equatorial Guinea|gr:Greece|gs:South Georgia and the South Sandwich Islands|gt:Guatemala|gu:Guam|gw:Guinea-Bissau|gy:Guyana|hk:Hong Kong|hm:Heard Island and McDonald Islands|hn:Honduras|hr:Croatia|ht:Haiti|hu:Hungary|id:Indonesia|ie:Ireland|il:Israel|im:Isle of Man|in:India|io:British Indian Ocean Territory|iq:Iraq|ir:Iran|is:Iceland|it:Italy|je:Jersey|jm:Jamaica|jo:Jordan|jp:Japan|ke:Kenya|kg:Kyrgyzstan|kh:Cambodia|ki:Kiribati|km:Comoros|kn:Saint Kitts and Nevis|kp:North Korea|kr:South Korea|kw:Kuwait|ky:Cayman Islands|kz:Kazakhstan|la:Laos|lb:Lebanon|lc:Saint Lucia|li:Liechtenstein|lk:Sri Lanka|lr:Liberia|ls:Lesotho|lt:Lithuania|lu:Luxembourg|lv:Latvia|ly:Libya|ma:Morocco|mc:Monaco|md:Moldova|me:Montenegro|mf:Saint Martin|mg:Madagascar|mh:Marshall Islands|mk:North Macedonia|ml:Mali|mm:Myanmar|mn:Mongolia|mo:Macau|mp:Northern Mariana Islands|mq:Martinique|mr:Mauritania|ms:Montserrat|mt:Malta|mu:Mauritius|mv:Maldives|mw:Malawi|mx:Mexico|my:Malaysia|mz:Mozambique|na:Namibia|nc:New Caledonia|ne:Niger|nf:Norfolk Island|ng:Nigeria|ni:Nicaragua|nl:Netherlands|no:Norway|np:Nepal|nr:Nauru|nu:Niue|nz:New Zealand|om:Oman|pa:Panama|pe:Peru|pf:French Polynesia|pg:Papua New Guinea|ph:Philippines|pk:Pakistan|pl:Poland|pm:Saint Pierre and Miquelon|pn:Pitcairn|pr:Puerto Rico|ps:Palestine|pt:Portugal|pw:Palau|py:Paraguay|qa:Qatar|re:Réunion|ro:Romania|rs:Serbia|ru:Russia|rw:Rwanda|sa:Saudi Arabia|sb:Solomon Islands|sc:Seychelles|sd:Sudan|se:Sweden|sg:Singapore|sh:Saint Helena, Ascension and Tristan da Cunha|si:Slovenia|sj:Svalbard and Jan Mayen|sk:Slovakia|sl:Sierra Leone|sm:San Marino|sn:Senegal|so:Somalia|sr:Suriname|ss:South Sudan|st:Sao Tome and Principe|sv:El Salvador|sx:Sint Maarten|sy:Syria|sz:Eswatini|tc:Turks and Caicos Islands|td:Chad|tf:French Southern Territories|tg:Togo|th:Thailand|tj:Tajikistan|tk:Tokelau|tl:Timor-Leste|tm:Turkmenistan|tn:Tunisia|to:Tonga|tr:Turkey|tt:Trinidad and Tobago|tv:Tuvalu|tw:Taiwan|tz:Tanzania|ua:Ukraine|ug:Uganda|um:United States Minor Outlying Islands|un:United Nations|us:United States|uy:Uruguay|uz:Uzbekistan|va:Vatican City|vc:Saint Vincent and the Grenadines|ve:Venezuela|vg:British Virgin Islands|vi:US Virgin Islands|vn:Vietnam|vu:Vanuatu|wf:Wallis and Futuna|ws:Samoa|ye:Yemen|yt:Mayotte|za:South Africa|zm:Zambia|zw:Zimbabwe'.split('|').map(x => x.split(':')));
+const CH_MAPS = new Set('ad,ae,af,ag,al,ao,ar,at,au,ba,bb,bd,be,bf,bg,bh,bi,bj,bn,bo,br,bs,bw,by,bz,ca,cd,cf,cg,ch,ci,cl,cm,co,cr,cu,cv,cz,de,dj,dk,dm,do,dz,ec,ee,er,es,et,fi,fj,fm,fr,ga,gb,gd,gh,gm,gn,gq,gr,gt,gw,gy,hn,hr,ht,hu,id,ie,iq,ir,is,it,jm,ke,kh,ki,km,kn,kw,kz,la,lc,li,lk,lr,ls,lt,lu,lv,ly,mc,me,mg,mh,mk,ml,mm,mn,mr,mt,mu,mv,mw,mx,my,mz,na,ne,ng,ni,nl,no,nr,nz,om,pa,pe,pg,ph,pl,pt,pw,py,qa,ro,rw,sa,sb,sc,se,sg,si,sk,sl,sm,sn,sr,st,sv,sz,td,tg,th,tl,tm,tn,to,tr,tt,tz,ug,us,uy,vc,ve,vn,vu,ws,ye,za,zm,zw'.split(','));   // UN members with undisputed borders (map-meta.js)
 const CH_SIGNS = Object.fromEntries('speed-10:10 mph speed limit|speed-20:20 mph speed limit|speed-30:30 mph speed limit|speed-40:40 mph speed limit|speed-50:50 mph speed limit|speed-60:60 mph speed limit|speed-70:70 mph speed limit|nsl:National speed limit applies|stop:Stop and give way|give-way:Give way to traffic on the major road|no-entry:No entry for vehicular traffic|no-vehicles:No vehicles|no-right-turn:No right turn|no-left-turn:No left turn|no-u-turn:No U-turns|no-stopping:No stopping (clearway)|no-waiting:No waiting|ahead-only:Ahead only|turn-left-ahead:Turn left ahead|turn-right-ahead:Turn right ahead|keep-left:Keep left|keep-right:Keep right|mini-roundabout:Mini-roundabout (give way to traffic from the immediate right)|min-speed-30:Minimum speed 30 mph|end-min-speed:End of minimum speed|one-way:One-way traffic|crossroads:Crossroads|t-junction:T-junction|side-road-right:Side road on the right|side-road-left:Side road on the left|staggered-junction:Staggered junction|bend-right:Bend to the right|bend-left:Bend to the left|roundabout:Roundabout ahead|road-narrows-both:Road narrows on both sides|road-narrows-right:Road narrows on the right|road-narrows-left:Road narrows on the left|two-way-traffic:Two-way traffic straight ahead|traffic-signals:Traffic signals ahead|steep-hill-down:Steep hill downwards|steep-hill-up:Steep hill upwards|uneven-road:Uneven road|other-danger:Other danger (a plate says what)'.split('|').map(x => x.split(':')));
+// Road signs are drawn in pics.js, not official artwork: only signs Cary has checked against the
+// Highway Code can be used (must match SIGNS_CHECKED in pics.js)
+const CH_SIGNS_OK = new Set([]);
 const CH_HAZARDS = {"ghs01":"Explosive","ghs02":"Flammable","ghs03":"Oxidising","ghs04":"Gas under pressure","ghs05":"Corrosive","ghs06":"Acute toxicity (toxic)","ghs07":"Harmful or irritant (health hazard)","ghs08":"Serious health hazard","ghs09":"Hazardous to the environment"};
+const CH_ELEMENT_SYMBOLS = 'H,He,Li,Be,B,C,N,O,F,Ne,Na,Mg,Al,Si,P,S,Cl,Ar,K,Ca,Sc,Ti,V,Cr,Mn,Fe,Co,Ni,Cu,Zn,Ga,Ge,As,Se,Br,Kr,Rb,Sr,Y,Zr,Nb,Mo,Tc,Ru,Rh,Pd,Ag,Cd,In,Sn,Sb,Te,I,Xe,Cs,Ba,La,Ce,Pr,Nd,Pm,Sm,Eu,Gd,Tb,Dy,Ho,Er,Tm,Yb,Lu,Hf,Ta,W,Re,Os,Ir,Pt,Au,Hg,Tl,Pb,Bi,Po,At,Rn,Fr,Ra,Ac,Th,Pa,U,Np,Pu,Am,Cm,Bk,Cf,Es,Fm,Md,No,Lr,Rf,Db,Sg,Bh,Hs,Mt,Ds,Rg,Cn,Nh,Fl,Mc,Lv,Ts,Og'.split(',');
 const CH_ELEMENTS = 'Hydrogen,Helium,Lithium,Beryllium,Boron,Carbon,Nitrogen,Oxygen,Fluorine,Neon,Sodium,Magnesium,Aluminium,Silicon,Phosphorus,Sulfur,Chlorine,Argon,Potassium,Calcium,Scandium,Titanium,Vanadium,Chromium,Manganese,Iron,Cobalt,Nickel,Copper,Zinc,Gallium,Germanium,Arsenic,Selenium,Bromine,Krypton,Rubidium,Strontium,Yttrium,Zirconium,Niobium,Molybdenum,Technetium,Ruthenium,Rhodium,Palladium,Silver,Cadmium,Indium,Tin,Antimony,Tellurium,Iodine,Xenon,Caesium,Barium,Lanthanum,Cerium,Praseodymium,Neodymium,Promethium,Samarium,Europium,Gadolinium,Terbium,Dysprosium,Holmium,Erbium,Thulium,Ytterbium,Lutetium,Hafnium,Tantalum,Tungsten,Rhenium,Osmium,Iridium,Platinum,Gold,Mercury,Thallium,Lead,Bismuth,Polonium,Astatine,Radon,Francium,Radium,Actinium,Thorium,Protactinium,Uranium,Neptunium,Plutonium,Americium,Curium,Berkelium,Californium,Einsteinium,Fermium,Mendelevium,Nobelium,Lawrencium,Rutherfordium,Dubnium,Seaborgium,Bohrium,Hassium,Meitnerium,Darmstadtium,Roentgenium,Copernicium,Nihonium,Flerovium,Moscovium,Livermorium,Tennessine,Oganesson'.split(',');
 const CH_CHARTS = new Set(['bar', 'line', 'pie', 'pictogram', 'table', 'shape', 'rays', 'grid', 'cuboid', 'graph', 'econ', 'scatter', 'histogram', 'boxplot',
   'numberline', 'tree', 'venn', 'climate', 'pyramid', 'circle', 'vector', 'forces', 'energy', 'optics', 'circuit']);
@@ -5501,7 +5505,7 @@ function chPic(p, flag) {
   if (t === 'flag') return CH_FLAGS[c] ? { t, c } : null;
   if (t === 'outline' || t === 'map') return CH_MAPS.has(c) ? { t, c } : null;
   if (t === 'hazard') return CH_HAZARDS[c] ? { t, c } : null;
-  if (t === 'sign') return CH_SIGNS[c] ? { t, c } : null;
+  if (t === 'sign') return CH_SIGNS[c] && CH_SIGNS_OK.has(c) ? { t, c } : null;
   if (t === 'clock') { const h = chNum(p.h, 1, 12), m = chNum(p.m, 0, 59); return h != null && m != null ? { t, h, m } : null; }
   if (t === 'fraction') { const d = chNum(p.d, 1, 12), n = chNum(p.n, 0, 12); return d != null && n != null && n <= d ? { t, n, d, s: p.s === 'bar' ? 'bar' : 'pie' } : null; }
   if (t === 'element') { const z = chNum(p.z, 1, 118); return z != null ? { t, z, hide: ['symbol', 'name', 'number'].includes(p.hide) ? p.hide : '' } : null; }
@@ -5512,6 +5516,58 @@ function chPic(p, flag) {
     return json.length <= 8000 ? { t, chart: JSON.parse(json) } : null;
   }
   return null;
+}
+// Checks by code on AI-written picture questions (Dec 2026). The checker model can't see the
+// pictures, so anything we can test exactly, we test here. Returns a reason, or '' if it passes.
+const CH_LOOKALIKES = [['td', 'ro'], ['id', 'mc'], ['nl', 'lu'], ['ie', 'ci']];
+const CH_PLACE_ALIASES = { gb: ['uk', 'united kingdom', 'great britain', 'britain'], us: ['usa', 'united states', 'united states of america', 'america', 'us'],
+  'gb-eng': ['england'], 'gb-sct': ['scotland'], 'gb-wls': ['wales'], eu: ['european union', 'the european union', 'eu'], un: ['united nations', 'the united nations', 'un'],
+  cz: ['czechia', 'czech republic'], tr: ['turkey', 'turkiye', 'türkiye'], ci: ["cote d'ivoire", "côte d'ivoire", 'ivory coast'], va: ['vatican city', 'holy see', 'vatican'],
+  kr: ['south korea', 'korea'], kp: ['north korea'], mk: ['north macedonia', 'macedonia'], sz: ['eswatini', 'swaziland'], mm: ['myanmar', 'burma'],
+  cd: ['democratic republic of the congo', 'dr congo', 'drc'], cg: ['republic of the congo', 'congo'], cv: ['cabo verde', 'cape verde'], tl: ['timor-leste', 'east timor'],
+  bn: ['brunei'], la: ['laos'], ru: ['russia'], ir: ['iran'], sy: ['syria'], vn: ['vietnam', 'viet nam'], bo: ['bolivia'], ve: ['venezuela'], tz: ['tanzania'], md: ['moldova'],
+  fm: ['micronesia', 'federated states of micronesia'], ps: ['palestine'], gm: ['gambia', 'the gambia'], bs: ['bahamas', 'the bahamas'], nl: ['netherlands', 'the netherlands', 'holland'] };
+const chNorm = x => String(x || '').toLowerCase().normalize('NFKC').replace(/^the\s+/, '').replace(/[^a-z\u00e0-\u00ff' -]/g, '').replace(/\s+/g, ' ').trim();
+const chPlaceIs = (c, text) => { const t = chNorm(text); return t === chNorm(CH_FLAGS[c]) || (CH_PLACE_ALIASES[c] || []).some(a => chNorm(a) === t); };
+const chPlaceOf = text => Object.keys(CH_FLAGS).find(c => chPlaceIs(c, text)) || '';
+function chPicProblem(q) {
+  const p = q.pic; if (!p) return '';
+  const text = String(q.q || '').toLowerCase(), right = q.opts[q.a];
+  // Nothing you can just read or count off the picture (except where reading it is the skill)
+  if (['flag', 'outline', 'map', 'sign', 'hazard'].includes(p.t) && /how many|what colou?r|which colou?r|what number|what shape|how much of|what percentage|what is written|what does it say|what word/.test(text)) return 'answer can be read off the picture';
+  if (['flag', 'outline', 'map'].includes(p.t)) {
+    // Asking which place it is: the marked answer must be the place shown, and no other option may be the same place
+    if (/which (country|nation|place|part of the uk|organi[sz]ation)|whose flag|what country|name (the|this) country|where is this|this (flag|shape|outline|country) (is|belongs)/.test(text)) {
+      if (!chPlaceIs(p.c, right)) return `the marked answer isn't ${CH_FLAGS[p.c]}`;
+      if (q.opts.some((o, k) => k !== q.a && chPlaceIs(p.c, o))) return 'two options are the same place';
+    }
+    // Look-alike flags side by side can't be told apart
+    if (p.t === 'flag') { const cs = q.opts.map(chPlaceOf); if (CH_LOOKALIKES.some(([x, y]) => cs.includes(x) && cs.includes(y))) return 'look-alike flags among the options'; }
+  }
+  if (p.t === 'clock' && /what time|time (is|does|on)|time shown/.test(text)) {
+    const want = [`${p.h}:${String(p.m).padStart(2, '0')}`, `${p.h}.${String(p.m).padStart(2, '0')}`];
+    const words = { 0: `${p.h} o'clock`, 15: `quarter past ${p.h}`, 30: `half past ${p.h}`, 45: `quarter to ${p.h % 12 + 1}` }[p.m];
+    const numW = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+    const ok = t => { t = String(t || '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/ ?(am|pm|a\.m\.|p\.m\.)$/, ''); const w = words && words.toLowerCase(); return want.some(x => t === x || t === '0' + x) || (w && (t === w || t === w.replace(/\d+/, d => numW[+d]))); };
+    if (!ok(right)) return "the marked time doesn't match the clock";
+    if (q.opts.some((o, k) => k !== q.a && ok(o))) return 'two options give the same time';
+  }
+  if (p.t === 'fraction' && /what fraction|fraction (is|of)|how much (is|of the)/.test(text)) {
+    const val = t => { const m = String(t).replace(/\s/g, '').match(/^(\d+)\/(\d+)$/); return m && +m[2] ? +m[1] / +m[2] : NaN; };
+    if (Math.abs(val(right) - p.n / p.d) > 1e-9) return "the marked fraction doesn't match the shading";
+    if (q.opts.some((o, k) => k !== q.a && Math.abs(val(o) - p.n / p.d) < 1e-9)) return 'two options are equal fractions';
+  }
+  if (p.t === 'element') {
+    const [want, hid] = p.hide === 'name' ? [CH_ELEMENTS[p.z - 1], /which element|what element|name (this|the) element/]
+      : p.hide === 'symbol' ? [CH_ELEMENT_SYMBOLS[p.z - 1], /symbol/] : p.hide === 'number' ? [String(p.z), /atomic number|proton number|what number/] : [null, null];
+    if (want && hid.test(text) && String(right).trim().toLowerCase() !== String(want).toLowerCase()) return `the marked answer isn't ${want}`;
+    if (!p.hide && /which element|what element|symbol|atomic number|proton number/.test(text)) return 'nothing is hidden, so the answer is on the tile';
+  }
+  if (p.t === 'hazard' && /what does|which hazard|what hazard|meaning|mean/.test(text)) {
+    const words = { ghs01: /explos/, ghs02: /flammab/, ghs03: /oxidi[sz]/, ghs04: /gas|pressur/, ghs05: /corros/, ghs06: /toxic|poison/, ghs07: /harmful|irritant/, ghs08: /serious health|health hazard/, ghs09: /environment/ }[p.c];
+    if (words && !words.test(chNorm(right))) return `the marked answer doesn't match the ${CH_HAZARDS[p.c]} symbol`;
+  }
+  return '';
 }
 // What a picture shows, in words: for the answer checker and the maker's check screen
 function chPicText(p) {
@@ -5596,8 +5652,7 @@ If it is OK, write exactly 10 questions:
 Pictures: a question can show one picture by adding "pic". Only these exist (anything else is dropped):
 - {"t":"flag","c":"np"}  a country's flag. c is the lowercase ISO 3166-1 alpha-2 code, or "gb-eng", "gb-sct", "gb-wls", "eu", "un".
 - {"t":"outline","c":"it"}  the outline shape of a country (ISO code). {"t":"map","c":"it"}  a world map zoomed in with that country picked out.
-- {"t":"sign","c":"speed-30"}  a UK road sign. c is one of: speed-10 = 10 mph speed limit, speed-20 = 20 mph speed limit, speed-30 = 30 mph speed limit, speed-40 = 40 mph speed limit, speed-50 = 50 mph speed limit, speed-60 = 60 mph speed limit, speed-70 = 70 mph speed limit, nsl = National speed limit applies, stop = Stop and give way, give-way = Give way to traffic on the major road, no-entry = No entry for vehicular traffic, no-vehicles = No vehicles, no-right-turn = No right turn, no-left-turn = No left turn, no-u-turn = No U-turns, no-stopping = No stopping (clearway), no-waiting = No waiting, ahead-only = Ahead only, turn-left-ahead = Turn left ahead, turn-right-ahead = Turn right ahead, keep-left = Keep left, keep-right = Keep right, mini-roundabout = Mini-roundabout (give way to traffic from the immediate right), min-speed-30 = Minimum speed 30 mph, end-min-speed = End of minimum speed, one-way = One-way traffic, crossroads = Crossroads, t-junction = T-junction, side-road-right = Side road on the right, side-road-left = Side road on the left, staggered-junction = Staggered junction, bend-right = Bend to the right, bend-left = Bend to the left, roundabout = Roundabout ahead, road-narrows-both = Road narrows on both sides, road-narrows-right = Road narrows on the right, road-narrows-left = Road narrows on the left, two-way-traffic = Two-way traffic straight ahead, traffic-signals = Traffic signals ahead, steep-hill-down = Steep hill downwards, steep-hill-up = Steep hill upwards, uneven-road = Uneven road, other-danger = Other danger (a plate says what).
-- {"t":"hazard","c":"ghs02"}  a GHS hazard symbol: ghs01 explosive, ghs02 flammable, ghs03 oxidising, ghs04 gas under pressure, ghs05 corrosive, ghs06 toxic, ghs07 harmful/irritant, ghs08 serious health hazard, ghs09 hazardous to the environment.
+${CH_SIGNS_OK.size ? `- {"t":"sign","c":"..."}  a UK road sign. c is one of: ${[...CH_SIGNS_OK].map(c => `${c} = ${CH_SIGNS[c]}`).join(', ')}.\n` : ''}- {"t":"hazard","c":"ghs02"}  a GHS hazard symbol: ghs01 explosive, ghs02 flammable, ghs03 oxidising, ghs04 gas under pressure, ghs05 corrosive, ghs06 toxic, ghs07 harmful/irritant, ghs08 serious health hazard, ghs09 hazardous to the environment.
 - {"t":"clock","h":3,"m":45}  an analogue clock (h 1 to 12, m 0 to 59).
 - {"t":"fraction","n":3,"d":8,"s":"pie"}  a circle ("pie") or bar ("bar") in d equal parts (2 to 12), n shaded.
 - {"t":"element","z":6,"hide":"symbol"}  a periodic table tile (atomic number z) showing number, symbol and name; hide one of "symbol", "name", "number" (or "" for none).
@@ -5686,6 +5741,9 @@ async function challengeMake(env, user, body) {
     return { ok: false, reason: chClean(w.json.reason, 200) || "That topic doesn't work for a challenge. Try something like a sport, band, film series, place or subject." };
   }
   let qs = chShape(w.json?.questions);
+  // Picture questions that fail a check by code are dropped before the checker model sees them
+  const picDropped = qs.filter(q => chPicProblem(q)).length;
+  qs = qs.filter(q => !chPicProblem(q));
   let flagged = [];
   if (qs.length) {
     // Picture questions are harder to check (does the picture give it away?), so they get the stronger model
@@ -5704,7 +5762,7 @@ async function challengeMake(env, user, body) {
   let code = '';
   for (let k = 0; k < 5 && !code; k++) { const c = chCode(); if (!(await fsGet(tok, `challenges/${c}`).catch(() => null))) code = c; }
   if (!code) throw oops(500, 'Please try again');
-  const rec = { code, title: chClean(w.json?.title, 50) || topic, topic, level, questions: qs, dropped: flagged.length,
+  const rec = { code, title: chClean(w.json?.title, 50) || topic, topic, level, questions: qs, dropped: flagged.length + picDropped,
     ownerUid: user.uid, ownerName: firstName(who.name).slice(0, 20) || 'A student', ownerFriend: who.friendCode || '',
     status: 'draft', active: true, adminOff: false, kind: 'student', plays: 0, players: 0, shares: 0, signups: 0,
     createdAt: Date.now(), model: CH_WRITE_MODEL };
@@ -5738,8 +5796,8 @@ async function challengeFromRevision(env, user, body) {
   for (const d of docs) {
     if (!d || d.deleted || d.binned || d.imageUrl) continue;
     // Charts are drawn from numbers on the play page, so they come across (pictures uploaded by people don't)
-    const pic = d.chart ? chPic({ t: 'chart', chart: d.chart }) : null;
-    if (d.chart && !pic) continue;
+    const pic = d.pic ? chPic(d.pic) : d.chart ? chPic({ t: 'chart', chart: d.chart }) : null;
+    if ((d.pic || d.chart) && !pic) continue;
     if ((d.options || []).some(o => o && o.chart)) continue;   // drawings as the answers: not in challenges yet
     const text = chClean(qTextOf(d), 200);
     if (!text) continue;
@@ -5897,7 +5955,7 @@ async function challengeShare(env, request, body) {
 
 // Someone flagged a challenge (anyone playing can). One report per browser; three from
 // different connections pause it (adminOff + held) until an admin looks and allows it again.
-const CH_REPORT_WHY = ['rude', 'unkind', 'wrong', 'other'];
+const CH_REPORT_WHY = ['rude', 'unkind', 'wrong', 'picture', 'other'];
 const CH_HOLD_AT = 3;
 async function challengeReport(env, request, body, origin) {
   const code = String(body.code || '').toUpperCase(), device = String(body.device || ''), why = CH_REPORT_WHY.includes(body.why) ? body.why : 'other';
@@ -5920,7 +5978,7 @@ async function challengeReport(env, request, body, origin) {
   }
   // Tell admin@ about every report (at most 10 emails per challenge), and always when one is paused
   if (env.RESEND_API_KEY && (paused || all.length <= 10)) {
-    const WHY = { rude: 'Rude or offensive', unkind: 'About a real person or unkind', wrong: 'Wrong answers', other: 'Something else' };
+    const WHY = { rude: 'Rude or offensive', unkind: 'About a real person or unkind', wrong: 'Wrong answers', picture: 'Wrong or misleading picture', other: 'Something else' };
     const tally = CH_REPORT_WHY.map(k => [WHY[k], all.filter(r => r.why === k).length]).filter(([, n]) => n).map(([t, n]) => `${t}: ${n}`).join('<br>');
     const parts = {
       heading: paused ? `Challenge paused after reports: ${c.title}` : `Challenge reported: ${c.title}`,
