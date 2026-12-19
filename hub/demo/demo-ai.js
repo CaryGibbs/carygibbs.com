@@ -330,4 +330,106 @@
     if (/writing revision notes for a student/.test(p) && /\nContent:\n/.test(p)) return sheetNotes(p);
     return null;
   };
+
+  // ── "Show me how" (action 'hint'): three steps made from the question itself ──
+  // The app writes and checks hints for each question. Here they come from the
+  // question's own answer, explanation and the topic's notes, so they are always
+  // right, and the first step is labelled as a demo example.
+  function demoDoc(path) {
+    try { var j = JSON.parse(sessionStorage.getItem('lldemo:fs') || '{}'); if (path in j) return j[path]; } catch (e) { /* no tab store */ }
+    return (window.__DEMO || {})[path];
+  }
+  function findQuestion(b) {
+    var base = 'content/' + b.p + '/subjects/' + b.s + '/topics/' + b.t;
+    var q = demoDoc(base + '/questions/' + b.q);
+    if (!q) {
+      var all = Object.assign({}, window.__DEMO || {});
+      try { Object.assign(all, JSON.parse(sessionStorage.getItem('lldemo:fs') || '{}')); } catch (e) { /* none */ }
+      var end = '/questions/' + b.q;
+      for (var k in all) if (all[k] && k.slice(-end.length) === end) { q = all[k]; base = k.slice(0, -end.length).replace(/\/questions$/, ''); break; }
+    }
+    return q ? { q: q, topic: demoDoc(base) || {} } : null;
+  }
+  var HSTOP = /^(the|and|for|with|from|that|this|which|what|when|where|why|how|are|was|were|has|have|had|its|into|than|then|they|them|their|there|these|those|does|did|can|could|would|should|will|not|but|you|your|about|each|some|more|most|also|only|just|very|use|used|uses)$/;
+  function hWords(x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(function (w) { return w.length >= 3 && !HSTOP.test(w); }).map(function (w) { return w.length > 4 && /s$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w; }); }
+  function topicNotes(topic) {
+    var out = [];
+    (topic.keyPoints || []).forEach(function (k) {
+      if (k && Array.isArray(k.points)) k.points.forEach(function (p) { if (p && p.term && p.explanation) out.push({ term: p.term, text: p.explanation }); });
+      else if (k && k.term && k.explanation) out.push({ term: k.term, text: k.explanation });
+    });
+    (topic.cards || []).forEach(function (c) { if (c && c.term && c.definition) out.push({ term: c.term, text: c.definition }); });
+    return out;
+  }
+  function qText(q) { return q.type === 'fill' ? String(q.sentence || q.question || '') : String(q.question || ''); }
+  function rightText(q) {
+    if (q.type === 'mcq') { var o = (q.options || []).filter(function (x) { return x && x.correct; })[0]; return o ? String(o.text) : ''; }
+    return String(q.answer == null ? '' : q.answer);
+  }
+  // The note that best fits the question, or null. A note counts only when
+  // every word of its name is in the question, and at least one of those
+  // words is one that few of the topic's notes share (not "cell" in Cell
+  // biology), so an unrelated note is never shown.
+  function bestNote(q, topic) {
+    var notes = topicNotes(topic), want = hWords(qText(q));
+    if (!notes.length || !want.length) return null;
+    var df = {};
+    notes.forEach(function (n) { hWords(n.term + ' ' + n.text).filter(function (w, i, a) { return a.indexOf(w) === i; }).forEach(function (w) { df[w] = (df[w] || 0) + 1; }); });
+    var rare = function (w) { return notes.length < 6 || df[w] / notes.length < 0.25; };
+    var best = null, score = 0;
+    notes.forEach(function (n) {
+      var tw = hWords(n.term);
+      if (!tw.length || !tw.every(function (w) { return want.indexOf(w) >= 0; }) || !tw.some(rare)) return;
+      var hit = tw.filter(rare).length;
+      var have = hWords(n.text), sc = hit * 3;
+      want.forEach(function (w) { if (rare(w) && have.indexOf(w) >= 0) sc++; });
+      if (sc > score) { score = sc; best = n; }
+    });
+    return best ? { term: String(best.term).slice(0, 200), text: String(best.text).slice(0, 600) } : null;
+  }
+  // Would showing the note with step 1 give the answer away? Then it goes with step 3.
+  function noteGives(q, note) {
+    var inNote = hWords(note.term + ' ' + note.text), ans = rightText(q);
+    var squash = function (x) { return String(x || '').toLowerCase().replace(/[\s.,;:'"()\u2018\u2019\u201c\u201d-]+/g, ''); };
+    var noteSq = squash(note.term + ' ' + note.text);
+    if (squash(ans).length >= 2 && noteSq.indexOf(squash(ans)) >= 0) return true;
+    // Short answers like "g/s or cm³/s" or "17": most of their parts are in the note
+    var parts = ans.toLowerCase().split(/\s+/).filter(function (x) { return x && !/^(or|and|the|a|an|of|to|in)$/.test(x); }).map(squash).filter(Boolean);
+    if (parts.length && parts.filter(function (x) { return noteSq.indexOf(x) >= 0; }).length / parts.length >= 0.75) return true;
+    if (q.type === 'mcq') { var w = hWords(ans); return w.length > 0 && w.filter(function (x) { return inNote.indexOf(x) >= 0; }).length / w.length >= 0.6; }
+    var a = ans.toLowerCase().trim();
+    return a.length >= 3 && (' ' + (note.term + ' ' + note.text).toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ').indexOf(' ' + a.replace(/[^a-z0-9]+/g, ' ').trim() + ' ') >= 0;
+  }
+  function sentenceEnd(x) { x = String(x || '').trim(); return x && !/[.!?]$/.test(x) ? x + '.' : x; }
+  window.LLDemoHint = function (body) {
+    var f = findQuestion(body || {});
+    if (!f) return null;
+    var q = f.q, ans = rightText(q);
+    if (!ans && q.type !== 'method') return null;
+    var note = bestNote(q, f.topic);
+    if (note) note.at = noteGives(q, note) ? 3 : 1;
+    var lead = 'Demo example: ';
+    var s1 = note && note.at === 1
+      ? lead + 'start with what you know about \u201c' + note.term + '\u201d, then read the question again and pick out exactly what it asks for.'
+      : lead + 'read the question again and pick out exactly what it asks for. Before you look at any answers, think what you know about this.';
+    var s2, s3;
+    if (q.type === 'mcq') {
+      var left = (q.options || []).length - 1 - (body.chosen ? 1 : 0);
+      s2 = 'Go through the options one at a time and rule out any that don\u2019t fit' + (body.chosen && left > 0 ? ': you can already rule out \u201c' + body.chosen + '\u201d, which leaves ' + (left + 1) + '.' : '.');
+      s3 = (q.explanation ? sentenceEnd(q.explanation) + ' ' : '') + 'So the answer is \u201c' + ans + '\u201d.';
+    } else if (q.type === 'fill') {
+      var words = ans.trim().split(/\s+/);
+      s2 = /^[\d.,\/\s%£-]+$/.test(ans) ? 'The answer is a number. Work it out from what the sentence tells you.'
+        : words.length > 1 ? 'The answer is ' + words.length + ' words, and the first starts with \u201c' + words[0].charAt(0).toUpperCase() + '\u201d.'
+        : /^[a-z]+$/i.test(ans) ? 'The missing word starts with \u201c' + ans.charAt(0).toUpperCase() + '\u201d and has ' + ans.length + ' letters.'
+        : 'The answer starts with \u201c' + ans.charAt(0) + '\u201d and is ' + ans.length + ' characters long.';
+      var full = String(q.sentence || '').replace(/_{2,}/, ans);
+      s3 = (q.explanation ? sentenceEnd(q.explanation) + ' ' : '') + 'The answer is \u201c' + ans + '\u201d' + (full && full !== q.sentence ? ': ' + sentenceEnd(full) : '.');
+    } else {
+      s2 = 'Write down the numbers the question gives you, then decide which calculation comes first.';
+      s3 = sentenceEnd(q.method || q.explanation || 'Work through each step, showing your working.') + (ans ? ' The answer is ' + ans + '.' : '');
+    }
+    demoNote('Demo example: these steps are made from the question\u2019s own answer. In the app, Show me how writes steps for each question and checks them before anyone sees them.');
+    return { steps: [s1, s2, s3], why: '', note: note && note.at ? note : null, covered: !!note, plus: true, cap: 0, left: null };
+  };
 })();

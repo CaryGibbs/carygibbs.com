@@ -119,7 +119,20 @@
     referralCode: { ok: true, on: false },
     pushKey: { ok: false },
     storageSweep: { ok: true },
+    leagueChallenges: { ok: true, list: [] },   // friends.js: no league challenges this week
+    myChallenges: { ok: true, list: [] },
+    friendNotify: { ok: true },                 // a new friend: the parent email isn't sent
   };
+  // The parent's full friends league for a student: Sam's league card and his
+  // friends' cards from demo-data.js (and this tab's changes), as the Worker gives them
+  function demoLeague(uid) {
+    var D = Object.assign({}, window.__DEMO || {});
+    try { var j = JSON.parse(SS.getItem('lldemo:fs') || '{}'); for (var k in j) { if (j[k] === null) delete D[k]; else D[k] = j[k]; } } catch (e) { /* none */ }
+    var mine = D['leagueCards/' + uid];
+    if (!mine) return { ok: true, cards: [] };
+    var card = function (id, me) { var c = D['leagueCards/' + id]; return c && { name: c.name, level: c.level, icon: c.icon, pts: c.pts || 0, mins: c.mins || 0, week: c.week, me: !!me }; };
+    return { ok: true, cards: [card(uid, true)].concat((mine.friends || []).map(function (f) { return card(f, false); })).filter(Boolean) };
+  }
   function json(body, status) {
     return new Response(JSON.stringify(body), { status: status || 200, headers: { 'Content-Type': 'application/json' } });
   }
@@ -134,11 +147,18 @@
       return json({ error: { message: 'This is a demo, so this is switched off here.', code: 'demo' } }, 403);
     }
     if (body.action && READS[body.action]) return json(READS[body.action]);
+    if (body.action === 'parentLeague') return json(demoLeague(body.student || 'demo-sam'));
     // Reading a web page for notes: an example page's words in its place
     if (body.action === 'readPage') {
       note('Demo example: the demo can\u2019t read web pages, so here are an example page\u2019s words. In the app, it reads the page you give it.');
       var ex = window.LLDemoExampleSheet ? window.LLDemoExampleSheet('') : 'Example page';
       return json({ ok: true, pages: (body.urls || ['https://example.com']).slice(0, 1).map(function (u) { return { url: u, finalUrl: u, title: 'Example page', site: 'Example', words: ex.split(/\s+/).length, text: ex }; }) });
+    }
+    // Show me how: steps made from the question itself (demo-ai.js), never "switched off"
+    if (body.action === 'hint') {
+      var hint = window.LLDemoHint && window.LLDemoHint(body);
+      if (hint) return json(hint);
+      return json({ error: { message: "Show me how isn't ready for this question yet.", code: 'hints_unavailable' } }, 404);
     }
     if (body.action === 'paperPages') return json({ kind: 'plus', key: 'demo', used: 0, cap: 100, left: 100 });
     // Send a nudge: shows as sent (nothing leaves the demo)
