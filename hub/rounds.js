@@ -7,9 +7,9 @@
 // nearby times), so a round isn't just guessing the odd one out.
 // Page: pictures.html (rounds-page.js).
 // ============================================================
-import { SIGNS, SIGNS_CHECKED, HAZARDS, ELEMENTS } from './pics.js?v=20261219c';
-import { PLACES, WELL_KNOWN, COUNTRIES, LOOKALIKES } from './place-names.js?v=20261219c';
-import { MAP_META } from './map-meta.js?v=20261219c';
+import { SIGNS, SIGNS_CHECKED, HAZARDS, ELEMENTS } from './pics.js?v=20261219d';
+import { PLACES, WELL_KNOWN, COUNTRIES, LOOKALIKES } from './place-names.js?v=20261219d';
+import { MAP_META } from './map-meta.js?v=20261219d';
 
 // A seeded random number generator (the Daily Dip is the same for everyone)
 export function rngFrom(seed) {
@@ -133,12 +133,15 @@ export const SETS = {
   signs:    { ready: () => SIGNS_CHECKED.length >= 8, title: 'UK road signs', icon: '🚦', blurb: 'Know your Highway Code?', make: signQ, theme: 'quiz' },
   hazards:  { title: 'Hazard symbols', icon: '⚠️', blurb: 'The symbols on chemical labels.', make: hazardQ, theme: 'science' },
   elements: { title: 'Periodic table', icon: '⚗️', blurb: 'Elements and their symbols.', make: elementQ, theme: 'science' },
-  clocks:   { title: 'Telling the time', icon: '🕒', blurb: 'Read the clock.', make: clockQ, theme: 'maths' },
-  fractions:{ title: 'Fractions', icon: '🍕', blurb: 'What fraction is shaded?', make: fractionQ, theme: 'maths' },
+  clocks:   { young: true, title: 'Telling the time', icon: '🕒', blurb: 'Read the clock.', make: clockQ, theme: 'maths' },
+  fractions:{ young: true, title: 'Fractions', icon: '🍕', blurb: 'What fraction is shaded?', make: fractionQ, theme: 'maths' },
 };
 
-// Sets that can be played now (road signs wait until they've been checked)
-export const readySets = () => Object.keys(SETS).filter(id => !SETS[id].ready || SETS[id].ready());
+// Sets that can be played now (road signs wait until they've been checked). Telling the time and
+// fractions are primary school skills: shown only to students on the KS2 (playful) look, so the page
+// people share doesn't make Lobe Limpet look young (Cary, 19 Dec 2026). A direct link still works.
+export const readySets = ({ young = false } = {}) => Object.keys(SETS).filter(id => (!SETS[id].ready || SETS[id].ready()) && (young || !SETS[id].young));
+export const playable = id => !!SETS[id] && (!SETS[id].ready || SETS[id].ready());
 export function makeQuestion(setId, rng, { level = 'mixed', used = new Set() } = {}) {
   const set = SETS[setId]; if (!set || (set.ready && !set.ready())) return null;
   for (let k = 0; k < 6; k++) { const q = set.make(rng, level, used); if (q) { used.add(q.key); return { ...q, set: setId }; } }
@@ -148,7 +151,7 @@ export function makeQuestion(setId, rng, { level = 'mixed', used = new Set() } =
 export function makeRound(setId, n, rng, opts = {}) {
   const used = opts.used || new Set(), out = [];
   for (let i = 0; i < n; i++) {
-    const id = setId === 'mixed' ? pick(rng, opts.mix || readySets()) : setId;
+    const id = setId === 'mixed' ? pick(rng, opts.mix || readySets()) : setId;   // the Daily Dip never includes the KS2 sets
     const q = makeQuestion(id, rng, { ...opts, used }); if (q) out.push(q);
   }
   return out;
@@ -160,8 +163,8 @@ export function setForTopic(text) {
   if (/road sign|highway code|driving/.test(t)) return readySets().includes('signs') ? 'signs' : '';
   if (/hazard|chemical label/.test(t)) return 'hazards';
   if (/element|periodic/.test(t)) return 'elements';
-  if (/time|clock/.test(t)) return 'clocks';
-  if (/fraction/.test(t)) return 'fractions';
+  if (/telling the time|clock/.test(t)) return 'clocks';
+  if (/fractions? of (a )?shapes?|shaded fraction/.test(t)) return 'fractions';
   if (/map|countr|capital|geograph|world|continent/.test(t)) return 'map';
   return '';
 }

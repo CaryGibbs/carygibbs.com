@@ -11,13 +11,13 @@
 // (friends.js). ?league=1 (from the league's "Challenge the league" button or
 // a quiz's "Challenge my league") ticks "Send to my friends league".
 // ============================================================
-import { auth, db } from './firebase-config.js?v=20261219c';
+import { auth, db } from './firebase-config.js?v=20261219d';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { workerAction } from './ai.js?v=20261219c';
-import { readDocument } from './doc-text.js?v=20261219c';
-import { mountCodeBox } from './code-box.js?v=20261219c';
-import { picHtml, picOf } from './pics.js?v=20261219c';
+import { workerAction } from './ai.js?v=20261219d';
+import { readDocument } from './doc-text.js?v=20261219d';
+import { mountCodeBox } from './code-box.js?v=20261219d';
+import { picHtml, picOf } from './pics.js?v=20261219d';
 
 const app = document.getElementById('make');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,7 +26,7 @@ const SITE = LIVE ? 'https://lobelimpet.com/' : location.origin + location.pathn
 const linkOf = code => `${SITE}play.html?c=${code}&by=m`;  // by=m: players from the maker's own link
 const IDEAS = ['Capital cities', 'Premier League', '2000s pop music', 'Harry Potter', 'Formula 1', 'The human body', 'Space', 'Disney films', 'Ancient Egypt', 'Olympic Games', 'Famous inventions'];
 // Topics that get pictures (pics.js): flags, maps, symbols, clocks, charts
-const PIC_IDEAS = ['World flags', 'Countries on the map', 'Country shapes', 'Hazard symbols', 'The periodic table', 'Telling the time', 'Fractions', 'Reading charts'];
+const PIC_IDEAS = ['World flags', 'Countries on the map', 'Country shapes', 'UK road signs', 'Hazard symbols', 'The periodic table', 'Reading charts'];
 function toast(msg) {
   const t = document.createElement('div'); t.className = 'p-toast'; t.textContent = msg; t.setAttribute('role', 'status');
   document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
@@ -113,7 +113,7 @@ function form(err = '', keep = {}) {
     </div>
     <p class="p-small" style="text-align:center">${audience === 'friends' ? 'Revising? Finish any quiz in Lobe Limpet and tap <b>⚡ Challenge a friend on this</b> to send them the same questions.' : 'From your packs: open any quiz in your revision, finish it, and tap <b>⚡ Challenge</b> to send those questions as a challenge.'}</p>
     <a class="p-card" href="pictures.html" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--p-text)">
-      <span style="font-size:2rem">🗺️</span><span><b>Picture rounds</b><span class="p-small" style="display:block">Flags, maps, symbols and more, ready to play. As many rounds as you like, and today's Picture Dip.</span></span></a>
+      <span style="font-size:2rem">🗺️</span><span><b>Picture rounds</b><span class="p-small" style="display:block">Flags, maps, road signs and symbols, ready to play. As many rounds as you like, and today's Picture Dip.</span></span></a>
     ${xmasOn() ? `<a class="p-card" href="christmas-quiz.html" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--p-text)">
       <span style="font-size:2rem">🎄</span><span><b>The Christmas Quiz</b><span class="p-small" style="display:block">${audience === 'class' ? 'A ready-made end-of-term quiz for your class.' : audience === 'friends' ? 'Play it, then challenge your friends.' : 'Ready-made for the family: play it, then send it round.'}</span></span></a>` : ''}
     <div id="c-mine"></div>`;

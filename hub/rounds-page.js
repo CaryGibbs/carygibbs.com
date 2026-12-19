@@ -8,9 +8,9 @@
 // Best scores stay in this browser only. Nothing is sent anywhere.
 // RULE (Cary, 16 Dec 2026): like challenges, these never count as revision.
 // ============================================================
-import { SETS, readySets, makeRound, makeQuestion, rngFrom } from './rounds.js?v=20261219c';
-import { picHtml, picSrc } from './pics.js?v=20261219c';
-import { applyTheme } from './play-themes.js?v=20261219c';
+import { SETS, readySets, playable, makeRound, makeQuestion, rngFrom } from './rounds.js?v=20261219d';
+import { picHtml, picSrc } from './pics.js?v=20261219d';
+import { applyTheme } from './play-themes.js?v=20261219d';
 
 const app = document.getElementById('pics');
 const P = new URLSearchParams(location.search);
@@ -23,6 +23,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
 };
 const likelyIn = (() => { try { return !!localStorage.getItem('ll_home'); } catch (e) { return false; } })();
+// KS2 students (the playful look, saved by hub.html) also see Telling the time and Fractions
+const young = (() => { try { return localStorage.getItem('ll_look') === 'play'; } catch (e) { return false; } })();
 const homeUrl = (() => { try { return localStorage.getItem('ll_home') || 'login.html'; } catch (e) { return 'login.html'; } })();
 const RUDE = /fuck|shit|cunt|twat|wank|bitch|dick|cock|puss|slut|whore|nigg|fag|retard|rape|porn|sex|nazi|penis|vagina|tits|piss|prick|nonce|pedo|paedo/i;
 const LEVELS = { easy: 'Easy', mixed: 'Mixed', hard: 'Hard' };
@@ -40,7 +42,7 @@ if (likelyIn) {
 // A dare from someone's link: ?set=flags&mode=round&level=easy&from=Abi&s=8
 const dare = (() => {
   const from = cleanName(P.get('from')), s = parseInt(P.get('s'), 10);
-  const d = { set: SETS[P.get('set')] && readySets().includes(P.get('set')) ? P.get('set') : '', mode: P.get('mode') === 'streak' ? 'streak' : 'round',
+  const d = { set: playable(P.get('set')) ? P.get('set') : '', mode: P.get('mode') === 'streak' ? 'streak' : 'round',
     level: LEVELS[P.get('level')] ? P.get('level') : 'mixed', from: RUDE.test(from) ? '' : from, s: Number.isFinite(s) && s >= 0 && s <= 999 ? s : null };
   if (P.get('from') || P.get('s')) { const u = new URL(location.href); u.searchParams.delete('from'); u.searchParams.delete('s'); history.replaceState(null, '', u.pathname + u.search); }
   return d;
@@ -60,14 +62,14 @@ function menu() {
   const dip = store.get('ll_dip_' + today);
   const best = id => { const r = store.get(`ll_pics_best_${id}_${level}`), k = store.get(`ll_pics_streak_${id}_${level}`);
     return [r != null ? `Best ${r}/10` : '', k ? `Streak ${k}` : ''].filter(Boolean).join(' · '); };
-  app.innerHTML = `<div class="p-hero"><p class="p-kicker">Picture rounds</p><h1>Flags, maps, symbols and more</h1>
+  app.innerHTML = `<div class="p-hero"><p class="p-kicker">Picture rounds</p><h1>Flags, maps, signs and symbols</h1>
       <p class="p-muted">Free to play, as many rounds as you like. ${likelyIn ? '' : 'Play now, then keep going with a free account.'}</p></div>
     <button type="button" class="p-card p-dip" id="g-dip">
       <span class="p-dip-k">Today's Picture Dip · ${esc(todayText)}</span>
       <b>${dip ? `You scored ${dip.score}/5 today` : '5 pictures. Same for everyone today.'}</b>
       <span class="p-small">${dip ? 'See your result and share it. A new Dip tomorrow.' : 'How many can you get? Then send it to your group chat.'}</span></button>
     <div class="p-seg" role="group" aria-label="How hard" style="margin:4px 0 12px">${Object.entries(LEVELS).map(([k, v]) => `<button type="button" data-l="${k}" class="${k === level ? 'on' : ''}">${v}</button>`).join('')}</div>
-    <div class="p-sets">${readySets().map(id => `<button type="button" class="p-set" data-set="${id}">
+    <div class="p-sets">${readySets({ young }).map(id => `<button type="button" class="p-set" data-set="${id}">
         <span class="p-set-ic" aria-hidden="true">${SETS[id].icon}</span><b>${esc(SETS[id].title)}</b><span class="p-small">${esc(SETS[id].blurb)}</span>
         <span class="p-set-best">${esc(best(id))}</span></button>`).join('')}</div>
     <p class="p-small" style="text-align:center;margin-top:14px">Want to quiz your friends on anything? <a href="challenge.html">Make a challenge</a></p>
