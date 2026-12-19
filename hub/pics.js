@@ -14,8 +14,8 @@
 // picHtml(pic, { small }) returns safe HTML, or '' for anything it doesn't know.
 // The Worker checks the same list (chPic in ai-proxy.js), so the two must match.
 // ============================================================
-import { MAP_META } from './map-meta.js?v=20261219b';
-import { chartSvg } from './q-chart.js?v=20261219b';
+import { MAP_META } from './map-meta.js?v=20261219c';
+import { chartSvg } from './q-chart.js?v=20261219c';
 
 const CODE = /^[a-z]{2}(-[a-z]{3})?$/;
 const n = (v, lo, hi) => { const x = Number(v); return Number.isFinite(x) && x >= lo && x <= hi ? x : null; };
@@ -99,8 +99,9 @@ export const SIGNS = {
 
 // Road signs are drawn here, not official artwork, so each one must be checked against the
 // Highway Code before it's used anywhere students see it. Only these codes are used (picture
-// rounds, AI questions); the Worker's CH_SIGNS_OK must match. Empty until Cary has checked them.
-export const SIGNS_CHECKED = [];
+// rounds, AI questions); the Worker's CH_SIGNS_OK must match. Cary checked all 43 on 19 Dec 2026;
+// a new or redrawn sign must be checked again before it goes in this list.
+export const SIGNS_CHECKED = ['speed-10', 'speed-20', 'speed-30', 'speed-40', 'speed-50', 'speed-60', 'speed-70', 'nsl', 'stop', 'give-way', 'no-entry', 'no-vehicles', 'no-right-turn', 'no-left-turn', 'no-u-turn', 'no-stopping', 'no-waiting', 'ahead-only', 'turn-left-ahead', 'turn-right-ahead', 'keep-left', 'keep-right', 'mini-roundabout', 'min-speed-30', 'end-min-speed', 'one-way', 'crossroads', 't-junction', 'side-road-right', 'side-road-left', 'staggered-junction', 'bend-right', 'bend-left', 'roundabout', 'road-narrows-both', 'road-narrows-right', 'road-narrows-left', 'two-way-traffic', 'traffic-signals', 'steep-hill-down', 'steep-hill-up', 'uneven-road', 'other-danger'];
 export const HAZARDS = { ghs01: 'Explosive', ghs02: 'Flammable', ghs03: 'Oxidising', ghs04: 'Gas under pressure', ghs05: 'Corrosive',
   ghs06: 'Acute toxicity (toxic)', ghs07: 'Harmful or irritant (health hazard)', ghs08: 'Serious health hazard', ghs09: 'Hazardous to the environment' };
 

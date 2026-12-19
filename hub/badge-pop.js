@@ -10,10 +10,10 @@
 // Everything stays still for people who prefer reduced motion.
 // ═══════════════════════════════════════════════════════════
 
-import { badgeById, BADGE_FAMILIES, TIERS } from './gamification.js?v=20261219b';
-import { lobeyShows } from './lobey.js?v=20261219b';
+import { badgeById, BADGE_FAMILIES, TIERS } from './gamification.js?v=20261219c';
+import { lobeyShows } from './lobey.js?v=20261219c';
 
-const SVG_URL = 'assets/images/brand/mascot/limpet-reveal.svg?v=20261219b';
+const SVG_URL = 'assets/images/brand/mascot/limpet-reveal.svg?v=20261219c';
 let svgText = null;
 const loadSvg = () => svgText ? Promise.resolve(svgText)
   : fetch(SVG_URL).then(r => r.ok ? r.text() : '').then(t => (svgText = t)).catch(() => '');

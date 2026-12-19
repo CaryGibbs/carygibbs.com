@@ -7,9 +7,9 @@
 // nearby times), so a round isn't just guessing the odd one out.
 // Page: pictures.html (rounds-page.js).
 // ============================================================
-import { SIGNS, SIGNS_CHECKED, HAZARDS, ELEMENTS } from './pics.js?v=20261219b';
-import { PLACES, WELL_KNOWN, COUNTRIES, LOOKALIKES } from './place-names.js?v=20261219b';
-import { MAP_META } from './map-meta.js?v=20261219b';
+import { SIGNS, SIGNS_CHECKED, HAZARDS, ELEMENTS } from './pics.js?v=20261219c';
+import { PLACES, WELL_KNOWN, COUNTRIES, LOOKALIKES } from './place-names.js?v=20261219c';
+import { MAP_META } from './map-meta.js?v=20261219c';
 
 // A seeded random number generator (the Daily Dip is the same for everyone)
 export function rngFrom(seed) {
@@ -66,6 +66,9 @@ function placeQ(kind, rng, level, used) {
 const SIGN_KIND = c => /^speed-|^min-speed|^end-min/.test(c) ? 'speed'
   : ['crossroads', 't-junction', 'side-road-right', 'side-road-left', 'staggered-junction', 'bend-right', 'bend-left', 'roundabout', 'road-narrows-both', 'road-narrows-right', 'road-narrows-left', 'two-way-traffic', 'traffic-signals', 'steep-hill-down', 'steep-hill-up', 'uneven-road', 'other-danger'].includes(c) ? 'warning'
   : ['ahead-only', 'turn-left-ahead', 'turn-right-ahead', 'keep-left', 'keep-right', 'mini-roundabout', 'one-way'].includes(c) ? 'blue' : 'red';
+// The fact after the answer: by shape and colour, with the signs that don't follow the pattern named
+const SIGN_FACT = { stop: 'STOP is the only eight-sided sign, so it can be recognised even from behind.', 'give-way': 'Give way is the only upside-down triangle.',
+  nsl: 'The national speed limit depends on the type of road and vehicle.', 'one-way': 'Rectangles give information. This one shows the way traffic must go.' };
 const SIGN_WHY = { warning: 'Triangles warn you of something ahead.', red: 'Red circles mostly tell you what you must not do.', blue: 'Blue circles tell you what you must do.', speed: 'Red circles give a limit; blue circles give a minimum speed.' };
 function signQ(rng, level, used) {
   let codes = Object.keys(SIGNS).filter(c => SIGNS_CHECKED.includes(c));   // only signs checked against the Highway Code
@@ -76,7 +79,7 @@ function signQ(rng, level, used) {
   if (!codes.length) return null;
   const pool = (same.length >= 3 ? same : codes).map(x => SIGNS[x][0]);
   const f = four(rng, SIGNS[c][0], pool); if (!f) return null;
-  return { q: 'What does this road sign mean?', ...f, why: SIGN_WHY[kind], pic: { t: 'sign', c }, key: `sign:${c}` };
+  return { q: 'What does this road sign mean?', ...f, why: SIGN_FACT[c] || SIGN_WHY[kind], pic: { t: 'sign', c }, key: `sign:${c}` };
 }
 
 // ── Hazard symbols ──────────────────────────────────────────
