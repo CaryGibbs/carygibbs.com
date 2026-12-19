@@ -8,9 +8,9 @@
 // Best scores stay in this browser only. Nothing is sent anywhere.
 // RULE (Cary, 16 Dec 2026): like challenges, these never count as revision.
 // ============================================================
-import { SETS, readySets, playable, makeRound, makeQuestion, rngFrom } from './rounds.js?v=20261219d';
-import { picHtml, picSrc } from './pics.js?v=20261219d';
-import { applyTheme } from './play-themes.js?v=20261219d';
+import { SETS, readySets, playable, makeRound, makeQuestion, rngFrom } from './rounds.js?v=20261219e';
+import { picHtml, picSrc } from './pics.js?v=20261219e';
+import { applyTheme } from './play-themes.js?v=20261219e';
 
 const app = document.getElementById('pics');
 const P = new URLSearchParams(location.search);
@@ -66,7 +66,7 @@ function menu() {
       <p class="p-muted">Free to play, as many rounds as you like. ${likelyIn ? '' : 'Play now, then keep going with a free account.'}</p></div>
     <button type="button" class="p-card p-dip" id="g-dip">
       <span class="p-dip-k">Today's Picture Dip · ${esc(todayText)}</span>
-      <b>${dip ? `You scored ${dip.score}/5 today` : '5 pictures. Same for everyone today.'}</b>
+      <b>${dip ? `You scored ${dip.score}/5 today` : '5 quick picture questions, the same for everyone today'}</b>
       <span class="p-small">${dip ? 'See your result and share it. A new Dip tomorrow.' : 'How many can you get? Then send it to your group chat.'}</span></button>
     <div class="p-seg" role="group" aria-label="How hard" style="margin:4px 0 12px">${Object.entries(LEVELS).map(([k, v]) => `<button type="button" data-l="${k}" class="${k === level ? 'on' : ''}">${v}</button>`).join('')}</div>
     <div class="p-sets">${readySets({ young }).map(id => `<button type="button" class="p-set" data-set="${id}">
