@@ -14,8 +14,8 @@
 // picHtml(pic, { small }) returns safe HTML, or '' for anything it doesn't know.
 // The Worker checks the same list (chPic in ai-proxy.js), so the two must match.
 // ============================================================
-import { MAP_META } from './map-meta.js?v=20261220f';
-import { chartSvg } from './q-chart.js?v=20261220f';
+import { MAP_META } from './map-meta.js?v=20261220g';
+import { chartSvg } from './q-chart.js?v=20261220g';
 
 const CODE = /^[a-z]{2}(-[a-z]{3})?$/;
 const n = (v, lo, hi) => { const x = Number(v); return Number.isFinite(x) && x >= lo && x <= hi ? x : null; };

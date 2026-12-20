@@ -19,8 +19,8 @@
 // their original dates. Copies made in the period are shown as "copied".
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261220f';
-import { primaryRole } from './auth.js?v=20261220f';
+import { db } from './firebase-config.js?v=20261220g';
+import { primaryRole } from './auth.js?v=20261220g';
 import {
   collection, getDocs, getCountFromServer, query, where, Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -35,7 +35,7 @@ const dateText = t => { const d = new Date(t); return d.toLocaleDateString('en-G
 const openHref = (packId, subjectId, topicId) => `admin.html?${new URLSearchParams({ open: packId, ...(subjectId ? { subject: subjectId } : {}), ...(topicId ? { topic: topicId } : {}) })}`;
 const fmt = n => Number(n || 0).toLocaleString('en-GB');
 
-const PERIODS = [
+export const PERIODS = [
   ['today', 'Today'], ['yesterday', 'Yesterday'],
   ['week', 'This week'], ['lastweek', 'Last week'],
   ['month', 'This month'], ['lastmonth', 'Last month'],
@@ -45,7 +45,7 @@ const PERIODS = [
   ['all', 'All time'], ['custom', 'Choose dates'],
 ];
 // Weeks start on Monday (UK)
-function rangeOf(p, fromVal, toVal) {
+export function rangeOf(p, fromVal, toVal) {
   const now = new Date(), y = now.getFullYear(), m = now.getMonth();
   const today = new Date(y, m, now.getDate()).getTime(), end = today + DAY;
   const monday = today - ((now.getDay() + 6) % 7) * DAY;
@@ -286,7 +286,7 @@ function exportCsv() {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-function addCss() {
+export function addCss() {
   if (document.getElementById('cm-css')) return;
   const s = document.createElement('style'); s.id = 'cm-css';
   s.textContent = `
