@@ -7,9 +7,9 @@
 // nearby times), so a round isn't just guessing the odd one out.
 // Page: pictures.html (rounds-page.js).
 // ============================================================
-import { SIGNS, SIGNS_CHECKED, HAZARDS, ELEMENTS } from './pics.js?v=20261220g';
-import { PLACES, WELL_KNOWN, COUNTRIES, LOOKALIKES } from './place-names.js?v=20261220g';
-import { MAP_META } from './map-meta.js?v=20261220g';
+import { SIGNS, SIGNS_CHECKED, HAZARDS, ELEMENTS } from './pics.js?v=20261220h';
+import { PLACES, WELL_KNOWN, COUNTRIES, LOOKALIKES } from './place-names.js?v=20261220h';
+import { MAP_META } from './map-meta.js?v=20261220h';
 
 // A seeded random number generator (the Daily Dip is the same for everyone)
 export function rngFrom(seed) {

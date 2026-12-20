@@ -1,5 +1,5 @@
 // ============================================================
-// LOBE LIMPET: Admin → Site → AI usage
+// LOBE LIMPET: Admin → Reports → AI usage
 // AI use and cost against limits, per person, for any period, as charts.
 //
 // Data (written by the Worker, workers/ai-proxy.js):
@@ -16,8 +16,8 @@
 // pot each month; that isn't split per person here.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261220g';
-import { PERIODS, rangeOf, addCss as addFilterCss } from './content-made.js?v=20261220g';
+import { db } from './firebase-config.js?v=20261220h';
+import { PERIODS, rangeOf, addCss as addFilterCss } from './content-made.js?v=20261220h';
 import {
   collection, getDocs, getDoc, doc, query, where,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -55,8 +55,9 @@ function shellHtml() {
     <div class="card au-card"><div class="au-card-head"><h3 id="au-time-title">Over time</h3><span id="au-time-note" class="au-note"></span></div><div id="au-time"></div></div>
     <div class="card au-card"><div class="au-card-head"><h3>By person, against their limit</h3><span class="au-note">Tap a person to chart just them</span></div><div id="au-people"></div>
       <div class="au-key"><span><i class="au-sw ok"></i>Under 80%</span><span><i class="au-sw near"></i>80% or more</span><span><i class="au-sw over"></i>At or over the limit</span><span><i class="au-sw nolim"></i>No limit (admin)</span><span><i class="au-mark-key"></i>Allowance for the period</span></div>
-      <p class="cm-note">Allowance for a period = the smaller of their daily limit × the days, and their monthly limit × the share of a month. Plus families also share a monthly family allowance (see Site settings → AI usage), which isn't split per person here. Costs are estimates from the models used.</p>
-    </div>`;
+      <p class="cm-note">Allowance for a period = the smaller of their daily limit × the days, and their monthly limit × the share of a month. Plus families also share a monthly family allowance, shown in the detail below. Costs are estimates from the models used. Limits are changed in Settings → Site settings → AI limits.</p>
+    </div>
+    <div class="card au-card"><div class="au-card-head"><h3>In detail</h3><span class="au-note" id="au-detail-note"></span></div><div id="au-detail"></div></div>`;
 }
 
 function wire(el) {
@@ -123,6 +124,10 @@ async function run(el, fresh = false) {
         to: Math.min(range.to, new Date(+last.getFullYear(), last.getMonth() + 1, 1).getTime()) };
     }
     state.data = { range, daily, recs, buckets };
+    // Detail tables (admin.html): last 7 days, plus family pots and test papers for the period's last month
+    const detailMonth = dayKey(range.to - DAY).slice(0, 7);
+    el.querySelector('#au-detail-note').textContent = `Last 7 days per person; Plus families and marked test papers for ${new Date(detailMonth + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`;
+    if (H.renderUsageDetail) H.renderUsageDetail(el.querySelector('#au-detail'), detailMonth).catch(e => { el.querySelector('#au-detail').textContent = `Couldn't load the detail: ${e.message}`; });
     const when = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     say(`${range.to - range.from <= DAY ? when(range.from) : `${when(range.from)} to ${when(range.to - DAY)}`}${daily ? '' : ' · whole months (day-by-day detail is only kept for 90 days)'}`);
     render(el);

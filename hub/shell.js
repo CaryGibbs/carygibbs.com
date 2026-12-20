@@ -10,12 +10,12 @@
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261220g';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261220g';
-import { themeColour } from './themes.js?v=20261220g';
+import { db, auth } from './firebase-config.js?v=20261220h';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261220h';
+import { themeColour } from './themes.js?v=20261220h';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings, openShareWindow, shareIsLive } from './account-settings.js?v=20261220g';
-import { plusPillHtml } from './plus.js?v=20261220g';
+import { openAccountSettings, openShareWindow, shareIsLive } from './account-settings.js?v=20261220h';
+import { plusPillHtml } from './plus.js?v=20261220h';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -108,26 +108,26 @@ export function mountShell(user, profile, { view, active } = {}) {
       <div class="nav-section-label">Content</div>
       ${adminLink('groups', 'folder', 'Revision packs')}
       ${adminLink('library', 'library', 'Community library')}
-      ${adminLink('sharedcards', 'key-round', 'Shared flashcards')}
       ${adminLink('sharedpacks', 'share-2', 'Shared packs')}
+      ${adminLink('sharedcards', 'key-round', 'Shared flashcards')}
       ${adminLink('challenges', 'trophy', 'Challenges')}
-      ${adminLink('requests', 'target', 'Subject requests<span class="nav-count" id="nav-requests-count" hidden title="Subjects to build"></span>')}
       ${adminLink('hints', 'lightbulb', 'Show me how')}
+      ${adminLink('requests', 'target', 'Subject requests<span class="nav-count" id="nav-requests-count" hidden title="Subjects to build"></span>')}
       ${onAdminPage() ? `<a class="nav-item nav-sub" href="#questions" data-nav="questions" id="nav-questions-btn" style="display:none;"><span class="nav-icon"><i data-icon="circle-help"></i></span><span>Current topic</span></a>` : ''}
       <div class="nav-section-label">People</div>
       ${adminLink('users', 'user', 'Users & roles')}
       ${adminLink('students', 'graduation-cap', 'All students')}
-      ${adminLink('made', 'chart-column', 'Content created')}
-      <div class="nav-section-label">Promotions</div>
-      ${adminLink('promotions', 'share-2', "Friend's codes")}
+      ${adminLink('promotions', 'gift', "Friend's codes")}
       <div class="nav-section-label">Messages</div>
-      ${adminLink('feedback', 'lightbulb', 'Feedback board<span class="nav-count" id="nav-feedback-count" hidden title="New feedback from testers"></span>')}
       ${adminLink('support', 'inbox', 'Support<span class="nav-count" id="nav-support-count" hidden></span>')}
+      ${adminLink('feedback', 'message-square', 'Feedback board<span class="nav-count" id="nav-feedback-count" hidden title="New feedback from testers"></span>')}
       ${adminLink('news', 'send', 'News email')}
-      <div class="nav-section-label">Site</div>
-      ${adminLink('settings', 'settings', 'Site settings')}
+      <div class="nav-section-label">Reports</div>
+      ${adminLink('made', 'chart-column', 'Content created')}
       ${adminLink('aiuse', 'gauge', 'AI usage')}
-      ${adminLink('logs', 'clipboard-list', 'Activity log')}`,
+      ${adminLink('logs', 'clipboard-list', 'Activity log')}
+      <div class="nav-section-label">Settings</div>
+      ${adminLink('settings', 'settings', 'Site settings')}`,
   };
   const navHtml = sections[view] || '';
 
@@ -208,7 +208,7 @@ export function setNavCount(id, n) {
 // (the same as "To build" in Admin → Subject requests)
 async function loadRequestsCount() {
   try {
-    const { normSubject } = await import('./subject-setup.js?v=20261220g');
+    const { normSubject } = await import('./subject-setup.js?v=20261220h');
     const snap = await getDocs(query(collection(db, 'subjectRequests'), where('status', '==', 'open')));
     setNavCount('nav-requests-count', new Set(snap.docs.map(d => { const r = d.data(); return `${r.level}|${normSubject(r.subject)}|${r.board || ''}`; })).size);
   } catch (e) { /* rules not published yet, or offline */ }

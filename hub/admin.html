@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261220g"></script>
-  <script src="emoji-icons.js?v=20261220g"></script>
+  <script src="dev-flag.js?v=20261220h"></script>
+  <script src="emoji-icons.js?v=20261220h"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261220g">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261220g">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261220g">
-  <link rel="manifest" href="manifest.webmanifest?v=20261220g">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261220h">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261220h">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261220h">
+  <link rel="manifest" href="manifest.webmanifest?v=20261220h">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261220g">
-  <script src="icons.js?v=20261220g"></script>
+  <link rel="stylesheet" href="theme.css?v=20261220h">
+  <script src="icons.js?v=20261220h"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -971,8 +971,8 @@
   .ah-table tbody tr:last-child td { border-bottom: none; }
   .ah-plus { padding: 2px 8px; border-radius: 999px; background: rgba(255,122,89,0.14); color: #b4421f; font-size: 0.75rem; font-weight: 700; }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261220g">
-  <link rel="stylesheet" href="stats.css?v=20261220g">
+  <link rel="stylesheet" href="ui.css?v=20261220h">
+  <link rel="stylesheet" href="stats.css?v=20261220h">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
   <!-- Revision packs (?mine=): keep the content hidden until it's set up for you, so it
        doesn't swap and jump as it loads (Dec 2026). Shown after 3 seconds at most. -->
@@ -986,7 +986,7 @@
      SIDEBAR
 ════════════════════════════════════════════════════════════ -->
 <aside id="app-sidebar"></aside>
-<script src="shell-paint.js?v=20261220g"></script>
+<script src="shell-paint.js?v=20261220h"></script>
 
 <!-- ═══════════════════════════════════════════════════════════
      MAIN
@@ -1569,7 +1569,7 @@
       <div class="panel-header">
         <div>
           <div class="panel-title">AI usage</div>
-          <div class="panel-subtitle">AI use and estimated cost for any period, overall and by person, against each person's limit. Limits are set in Site settings → AI usage and limits.</div>
+          <div class="panel-subtitle">AI use and estimated cost for any period, overall and by person, against each person's limit. Limits are set in Settings → Site settings → AI limits.</div>
         </div>
       </div>
       <div id="au-admin"></div>
@@ -1703,7 +1703,7 @@
           <label class="pl-switch" style="margin-top:8px;"><input type="checkbox" id="pay-stripecodes"> Show Stripe's own "Add promotion code" box at checkout</label>
           <p class="lim-cost">Leave off unless you've made a code in Stripe itself. Friend's codes and the public code are entered on the Pricing page, before checkout, and don't need it.</p>
           <p class="lim-cost">Before switching this on: under-18s can cancel contracts more easily than adults, and Stripe has its own rules about selling to young people. Check both, and add a line to the Terms.</p>
-          <p class="lim-cost">Discount codes for families (friend's codes, the public code, founding ambassadors) are under <a href="#promotions">Promotions → Friend's codes</a>.</p>
+          <p class="lim-cost">Discount codes for families (friend's codes, the public code, founding ambassadors) are under <a href="#promotions">People → Friend's codes</a>.</p>
           <p class="lim-cost">Turning payments off only stops new purchases: people who've paid keep Plus, renew as normal and can still manage their billing.</p>
         </div>
         <div class="ai-field" style="margin-top:14px;"><label>Price</label>
@@ -1747,7 +1747,7 @@
       <div id="set-ai-usage" class="card ai-settings" style="max-width:640px;margin-top:16px;">
         <div class="ai-settings-head">
           <div>
-            <h3>AI usage and daily limits</h3>
+            <h3>AI limits</h3>
             <p>Each person's AI use is counted every day (UK time). When someone reaches their daily allowance, AI stops for them until midnight; at their monthly allowance, until the 1st of next month. Monthly counting started on 11 November 2026. Admins have no limit. A token is roughly ¾ of a word, counting both what's sent and the reply.</p>
             <p class="lim-cost" id="lim-guide"></p>
           </div>
@@ -1788,8 +1788,7 @@
           </div>
           <p class="lim-cost" id="pl-cost"></p>
         </div>
-        <p style="margin:10px 0 0;"><a href="#aiuse" class="pack-link-btn">See charts for any period →</a></p>
-        <div id="ai-usage"></div>
+        <p style="margin:12px 0 0;"><a href="#aiuse" class="pack-link-btn">See who's using AI, and the cost: Reports → AI usage →</a></p>
       </div>
 
       <div id="set-signups" class="card ai-settings" style="max-width:640px;margin-top:16px;">
@@ -2349,68 +2348,68 @@
 </script>
 
 <script type="module">
-import { chartHtml, addChartStyles } from './q-chart.js?v=20261220g';
+import { chartHtml, addChartStyles } from './q-chart.js?v=20261220h';
 addChartStyles();
-import { auth, db, storage } from './firebase-config.js?v=20261220g';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261220g';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261220g';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261220g';
-import { syncFamilyPlus } from './family-plus.js?v=20261220g';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261220g';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261220g';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261220g';
-import { openPasswordHelp } from './password-help.js?v=20261220g';
-import { addDocumentButton } from './doc-text.js?v=20261220g';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261220g';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261220g';
-import { mountMarksTool } from './marks-tool.js?v=20261220g';
-import { mountPicturePackTool } from './picture-pack-tool.js?v=20261220g';
-import { picHtml } from './pics.js?v=20261220g';
-import { mountExamTool, openTopicDrafts } from './exam-questions.js?v=20261220g';
-import { levelsToText, levelsFromText, levelsOf, levelProblems, plainScheme } from './extended.js?v=20261220g';
-import { schemeToText, schemeFromText, schemeTotal } from './methodmark.js?v=20261220g';
-import { showPlusUpsell } from './plus.js?v=20261220g';
-import { openPackShare, openGotPackCode, pendingPackCode, clearPendingPackCode, isPackCode, tidyPackCode } from './pack-share.js?v=20261220g';
-import { offerGivePack, openGivePack } from './first-steps.js?v=20261220g';
-import { openSplitTopic } from './split-topic.js?v=20261220g';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261220g';
-import { openSubjectMove } from './subject-move.js?v=20261220g';
-import { topicNameHint, packNameHint } from './names.js?v=20261220g';
+import { auth, db, storage } from './firebase-config.js?v=20261220h';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261220h';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261220h';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261220h';
+import { syncFamilyPlus } from './family-plus.js?v=20261220h';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261220h';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261220h';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261220h';
+import { openPasswordHelp } from './password-help.js?v=20261220h';
+import { addDocumentButton } from './doc-text.js?v=20261220h';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261220h';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261220h';
+import { mountMarksTool } from './marks-tool.js?v=20261220h';
+import { mountPicturePackTool } from './picture-pack-tool.js?v=20261220h';
+import { picHtml } from './pics.js?v=20261220h';
+import { mountExamTool, openTopicDrafts } from './exam-questions.js?v=20261220h';
+import { levelsToText, levelsFromText, levelsOf, levelProblems, plainScheme } from './extended.js?v=20261220h';
+import { schemeToText, schemeFromText, schemeTotal } from './methodmark.js?v=20261220h';
+import { showPlusUpsell } from './plus.js?v=20261220h';
+import { openPackShare, openGotPackCode, pendingPackCode, clearPendingPackCode, isPackCode, tidyPackCode } from './pack-share.js?v=20261220h';
+import { offerGivePack, openGivePack } from './first-steps.js?v=20261220h';
+import { openSplitTopic } from './split-topic.js?v=20261220h';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261220h';
+import { openSubjectMove } from './subject-move.js?v=20261220h';
+import { topicNameHint, packNameHint } from './names.js?v=20261220h';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261220g';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261220g';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261220g';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261220g';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261220g';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261220h';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261220h';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261220h';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261220h';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261220h';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261220g';
-import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261220g';
-import { mountStudentSettings } from './student-settings.js?v=20261220g';
-import { loadSubjectRequests } from './subject-requests.js?v=20261220g';
-import { loadHintAdmin } from './hint-admin.js?v=20261220g';
-import { loadChallengeAdmin } from './challenge-admin.js?v=20261220g';
-import { loadContentMade } from './content-made.js?v=20261220g';
-import { loadAiUsageView } from './ai-usage-view.js?v=20261220g';
-import { openInviteDialog, signupLink } from './invite.js?v=20261220g';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261220g';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261220g';
-import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261220g';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261220g';
-import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, SHARE_KINDS, DEFAULT_SHARE_TEXTS, getReferralSettings, normCode } from './referral.js?v=20261220g';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261220g';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261220g';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261220g';
-import { freshenNames } from './fresh-names.js?v=20261220g';
-import { dueEntries } from './srs.js?v=20261220g';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261220g';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261220g';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261220h';
+import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261220h';
+import { mountStudentSettings } from './student-settings.js?v=20261220h';
+import { loadSubjectRequests } from './subject-requests.js?v=20261220h';
+import { loadHintAdmin } from './hint-admin.js?v=20261220h';
+import { loadChallengeAdmin } from './challenge-admin.js?v=20261220h';
+import { loadContentMade } from './content-made.js?v=20261220h';
+import { loadAiUsageView } from './ai-usage-view.js?v=20261220h';
+import { openInviteDialog, signupLink } from './invite.js?v=20261220h';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261220h';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261220h';
+import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261220h';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261220h';
+import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, SHARE_KINDS, DEFAULT_SHARE_TEXTS, getReferralSettings, normCode } from './referral.js?v=20261220h';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261220h';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261220h';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261220h';
+import { freshenNames } from './fresh-names.js?v=20261220h';
+import { dueEntries } from './srs.js?v=20261220h';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261220h';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261220h';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -2426,9 +2425,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261220g';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261220g';
-import { inOrder } from './order.js?v=20261220g';
+import { saveEmailIndex } from './email-index.js?v=20261220h';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261220h';
+import { inOrder } from './order.js?v=20261220h';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -3005,7 +3004,21 @@ function plPick(uid) {
   document.getElementById('pl-tokens-month').value = tokBox(u.aiLimitMonth);
   t.focus(); renderLimitCosts();
 }
+// "Set limit" from Reports → AI usage: open Settings → AI limits with them filled in
+async function goSetLimit(uid) {
+  location.hash = 'settings';
+  for (let i = 0; i < 40; i++) {   // wait for the settings to fold and the people to load
+    if (document.getElementById('panel-settings').dataset.folded && plUsers.some(u => u.id === uid)) break;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  const card = document.getElementById('set-ai-usage');
+  const body = card?.querySelector('.set-body');
+  if (body?.hidden) card.querySelector('.set-head')?.click();
+  plPick(uid);
+  document.getElementById('pl-person')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
 document.addEventListener('click', async e => {
+  const go = e.target.closest('[data-pl-go]'); if (go) { goSetLimit(go.dataset.plGo); return; }
   const ed = e.target.closest('[data-pl-edit]'); if (ed) { plPick(ed.dataset.plEdit); return; }
   const cl = e.target.closest('[data-pl-clear]'); if (!cl) return;
   const u = plUsers.find(x => x.id === cl.dataset.plClear); if (!u) return;
@@ -3471,7 +3484,16 @@ async function renderAiLimits() {
   renderLimitCosts();
   document.getElementById('limits-status').textContent = snap?.exists() ? `Saved ${new Date(lim.updatedAt || Date.now()).toLocaleDateString('en-GB')}` : 'Using defaults';
   await renderPersonalLimits().catch(e => console.warn('Personal limits:', e.message));
-  const box = document.getElementById('ai-usage');
+}
+
+/* ── Usage in detail (Reports → AI usage, below the charts) ──
+   Last 7 days per person (today and this month against their limits),
+   then Plus families' shared pots and marked test papers for a month. */
+async function renderUsageDetail(box, month = londonDay().slice(0, 7)) {
+  const snap = await getDoc(doc(db, 'settings', 'aiLimits')).catch(() => null);
+  const lim = { ...LIMIT_DEFAULTS, ...(snap?.exists() ? snap.data() : {}) };
+  if (!plUsers.length) { const us = await getDocs(collection(db, 'users')).catch(() => null); plUsers = []; us?.forEach(d => plUsers.push({ id: d.id, ...d.data() })); }
+  const detailMonth = month;
   box.innerHTML = '<p class="ai-status">Loading usage…</p>';
   try {
     const days = [...Array(7)].map((_, i) => londonDay(new Date(Date.now() - i * 86400000)));
@@ -3509,16 +3531,16 @@ async function renderAiLimits() {
       ${list.map(([uid, p]) => { const cap = capOf(uid, p); const pct = cap ? Math.round(p.today / cap * 100) : 0;
         return `<tr><td>${esc(p.name)}${ownLimit(uid) ? ' <span class="badge badge-primary" title="Has a personal limit">Own limit</span>' : ''}</td><td>${/^plus/.test(p.plan || '') ? `<span class="badge badge-warning">${p.plan === 'plus (family)' ? 'Plus (family)' : 'Plus'}</span>` : 'Free'}</td>
         <td${pct >= 100 ? ' style="color:var(--color-danger);font-weight:700;"' : ''}>${fmtTok(p.today)}${cap ? ` <span class="muted">(${pct}% of ${fmtTok(cap)})</span>` : ' <span class="muted">(no limit)</span>'}</td>
-        ${monthCell(uid, p)}<td class="hide-sm">${fmtTok(p.week)}</td><td class="hide-sm">${fmtGbp(p.cost)}</td><td class="hide-sm">${p.req}</td><td>${isAdminUid(uid) ? '' : `<button class="pack-link-btn" data-pl-edit="${esc(uid)}">Set limit</button>`}</td></tr>`; }).join('')}
+        ${monthCell(uid, p)}<td class="hide-sm">${fmtTok(p.week)}</td><td class="hide-sm">${fmtGbp(p.cost)}</td><td class="hide-sm">${p.req}</td><td>${isAdminUid(uid) ? '' : `<button class="pack-link-btn" data-pl-go="${esc(uid)}" title="Opens Settings → AI limits with this person filled in">Set limit</button>`}</td></tr>`; }).join('')}
       </tbody></table>`;
     // Plus families this month (their shared pot)
     const fams = [];
-    (await getDocs(query(collection(db, 'aiUsageFamily'), where('month', '==', month))).catch(() => null))?.forEach(d => fams.push(d.data()));
+    (await getDocs(query(collection(db, 'aiUsageFamily'), where('month', '==', detailMonth))).catch(() => null))?.forEach(d => fams.push(d.data()));
     if (fams.length) {
       const nameOf = id => { const u = plUsers.find(x => x.id === id); return u ? (u.name || u.email || 'Someone') : 'Someone'; };
       const capF = Number(lim.familyMonth) || 0;
       fams.sort((a, b) => (b.tokens || 0) - (a.tokens || 0));
-      box.insertAdjacentHTML('beforeend', `<h4 style="margin:18px 0 6px;font-size:0.9rem;">Plus families this month (shared allowance${capF ? ` of ${fmtTok(capF)}` : ', no limit set'})</h4>
+      box.insertAdjacentHTML('beforeend', `<h4 style="margin:18px 0 6px;font-size:0.9rem;">Plus families in ${new Date(detailMonth + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })} (shared allowance${capF ? ` of ${fmtTok(capF)}` : ', no limit set'})</h4>
         <table class="users-table"><thead><tr><th>Plus paid or given to</th><th>Used this month</th><th class="hide-sm">Who used it</th></tr></thead><tbody>
         ${fams.map(f => { const pct = capF ? Math.round((f.tokens || 0) / capF * 100) : 0;
           const who = Object.entries(f.members || {}).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${esc(nameOf(id).split(' ')[0])} ${fmtTok(n)}`).join(', ');
@@ -3527,13 +3549,13 @@ async function renderAiLimits() {
     }
     // Marked test papers this month (pages per family, free tries, admins)
     const pap = [];
-    (await getDocs(query(collection(db, 'aiPapers'), where('month', '==', month))).catch(() => null))?.forEach(d => pap.push(d.data()));
+    (await getDocs(query(collection(db, 'aiPapers'), where('month', '==', detailMonth))).catch(() => null))?.forEach(d => pap.push(d.data()));
     if (pap.length) {
       const nameOf = id => { const u = plUsers.find(x => x.id === id); return u ? (u.name || u.email || 'Someone') : 'Someone'; };
       const capP = Number(lim.paperPagesMonth) || 0;
       pap.sort((a, b) => (b.pages || 0) - (a.pages || 0));
       const allCost = pap.reduce((a, r) => a + usageCost(r), 0);
-      box.insertAdjacentHTML('beforeend', `<h4 style="margin:18px 0 6px;font-size:0.9rem;">Marked test papers this month: ${pap.reduce((a, r) => a + (r.pages || 0), 0)} pages, about ${fmtGbp(allCost)}</h4>
+      box.insertAdjacentHTML('beforeend', `<h4 style="margin:18px 0 6px;font-size:0.9rem;">Marked test papers in ${new Date(detailMonth + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}: ${pap.reduce((a, r) => a + (r.pages || 0), 0)} pages, about ${fmtGbp(allCost)}</h4>
         <table class="users-table"><thead><tr><th>Family</th><th>Pages</th><th class="hide-sm">Papers</th><th class="hide-sm">Cost</th></tr></thead><tbody>
         ${pap.map(r => { const pct = r.kind === 'plus' && capP ? Math.round((r.pages || 0) / capP * 100) : 0;
           return `<tr><td>${esc(nameOf(r.family))}${r.kind === 'trial' ? ' <span class="muted">(free try)</span>' : r.kind === 'admin' ? ' <span class="muted">(admin)</span>' : ''}</td>
@@ -3586,7 +3608,7 @@ function showPanel(name) {
   updateBreadcrumb();
   if (name === 'users') loadUsers();
   if (name === 'students') { document.getElementById('preview-actions').style.display = 'none'; loadAllStudents(); }
-  if (name === 'aiuse') { document.getElementById('preview-actions').style.display = 'none'; loadAiUsageView(document.getElementById('au-admin'), { usageCost, fmtGbp, fmtTok, limitDefaults: LIMIT_DEFAULTS }); }
+  if (name === 'aiuse') { document.getElementById('preview-actions').style.display = 'none'; loadAiUsageView(document.getElementById('au-admin'), { usageCost, fmtGbp, fmtTok, limitDefaults: LIMIT_DEFAULTS, renderUsageDetail }); }
   if (name === 'made') { document.getElementById('preview-actions').style.display = 'none'; loadContentMade(document.getElementById('cm-admin')); }
   if (name === 'library')  { document.getElementById('preview-actions').style.display = 'none'; loadLibraryAdmin(); }
   if (name === 'sharedcards') { document.getElementById('preview-actions').style.display = 'none'; loadSharedCardsAdmin(); }
@@ -3620,11 +3642,11 @@ function updateBreadcrumb() {
   if (currentPanel === 'support')  { bc.innerHTML = `<span>Messages</span>${sep}<span class="breadcrumb-current">Support</span>`; return; }
   if (currentPanel === 'news')     { bc.innerHTML = `<span>Messages</span>${sep}<span class="breadcrumb-current">News email</span>`; return; }
   if (currentPanel === 'students') { bc.innerHTML = `<span>People</span>${sep}<span class="breadcrumb-current">All students</span>`; return; }
-  if (currentPanel === 'aiuse')    { bc.innerHTML = `<span>Site</span>${sep}<span class="breadcrumb-current">AI usage</span>`; return; }
-  if (currentPanel === 'made')     { bc.innerHTML = `<span>People</span>${sep}<span class="breadcrumb-current">Content created</span>`; return; }
-  if (currentPanel === 'logs')     { bc.innerHTML = `<span>Site</span>${sep}<span class="breadcrumb-current">Activity log</span>`; return; }
-  if (currentPanel === 'promotions') { bc.innerHTML = `<span>Promotions</span>${sep}<span class="breadcrumb-current">Friend's codes</span>`; return; }
-  if (currentPanel === 'settings') { bc.innerHTML = `<span>Site</span>${sep}<span class="breadcrumb-current">Site settings</span>`; return; }
+  if (currentPanel === 'aiuse')    { bc.innerHTML = `<span>Reports</span>${sep}<span class="breadcrumb-current">AI usage</span>`; return; }
+  if (currentPanel === 'made')     { bc.innerHTML = `<span>Reports</span>${sep}<span class="breadcrumb-current">Content created</span>`; return; }
+  if (currentPanel === 'logs')     { bc.innerHTML = `<span>Reports</span>${sep}<span class="breadcrumb-current">Activity log</span>`; return; }
+  if (currentPanel === 'promotions') { bc.innerHTML = `<span>People</span>${sep}<span class="breadcrumb-current">Friend's codes</span>`; return; }
+  if (currentPanel === 'settings') { bc.innerHTML = `<span>Settings</span>${sep}<span class="breadcrumb-current">Site settings</span>`; return; }
   // Content: Content › Groups › group › subject › topic (last one is the current page)
   const crumbs = [`<span style="cursor:pointer;" data-bc="groups">Revision packs</span>`];
   if (selectedGroup)   crumbs.push(`<span style="cursor:pointer;" data-bc="group">${esc(selectedGroup.name)}</span>`);
@@ -8861,6 +8883,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261220g"></script>
+<script src="site.js?v=20261220h"></script>
 </body>
 </html>

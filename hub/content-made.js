@@ -1,5 +1,5 @@
 // ============================================================
-// LOBE LIMPET: Admin → People → Content created
+// LOBE LIMPET: Admin → Reports → Content created
 // How much each person has made in their own packs over a period:
 // packs, subjects, topics, notes, questions and flashcard sets, with
 // what they made and then deleted shown separately.
@@ -19,8 +19,8 @@
 // their original dates. Copies made in the period are shown as "copied".
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261220g';
-import { primaryRole } from './auth.js?v=20261220g';
+import { db } from './firebase-config.js?v=20261220h';
+import { primaryRole } from './auth.js?v=20261220h';
 import {
   collection, getDocs, getCountFromServer, query, where, Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
