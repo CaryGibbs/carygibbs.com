@@ -19,8 +19,8 @@
 // their original dates. Copies made in the period are shown as "copied".
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261220a';
-import { primaryRole } from './auth.js?v=20261220a';
+import { db } from './firebase-config.js?v=20261220b';
+import { primaryRole } from './auth.js?v=20261220b';
 import {
   collection, getDocs, getCountFromServer, query, where, Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -32,15 +32,36 @@ const notesOf = d => (d?.keyPoints || []).reduce((a, g) => a + (g && g.points ? 
 const fmt = n => Number(n || 0).toLocaleString('en-GB');
 
 const PERIODS = [
-  ['month', 'This month'], ['lastmonth', 'Last month'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['custom', 'Choose dates'],
+  ['today', 'Today'], ['yesterday', 'Yesterday'],
+  ['week', 'This week'], ['lastweek', 'Last week'],
+  ['month', 'This month'], ['lastmonth', 'Last month'],
+  ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'],
+  ['quarter', 'This quarter'], ['lastquarter', 'Last quarter'],
+  ['year', 'This year'], ['lastyear', 'Last year'],
+  ['all', 'All time'], ['custom', 'Choose dates'],
 ];
+// Weeks start on Monday (UK)
 function rangeOf(p, fromVal, toVal) {
-  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  if (p === 'month') return { from: new Date(now.getFullYear(), now.getMonth(), 1).getTime(), to: today + DAY };
-  if (p === 'lastmonth') return { from: new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime(), to: new Date(now.getFullYear(), now.getMonth(), 1).getTime() };
-  if (p === '7' || p === '30') return { from: today - (Number(p) - 1) * DAY, to: today + DAY };
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  const today = new Date(y, m, now.getDate()).getTime(), end = today + DAY;
+  const monday = today - ((now.getDay() + 6) % 7) * DAY;
+  const q = Math.floor(m / 3) * 3;
+  switch (p) {
+    case 'today': return { from: today, to: end };
+    case 'yesterday': return { from: today - DAY, to: today };
+    case 'week': return { from: monday, to: end };
+    case 'lastweek': return { from: monday - 7 * DAY, to: monday };
+    case 'month': return { from: new Date(y, m, 1).getTime(), to: end };
+    case 'lastmonth': return { from: new Date(y, m - 1, 1).getTime(), to: new Date(y, m, 1).getTime() };
+    case '7': case '30': case '90': return { from: today - (Number(p) - 1) * DAY, to: end };
+    case 'quarter': return { from: new Date(y, q, 1).getTime(), to: end };
+    case 'lastquarter': return { from: new Date(y, q - 3, 1).getTime(), to: new Date(y, q, 1).getTime() };
+    case 'year': return { from: new Date(y, 0, 1).getTime(), to: end };
+    case 'lastyear': return { from: new Date(y - 1, 0, 1).getTime(), to: new Date(y, 0, 1).getTime() };
+    case 'all': return { from: 0, to: end, all: true };
+  }
   const from = fromVal ? new Date(fromVal + 'T00:00:00').getTime() : today - 29 * DAY;
-  const to = toVal ? new Date(toVal + 'T00:00:00').getTime() + DAY : today + DAY;
+  const to = toVal ? new Date(toVal + 'T00:00:00').getTime() + DAY : end;
   return { from, to };
 }
 const blank = () => ({ packs: 0, copied: 0, subjects: 0, topics: 0, notes: 0, questions: 0, sets: 0, cards: 0, delTopics: 0, delQuestions: 0, last: 0, where: {} });
@@ -62,10 +83,10 @@ export async function loadContentMade(el) {
 function shellHtml() {
   return `
     <div class="cm-filters">
-      <label class="log-f"><span>Period</span><select id="cm-period">${PERIODS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
-      <label class="log-f cm-dates" hidden><span>From</span><input type="date" id="cm-from"></label>
-      <label class="log-f cm-dates" hidden><span>To</span><input type="date" id="cm-to"></label>
-      <label class="log-f"><span>Search</span><input type="search" id="cm-search" placeholder="Name or email"></label>
+      <label class="cm-f"><span>Period</span><select id="cm-period">${PERIODS.map(([k, l]) => `<option value="${k}"${k === state.period ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="cm-f cm-dates cm-off"><span>From</span><input type="date" id="cm-from"></label>
+      <label class="cm-f cm-dates cm-off"><span>To</span><input type="date" id="cm-to"></label>
+      <label class="cm-f cm-search"><span>Search</span><input type="search" id="cm-search" placeholder="Name or email"></label>
       <label class="cm-check"><input type="checkbox" id="cm-admins"> Include admins</label>
       <span class="cm-btns"><button class="btn btn-ghost btn-sm" id="cm-refresh"><i data-icon="refresh-cw"></i> Refresh</button><button class="btn btn-secondary btn-sm" id="cm-export"><i data-icon="file-text"></i> Export</button></span>
     </div>
@@ -78,8 +99,15 @@ function wire(el) {
   const $ = id => el.querySelector('#' + id);
   $('cm-period').onchange = () => {
     state.period = $('cm-period').value;
-    el.querySelectorAll('.cm-dates').forEach(d => d.hidden = state.period !== 'custom');
-    if (state.period !== 'custom') run(el);
+    const custom = state.period === 'custom';
+    el.querySelectorAll('.cm-dates').forEach(d => d.classList.toggle('cm-off', !custom));
+    if (custom) {
+      const r0 = state.range && !state.range.all ? state.range : rangeOf('30');
+      const iso = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+      if (!$('cm-from').value) $('cm-from').value = state.from = iso(r0.from);
+      if (!$('cm-to').value) $('cm-to').value = state.to = iso(r0.to - DAY);
+    }
+    run(el);
   };
   $('cm-from').onchange = () => { state.from = $('cm-from').value; run(el); };
   $('cm-to').onchange = () => { state.to = $('cm-to').value; run(el); };
@@ -165,7 +193,7 @@ async function run(el) {
     });
     state.rows = Object.entries(by).filter(([, r]) => anyMade(r)).map(([uid, r]) => ({ uid, ...r }));
     const when = d => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    say(`${when(range.from)} to ${when(range.to - DAY)} · checked ${fmt(packs.length)} own packs`);
+    say(`${range.all ? 'All time, up to ' + when(range.to - DAY) : range.to - range.from === DAY ? when(range.from) : `${when(range.from)} to ${when(range.to - DAY)}`} · checked ${fmt(packs.length)} own packs`);
     render(el);
   } catch (e) {
     say('');
@@ -206,10 +234,9 @@ function render(el) {
       const packs = r.packs + (r.copied ? `<small class="cm-sub" title="Copies of other packs">+${r.copied} copied</small>` : '');
       const cards = r.sets ? `${fmt(r.sets)}<small class="cm-sub">${fmt(r.cards)} cards</small>` : '<span class="cm-zero">0</span>';
       const del = r.delTopics || r.delQuestions ? `${fmt(r.delTopics)} topic${r.delTopics === 1 ? '' : 's'}${r.delQuestions ? `<small class="cm-sub">${fmt(r.delQuestions)} questions</small>` : ''}` : '<span class="cm-zero">0</span>';
-      const detail = !open ? '' : `<tr class="cm-detail"><td colspan="9"><table class="cm-inner"><thead><tr><th>Pack › subject</th><th class="cm-n">Topics</th><th class="cm-n">Notes</th><th class="cm-n">Questions</th><th class="cm-n">Flashcard sets</th><th class="cm-n">Deleted topics</th></tr></thead><tbody>${
-        Object.entries(r.where).sort((a, b) => (b[1].questions + b[1].notes) - (a[1].questions + a[1].notes)).map(([k, w]) =>
-          `<tr><td>${esc(k)}</td>${num(w.topics)}${num(w.notes)}${num(w.questions)}${num(w.sets)}${num(w.del)}</tr>`).join('') || '<tr><td colspan="6">Only packs or subjects, no topics yet.</td></tr>'
-      }</tbody></table></td></tr>`;
+      const detail = !open ? '' : (Object.entries(r.where).sort((a, b) => (b[1].questions + b[1].notes) - (a[1].questions + a[1].notes)).map(([k, w]) =>
+        `<tr class="cm-detail"><td class="cm-where">${esc(k)}</td><td></td><td></td>${num(w.topics)}${num(w.notes)}${num(w.questions)}<td class="cm-n">${w.sets ? `${fmt(w.sets)}<small class="cm-sub">${fmt(w.cards)} cards</small>` : '<span class="cm-zero">0</span>'}</td>${num(w.del)}<td class="hide-sm"></td></tr>`).join('')
+        || `<tr class="cm-detail"><td class="cm-where" colspan="9">Only packs or subjects, no topics yet.</td></tr>`);
       return `<tr class="cm-row${open ? ' open' : ''}" data-uid="${esc(r.uid)}" title="Show where">
         <td><span class="cm-caret">${open ? '▾' : '▸'}</span><b>${esc(r.p.name)}</b><span class="log-role ${esc(r.p.role)}">${esc(r.p.role[0].toUpperCase() + r.p.role.slice(1))}</span></td>
         <td class="cm-n">${packs}</td>${num(r.subjects)}${num(r.topics)}${num(r.notes)}${num(r.questions)}<td class="cm-n">${cards}</td><td class="cm-n">${del}</td>
@@ -218,7 +245,7 @@ function render(el) {
     }).join('')}
     <tr class="cm-total"><td>Total</td>${num(sum('packs'))}${num(sum('subjects'))}${num(sum('topics'))}${num(sum('notes'))}${num(sum('questions'))}${num(sum('sets'))}${num(sum('delTopics'))}<td class="hide-sm"></td></tr>
     </tbody></table></div>
-    <p class="cm-note">Tap a person to see which packs and subjects. Notes are those in topics made in the period; questions count wherever they were added. Ready-made packs, library copies and copies of other packs aren't counted as made. Deleted = made in the period, then moved to Recently deleted.</p>`;
+    <p class="cm-note">Tap a person to see which packs and subjects (shown under their name, in the same columns). Notes are those in topics made in the period; questions count wherever they were added. Ready-made packs, library copies and copies of other packs aren't counted as made. Deleted = made in the period, then moved to Recently deleted.</p>`;
 }
 
 function exportCsv() {
@@ -241,9 +268,17 @@ function addCss() {
   if (document.getElementById('cm-css')) return;
   const s = document.createElement('style'); s.id = 'cm-css';
   s.textContent = `
-  .cm-filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin-bottom: 10px; }
-  .cm-check { display: flex; gap: 6px; align-items: center; font-size: 0.88rem; padding-bottom: 7px; }
-  .cm-btns { margin-left: auto; display: flex; gap: 8px; }
+  .cm-filters { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: flex-end; margin-bottom: 10px; }
+  .cm-f { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+  .cm-f > span { font-family: var(--font-ui); font-size: 0.78rem; font-weight: 600; color: var(--color-text-muted); line-height: 1; }
+  .cm-f select, .cm-f input { box-sizing: border-box; height: 40px; margin: 0; padding: 0 10px; font: inherit; font-size: 0.92rem;
+    border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text); }
+  .cm-f select { min-width: 170px; }
+  .cm-search input { width: 220px; }
+  .cm-off { display: none !important; }
+  .cm-check { display: flex; gap: 8px; align-items: center; height: 40px; margin: 0; font-size: 0.92rem; white-space: nowrap; }
+  .cm-btns { margin-left: auto; display: flex; gap: 8px; align-items: center; height: 40px; }
+  .cm-btns .btn { margin: 0; }
   .cm-status { font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 12px; min-height: 1.2em; }
   .cm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
   .cm-tile { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 12px 14px; }
@@ -259,12 +294,11 @@ function addCss() {
   .cm-zero { color: var(--color-text-muted); opacity: 0.6; }
   .cm-when { color: var(--color-text-muted); white-space: nowrap; }
   .cm-total td { font-weight: 700; background: var(--color-surface-2); }
-  .cm-detail > td { background: var(--color-surface-2); padding: 6px 12px 12px 30px; }
-  .cm-inner { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-  .cm-inner th { text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-muted); padding: 6px 8px; }
-  .cm-inner td { padding: 6px 8px; border-top: 1px solid var(--color-border); }
-  .cm-inner .cm-n { text-align: right; }
+  .cm-detail td { background: var(--color-surface-2); font-size: 0.84rem; padding-top: 7px; padding-bottom: 7px; }
+  .cm-detail .cm-where { padding-left: 34px; color: var(--color-text-muted); }
+  .cm-table th, .cm-table td { vertical-align: top; }
+  .cm-table th.cm-n, .cm-table td.cm-n { text-align: right; padding-right: 16px; }
   .cm-note { font-size: 0.8rem; color: var(--color-text-muted); margin-top: 10px; }
-  @media (max-width: 640px) { .cm-btns { margin-left: 0; } }`;
+  @media (max-width: 640px) { .cm-btns { margin-left: 0; } .cm-search input { width: 100%; } }`;
   document.head.appendChild(s);
 }
