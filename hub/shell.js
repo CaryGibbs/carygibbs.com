@@ -10,12 +10,12 @@
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261220h';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261220h';
-import { themeColour } from './themes.js?v=20261220h';
+import { db, auth } from './firebase-config.js?v=20261220i';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261220i';
+import { themeColour } from './themes.js?v=20261220i';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings, openShareWindow, shareIsLive } from './account-settings.js?v=20261220h';
-import { plusPillHtml } from './plus.js?v=20261220h';
+import { openAccountSettings, openShareWindow, shareIsLive } from './account-settings.js?v=20261220i';
+import { plusPillHtml } from './plus.js?v=20261220i';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -183,6 +183,12 @@ export function mountShell(user, profile, { view, active } = {}) {
   document.getElementById('shell-scrim').onclick = close;
   sidebar.querySelector('.sidebar-close').onclick = close;
   sidebar.addEventListener('click', e => { if (e.target.closest('a.nav-item, button.nav-item')) close(); });
+  // Switching view opens another page: ask it to keep the menu open (shell-paint.js)
+  sidebar.querySelectorAll('.view-switch-opt').forEach(a => a.addEventListener('click', () => {
+    if (document.body.classList.contains('shell-open')) { try { sessionStorage.setItem('ll-menu-reopen', String(Date.now())); } catch (e) {} }
+  }));
+  // Reopened in place: let later opens and closes slide as normal
+  if (document.body.classList.contains('shell-noanim')) requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('shell-noanim')));
   document.getElementById('shell-signout').onclick = () => handleSignOut();
   document.getElementById('shell-account').onclick = () => { close(); openAccountSettings({ user, profile, view }); };
   if (!document.getElementById('shell-account-style')) document.head.insertAdjacentHTML('beforeend', `<style id="shell-account-style">
@@ -208,7 +214,7 @@ export function setNavCount(id, n) {
 // (the same as "To build" in Admin → Subject requests)
 async function loadRequestsCount() {
   try {
-    const { normSubject } = await import('./subject-setup.js?v=20261220h');
+    const { normSubject } = await import('./subject-setup.js?v=20261220i');
     const snap = await getDocs(query(collection(db, 'subjectRequests'), where('status', '==', 'open')));
     setNavCount('nav-requests-count', new Set(snap.docs.map(d => { const r = d.data(); return `${r.level}|${normSubject(r.subject)}|${r.board || ''}`; })).size);
   } catch (e) { /* rules not published yet, or offline */ }

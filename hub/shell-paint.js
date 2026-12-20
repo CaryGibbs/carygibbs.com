@@ -35,4 +35,14 @@
     if (m) hit = a.querySelector('[data-student="' + m[1] + '"]') || hit;
     if (hit) hit.classList.add('active');
   } catch (e) { /* no saved menu, or storage blocked: shell.js builds it as before */ }
+  // Switching Parent / Teacher / Admin on a phone opens another page; keep
+  // the menu open there, already in place (no slide), so you can carry on
+  // choosing in the new view (Dec 2026). Set by shell.js on the switch tap.
+  try {
+    var t = +sessionStorage.getItem('ll-menu-reopen') || 0;
+    sessionStorage.removeItem('ll-menu-reopen');
+    if (t && Date.now() - t < 15000 && window.matchMedia('(max-width: 860px)').matches) {
+      document.body.classList.add('shell-open', 'shell-noanim');
+    }
+  } catch (e) { /* storage blocked: the menu starts closed, as before */ }
 })();
