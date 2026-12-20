@@ -266,6 +266,9 @@ body.app-layout { display: flex; min-height: 100vh; background: var(--color-bg);
   display: flex; flex-direction: column;
   position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; z-index: 60;
 }
+/* A long menu (Admin) scrolls; nothing in it is squashed to fit, so the
+   logo bar and view switch sit in the same place in every view (Dec 2026) */
+.app-layout .sidebar > * { flex-shrink: 0; }
 .app-layout .sidebar-logo {
   display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 60px;
   border-bottom: 1px solid var(--color-border); font-size: 1.1rem;

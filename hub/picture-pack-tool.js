@@ -6,13 +6,13 @@
 // Questions carry `pic` (drawn by pics.js in quizzes, printed papers and Admin).
 // Road signs wait until they've been checked against the Highway Code (SIGNS_CHECKED).
 // ============================================================
-import { db, auth } from './firebase-config.js?v=20261220i';
+import { db, auth } from './firebase-config.js?v=20261220j';
 import { collection, getDocs, addDoc, serverTimestamp, query, where } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { HAZARDS, ELEMENTS, SIGNS, SIGNS_CHECKED } from './pics.js?v=20261220i';
-import { PLACES, COUNTRIES } from './place-names.js?v=20261220i';
-import { MAP_META } from './map-meta.js?v=20261220i';
-import { rngFrom } from './rounds.js?v=20261220i';
-import { logEvent } from './log.js?v=20261220i';
+import { HAZARDS, ELEMENTS, SIGNS, SIGNS_CHECKED } from './pics.js?v=20261220j';
+import { PLACES, COUNTRIES } from './place-names.js?v=20261220j';
+import { MAP_META } from './map-meta.js?v=20261220j';
+import { rngFrom } from './rounds.js?v=20261220j';
+import { logEvent } from './log.js?v=20261220j';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const shuffle = (rng, a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
