@@ -20,13 +20,13 @@
 // Lobe Limpet (official) packs can be read by anyone signed in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261220c';
-import { listPacks, flatPackIds } from './packs.js?v=20261220c';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261220c';
-import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261220c';
-import { studyEntries } from './gamification.js?v=20261220c';
-import { logEvent } from './log.js?v=20261220c';
-import { openSubjectSetup } from './subject-setup.js?v=20261220c';
+import { db } from './firebase-config.js?v=20261220d';
+import { listPacks, flatPackIds } from './packs.js?v=20261220d';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261220d';
+import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261220d';
+import { studyEntries } from './gamification.js?v=20261220d';
+import { logEvent } from './log.js?v=20261220d';
+import { openSubjectSetup } from './subject-setup.js?v=20261220d';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

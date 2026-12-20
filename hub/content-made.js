@@ -19,8 +19,8 @@
 // their original dates. Copies made in the period are shown as "copied".
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261220c';
-import { primaryRole } from './auth.js?v=20261220c';
+import { db } from './firebase-config.js?v=20261220d';
+import { primaryRole } from './auth.js?v=20261220d';
 import {
   collection, getDocs, getCountFromServer, query, where, Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -221,6 +221,8 @@ function visibleRows() {
 }
 
 function render(el) {
+  const bar = document.querySelector('.topbar');
+  el.style.setProperty('--cm-top', `${bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0}px`);
   const rows = visibleRows();
   const sum = k => rows.reduce((a, r) => a + r[k], 0);
   el.querySelector('#cm-tiles').innerHTML = [
@@ -290,7 +292,23 @@ function addCss() {
   .cm-tile { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 12px 14px; }
   .cm-tile b { display: block; font-size: 1.4rem; font-family: var(--font-ui); }
   .cm-tile span { font-size: 0.8rem; color: var(--color-text-muted); }
-  .cm-wrap { overflow-x: auto; }
+  /* Heading row stays in view under the top bar as the page scrolls.
+     (Sticky needs no scroll box around the table, so the table only
+     scrolls sideways on narrow screens, where it couldn't fit anyway.) */
+  .cm-wrap { overflow: visible; }
+  .log-table.cm-table { overflow: visible; border-collapse: separate; border-spacing: 0; }
+  .cm-table thead th { position: sticky; top: var(--cm-top, 60px); z-index: 5; background: var(--color-surface-2);
+    box-shadow: 0 1px 0 var(--color-border); }
+  @media (max-width: 900px) { .cm-wrap { overflow-x: auto; } .cm-table thead th { position: static; } }
+  /* Stay a real table on phones (the activity log's phone layout would hide the headings) */
+  @media (max-width: 760px) {
+    .log-table.cm-table { display: table; min-width: 680px; }
+    .log-table.cm-table thead { display: table-header-group; }
+    .log-table.cm-table tbody { display: table-row-group; }
+    .log-table.cm-table tr, .log-table.cm-table tr:not(.log-day) { display: table-row; padding: 0; border: 0; }
+    .log-table.cm-table td, .log-table.cm-table th { display: table-cell; width: auto; padding: 7px 8px; }
+    .log-table.cm-table td { border-top: 1px solid var(--color-border); }
+  }
   .cm-table .cm-n { text-align: right; white-space: nowrap; }
   .cm-row { cursor: pointer; }
   .cm-row:hover td { background: var(--color-surface-2); }
@@ -302,7 +320,8 @@ function addCss() {
   .cm-total td { font-weight: 700; background: var(--color-surface-2); }
   .cm-detail td { background: var(--color-surface-2); font-size: 0.84rem; padding-top: 7px; padding-bottom: 7px; }
   .cm-detail .cm-where { padding-left: 34px; color: var(--color-text-muted); }
-  .cm-table th, .cm-table td { vertical-align: top; }
+  .cm-table td { vertical-align: top; }
+  .cm-table th { vertical-align: bottom; }
   .cm-table th.cm-n, .cm-table td.cm-n { text-align: right; padding-right: 16px; }
   .cm-note { font-size: 0.8rem; color: var(--color-text-muted); margin-top: 10px; }
   @media (max-width: 640px) { .cm-btns { margin-left: 0; } .cm-search input { width: 100%; } }`;
