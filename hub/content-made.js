@@ -19,8 +19,8 @@
 // their original dates. Copies made in the period are shown as "copied".
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261220e';
-import { primaryRole } from './auth.js?v=20261220e';
+import { db } from './firebase-config.js?v=20261220f';
+import { primaryRole } from './auth.js?v=20261220f';
 import {
   collection, getDocs, getCountFromServer, query, where, Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -31,6 +31,8 @@ const ms = v => v?.toMillis?.() ?? (typeof v === 'number' ? v : (v?.seconds ? v.
 const notesOf = d => (d?.keyPoints || []).reduce((a, g) => a + (g && g.points ? g.points.length : 1), 0);
 // "2 Dec", with the year if it isn't this year
 const dateText = t => { const d = new Date(t); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); };
+// Admin's content editor at a pack, subject or topic (opens in a new tab, so this report stays)
+const openHref = (packId, subjectId, topicId) => `admin.html?${new URLSearchParams({ open: packId, ...(subjectId ? { subject: subjectId } : {}), ...(topicId ? { topic: topicId } : {}) })}`;
 const fmt = n => Number(n || 0).toLocaleString('en-GB');
 
 const PERIODS = [
@@ -118,6 +120,7 @@ function wire(el) {
   $('cm-refresh').onclick = () => { state.users = null; state.packs = null; run(el); };
   $('cm-export').onclick = () => exportCsv();
   el.querySelector('#cm-list').addEventListener('click', e => {
+    if (e.target.closest('a')) return;   // Open links go to the content
     const sub = e.target.closest('[data-sub]');
     if (sub) { const k = sub.dataset.sub; state.openSub.has(k) ? state.openSub.delete(k) : state.openSub.add(k); render(el); return; }
     const r = e.target.closest('[data-uid]'); if (!r) return;
@@ -169,12 +172,12 @@ async function run(el) {
         const tops = await getDocs(collection(db, `content/${p.id}/subjects/${s.id}/topics`)).catch(() => null);
         const label = `${packName} › ${sd.name || 'Subject'}`;
         const subjMade = ms(sd.createdAt) || ms(p.binFor?.subjectData?.createdAt);
-        const W = () => { const w = whereOf(r, label); if (subjMade) w.made = subjMade; return w; };
+        const W = () => { const w = whereOf(r, label); if (subjMade) w.made = subjMade; w.packId = p.id; w.subjectId = s.id; w.binned = deleted; return w; };
         await pool(tops ? tops.docs : [], 6, async t => {
           const td = t.data();
           const madeNow = inRange(td.createdAt);
           // One line per topic, for the subject's own breakdown
-          const item = x => W().items.push({ name: td.name || 'Topic', made: ms(td.createdAt), notes: 0, questions: 0, sets: 0, cards: 0, del: 0, older: !madeNow, ...x });
+          const item = x => W().items.push({ name: td.name || 'Topic', topicId: t.id, made: ms(td.createdAt), notes: 0, questions: 0, sets: 0, cards: 0, del: 0, older: !madeNow, ...x });
           if (td.cardSet) {
             if (madeNow && !copy) {
               if (deleted) { r.delTopics++; madeAt(W(), td.createdAt).del++; item({ del: 1 }); }
@@ -250,10 +253,10 @@ function render(el) {
       const del = r.delTopics || r.delQuestions ? `${fmt(r.delTopics)} topic${r.delTopics === 1 ? '' : 's'}${r.delQuestions ? `<small class="cm-sub">${fmt(r.delQuestions)} questions</small>` : ''}` : '<span class="cm-zero">0</span>';
       const cardsCell = (sets, cards) => `<td class="cm-n">${sets ? `${fmt(sets)}<small class="cm-sub">${fmt(cards)} cards</small>` : '<span class="cm-zero">0</span>'}</td>`;
       const topicRows = (w, key) => !state.openSub.has(key) ? '' : w.items.slice().sort((a, b) => (b.made || 0) - (a.made || 0)).map(t =>
-        `<tr class="cm-topic"><td class="cm-tname">${esc(t.name)}${t.older ? '<small class="cm-sub">Older topic: only questions added in this period</small>' : ''}${t.delQuestions ? `<small class="cm-sub">${fmt(t.delQuestions)} questions, deleted</small>` : ''}</td><td></td><td></td>${num(t.older || t.del || t.sets ? 0 : 1)}${num(t.notes)}${num(t.questions)}${cardsCell(t.sets, t.cards)}${num(t.del)}<td class="hide-sm cm-when" title="When this topic was made">${t.made ? dateText(t.made) : ''}</td></tr>`).join('');
+        `<tr class="cm-topic"><td class="cm-tname"><a class="cm-link" href="${openHref(w.packId, w.subjectId, t.topicId)}" target="_blank" rel="noopener" title="Open this topic${w.binned ? ' (in Recently deleted)' : ''}">${esc(t.name)}</a>${t.older ? '<small class="cm-sub">Older topic: only questions added in this period</small>' : ''}${t.delQuestions ? `<small class="cm-sub">${fmt(t.delQuestions)} questions, deleted</small>` : ''}</td><td></td><td></td>${num(t.older || t.del || t.sets ? 0 : 1)}${num(t.notes)}${num(t.questions)}${cardsCell(t.sets, t.cards)}${num(t.del)}<td class="hide-sm cm-when" title="When this topic was made">${t.made ? dateText(t.made) : ''}</td></tr>`).join('');
       const detail = !open ? '' : (Object.entries(r.where).sort((a, b) => (b[1].made || 0) - (a[1].made || 0)).map(([k, w]) => {
         const key = `${r.uid}|${k}`, subOpen = state.openSub.has(key), latest = Math.max(0, ...w.items.map(t => t.made || 0));
-        return `<tr class="cm-detail${subOpen ? ' open' : ''}" data-sub="${esc(key)}" title="${subOpen ? 'Hide' : 'Show'} topics"><td class="cm-where"><span class="cm-caret">${subOpen ? '▾' : '▸'}</span>${esc(k)}</td><td></td><td></td>${num(w.topics)}${num(w.notes)}${num(w.questions)}${cardsCell(w.sets, w.cards)}${num(w.del)}<td class="hide-sm cm-when" title="When this subject was made${latest > w.made ? ', and when a topic was last added' : ''}">${w.made ? dateText(w.made) : ''}${latest && w.made && dateText(latest) !== dateText(w.made) ? `<small class="cm-sub">last added ${dateText(latest)}</small>` : ''}</td></tr>${topicRows(w, key)}`;
+        return `<tr class="cm-detail${subOpen ? ' open' : ''}" data-sub="${esc(key)}" title="${subOpen ? 'Hide' : 'Show'} topics"><td class="cm-where"><span class="cm-caret">${subOpen ? '▾' : '▸'}</span>${esc(k)}<a class="cm-open" href="${openHref(w.packId, w.subjectId)}" target="_blank" rel="noopener" title="Open this subject${w.binned ? ' (in Recently deleted)' : ''}">Open ↗</a></td><td></td><td></td>${num(w.topics)}${num(w.notes)}${num(w.questions)}${cardsCell(w.sets, w.cards)}${num(w.del)}<td class="hide-sm cm-when" title="When this subject was made${latest > w.made ? ', and when a topic was last added' : ''}">${w.made ? dateText(w.made) : ''}${latest && w.made && dateText(latest) !== dateText(w.made) ? `<small class="cm-sub">last added ${dateText(latest)}</small>` : ''}</td></tr>${topicRows(w, key)}`;
       }).join('')
         || `<tr class="cm-detail"><td class="cm-where" colspan="9">Only packs or subjects, no topics yet.</td></tr>`);
       return `<tr class="cm-row${open ? ' open' : ''}" data-uid="${esc(r.uid)}" title="Show where">
@@ -264,7 +267,7 @@ function render(el) {
     }).join('')}
     <tr class="cm-total"><td>Total</td>${num(sum('packs'))}${num(sum('subjects'))}${num(sum('topics'))}${num(sum('notes'))}${num(sum('questions'))}${num(sum('sets'))}${num(sum('delTopics'))}<td class="hide-sm"></td></tr>
     </tbody></table></div>
-    <p class="cm-note">Tap a person to see their packs and subjects, then tap a subject to see its topics, each with the date it was made (newest first). Notes are those in topics made in the period; questions count wherever they were added. Ready-made packs, library copies and copies of other packs aren't counted as made. Deleted = made in the period, then moved to Recently deleted.</p>`;
+    <p class="cm-note">Tap a person to see their packs and subjects, then tap a subject to see its topics, each with the date it was made (newest first). Open ↗ and topic names open that content in a new tab. Notes are those in topics made in the period; questions count wherever they were added. Ready-made packs, library copies and copies of other packs aren't counted as made. Deleted = made in the period, then moved to Recently deleted.</p>`;
 }
 
 function exportCsv() {
@@ -335,6 +338,10 @@ function addCss() {
   .cm-detail .cm-where { padding-left: 34px; color: var(--color-text-muted); }
   .cm-topic td { background: var(--color-surface); font-size: 0.82rem; padding-top: 6px; padding-bottom: 6px; color: var(--color-text-muted); }
   .cm-topic .cm-tname { padding-left: 62px; }
+  .cm-link { color: var(--color-text); text-decoration: underline; text-decoration-color: var(--color-border); text-underline-offset: 3px; }
+  .cm-link:hover { color: var(--color-primary); text-decoration-color: currentColor; }
+  .cm-open { margin-left: 10px; font-size: 0.78rem; font-weight: 600; color: var(--color-primary); text-decoration: none; white-space: nowrap; }
+  .cm-open:hover { text-decoration: underline; }
   .cm-table td { vertical-align: top; }
   .cm-table th { vertical-align: bottom; }
   .cm-table th.cm-n, .cm-table td.cm-n { text-align: right; padding-right: 16px; }
