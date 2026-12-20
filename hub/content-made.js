@@ -19,8 +19,8 @@
 // their original dates. Copies made in the period are shown as "copied".
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261220d';
-import { primaryRole } from './auth.js?v=20261220d';
+import { db } from './firebase-config.js?v=20261220e';
+import { primaryRole } from './auth.js?v=20261220e';
 import {
   collection, getDocs, getCountFromServer, query, where, Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -75,7 +75,7 @@ async function pool(items, n, fn) {
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } }));
 }
 
-const state = { users: null, packs: null, rows: [], period: 'month', from: '', to: '', search: '', admins: false, open: new Set(), busy: false, range: null };
+const state = { users: null, packs: null, rows: [], period: 'month', from: '', to: '', search: '', admins: false, open: new Set(), openSub: new Set(), busy: false, range: null };
 
 export async function loadContentMade(el) {
   if (!el.dataset.on) { el.dataset.on = '1'; el.innerHTML = shellHtml(); wire(el); addCss(); }
@@ -118,6 +118,8 @@ function wire(el) {
   $('cm-refresh').onclick = () => { state.users = null; state.packs = null; run(el); };
   $('cm-export').onclick = () => exportCsv();
   el.querySelector('#cm-list').addEventListener('click', e => {
+    const sub = e.target.closest('[data-sub]');
+    if (sub) { const k = sub.dataset.sub; state.openSub.has(k) ? state.openSub.delete(k) : state.openSub.add(k); render(el); return; }
     const r = e.target.closest('[data-uid]'); if (!r) return;
     const uid = r.dataset.uid; state.open.has(uid) ? state.open.delete(uid) : state.open.add(uid); render(el);
   });
@@ -149,7 +151,7 @@ async function run(el) {
     const by = {};
     const rowOf = uid => (by[uid] ||= blank());
     const seen = (r, v) => { const m = ms(v); if (m > r.last) r.last = m; };
-    const whereOf = (r, label) => (r.where[label] ||= { topics: 0, notes: 0, questions: 0, sets: 0, cards: 0, del: 0, made: 0 });
+    const whereOf = (r, label) => (r.where[label] ||= { topics: 0, notes: 0, questions: 0, sets: 0, cards: 0, del: 0, made: 0, items: [] });
     // When a breakdown row's subject was made (else its earliest topic)
     const madeAt = (w, v) => { const m = ms(v); if (m && (!w.made || m < w.made)) w.made = m; return w; };
     let done = 0;
@@ -171,10 +173,12 @@ async function run(el) {
         await pool(tops ? tops.docs : [], 6, async t => {
           const td = t.data();
           const madeNow = inRange(td.createdAt);
+          // One line per topic, for the subject's own breakdown
+          const item = x => W().items.push({ name: td.name || 'Topic', made: ms(td.createdAt), notes: 0, questions: 0, sets: 0, cards: 0, del: 0, older: !madeNow, ...x });
           if (td.cardSet) {
             if (madeNow && !copy) {
-              if (deleted) { r.delTopics++; madeAt(W(), td.createdAt).del++; }
-              else { r.sets++; r.cards += (td.cards || []).length; const w = madeAt(W(), td.createdAt); w.sets++; w.cards += (td.cards || []).length; }
+              if (deleted) { r.delTopics++; madeAt(W(), td.createdAt).del++; item({ del: 1 }); }
+              else { r.sets++; r.cards += (td.cards || []).length; const w = madeAt(W(), td.createdAt); w.sets++; w.cards += (td.cards || []).length; item({ sets: 1, cards: (td.cards || []).length }); }
               seen(r, td.createdAt);
             }
             return;
@@ -185,14 +189,16 @@ async function run(el) {
           if (deleted) {
             if (madeNow) { r.delTopics++; madeAt(W(), td.createdAt).del++; seen(r, td.createdAt); }
             r.delQuestions += qn;
+            if (madeNow || qn) item({ del: madeNow ? 1 : 0, delQuestions: qn });
             return;
           }
+          const n = madeNow && !copy ? notesOf(td) : 0;
           if (madeNow && !copy) {
-            const n = notesOf(td);
             r.topics++; r.notes += n; seen(r, td.createdAt);
             const w = madeAt(W(), td.createdAt); w.topics++; w.notes += n;
           }
           if (qn) { r.questions += qn; madeAt(W(), td.createdAt).questions += qn; }
+          if ((madeNow && !copy) || qn) item({ notes: n, questions: qn });
         });
       });
       done++; if (done % 5 === 0 || done === packs.length) say(`Checking packs… ${done} of ${packs.length}`);
@@ -242,8 +248,13 @@ function render(el) {
       const packs = r.packs + (r.copied ? `<small class="cm-sub" title="Copies of other packs">+${r.copied} copied</small>` : '');
       const cards = r.sets ? `${fmt(r.sets)}<small class="cm-sub">${fmt(r.cards)} cards</small>` : '<span class="cm-zero">0</span>';
       const del = r.delTopics || r.delQuestions ? `${fmt(r.delTopics)} topic${r.delTopics === 1 ? '' : 's'}${r.delQuestions ? `<small class="cm-sub">${fmt(r.delQuestions)} questions</small>` : ''}` : '<span class="cm-zero">0</span>';
-      const detail = !open ? '' : (Object.entries(r.where).sort((a, b) => (b[1].made || 0) - (a[1].made || 0)).map(([k, w]) =>
-        `<tr class="cm-detail"><td class="cm-where">${esc(k)}</td><td></td><td></td>${num(w.topics)}${num(w.notes)}${num(w.questions)}<td class="cm-n">${w.sets ? `${fmt(w.sets)}<small class="cm-sub">${fmt(w.cards)} cards</small>` : '<span class="cm-zero">0</span>'}</td>${num(w.del)}<td class="hide-sm cm-when" title="When this subject was made">${w.made ? dateText(w.made) : ''}</td></tr>`).join('')
+      const cardsCell = (sets, cards) => `<td class="cm-n">${sets ? `${fmt(sets)}<small class="cm-sub">${fmt(cards)} cards</small>` : '<span class="cm-zero">0</span>'}</td>`;
+      const topicRows = (w, key) => !state.openSub.has(key) ? '' : w.items.slice().sort((a, b) => (b.made || 0) - (a.made || 0)).map(t =>
+        `<tr class="cm-topic"><td class="cm-tname">${esc(t.name)}${t.older ? '<small class="cm-sub">Older topic: only questions added in this period</small>' : ''}${t.delQuestions ? `<small class="cm-sub">${fmt(t.delQuestions)} questions, deleted</small>` : ''}</td><td></td><td></td>${num(t.older || t.del || t.sets ? 0 : 1)}${num(t.notes)}${num(t.questions)}${cardsCell(t.sets, t.cards)}${num(t.del)}<td class="hide-sm cm-when" title="When this topic was made">${t.made ? dateText(t.made) : ''}</td></tr>`).join('');
+      const detail = !open ? '' : (Object.entries(r.where).sort((a, b) => (b[1].made || 0) - (a[1].made || 0)).map(([k, w]) => {
+        const key = `${r.uid}|${k}`, subOpen = state.openSub.has(key), latest = Math.max(0, ...w.items.map(t => t.made || 0));
+        return `<tr class="cm-detail${subOpen ? ' open' : ''}" data-sub="${esc(key)}" title="${subOpen ? 'Hide' : 'Show'} topics"><td class="cm-where"><span class="cm-caret">${subOpen ? '▾' : '▸'}</span>${esc(k)}</td><td></td><td></td>${num(w.topics)}${num(w.notes)}${num(w.questions)}${cardsCell(w.sets, w.cards)}${num(w.del)}<td class="hide-sm cm-when" title="When this subject was made${latest > w.made ? ', and when a topic was last added' : ''}">${w.made ? dateText(w.made) : ''}${latest && w.made && dateText(latest) !== dateText(w.made) ? `<small class="cm-sub">last added ${dateText(latest)}</small>` : ''}</td></tr>${topicRows(w, key)}`;
+      }).join('')
         || `<tr class="cm-detail"><td class="cm-where" colspan="9">Only packs or subjects, no topics yet.</td></tr>`);
       return `<tr class="cm-row${open ? ' open' : ''}" data-uid="${esc(r.uid)}" title="Show where">
         <td><span class="cm-caret">${open ? '▾' : '▸'}</span><b>${esc(r.p.name)}</b><span class="log-role ${esc(r.p.role)}">${esc(r.p.role[0].toUpperCase() + r.p.role.slice(1))}</span></td>
@@ -253,7 +264,7 @@ function render(el) {
     }).join('')}
     <tr class="cm-total"><td>Total</td>${num(sum('packs'))}${num(sum('subjects'))}${num(sum('topics'))}${num(sum('notes'))}${num(sum('questions'))}${num(sum('sets'))}${num(sum('delTopics'))}<td class="hide-sm"></td></tr>
     </tbody></table></div>
-    <p class="cm-note">Tap a person to see which packs and subjects, newest first, with the date each subject was made. Notes are those in topics made in the period; questions count wherever they were added. Ready-made packs, library copies and copies of other packs aren't counted as made. Deleted = made in the period, then moved to Recently deleted.</p>`;
+    <p class="cm-note">Tap a person to see their packs and subjects, then tap a subject to see its topics, each with the date it was made (newest first). Notes are those in topics made in the period; questions count wherever they were added. Ready-made packs, library copies and copies of other packs aren't counted as made. Deleted = made in the period, then moved to Recently deleted.</p>`;
 }
 
 function exportCsv() {
@@ -319,7 +330,11 @@ function addCss() {
   .cm-when { color: var(--color-text-muted); white-space: nowrap; }
   .cm-total td { font-weight: 700; background: var(--color-surface-2); }
   .cm-detail td { background: var(--color-surface-2); font-size: 0.84rem; padding-top: 7px; padding-bottom: 7px; }
+  .cm-detail { cursor: pointer; }
+  .cm-detail:hover td { background: var(--color-border); }
   .cm-detail .cm-where { padding-left: 34px; color: var(--color-text-muted); }
+  .cm-topic td { background: var(--color-surface); font-size: 0.82rem; padding-top: 6px; padding-bottom: 6px; color: var(--color-text-muted); }
+  .cm-topic .cm-tname { padding-left: 62px; }
   .cm-table td { vertical-align: top; }
   .cm-table th { vertical-align: bottom; }
   .cm-table th.cm-n, .cm-table td.cm-n { text-align: right; padding-right: 16px; }

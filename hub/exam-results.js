@@ -14,12 +14,12 @@
 // result or marked paper as above. It's an ordinary plan.exams row.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261220d';
-import { logEvent } from './log.js?v=20261220d';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261220d';
-import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261220d';
-import { examKeyOf } from './paper-insights-core.js?v=20261220d';
-import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261220d';
+import { db } from './firebase-config.js?v=20261220e';
+import { logEvent } from './log.js?v=20261220e';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261220e';
+import { openPaperInsights, insightsFor, insightsLineHtml, practiseHref, addCss as addPaperCss } from './paper-insights.js?v=20261220e';
+import { examKeyOf } from './paper-insights-core.js?v=20261220e';
+import { activeFocus, practisedSince, focusTopics, focusIsGetting } from './focus.js?v=20261220e';
 import { doc, getDoc, getDocs, updateDoc, collection } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
