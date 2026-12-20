@@ -9,13 +9,13 @@
 // chooses their own: their parents see the settings but can't change
 // them (the security rules say the same).
 // ============================================================
-import { db } from './firebase-config.js?v=20261219f';
+import { db } from './firebase-config.js?v=20261220a';
 import { doc, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261219f';
-import { LOOKS, autoLook } from './looks.js?v=20261219f';
-import { LOBEY_LEVELS } from './lobey.js?v=20261219f';
-import { LENGTHS } from './card-length.js?v=20261219f';
-import { logEvent } from './log.js?v=20261219f';
+import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261220a';
+import { LOOKS, autoLook } from './looks.js?v=20261220a';
+import { LOBEY_LEVELS } from './lobey.js?v=20261220a';
+import { LENGTHS } from './card-length.js?v=20261220a';
+import { logEvent } from './log.js?v=20261220a';
 
 // The settings a student has for themselves (users fields)
 export const SETTING_FIELDS = ['theme', 'look', 'lobey', 'cardLength', 'hintsOff'];

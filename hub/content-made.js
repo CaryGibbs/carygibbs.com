@@ -1,0 +1,270 @@
+// ============================================================
+// LOBE LIMPET: Admin → People → Content created
+// How much each person has made in their own packs over a period:
+// packs, subjects, topics, notes, questions and flashcard sets, with
+// what they made and then deleted shown separately.
+//
+// Counted from the content itself (not the activity log), using each
+// item's createdAt:
+//   - packs, subjects and topics by their createdAt
+//   - notes = the notes in topics made in the period
+//   - questions by their own createdAt, in any topic (so questions added
+//     to an older topic count too); flashcard questions are left out,
+//     because they're rebuilt from the cards on every save
+//   - flashcard sets (cardSet topics) and their cards
+//   - deleted: subjects/topics in Recently deleted holding packs, and
+//     whole packs in Recently deleted, that were made in the period
+// Not counted as made: official packs, community library copies, and
+// copies of other packs (copiedFrom / sharedFrom), whose contents keep
+// their original dates. Copies made in the period are shown as "copied".
+// ============================================================
+
+import { db } from './firebase-config.js?v=20261220a';
+import { primaryRole } from './auth.js?v=20261220a';
+import {
+  collection, getDocs, getCountFromServer, query, where, Timestamp,
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const DAY = 86400000;
+const ms = v => v?.toMillis?.() ?? (typeof v === 'number' ? v : (v?.seconds ? v.seconds * 1000 : 0));
+const notesOf = d => (d?.keyPoints || []).reduce((a, g) => a + (g && g.points ? g.points.length : 1), 0);
+const fmt = n => Number(n || 0).toLocaleString('en-GB');
+
+const PERIODS = [
+  ['month', 'This month'], ['lastmonth', 'Last month'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['custom', 'Choose dates'],
+];
+function rangeOf(p, fromVal, toVal) {
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  if (p === 'month') return { from: new Date(now.getFullYear(), now.getMonth(), 1).getTime(), to: today + DAY };
+  if (p === 'lastmonth') return { from: new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime(), to: new Date(now.getFullYear(), now.getMonth(), 1).getTime() };
+  if (p === '7' || p === '30') return { from: today - (Number(p) - 1) * DAY, to: today + DAY };
+  const from = fromVal ? new Date(fromVal + 'T00:00:00').getTime() : today - 29 * DAY;
+  const to = toVal ? new Date(toVal + 'T00:00:00').getTime() + DAY : today + DAY;
+  return { from, to };
+}
+const blank = () => ({ packs: 0, copied: 0, subjects: 0, topics: 0, notes: 0, questions: 0, sets: 0, cards: 0, delTopics: 0, delQuestions: 0, last: 0, where: {} });
+const anyMade = r => r.packs || r.subjects || r.topics || r.questions || r.sets || r.copied || r.delTopics || r.delQuestions;
+
+// Run async jobs a few at a time
+async function pool(items, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } }));
+}
+
+const state = { users: null, packs: null, rows: [], period: 'month', from: '', to: '', search: '', admins: false, open: new Set(), busy: false, range: null };
+
+export async function loadContentMade(el) {
+  if (!el.dataset.on) { el.dataset.on = '1'; el.innerHTML = shellHtml(); wire(el); addCss(); }
+  await run(el);
+}
+
+function shellHtml() {
+  return `
+    <div class="cm-filters">
+      <label class="log-f"><span>Period</span><select id="cm-period">${PERIODS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+      <label class="log-f cm-dates" hidden><span>From</span><input type="date" id="cm-from"></label>
+      <label class="log-f cm-dates" hidden><span>To</span><input type="date" id="cm-to"></label>
+      <label class="log-f"><span>Search</span><input type="search" id="cm-search" placeholder="Name or email"></label>
+      <label class="cm-check"><input type="checkbox" id="cm-admins"> Include admins</label>
+      <span class="cm-btns"><button class="btn btn-ghost btn-sm" id="cm-refresh"><i data-icon="refresh-cw"></i> Refresh</button><button class="btn btn-secondary btn-sm" id="cm-export"><i data-icon="file-text"></i> Export</button></span>
+    </div>
+    <div id="cm-status" class="cm-status"></div>
+    <div id="cm-tiles" class="cm-tiles"></div>
+    <div id="cm-list"></div>`;
+}
+
+function wire(el) {
+  const $ = id => el.querySelector('#' + id);
+  $('cm-period').onchange = () => {
+    state.period = $('cm-period').value;
+    el.querySelectorAll('.cm-dates').forEach(d => d.hidden = state.period !== 'custom');
+    if (state.period !== 'custom') run(el);
+  };
+  $('cm-from').onchange = () => { state.from = $('cm-from').value; run(el); };
+  $('cm-to').onchange = () => { state.to = $('cm-to').value; run(el); };
+  let t; $('cm-search').oninput = () => { clearTimeout(t); t = setTimeout(() => { state.search = $('cm-search').value.trim().toLowerCase(); render(el); }, 150); };
+  $('cm-admins').onchange = () => { state.admins = $('cm-admins').checked; render(el); };
+  $('cm-refresh').onclick = () => { state.users = null; state.packs = null; run(el); };
+  $('cm-export').onclick = () => exportCsv();
+  el.querySelector('#cm-list').addEventListener('click', e => {
+    const r = e.target.closest('[data-uid]'); if (!r) return;
+    const uid = r.dataset.uid; state.open.has(uid) ? state.open.delete(uid) : state.open.add(uid); render(el);
+  });
+}
+
+async function run(el) {
+  if (state.busy) return;
+  state.busy = true;
+  const status = el.querySelector('#cm-status');
+  const say = t => { status.textContent = t; };
+  el.querySelector('#cm-list').innerHTML = `<div class="empty-state"><div class="spinner" style="margin:0 auto;"></div></div>`;
+  el.querySelector('#cm-tiles').innerHTML = '';
+  try {
+    const range = rangeOf(state.period, state.from, state.to);
+    state.range = range;
+    const tsFrom = Timestamp.fromMillis(range.from), tsTo = Timestamp.fromMillis(range.to);
+    const inRange = v => { const m = ms(v); return m >= range.from && m < range.to; };
+    say('Loading people and packs…');
+    if (!state.users) {
+      const us = await getDocs(collection(db, 'users'));
+      state.users = {}; us.forEach(d => { state.users[d.id] = d.data(); });
+    }
+    if (!state.packs) {
+      const ps = await getDocs(collection(db, 'content'));
+      state.packs = []; ps.forEach(d => state.packs.push({ id: d.id, ...d.data() }));
+    }
+    // Own packs only: not official, not published library copies
+    const packs = state.packs.filter(p => p.ownerUid && p.visibility !== 'library' && p.visibility !== 'official');
+    const by = {};
+    const rowOf = uid => (by[uid] ||= blank());
+    const seen = (r, v) => { const m = ms(v); if (m > r.last) r.last = m; };
+    const whereOf = (r, label) => (r.where[label] ||= { topics: 0, notes: 0, questions: 0, sets: 0, cards: 0, del: 0 });
+    let done = 0;
+    await pool(packs, 6, async p => {
+      const r = rowOf(p.ownerUid);
+      const deleted = !!(p.binned && p.binned.at);
+      const copy = !!(p.copiedFrom || p.sharedFrom);
+      const packName = deleted && p.binFor ? (p.binFor.packName || 'a pack') : (p.name || 'Untitled pack');
+      if (!deleted && inRange(p.createdAt)) { copy ? r.copied++ : r.packs++; seen(r, p.createdAt); }
+      const subs = await getDocs(collection(db, `content/${p.id}/subjects`)).catch(() => null);
+      const subDocs = subs ? subs.docs : [];
+      await pool(subDocs, 4, async s => {
+        const sd = s.data();
+        if (!deleted && !copy && !sd.copiedFrom && inRange(sd.createdAt) && !p.binFor) { r.subjects++; seen(r, sd.createdAt); }
+        const tops = await getDocs(collection(db, `content/${p.id}/subjects/${s.id}/topics`)).catch(() => null);
+        const label = `${packName} › ${sd.name || 'Subject'}`;
+        await pool(tops ? tops.docs : [], 6, async t => {
+          const td = t.data();
+          const madeNow = inRange(td.createdAt);
+          if (td.cardSet) {
+            if (madeNow && !copy) {
+              if (deleted) { r.delTopics++; whereOf(r, label).del++; }
+              else { r.sets++; r.cards += (td.cards || []).length; const w = whereOf(r, label); w.sets++; w.cards += (td.cards || []).length; }
+              seen(r, td.createdAt);
+            }
+            return;
+          }
+          // Questions made in the period, in this topic (any topic age)
+          const qn = copy ? 0 : await getCountFromServer(query(collection(db, `content/${p.id}/subjects/${s.id}/topics/${t.id}/questions`),
+            where('createdAt', '>=', tsFrom), where('createdAt', '<', tsTo))).then(c => c.data().count).catch(() => 0);
+          if (deleted) {
+            if (madeNow) { r.delTopics++; whereOf(r, label).del++; seen(r, td.createdAt); }
+            r.delQuestions += qn;
+            return;
+          }
+          if (madeNow && !copy) {
+            const n = notesOf(td);
+            r.topics++; r.notes += n; seen(r, td.createdAt);
+            const w = whereOf(r, label); w.topics++; w.notes += n;
+          }
+          if (qn) { r.questions += qn; whereOf(r, label).questions += qn; }
+        });
+      });
+      done++; if (done % 5 === 0 || done === packs.length) say(`Checking packs… ${done} of ${packs.length}`);
+    });
+    state.rows = Object.entries(by).filter(([, r]) => anyMade(r)).map(([uid, r]) => ({ uid, ...r }));
+    const when = d => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    say(`${when(range.from)} to ${when(range.to - DAY)} · checked ${fmt(packs.length)} own packs`);
+    render(el);
+  } catch (e) {
+    say('');
+    el.querySelector('#cm-list').innerHTML = `<div class="empty-state"><h3>Couldn't count content</h3><p>${esc(e.message)}</p></div>`;
+  } finally { state.busy = false; }
+}
+
+function personOf(uid) {
+  const u = state.users?.[uid] || {};
+  const roles = Array.isArray(u.roles) && u.roles.length ? u.roles : [u.role || 'student'];
+  return { name: u.name || u.email || 'Unknown', email: u.email || '', role: primaryRole(roles), admin: roles.includes('admin') };
+}
+
+function visibleRows() {
+  return state.rows
+    .map(r => ({ ...r, p: personOf(r.uid) }))
+    .filter(r => (state.admins || !r.p.admin) && (!state.search || `${r.p.name} ${r.p.email}`.toLowerCase().includes(state.search)))
+    .sort((a, b) => (b.questions + b.notes + b.cards) - (a.questions + a.notes + a.cards) || b.last - a.last);
+}
+
+function render(el) {
+  const rows = visibleRows();
+  const sum = k => rows.reduce((a, r) => a + r[k], 0);
+  el.querySelector('#cm-tiles').innerHTML = [
+    [rows.length, rows.length === 1 ? 'person made content' : 'people made content'],
+    [sum('topics'), 'topics'], [sum('notes'), 'notes'], [sum('questions'), 'questions'], [sum('sets'), 'flashcard sets'],
+  ].map(([v, l]) => `<div class="cm-tile"><b>${fmt(v)}</b><span>${l}</span></div>`).join('');
+  const box = el.querySelector('#cm-list');
+  if (!rows.length) {
+    box.innerHTML = `<div class="empty-state"><h3>Nothing made in this period</h3><p>${state.rows.length && !state.admins ? 'Only admins made content. Tick "Include admins" to see it.' : 'Try a longer period.'}</p></div>`;
+    return;
+  }
+  const num = (v, cls = '') => `<td class="cm-n${cls}">${v ? fmt(v) : '<span class="cm-zero">0</span>'}</td>`;
+  box.innerHTML = `<div class="cm-wrap"><table class="log-table cm-table"><thead><tr>
+      <th>Who</th><th class="cm-n">Packs</th><th class="cm-n">Subjects</th><th class="cm-n">Topics</th><th class="cm-n">Notes</th><th class="cm-n">Questions</th><th class="cm-n">Flashcards</th><th class="cm-n">Deleted</th><th class="hide-sm">Last made</th>
+    </tr></thead><tbody>${rows.map(r => {
+      const open = state.open.has(r.uid);
+      const packs = r.packs + (r.copied ? `<small class="cm-sub" title="Copies of other packs">+${r.copied} copied</small>` : '');
+      const cards = r.sets ? `${fmt(r.sets)}<small class="cm-sub">${fmt(r.cards)} cards</small>` : '<span class="cm-zero">0</span>';
+      const del = r.delTopics || r.delQuestions ? `${fmt(r.delTopics)} topic${r.delTopics === 1 ? '' : 's'}${r.delQuestions ? `<small class="cm-sub">${fmt(r.delQuestions)} questions</small>` : ''}` : '<span class="cm-zero">0</span>';
+      const detail = !open ? '' : `<tr class="cm-detail"><td colspan="9"><table class="cm-inner"><thead><tr><th>Pack › subject</th><th class="cm-n">Topics</th><th class="cm-n">Notes</th><th class="cm-n">Questions</th><th class="cm-n">Flashcard sets</th><th class="cm-n">Deleted topics</th></tr></thead><tbody>${
+        Object.entries(r.where).sort((a, b) => (b[1].questions + b[1].notes) - (a[1].questions + a[1].notes)).map(([k, w]) =>
+          `<tr><td>${esc(k)}</td>${num(w.topics)}${num(w.notes)}${num(w.questions)}${num(w.sets)}${num(w.del)}</tr>`).join('') || '<tr><td colspan="6">Only packs or subjects, no topics yet.</td></tr>'
+      }</tbody></table></td></tr>`;
+      return `<tr class="cm-row${open ? ' open' : ''}" data-uid="${esc(r.uid)}" title="Show where">
+        <td><span class="cm-caret">${open ? '▾' : '▸'}</span><b>${esc(r.p.name)}</b><span class="log-role ${esc(r.p.role)}">${esc(r.p.role[0].toUpperCase() + r.p.role.slice(1))}</span></td>
+        <td class="cm-n">${packs}</td>${num(r.subjects)}${num(r.topics)}${num(r.notes)}${num(r.questions)}<td class="cm-n">${cards}</td><td class="cm-n">${del}</td>
+        <td class="hide-sm cm-when">${r.last ? new Date(r.last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}</td>
+      </tr>${detail}`;
+    }).join('')}
+    <tr class="cm-total"><td>Total</td>${num(sum('packs'))}${num(sum('subjects'))}${num(sum('topics'))}${num(sum('notes'))}${num(sum('questions'))}${num(sum('sets'))}${num(sum('delTopics'))}<td class="hide-sm"></td></tr>
+    </tbody></table></div>
+    <p class="cm-note">Tap a person to see which packs and subjects. Notes are those in topics made in the period; questions count wherever they were added. Ready-made packs, library copies and copies of other packs aren't counted as made. Deleted = made in the period, then moved to Recently deleted.</p>`;
+}
+
+function exportCsv() {
+  const rows = visibleRows();
+  if (!rows.length) return;
+  const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const r0 = state.range || {};
+  const lines = [['Name', 'Email', 'Role', 'Packs', 'Copied packs', 'Subjects', 'Topics', 'Notes', 'Questions', 'Flashcard sets', 'Cards', 'Deleted topics', 'Deleted questions', 'Last made'].map(cell).join(',')];
+  rows.forEach(r => lines.push([r.p.name, r.p.email, r.p.role, r.packs, r.copied, r.subjects, r.topics, r.notes, r.questions, r.sets, r.cards, r.delTopics, r.delQuestions,
+    r.last ? new Date(r.last).toLocaleDateString('en-GB') : ''].map(cell).join(',')));
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `lobe-limpet-content-created-${new Date(r0.from || Date.now()).toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function addCss() {
+  if (document.getElementById('cm-css')) return;
+  const s = document.createElement('style'); s.id = 'cm-css';
+  s.textContent = `
+  .cm-filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin-bottom: 10px; }
+  .cm-check { display: flex; gap: 6px; align-items: center; font-size: 0.88rem; padding-bottom: 7px; }
+  .cm-btns { margin-left: auto; display: flex; gap: 8px; }
+  .cm-status { font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 12px; min-height: 1.2em; }
+  .cm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .cm-tile { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 12px 14px; }
+  .cm-tile b { display: block; font-size: 1.4rem; font-family: var(--font-ui); }
+  .cm-tile span { font-size: 0.8rem; color: var(--color-text-muted); }
+  .cm-wrap { overflow-x: auto; }
+  .cm-table .cm-n { text-align: right; white-space: nowrap; }
+  .cm-row { cursor: pointer; }
+  .cm-row:hover td { background: var(--color-surface-2); }
+  .cm-row .log-role { margin-left: 8px; }
+  .cm-caret { display: inline-block; width: 1.1em; color: var(--color-text-muted); }
+  .cm-sub { display: block; font-size: 0.74rem; color: var(--color-text-muted); }
+  .cm-zero { color: var(--color-text-muted); opacity: 0.6; }
+  .cm-when { color: var(--color-text-muted); white-space: nowrap; }
+  .cm-total td { font-weight: 700; background: var(--color-surface-2); }
+  .cm-detail > td { background: var(--color-surface-2); padding: 6px 12px 12px 30px; }
+  .cm-inner { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  .cm-inner th { text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-muted); padding: 6px 8px; }
+  .cm-inner td { padding: 6px 8px; border-top: 1px solid var(--color-border); }
+  .cm-inner .cm-n { text-align: right; }
+  .cm-note { font-size: 0.8rem; color: var(--color-text-muted); margin-top: 10px; }
+  @media (max-width: 640px) { .cm-btns { margin-left: 0; } }`;
+  document.head.appendChild(s);
+}
