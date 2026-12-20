@@ -19,8 +19,8 @@
 // their original dates. Copies made in the period are shown as "copied".
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261220b';
-import { primaryRole } from './auth.js?v=20261220b';
+import { db } from './firebase-config.js?v=20261220c';
+import { primaryRole } from './auth.js?v=20261220c';
 import {
   collection, getDocs, getCountFromServer, query, where, Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -29,6 +29,8 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 const DAY = 86400000;
 const ms = v => v?.toMillis?.() ?? (typeof v === 'number' ? v : (v?.seconds ? v.seconds * 1000 : 0));
 const notesOf = d => (d?.keyPoints || []).reduce((a, g) => a + (g && g.points ? g.points.length : 1), 0);
+// "2 Dec", with the year if it isn't this year
+const dateText = t => { const d = new Date(t); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); };
 const fmt = n => Number(n || 0).toLocaleString('en-GB');
 
 const PERIODS = [
@@ -147,7 +149,9 @@ async function run(el) {
     const by = {};
     const rowOf = uid => (by[uid] ||= blank());
     const seen = (r, v) => { const m = ms(v); if (m > r.last) r.last = m; };
-    const whereOf = (r, label) => (r.where[label] ||= { topics: 0, notes: 0, questions: 0, sets: 0, cards: 0, del: 0 });
+    const whereOf = (r, label) => (r.where[label] ||= { topics: 0, notes: 0, questions: 0, sets: 0, cards: 0, del: 0, made: 0 });
+    // When a breakdown row's subject was made (else its earliest topic)
+    const madeAt = (w, v) => { const m = ms(v); if (m && (!w.made || m < w.made)) w.made = m; return w; };
     let done = 0;
     await pool(packs, 6, async p => {
       const r = rowOf(p.ownerUid);
@@ -162,13 +166,15 @@ async function run(el) {
         if (!deleted && !copy && !sd.copiedFrom && inRange(sd.createdAt) && !p.binFor) { r.subjects++; seen(r, sd.createdAt); }
         const tops = await getDocs(collection(db, `content/${p.id}/subjects/${s.id}/topics`)).catch(() => null);
         const label = `${packName} › ${sd.name || 'Subject'}`;
+        const subjMade = ms(sd.createdAt) || ms(p.binFor?.subjectData?.createdAt);
+        const W = () => { const w = whereOf(r, label); if (subjMade) w.made = subjMade; return w; };
         await pool(tops ? tops.docs : [], 6, async t => {
           const td = t.data();
           const madeNow = inRange(td.createdAt);
           if (td.cardSet) {
             if (madeNow && !copy) {
-              if (deleted) { r.delTopics++; whereOf(r, label).del++; }
-              else { r.sets++; r.cards += (td.cards || []).length; const w = whereOf(r, label); w.sets++; w.cards += (td.cards || []).length; }
+              if (deleted) { r.delTopics++; madeAt(W(), td.createdAt).del++; }
+              else { r.sets++; r.cards += (td.cards || []).length; const w = madeAt(W(), td.createdAt); w.sets++; w.cards += (td.cards || []).length; }
               seen(r, td.createdAt);
             }
             return;
@@ -177,16 +183,16 @@ async function run(el) {
           const qn = copy ? 0 : await getCountFromServer(query(collection(db, `content/${p.id}/subjects/${s.id}/topics/${t.id}/questions`),
             where('createdAt', '>=', tsFrom), where('createdAt', '<', tsTo))).then(c => c.data().count).catch(() => 0);
           if (deleted) {
-            if (madeNow) { r.delTopics++; whereOf(r, label).del++; seen(r, td.createdAt); }
+            if (madeNow) { r.delTopics++; madeAt(W(), td.createdAt).del++; seen(r, td.createdAt); }
             r.delQuestions += qn;
             return;
           }
           if (madeNow && !copy) {
             const n = notesOf(td);
             r.topics++; r.notes += n; seen(r, td.createdAt);
-            const w = whereOf(r, label); w.topics++; w.notes += n;
+            const w = madeAt(W(), td.createdAt); w.topics++; w.notes += n;
           }
-          if (qn) { r.questions += qn; whereOf(r, label).questions += qn; }
+          if (qn) { r.questions += qn; madeAt(W(), td.createdAt).questions += qn; }
         });
       });
       done++; if (done % 5 === 0 || done === packs.length) say(`Checking packs… ${done} of ${packs.length}`);
@@ -228,24 +234,24 @@ function render(el) {
   }
   const num = (v, cls = '') => `<td class="cm-n${cls}">${v ? fmt(v) : '<span class="cm-zero">0</span>'}</td>`;
   box.innerHTML = `<div class="cm-wrap"><table class="log-table cm-table"><thead><tr>
-      <th>Who</th><th class="cm-n">Packs</th><th class="cm-n">Subjects</th><th class="cm-n">Topics</th><th class="cm-n">Notes</th><th class="cm-n">Questions</th><th class="cm-n">Flashcards</th><th class="cm-n">Deleted</th><th class="hide-sm">Last made</th>
+      <th>Who</th><th class="cm-n">Packs</th><th class="cm-n">Subjects</th><th class="cm-n">Topics</th><th class="cm-n">Notes</th><th class="cm-n">Questions</th><th class="cm-n">Flashcards</th><th class="cm-n">Deleted</th><th class="hide-sm" title="For a person: when they last made something. For a pack › subject row: when that subject was made.">Made</th>
     </tr></thead><tbody>${rows.map(r => {
       const open = state.open.has(r.uid);
       const packs = r.packs + (r.copied ? `<small class="cm-sub" title="Copies of other packs">+${r.copied} copied</small>` : '');
       const cards = r.sets ? `${fmt(r.sets)}<small class="cm-sub">${fmt(r.cards)} cards</small>` : '<span class="cm-zero">0</span>';
       const del = r.delTopics || r.delQuestions ? `${fmt(r.delTopics)} topic${r.delTopics === 1 ? '' : 's'}${r.delQuestions ? `<small class="cm-sub">${fmt(r.delQuestions)} questions</small>` : ''}` : '<span class="cm-zero">0</span>';
-      const detail = !open ? '' : (Object.entries(r.where).sort((a, b) => (b[1].questions + b[1].notes) - (a[1].questions + a[1].notes)).map(([k, w]) =>
-        `<tr class="cm-detail"><td class="cm-where">${esc(k)}</td><td></td><td></td>${num(w.topics)}${num(w.notes)}${num(w.questions)}<td class="cm-n">${w.sets ? `${fmt(w.sets)}<small class="cm-sub">${fmt(w.cards)} cards</small>` : '<span class="cm-zero">0</span>'}</td>${num(w.del)}<td class="hide-sm"></td></tr>`).join('')
+      const detail = !open ? '' : (Object.entries(r.where).sort((a, b) => (b[1].made || 0) - (a[1].made || 0)).map(([k, w]) =>
+        `<tr class="cm-detail"><td class="cm-where">${esc(k)}</td><td></td><td></td>${num(w.topics)}${num(w.notes)}${num(w.questions)}<td class="cm-n">${w.sets ? `${fmt(w.sets)}<small class="cm-sub">${fmt(w.cards)} cards</small>` : '<span class="cm-zero">0</span>'}</td>${num(w.del)}<td class="hide-sm cm-when" title="When this subject was made">${w.made ? dateText(w.made) : ''}</td></tr>`).join('')
         || `<tr class="cm-detail"><td class="cm-where" colspan="9">Only packs or subjects, no topics yet.</td></tr>`);
       return `<tr class="cm-row${open ? ' open' : ''}" data-uid="${esc(r.uid)}" title="Show where">
         <td><span class="cm-caret">${open ? '▾' : '▸'}</span><b>${esc(r.p.name)}</b><span class="log-role ${esc(r.p.role)}">${esc(r.p.role[0].toUpperCase() + r.p.role.slice(1))}</span></td>
         <td class="cm-n">${packs}</td>${num(r.subjects)}${num(r.topics)}${num(r.notes)}${num(r.questions)}<td class="cm-n">${cards}</td><td class="cm-n">${del}</td>
-        <td class="hide-sm cm-when">${r.last ? new Date(r.last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''}</td>
+        <td class="hide-sm cm-when">${r.last ? dateText(r.last) : ''}</td>
       </tr>${detail}`;
     }).join('')}
     <tr class="cm-total"><td>Total</td>${num(sum('packs'))}${num(sum('subjects'))}${num(sum('topics'))}${num(sum('notes'))}${num(sum('questions'))}${num(sum('sets'))}${num(sum('delTopics'))}<td class="hide-sm"></td></tr>
     </tbody></table></div>
-    <p class="cm-note">Tap a person to see which packs and subjects (shown under their name, in the same columns). Notes are those in topics made in the period; questions count wherever they were added. Ready-made packs, library copies and copies of other packs aren't counted as made. Deleted = made in the period, then moved to Recently deleted.</p>`;
+    <p class="cm-note">Tap a person to see which packs and subjects, newest first, with the date each subject was made. Notes are those in topics made in the period; questions count wherever they were added. Ready-made packs, library copies and copies of other packs aren't counted as made. Deleted = made in the period, then moved to Recently deleted.</p>`;
 }
 
 function exportCsv() {
