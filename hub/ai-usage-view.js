@@ -16,8 +16,8 @@
 // pot each month; that isn't split per person here.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261220j';
-import { PERIODS, rangeOf, addCss as addFilterCss } from './content-made.js?v=20261220j';
+import { db } from './firebase-config.js?v=20261221a';
+import { PERIODS, rangeOf, addCss as addFilterCss } from './content-made.js?v=20261221a';
 import {
   collection, getDocs, getDoc, doc, query, where,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -27,6 +27,13 @@ const DAY = 86400000, MONTH_DAYS = 30.44, KEEP_DAYS = 90;
 const dayKey = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
 const rolesOf = u => new Set(Array.isArray(u?.roles) && u.roles.length ? u.roles : [u?.role || 'student']);
 const ownPlusNow = d => !!d && ((d.tier === 'plus' && !(Number(d.plusUntil) > 0 && Number(d.plusUntil) <= Date.now())) || d.plan === 'plus');
+
+// What each AI request was for (the Worker counts aiUsage tasks.{task} per day)
+const FEATURES = {
+  generation: 'Making revision', learning: 'Learning notes', marking: 'Marking answers',
+  papers: 'Test papers', hints: 'Show me how hints',
+};
+const featureName = k => FEATURES[k] || (k ? k.charAt(0).toUpperCase() + k.slice(1) : 'Other');
 
 const state = { period: 'month', from: '', to: '', search: '', admins: false, show: 'tokens', pick: null, data: null, busy: false };
 let H = {};   // helpers from admin.html: usageCost, fmtGbp, fmtTok, limitDefaults
@@ -53,7 +60,7 @@ function shellHtml() {
     <div id="au-status" class="cm-status"></div>
     <div id="au-tiles" class="cm-tiles"></div>
     <div class="card au-card"><div class="au-card-head"><h3 id="au-time-title">Over time</h3><span id="au-time-note" class="au-note"></span></div><div id="au-time"></div></div>
-    <div class="card au-card"><div class="au-card-head"><h3>By person, against their limit</h3><span class="au-note">Tap a person to chart just them</span></div><div id="au-people"></div>
+    <div class="card au-card"><div class="au-card-head"><h3>By person, against their limit</h3><span class="au-note">Tap a person to see what they used AI for</span></div><div id="au-people"></div>
       <div class="au-key"><span><i class="au-sw ok"></i>Under 80%</span><span><i class="au-sw near"></i>80% or more</span><span><i class="au-sw over"></i>At or over the limit</span><span><i class="au-sw nolim"></i>No limit (admin)</span><span><i class="au-mark-key"></i>Allowance for the period</span></div>
       <p class="cm-note">Allowance for a period = the smaller of their daily limit × the days, and their monthly limit × the share of a month. Plus families also share a monthly family allowance, shown in the detail below. Costs are estimates from the models used. Limits are changed in Settings → Site settings → AI limits.</p>
     </div>
@@ -84,6 +91,7 @@ function wire(el) {
     state.show = b.dataset.show; el.querySelectorAll('.au-seg button').forEach(x => x.classList.toggle('on', x === b)); render(el);
   });
   $('au-people').addEventListener('click', e => {
+    if (e.target.closest('.au-feat')) return;
     const r = e.target.closest('[data-uid]'); if (!r) return;
     state.pick = state.pick === r.dataset.uid ? null : r.dataset.uid; render(el);
   });
@@ -159,9 +167,15 @@ function people() {
   const days = Math.max(1, Math.round((range.to - range.from) / DAY));
   const by = {};
   recs.forEach(r => {
-    const p = by[r.uid] ||= { uid: r.uid, tokens: 0, cost: 0, requests: 0, peak: 0, peakKey: '', series: {} };
+    const p = by[r.uid] ||= { uid: r.uid, tokens: 0, cost: 0, requests: 0, peak: 0, peakKey: '', series: {}, tasks: {}, days: [] };
     const tok = r.tokens || 0, c = H.usageCost(r);
     p.tokens += tok; p.cost += c; p.requests += r.requests || 0;
+    // Feature counts (daily records only). Anything not counted by feature shows as "Other".
+    const t = {}; let counted = 0;
+    Object.entries(r.tasks || {}).forEach(([k, n]) => { n = Number(n) || 0; if (n) { t[k] = (t[k] || 0) + n; counted += n; } });
+    if ((r.requests || 0) > counted) t[''] = (t[''] || 0) + (r.requests - counted);
+    Object.entries(t).forEach(([k, n]) => { p.tasks[k] = (p.tasks[k] || 0) + n; });
+    p.days.push({ key: r.key, tokens: tok, cost: c, requests: r.requests || 0, tasks: t });
     p.series[r.key] = { tokens: (p.series[r.key]?.tokens || 0) + tok, cost: (p.series[r.key]?.cost || 0) + c };
     if (tok > p.peak) { p.peak = tok; p.peakKey = r.key; }
     p._name ||= { name: r.name, email: r.email };
@@ -220,8 +234,27 @@ function render(el) {
       <div class="au-bar"><div class="au-fill ${cls}" style="width:${Math.max(0.5, w).toFixed(2)}%"></div>${mark != null ? `<div class="au-mark" style="left:${Math.min(100, mark).toFixed(2)}%" title="Allowance for this period: ${H.fmtTok(p.allow)}"></div>` : ''}</div>
       <div class="au-nums"><b>${H.fmtTok(p.tokens)}</b>${p.allow ? ` <span class="${cls === 'over' ? 'au-red' : cls === 'near' ? 'au-amber' : ''}">${Math.round(p.pct)}% of ${H.fmtTok(p.allow)}</span>` : ' <span class="muted">no limit</span>'}
         <small>${H.fmtGbp(p.cost)} · ${p.requests} request${p.requests === 1 ? '' : 's'}${p.peak ? ` · busiest ${daily ? 'day' : 'month'} ${esc(keyText(p.peakKey, daily))}: ${H.fmtTok(p.peak)}` : ''}</small></div>
+      ${state.pick === p.uid ? featuresHtml(p, daily) : ''}
     </div>`;
   }).join('');
+}
+
+// What the picked person used AI for: totals by feature, then day by day
+function featuresHtml(p, daily) {
+  if (!daily) return `<div class="au-feat"><p class="au-feat-note">What people used AI for is only kept day by day for the last 90 days. Pick a period inside that (for example "Last 30 days") to see it.</p></div>`;
+  const n = x => `${x} request${x === 1 ? '' : 's'}`;
+  const order = Object.entries(p.tasks).sort((a, b) => b[1] - a[1]);
+  const totals = order.map(([k, v]) => `<span class="au-chip"><b>${esc(featureName(k))}</b> ${n(v)}</span>`).join('');
+  const days = p.days.filter(d => d.requests || d.tokens).sort((a, b) => b.key.localeCompare(a.key)).map(d => {
+    const parts = Object.entries(d.tasks).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(featureName(k))} ×${v}`).join(', ');
+    return `<li><b>${esc(keyText(d.key, true))}</b><span>${parts || 'Not recorded'}</span><em>${H.fmtTok(d.tokens)} · ${H.fmtGbp(d.cost)}</em></li>`;
+  }).join('');
+  return `<div class="au-feat">
+    <h4>What ${esc(p.name.split(' ')[0])} used AI for</h4>
+    <div class="au-chips">${totals || '<span class="muted">Nothing recorded</span>'}</div>
+    ${days ? `<ul class="au-days">${days}</ul>` : ''}
+    <p class="au-feat-note">Counted in requests. Tokens and cost are per day, not split by feature. Exactly what they asked isn't kept.</p>
+  </div>`;
 }
 
 function keyText(k, daily) {
@@ -285,6 +318,15 @@ function addCss() {
   .au-sw.ok { background: #3a9d7a; } .au-sw.near { background: #e0a030; } .au-sw.over { background: var(--color-danger); } .au-sw.nolim { background: var(--color-text-faint, #999); }
   .au-mark-key { display: inline-block; width: 3px; height: 14px; background: var(--color-text); border-radius: 2px; }
   .cm-tile.au-over b { color: var(--color-danger); } .cm-tile.au-near b { color: #b97a10; }
+  .au-feat { grid-column: 1 / -1; cursor: default; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 12px; }
+  .au-feat h4 { margin: 0 0 8px; font-size: 0.9rem; }
+  .au-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .au-chip { font-size: 0.8rem; background: var(--color-surface-2); border-radius: 999px; padding: 4px 10px; }
+  .au-days { list-style: none; margin: 10px 0 0; padding: 0; }
+  .au-days li { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; padding: 6px 0; border-top: 1px solid var(--color-border); font-size: 0.82rem; align-items: baseline; }
+  .au-days em { font-style: normal; color: var(--color-text-muted); white-space: nowrap; }
+  .au-feat-note { margin: 8px 0 0; font-size: 0.75rem; color: var(--color-text-muted); }
+  @media (max-width: 700px) { .au-days li { grid-template-columns: 56px 1fr; } .au-days em { grid-column: 2; } }
   @media (max-width: 700px) { .au-row { grid-template-columns: 1fr; gap: 6px; } .au-nums { text-align: left; } }`;
   document.head.appendChild(s);
 }
