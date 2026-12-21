@@ -19,8 +19,8 @@
 // their original dates. Copies made in the period are shown as "copied".
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261221b';
-import { primaryRole } from './auth.js?v=20261221b';
+import { db } from './firebase-config.js?v=20261221c';
+import { primaryRole } from './auth.js?v=20261221c';
 import {
   collection, getDocs, getCountFromServer, query, where, Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";

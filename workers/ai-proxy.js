@@ -1779,12 +1779,13 @@ async function logSignedOut(env, request, body) {
 }
 
 /* ── The read-only demo: visits and "Start free" clicks per friend's code ──
+   (kind 'site': a visit to the website itself from a share link, site.js → siteVisits)
    demoStats/{live|dev}_{CODE}: real codes (referralCodes, or the founding
    code) by name, anything else as _other, no code as _none. Counts only:
    no personal data, no cookies. Admin → Friend's codes shows them. */
 const DEMO_COUNTS_PER_DAY = 60;
 async function demoCount(env, request, body, origin) {
-  const kind = body.kind === 'start' ? 'starts' : body.kind === 'visit' ? 'visits' : null;
+  const kind = body.kind === 'start' ? 'starts' : body.kind === 'visit' ? 'visits' : body.kind === 'site' ? 'siteVisits' : null;
   if (!kind) return { ok: false };
   const tok = await serviceToken(env);
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';

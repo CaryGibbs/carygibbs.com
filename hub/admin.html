@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261221b"></script>
-  <script src="emoji-icons.js?v=20261221b"></script>
+  <script src="dev-flag.js?v=20261221c"></script>
+  <script src="emoji-icons.js?v=20261221c"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261221b">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261221b">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261221b">
-  <link rel="manifest" href="manifest.webmanifest?v=20261221b">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261221c">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261221c">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261221c">
+  <link rel="manifest" href="manifest.webmanifest?v=20261221c">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261221b">
-  <script src="icons.js?v=20261221b"></script>
+  <link rel="stylesheet" href="theme.css?v=20261221c">
+  <script src="icons.js?v=20261221c"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -971,8 +971,8 @@
   .ah-table tbody tr:last-child td { border-bottom: none; }
   .ah-plus { padding: 2px 8px; border-radius: 999px; background: rgba(255,122,89,0.14); color: #b4421f; font-size: 0.75rem; font-weight: 700; }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261221b">
-  <link rel="stylesheet" href="stats.css?v=20261221b">
+  <link rel="stylesheet" href="ui.css?v=20261221c">
+  <link rel="stylesheet" href="stats.css?v=20261221c">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
   <!-- Revision packs (?mine=): keep the content hidden until it's set up for you, so it
        doesn't swap and jump as it loads (Dec 2026). Shown after 3 seconds at most. -->
@@ -986,7 +986,7 @@
      SIDEBAR
 ════════════════════════════════════════════════════════════ -->
 <aside id="app-sidebar"></aside>
-<script src="shell-paint.js?v=20261221b"></script>
+<script src="shell-paint.js?v=20261221c"></script>
 
 <!-- ═══════════════════════════════════════════════════════════
      MAIN
@@ -2348,68 +2348,68 @@
 </script>
 
 <script type="module">
-import { chartHtml, addChartStyles } from './q-chart.js?v=20261221b';
+import { chartHtml, addChartStyles } from './q-chart.js?v=20261221c';
 addChartStyles();
-import { auth, db, storage } from './firebase-config.js?v=20261221b';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261221b';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261221b';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261221b';
-import { syncFamilyPlus } from './family-plus.js?v=20261221b';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261221b';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261221b';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261221b';
-import { openPasswordHelp } from './password-help.js?v=20261221b';
-import { addDocumentButton } from './doc-text.js?v=20261221b';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261221b';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261221b';
-import { mountMarksTool } from './marks-tool.js?v=20261221b';
-import { mountPicturePackTool } from './picture-pack-tool.js?v=20261221b';
-import { picHtml } from './pics.js?v=20261221b';
-import { mountExamTool, openTopicDrafts } from './exam-questions.js?v=20261221b';
-import { levelsToText, levelsFromText, levelsOf, levelProblems, plainScheme } from './extended.js?v=20261221b';
-import { schemeToText, schemeFromText, schemeTotal } from './methodmark.js?v=20261221b';
-import { showPlusUpsell } from './plus.js?v=20261221b';
-import { openPackShare, openGotPackCode, pendingPackCode, clearPendingPackCode, isPackCode, tidyPackCode } from './pack-share.js?v=20261221b';
-import { offerGivePack, openGivePack } from './first-steps.js?v=20261221b';
-import { openSplitTopic } from './split-topic.js?v=20261221b';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261221b';
-import { openSubjectMove } from './subject-move.js?v=20261221b';
-import { topicNameHint, packNameHint } from './names.js?v=20261221b';
+import { auth, db, storage } from './firebase-config.js?v=20261221c';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261221c';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261221c';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261221c';
+import { syncFamilyPlus } from './family-plus.js?v=20261221c';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261221c';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261221c';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261221c';
+import { openPasswordHelp } from './password-help.js?v=20261221c';
+import { addDocumentButton } from './doc-text.js?v=20261221c';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261221c';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261221c';
+import { mountMarksTool } from './marks-tool.js?v=20261221c';
+import { mountPicturePackTool } from './picture-pack-tool.js?v=20261221c';
+import { picHtml } from './pics.js?v=20261221c';
+import { mountExamTool, openTopicDrafts } from './exam-questions.js?v=20261221c';
+import { levelsToText, levelsFromText, levelsOf, levelProblems, plainScheme } from './extended.js?v=20261221c';
+import { schemeToText, schemeFromText, schemeTotal } from './methodmark.js?v=20261221c';
+import { showPlusUpsell } from './plus.js?v=20261221c';
+import { openPackShare, openGotPackCode, pendingPackCode, clearPendingPackCode, isPackCode, tidyPackCode } from './pack-share.js?v=20261221c';
+import { offerGivePack, openGivePack } from './first-steps.js?v=20261221c';
+import { openSplitTopic } from './split-topic.js?v=20261221c';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261221c';
+import { openSubjectMove } from './subject-move.js?v=20261221c';
+import { topicNameHint, packNameHint } from './names.js?v=20261221c';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261221b';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261221b';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261221b';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261221b';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261221b';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261221c';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261221c';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261221c';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261221c';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261221c';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261221b';
-import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261221b';
-import { mountStudentSettings } from './student-settings.js?v=20261221b';
-import { loadSubjectRequests } from './subject-requests.js?v=20261221b';
-import { loadHintAdmin } from './hint-admin.js?v=20261221b';
-import { loadChallengeAdmin } from './challenge-admin.js?v=20261221b';
-import { loadContentMade } from './content-made.js?v=20261221b';
-import { loadAiUsageView } from './ai-usage-view.js?v=20261221b';
-import { openInviteDialog, signupLink } from './invite.js?v=20261221b';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261221b';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261221b';
-import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261221b';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261221b';
-import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, SHARE_KINDS, DEFAULT_SHARE_TEXTS, getReferralSettings, normCode } from './referral.js?v=20261221b';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261221b';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261221b';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261221b';
-import { freshenNames } from './fresh-names.js?v=20261221b';
-import { dueEntries } from './srs.js?v=20261221b';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261221b';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261221b';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261221c';
+import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261221c';
+import { mountStudentSettings } from './student-settings.js?v=20261221c';
+import { loadSubjectRequests } from './subject-requests.js?v=20261221c';
+import { loadHintAdmin } from './hint-admin.js?v=20261221c';
+import { loadChallengeAdmin } from './challenge-admin.js?v=20261221c';
+import { loadContentMade } from './content-made.js?v=20261221c';
+import { loadAiUsageView } from './ai-usage-view.js?v=20261221c';
+import { openInviteDialog, signupLink } from './invite.js?v=20261221c';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261221c';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261221c';
+import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261221c';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261221c';
+import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, SHARE_KINDS, DEFAULT_SHARE_TEXTS, getReferralSettings, normCode } from './referral.js?v=20261221c';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261221c';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261221c';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261221c';
+import { freshenNames } from './fresh-names.js?v=20261221c';
+import { dueEntries } from './srs.js?v=20261221c';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261221c';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261221c';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -2425,9 +2425,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261221b';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261221b';
-import { inOrder } from './order.js?v=20261221b';
+import { saveEmailIndex } from './email-index.js?v=20261221c';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261221c';
+import { inOrder } from './order.js?v=20261221c';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -3315,13 +3315,23 @@ document.addEventListener('click', async e => {
     renderRefAmbassadors();
   } catch (err) { b.disabled = false; showToast('Could not change it: ' + err.message, 'error'); }
 });
+// Filled by renderRefReport for the per-code detail (renderRefCodeDetail)
+let refDetailData = { signups: {}, recs: [], codes: [] };
 // Codes made, families who used them (this site's mode), and switching a code off
 async function renderRefReport() {
   const el = document.getElementById('ref-report');
   const mode = IS_DEV ? 'test' : 'live';
-  const [cSnap, rSnap, sSnap] = await Promise.all([getDocs(collection(db, 'referralCodes')).catch(() => null), getDocs(collection(db, 'referrals')).catch(() => null),
-    getDocs(query(collection(db, 'logs'), where('action', '==', 'ref.share'))).catch(() => null)]);
+  const [cSnap, rSnap, sSnap, uSnap, vSnap] = await Promise.all([getDocs(collection(db, 'referralCodes')).catch(() => null), getDocs(collection(db, 'referrals')).catch(() => null),
+    getDocs(query(collection(db, 'logs'), where('action', '==', 'ref.share'))).catch(() => null),
+    // Sign-ups that came with a code (login.html: users.refFrom), and website visits from share links (demoStats siteVisits)
+    getDocs(query(collection(db, 'users'), where('refFrom.site', '==', IS_DEV ? 'dev' : 'live'))).catch(() => null),
+    getDocs(collection(db, 'demoStats')).catch(() => null)]);
   const codes = []; cSnap?.forEach(d => codes.push({ code: d.id, ...d.data() }));
+  const signups = {};   // code → [user]
+  uSnap?.forEach(d => { const u = { id: d.id, ...d.data() }; const c = u.refFrom?.code; if (c) (signups[c] = signups[c] || []).push(u); });
+  const visits = {};    // code → website visits from its share link
+  const pre = IS_DEV ? 'dev_' : 'live_';
+  vSnap?.forEach(d => { if (d.id.startsWith(pre)) { const x = d.data(); if (x.siteVisits) visits[d.id.slice(pre.length)] = Number(x.siteVisits) || 0; } });
   // Share taps from Account settings (Activity log, ref.share), per parent and per message
   const shares = {};   // uid → { all, friends, sats, secondary, last }
   sSnap?.forEach(d => { const x = d.data(); const s = shares[x.uid] = shares[x.uid] || { all: 0, last: 0 };
@@ -3335,26 +3345,55 @@ async function renderRefReport() {
   const by = k => paid.filter(r => r.kind === k);
   const fcode = normCode(refSet?.foundingCode || 'FOUNDING');
   const revenue = paid.reduce((t, r) => t + (Number(r.paidPence) || 0), 0);
-  const rows = codes.map(c => ({ ...c, n: by('friend').filter(r => r.code === c.code).length, sh: shares[c.uid]?.all || 0 }))
-    .sort((a, b) => b.n - a.n || b.sh - a.sh || String(a.name).localeCompare(String(b.name)));
+  const rows = codes.map(c => ({ ...c, n: by('friend').filter(r => r.code === c.code).length, sh: shares[c.uid]?.all || 0,
+      su: (signups[c.code] || []).length, vi: visits[c.code] || 0 }))
+    .sort((a, b) => b.n - a.n || b.su - a.su || b.vi - a.vi || b.sh - a.sh || String(a.name).localeCompare(String(b.name)));
+  refDetailData = { signups, recs, codes };
+  const totalSignups = Object.values(signups).reduce((t, l) => t + l.length, 0), totalVisits = Object.values(visits).reduce((t, n) => t + n, 0);
   const totalShares = Object.values(shares).reduce((t, s) => t + s.all, 0);
   el.innerHTML = `<p class="lim-cost">${IS_DEV ? 'Test mode purchases only. ' : ''}<strong>${by('friend').length}</strong> famil${by('friend').length === 1 ? 'y' : 'ies'} with a friend's code ·
       <strong>${by('founding').length}</strong> with ${esc(fcode)}${refSet?.foundingLimit ? ` (of ${refSet.foundingLimit})` : ''} ·
       <strong>${by('ambassador').length}</strong> ambassador${by('ambassador').length === 1 ? '' : 's'} bought · first-year payments ${esc(gbp(revenue))}${recs.length > paid.length ? ` · ${recs.length - paid.length} ended or not finished` : ''}.</p>
+    <p class="lim-cost"><strong>${totalVisits}</strong> website visit${totalVisits === 1 ? '' : 's'} from share links · <strong>${totalSignups}</strong> sign-up${totalSignups === 1 ? '' : 's'} with a code${IS_DEV ? ' (dev site)' : ''}. A visit counts once per browser for each code; sign-ups count from 21 Dec 2026. Tap a code to see its families.</p>
     <p class="lim-cost"><strong>${totalShares}</strong> share tap${totalShares === 1 ? '' : 's'} in Account settings (WhatsApp, copy or other)${totalShares ? `: ${SHARE_KINDS.map(k => `${esc(k.label)} ${kindTotals[k.id] || 0}`).join(' · ')}` : ''}. A tap shows they meant to share; what's sent in WhatsApp can't be seen. Hover a number for the breakdown.</p>
-    ${rows.length ? `<table class="pay-hist"><thead><tr><th>Code</th><th>Parent</th><th>Shares</th><th>Families</th><th></th></tr></thead><tbody>${rows.map(c => `<tr>
-      <td><strong>${esc(c.code)}</strong>${c.disabled ? ' <span class="badge">Off</span>' : ''}</td><td>${esc(c.name || '')}</td><td>${shareCell(c.uid)}</td><td>${c.n}</td>
-      <td><button class="btn btn-ghost btn-sm" data-code-toggle="${esc(c.code)}" data-off="${c.disabled ? '1' : ''}">${c.disabled ? 'Switch on' : 'Switch off'}</button></td></tr>`).join('')}</tbody></table>`
+    ${rows.length ? `<div style="overflow-x:auto;"><table class="pay-hist"><thead><tr><th>Code</th><th>Parent</th><th>Shares</th><th title="Website visits from their share link">Visits</th><th title="Accounts made after following their link">Signed up</th><th title="Bought Plus with the code">Plus</th><th></th></tr></thead><tbody>${rows.map(c => `<tr>
+      <td><a href="#" data-code-detail="${esc(c.code)}"><strong>${esc(c.code)}</strong></a>${c.disabled ? ' <span class="badge">Off</span>' : ''}</td><td>${esc(c.name || '')}</td><td>${shareCell(c.uid)}</td><td>${c.vi}</td><td>${c.su}</td><td>${c.n}</td>
+      <td><button class="btn btn-ghost btn-sm" data-code-toggle="${esc(c.code)}" data-off="${c.disabled ? '1' : ''}">${c.disabled ? 'Switch on' : 'Switch off'}</button></td></tr>`).join('')}</tbody></table></div><div id="ref-code-detail"></div>`
       : '<p class="lim-cost">No codes made yet. A parent\'s code is made the first time they open Account settings while codes are on.</p>'}
     <div id="demo-report"></div>`;
   renderDemoReport(codes);
 }
+// One code's families: who signed up with it, and who bought Plus with it
+// (a family can type the code on the Plus page without having used the link)
+function renderRefCodeDetail(code) {
+  const el = document.getElementById('ref-code-detail'); if (!el) return;
+  if (el.dataset.code === code && el.innerHTML) { el.innerHTML = ''; el.dataset.code = ''; return; }   // tap again to close
+  el.dataset.code = code;
+  const owner = refDetailData.codes.find(c => c.code === code);
+  const bought = refDetailData.recs.filter(r => r.code === code);
+  const byUid = new Map();
+  (refDetailData.signups[code] || []).forEach(u => byUid.set(u.id, { name: u.name || '', role: u.role || (u.roles || [])[0] || '', joined: u.refFrom?.at || u.createdAt, plus: u.tierSource === 'stripe' ? 'Paid' : u.tier === 'plus' ? 'Plus' : 'Free', rec: null }));
+  bought.forEach(r => { const e = byUid.get(r.refereeUid) || { name: r.refereeName || '', role: 'parent', joined: null, plus: '', rec: null }; e.rec = r; byUid.set(r.refereeUid, e); });
+  const list = [...byUid.values()].sort((a, b) => (b.joined || b.rec?.at || 0) - (a.joined || a.rec?.at || 0));
+  const day = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  const plusText = e => e.rec ? (PAID_STATES.includes(e.rec.state) ? `Bought with the code ${esc(day(e.rec.at))} (${esc(gbp(e.rec.paidPence || 0))})` : `Started checkout, ${esc(e.rec.state || 'not finished')}`) : esc(e.plus || 'Free');
+  el.innerHTML = `<h4 style="margin:16px 0 6px;">${esc(code)}${owner?.name ? ` · ${esc(owner.name)}` : ''}${owner?.at ? ` <span class="muted" style="font-weight:400;">code made ${esc(day(owner.at))}</span>` : ''}</h4>
+    ${list.length ? `<div style="overflow-x:auto;"><table class="pay-hist"><thead><tr><th>Family</th><th>Account</th><th>Signed up</th><th>Plus</th></tr></thead><tbody>${list.map(e => `<tr>
+      <td><strong>${esc(e.name)}</strong></td><td>${esc(e.role ? e.role[0].toUpperCase() + e.role.slice(1) : '')}</td><td>${e.joined ? esc(day(e.joined)) : '<span class="muted">Typed the code</span>'}</td><td>${plusText(e)}</td></tr>`).join('')}</tbody></table></div>`
+      : '<p class="lim-cost">No one has signed up or bought with this code yet.</p>'}
+    <p class="lim-cost">Sign-ups are counted when someone opens the link and makes an account within 30 days, in the same browser. A family who's told the code and types it on the Plus page shows up only once they buy.</p>`;
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-code-detail]'); if (!a) return;
+  e.preventDefault(); renderRefCodeDetail(a.dataset.codeDetail);
+});
 // The read-only demo (demo/): visits and Start free clicks per code, counted by the AI Worker (demoStats)
 async function renderDemoReport(codes = []) {
   const el = document.getElementById('demo-report'); if (!el) return;
   const pre = IS_DEV ? 'dev_' : 'live_';
   const snap = await getDocs(collection(db, 'demoStats')).catch(() => null);
-  const rows = []; snap?.forEach(d => { if (d.id.startsWith(pre)) rows.push({ key: d.id.slice(pre.length), ...d.data() }); });
+  const rows = []; snap?.forEach(d => { const x = d.data(); if (d.id.startsWith(pre) && (x.visits || x.starts)) rows.push({ key: d.id.slice(pre.length), ...x }); });
   const name = k => k === '_none' ? 'No code' : k === '_other' ? 'Codes we don\'t know' : (codes.find(c => c.code === k)?.name || '');
   rows.sort((a, b) => (b.visits || 0) - (a.visits || 0));
   const sum = f => rows.reduce((t, r) => t + (Number(r[f]) || 0), 0);
@@ -8883,6 +8922,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261221b"></script>
+<script src="site.js?v=20261221c"></script>
 </body>
 </html>
