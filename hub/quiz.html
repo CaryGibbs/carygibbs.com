@@ -1,21 +1,21 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="edge">
 <head>
-  <script src="dev-flag.js?v=20261221d"></script>
-  <script src="emoji-icons.js?v=20261221d"></script>
+  <script src="dev-flag.js?v=20261221e"></script>
+  <script src="emoji-icons.js?v=20261221e"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261221d">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261221d">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261221d">
-  <link rel="manifest" href="manifest.webmanifest?v=20261221d">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261221e">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261221e">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261221e">
+  <link rel="manifest" href="manifest.webmanifest?v=20261221e">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261221d">
-  <script src="icons.js?v=20261221d"></script>
-  <script src="help-sheet.js?v=20261221d" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261221e">
+  <script src="icons.js?v=20261221e"></script>
+  <script src="help-sheet.js?v=20261221e" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -512,7 +512,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261221d">
+  <link rel="stylesheet" href="ui.css?v=20261221e">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -811,28 +811,28 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261221d';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261221d';
-import { marksLeft, marksLeftText } from './marks.js?v=20261221d';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261221d';
-import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261221d';
-import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261221d';
-import { showPlusUpsell } from './plus.js?v=20261221d';
-import { askClaude, jsonOf, workerAction } from './ai.js?v=20261221d';
-import { awardXp, getLevelInfo, LEVELS, badgeById } from './gamification.js?v=20261221d';
-import { logEvent } from './log.js?v=20261221d';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261221d';
-import { showBadgePops } from './badge-pop.js?v=20261221d';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261221d';
-import { inOrder } from './order.js?v=20261221d';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261221d';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261221d';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261221d';
-import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261221d';
-import { picHtml } from './pics.js?v=20261221d';
-import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261221d';
-import { hintable, fetchHints, stepsHtml, hintTriesText, HINT_CSS, FREE_HINTS_DEFAULT } from './hints.js?v=20261221d';
-import { quizKindOf, kindBarHtml, KINDS } from './kinds.js?v=20261221d';
+import { auth, db } from './firebase-config.js?v=20261221e';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261221e';
+import { marksLeft, marksLeftText } from './marks.js?v=20261221e';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261221e';
+import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261221e';
+import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261221e';
+import { showPlusUpsell } from './plus.js?v=20261221e';
+import { askClaude, jsonOf, workerAction } from './ai.js?v=20261221e';
+import { awardXp, getLevelInfo, LEVELS, badgeById } from './gamification.js?v=20261221e';
+import { logEvent } from './log.js?v=20261221e';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261221e';
+import { showBadgePops } from './badge-pop.js?v=20261221e';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261221e';
+import { inOrder } from './order.js?v=20261221e';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261221e';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261221e';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261221e';
+import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261221e';
+import { picHtml } from './pics.js?v=20261221e';
+import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261221e';
+import { hintable, fetchHints, stepsHtml, hintTriesText, HINT_CSS, FREE_HINTS_DEFAULT } from './hints.js?v=20261221e';
+import { quizKindOf, kindBarHtml, KINDS } from './kinds.js?v=20261221e';
 addChartStyles();
 // Pictures on questions (pics.js): sizes for the quiz page
 document.head.insertAdjacentHTML('beforeend', `<style>.pic{display:block;width:min(240px,70%);height:auto;margin:6px auto 14px}.pic svg{display:block;width:100%;height:auto}.pic-flag,.pic-outline{aspect-ratio:4/3}.pic-flag,.pic-hazard,.pic-sign,.pic-element,.pic-clock,.pic-fraction{filter:drop-shadow(0 2px 5px rgba(0,0,0,.25))}.pic-map{width:min(340px,100%)}.pic-map svg{border-radius:10px}.pic-outline{filter:drop-shadow(0 0 1px #0e2a33)}.pic.pic-small{width:90px;margin:4px 0 8px}</style>`);
@@ -3062,7 +3062,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261221d');
+    const { openSupport } = await import('./support.js?v=20261221e');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,

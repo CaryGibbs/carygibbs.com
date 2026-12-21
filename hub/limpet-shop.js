@@ -4,10 +4,10 @@
 // and drawing; firestore.rules checks every purchase).
 //   mountLimpetShop(box, { uid, profile, level, look, preview, onChange })
 // ═══════════════════════════════════════════════════════════
-import { db } from './firebase-config.js?v=20261221d';
+import { db } from './firebase-config.js?v=20261221e';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { KINDS, CATALOGUE, item, owns, wornLimpet, pearlBalance, limpetSvg, avatarHtml, pearlIcon, limpetIsPicture, PERK_TEXT,
-         PEARLS_PER_LEVEL, PEARLS_PER_BADGE } from './shop.js?v=20261221d';
+         PEARLS_PER_LEVEL, PEARLS_PER_BADGE } from './shop.js?v=20261221e';
 
 const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const toast = (m, t) => window.showToast && window.showToast(m, t);

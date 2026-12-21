@@ -7,7 +7,7 @@
 // straight at real revision: a card at the top of Home whose button starts
 // Today's plan (or sets up their subjects if they haven't any yet).
 // ============================================================
-import { workerAction } from './ai.js?v=20261221d';
+import { workerAction } from './ai.js?v=20261221e';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export async function claimChallenge(toast, { onSetup = null } = {}) {
