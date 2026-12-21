@@ -10,12 +10,12 @@
 // On phones the sidebar becomes a slide-out menu.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261221a';
-import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261221a';
-import { themeColour } from './themes.js?v=20261221a';
+import { db, auth } from './firebase-config.js?v=20261221b';
+import { handleSignOut, openViewAs, viewsOf, rememberView, isPlusTier, hasFamilyPlus } from './auth.js?v=20261221b';
+import { themeColour } from './themes.js?v=20261221b';
 import { collection, getDocs, query, where, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { openAccountSettings, openShareWindow, shareIsLive } from './account-settings.js?v=20261221a';
-import { plusPillHtml } from './plus.js?v=20261221a';
+import { openAccountSettings, openShareWindow, shareIsLive } from './account-settings.js?v=20261221b';
+import { plusPillHtml } from './plus.js?v=20261221b';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const onAdminPage = () => /admin\.html$/.test(location.pathname) && !new URLSearchParams(location.search).get('mine');
@@ -214,7 +214,7 @@ export function setNavCount(id, n) {
 // (the same as "To build" in Admin → Subject requests)
 async function loadRequestsCount() {
   try {
-    const { normSubject } = await import('./subject-setup.js?v=20261221a');
+    const { normSubject } = await import('./subject-setup.js?v=20261221b');
     const snap = await getDocs(query(collection(db, 'subjectRequests'), where('status', '==', 'open')));
     setNavCount('nav-requests-count', new Set(snap.docs.map(d => { const r = d.data(); return `${r.level}|${normSubject(r.subject)}|${r.board || ''}`; })).size);
   } catch (e) { /* rules not published yet, or offline */ }

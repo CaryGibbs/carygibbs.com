@@ -28,13 +28,13 @@
 // the Worker keeps these, so no rules change). Bragging rights only: no league
 // points, pearls or study time. Unplayed ones put a dot on Home.
 // ═══════════════════════════════════════════════════════════
-import { db } from './firebase-config.js?v=20261221a';
+import { db } from './firebase-config.js?v=20261221b';
 import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { workerAction } from './ai.js?v=20261221a';
-import { getLevelInfo, checkBadges } from './gamification.js?v=20261221a';
-import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261221a';
-import { mondayOf, isoDay, weekSubjectPoints, weekMinutes, MINUTES_DAY_CAP } from './tide.js?v=20261221a';
-import { lookFor } from './looks.js?v=20261221a';
+import { workerAction } from './ai.js?v=20261221b';
+import { getLevelInfo, checkBadges } from './gamification.js?v=20261221b';
+import { avatarHtml, wornLimpet, titleText, limpetIsPicture, perksOf, pearlIcon, DEFAULT_LIMPET } from './shop.js?v=20261221b';
+import { mondayOf, isoDay, weekSubjectPoints, weekMinutes, MINUTES_DAY_CAP } from './tide.js?v=20261221b';
+import { lookFor } from './looks.js?v=20261221b';
 /* Weekly cap on the league card: 7 days at the daily cap (rules allow up to 4200). */
 const MINUTES_WEEK_CAP = 7 * MINUTES_DAY_CAP;
 
@@ -342,7 +342,7 @@ export async function mountFriendsLeague(box, { uid, profile, preview = false, t
     lc = friendIds.length && !preview ? lcList : [];
     const lcNew = lc.filter(c => !c.mine && !c.played).length;
     if (!preview && friendIds.length) won = won || await settle(uid, profile, cards, friendIds).catch(e => { console.warn('League prize', e.message); return null; });
-    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261221a').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
+    if (won?.prize) { onPearls(); won.newBadges?.length && import('./badge-pop.js?v=20261221b').then(m => m.showBadgePops(won.newBadges)); won.newBadges = []; }
     const me = myCard || { name: shortName(profile.name), pts: profile.league?.week === week ? profile.league.pts : 0 };
     const rows = ranked([{ uid, name: me.name, pts: me.pts || 0, card: myCard || me },
       ...friendIds.map(id => ({ uid: id, name: cards[id]?.name || '', fallback: pairs.find(p => p.members.includes(id))?.names?.[id], pts: ptsFor(cards[id], week), card: cards[id] }))]);

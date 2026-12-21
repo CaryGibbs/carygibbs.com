@@ -10,14 +10,14 @@
 //
 // Limits: settings/aiLimits (free/plus a day, freeMonth/plusMonth a month)
 // or a person's own users.aiLimit / aiLimitMonth. Admins have no limit.
-// A period's allowance = the smaller of (daily limit × days) and
-// (monthly limit × the period's share of a month), so it's comparable
-// across periods of any length. Plus family members also share a family
+// A period's allowance = for each calendar month it touches, the smaller of
+// (daily limit × its days in that month) and the full monthly limit, which
+// is how the Worker checks them. Plus family members also share a family
 // pot each month; that isn't split per person here.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261221a';
-import { PERIODS, rangeOf, addCss as addFilterCss } from './content-made.js?v=20261221a';
+import { db } from './firebase-config.js?v=20261221b';
+import { PERIODS, rangeOf, addCss as addFilterCss } from './content-made.js?v=20261221b';
 import {
   collection, getDocs, getDoc, doc, query, where,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -62,7 +62,7 @@ function shellHtml() {
     <div class="card au-card"><div class="au-card-head"><h3 id="au-time-title">Over time</h3><span id="au-time-note" class="au-note"></span></div><div id="au-time"></div></div>
     <div class="card au-card"><div class="au-card-head"><h3>By person, against their limit</h3><span class="au-note">Tap a person to see what they used AI for</span></div><div id="au-people"></div>
       <div class="au-key"><span><i class="au-sw ok"></i>Under 80%</span><span><i class="au-sw near"></i>80% or more</span><span><i class="au-sw over"></i>At or over the limit</span><span><i class="au-sw nolim"></i>No limit (admin)</span><span><i class="au-mark-key"></i>Allowance for the period</span></div>
-      <p class="cm-note">Allowance for a period = the smaller of their daily limit × the days, and their monthly limit × the share of a month. Plus families also share a monthly family allowance, shown in the detail below. Costs are estimates from the models used. Limits are changed in Settings → Site settings → AI limits.</p>
+      <p class="cm-note">Allowance for a period = for each calendar month in it, the smaller of their daily limit × the days and their full monthly limit, as the limits are checked. Plus families also share a monthly family allowance, shown in the detail below. Costs are estimates from the models used. Limits are changed in Settings → Site settings → AI limits.</p>
     </div>
     <div class="card au-card"><div class="au-card-head"><h3>In detail</h3><span class="au-note" id="au-detail-note"></span></div><div id="au-detail"></div></div>`;
 }
@@ -153,18 +153,26 @@ function personInfo(uid, fallback) {
   return { name: u?.name || fallback?.name || u?.email || fallback?.email || 'Someone', email: u?.email || fallback?.email || '', admin, plan,
     own: Number(u?.aiLimit) > 0 || Number(u?.aiLimitMonth) > 0, dayCap: Number(u?.aiLimit) || 0, monthCap: Number(u?.aiLimitMonth) || 0 };
 }
-function allowanceFor(p, days) {
+// The most they could have used in the period, the way the Worker checks it:
+// for each calendar month the period touches, the smaller of (daily limit ×
+// the period's days in that month) and the whole monthly limit.
+function allowanceFor(p, range) {
   if (p.admin) return 0;
   const L = state.lim, plus = /^plus/.test(p.plan);
   const dayCap = p.dayCap || (plus ? L.plus : L.free), monthCap = p.monthCap || (plus ? L.plusMonth : L.freeMonth);
-  const a = [dayCap ? dayCap * days : Infinity, monthCap ? monthCap * days / MONTH_DAYS : Infinity];
-  const m = Math.min(...a);
-  return Number.isFinite(m) ? Math.round(m) : 0;
+  const days = {};
+  for (let t = range.from; t < range.to; t += DAY) { const m = dayKey(t + 12 * 3600000).slice(0, 7); days[m] = (days[m] || 0) + 1; }
+  let total = 0;
+  for (const n of Object.values(days)) {
+    const m = Math.min(dayCap ? dayCap * n : Infinity, monthCap || Infinity);
+    if (!Number.isFinite(m)) return 0;
+    total += m;
+  }
+  return Math.round(total);
 }
 
 function people() {
   const { recs, range } = state.data;
-  const days = Math.max(1, Math.round((range.to - range.from) / DAY));
   const by = {};
   recs.forEach(r => {
     const p = by[r.uid] ||= { uid: r.uid, tokens: 0, cost: 0, requests: 0, peak: 0, peakKey: '', series: {}, tasks: {}, days: [] };
@@ -182,7 +190,7 @@ function people() {
   });
   return Object.values(by).map(p => {
     const info = personInfo(p.uid, p._name);
-    const allow = allowanceFor(info, days);
+    const allow = allowanceFor(info, range);
     return { ...p, ...info, allow, pct: allow ? p.tokens / allow * 100 : 0 };
   });
 }
