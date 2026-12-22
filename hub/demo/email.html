@@ -2,11 +2,11 @@
 <html lang="en-GB">
 <head>
   <meta charset="UTF-8">
-  <script src="../dev-flag.js?v=20261221e"></script>
+  <script src="../dev-flag.js?v=20261222a"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>The Sunday email · Lobe Limpet demo</title>
-  <link rel="icon" type="image/svg+xml" href="../assets/images/brand/favicon.svg?v=20261221e">
+  <link rel="icon" type="image/svg+xml" href="../assets/images/brand/favicon.svg?v=20261222a">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { margin: 0; background: #eef5f6; font-family: 'Inter', system-ui, -apple-system, sans-serif; color: #123a4a; }
@@ -27,7 +27,7 @@
     <p>Every parent gets this at 6pm on Sundays (it's easy to turn off). Here's Alex's, about Sam's week.</p>
   </div>
   <iframe id="mail" title="Example of the Sunday email" sandbox="allow-same-origin allow-top-navigation-by-user-activation"></iframe>
-  <script src="count.js?v=20261221e"></script>
+  <script src="count.js?v=20261222a"></script>
   <script>
     // Same sign-up link as the demo bar: carries a friend's code, and ends the demo in this tab
     (function () {
@@ -40,9 +40,9 @@
       try { if (ss.getItem('ll_demo') !== '1') { ss.setItem('ll_demo', '1'); ss.setItem('ll_demo_view', 'parent'); } } catch (e) {}
     })();
   </script>
-  <script src="demo-data.js?v=20261221e"></script>
+  <script src="demo-data.js?v=20261222a"></script>
   <script type="module">
-    import { studentWeek, weeklyEmail } from './weekly-email.js?v=20261221e';
+    import { studentWeek, weeklyEmail } from './weekly-email.js?v=20261222a';
     const D = window.__DEMO;
     // The most recent Sunday email: today after 6pm on a Sunday, otherwise last Sunday
     const london = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', hour12: false })
