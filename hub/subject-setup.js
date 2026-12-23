@@ -37,11 +37,12 @@
 // No change to users rules (studyProfile is the student's own field).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261223b';
-import { listPacks, flatPackIds } from './packs.js?v=20261223b';
-import { packMeta } from './pack-picker.js?v=20261223b';
-import { logEvent } from './log.js?v=20261223b';
-import { academicYear } from './school-year.js?v=20261223b';
+import { db } from './firebase-config.js?v=20261223c';
+import { listPacks, flatPackIds } from './packs.js?v=20261223c';
+import { packMeta } from './pack-picker.js?v=20261223c';
+import { logEvent } from './log.js?v=20261223c';
+import { subjectTile } from './subject-icon.js?v=20261223c';
+import { academicYear } from './school-year.js?v=20261223c';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -101,7 +102,7 @@ export const firstTopicUrl = subject => `admin.html?mine=student&start=classnote
 const isScience = s => ['science', 'biology', 'chemistry', 'physics', 'combined science'].includes(normSubject(s));
 // One button per subject, then the smaller ways in
 export function firstTopicHtml(subjects) {
-  return `<div class="sx-first">${subjects.map(s => `<a class="sx-first-b" href="${esc(firstTopicUrl(s))}"><b>${esc(s)}</b><span><i data-icon="camera"></i> Add a topic</span></a>`).join('')}</div>
+  return `<div class="sx-first">${subjects.map(s => `<a class="sx-first-b" href="${esc(firstTopicUrl(s))}">${subjectTile(s)}<b>${esc(s)}</b><span class="sx-first-a"><i data-icon="plus"></i> Add a topic</span></a>`).join('')}</div>
     <div class="sx-hint" style="margin-top:10px">Snap your class notes, a worksheet or a revision list, and it becomes notes to learn and a quiz. No notes to hand? The topic's name is enough.</div>
     <div class="sx-also"><span>Or start with</span>
       ${subjects.some(isScience) ? '<a href="ks3-science-quiz.html">A quick Science quiz</a>' : ''}
@@ -240,11 +241,11 @@ export const SETUP_CSS = `
   .sx-own b.sx-own-h { display: block; font-size: 1rem; margin-bottom: 4px; }
   .sx-own p { margin: 0; font-size: 0.88rem; line-height: 1.5; color: var(--color-text); }
   .sx-tell { margin: 10px 2px 0; }
-  .sx-first { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; font-family: var(--font-ui); }
-  .sx-first-b { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px; border: 1.5px solid var(--color-border); border-radius: 12px; background: var(--color-surface-2); color: var(--color-text); text-decoration: none; }
+  .sx-first { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; font-family: var(--font-ui); }
+  .sx-first-b { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1.5px solid var(--color-border); border-radius: 12px; background: var(--color-surface-2); color: var(--color-text); text-decoration: none; }
   .sx-first-b:hover, .sx-first-b:focus-visible { border-color: var(--color-primary); }
-  .sx-first-b b { font-size: 0.98rem; min-width: 0; overflow-wrap: anywhere; }
-  .sx-first-b span { display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 700; color: var(--color-primary); white-space: nowrap; }
+  .sx-first-b b { flex: 1; font-size: 0.98rem; min-width: 0; overflow-wrap: anywhere; }
+  .sx-first-b .sx-first-a { display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 700; color: var(--color-primary); white-space: nowrap; }
   .sx-also { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; font-size: 0.88rem; font-family: var(--font-ui); }
   .sx-also span { color: var(--color-text-muted); }
   .sx-also a { font-weight: 600; color: var(--color-primary); }

@@ -71,7 +71,8 @@ body[data-look="core"] .lk-go:hover { background: #c94a28; border-color: #c94a28
 .lk-row-t { flex: 1; min-width: 150px; }
 .lk-row-t b { display: block; font-family: var(--font-ui); font-size: 1rem; }
 .lk-row-t small { color: var(--color-text-muted); font-size: 0.8rem; }
-.lk-ico { width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; background: var(--st); display: grid; place-items: center; font-size: 1.4rem; }
+.lk-ico { width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; background: var(--st); display: grid; place-items: center; font-size: 1.5rem; color: var(--sc); }
+body[data-theme="edge"] .lk-ico, body[data-theme="midnight"] .lk-ico, body[data-theme="cosmic"] .lk-ico { color: color-mix(in srgb, var(--sc) 55%, #fff); }
 .lk-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sc); flex-shrink: 0; }
 .lk-more { margin: 8px 0 0; font-size: 0.85rem; color: var(--color-text-muted); }
 .lk-add { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; justify-content: center; margin-top: var(--space-lg); font-size: 0.88rem; }
@@ -92,7 +93,7 @@ body[data-look="core"] .lk-go:hover { background: #c94a28; border-color: #c94a28
 .lk-bigsub { text-align: center; font-weight: 700; font-size: 0.9rem; color: var(--color-text-muted); margin-top: 12px; }
 .lk-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .lk-tile { background: var(--st); border: 2px solid color-mix(in srgb, var(--sc) 35%, transparent); border-radius: 22px; padding: 14px 10px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-.lk-tile .lk-emoji { font-size: 2.2rem; line-height: 1; }
+.lk-tile .lk-emoji { font-size: 2.2rem; line-height: 1; color: var(--sc); }
 .lk-tile b { font-family: var(--font-heading); font-size: 1.1rem; line-height: 1.15; }
 .lk-tile-quiz { width: 100%; padding: 11px 0; border: none; border-radius: 14px; background: var(--color-surface); color: var(--color-text); font: 800 1rem var(--font-ui); cursor: pointer; box-shadow: 0 3px 0 color-mix(in srgb, var(--sc) 45%, transparent); }
 .lk-tile-learn { background: none; border: none; padding: 2px; cursor: pointer; font: 700 0.82rem var(--font-ui); color: var(--color-text-muted); text-decoration: underline; text-underline-offset: 2px; }

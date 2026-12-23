@@ -2,11 +2,12 @@
 // CLASP — Shared Auth Utilities (Firestore version)
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261223b';
-import { ensureAccountNo } from './account-no.js?v=20261223b';
+import { auth, db } from './firebase-config.js?v=20261223c';
+import { ensureAccountNo } from './account-no.js?v=20261223c';
+import { defaultTheme } from './look-of.js?v=20261223c';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent, setLogActor, pageRole } from './log.js?v=20261223b';
+import { logEvent, setLogActor, pageRole } from './log.js?v=20261223c';
 
 // Never wait forever on the network: give up after `ms` so the UI can recover
 function withTimeout(promise, ms, label = 'Request') {
@@ -324,7 +325,7 @@ async function startPractice(user) {
   const profile = student;
   await withFamilyPlus(profile, P.studentUid);
   await withFamilyTrial(profile);
-  if (profile.theme) { document.body.setAttribute('data-theme', profile.theme); rememberTheme(profile.theme); }
+  showTheme(profile);
   return { user, profile };
 }
 
@@ -380,7 +381,7 @@ export function requireAuth(callback) {
       // and people stay signed in for weeks, so we note it ourselves (at most
       // every 6 hours, so it costs next to nothing). Not while viewing as someone.
       if (!user.isPreview) markSeen(user.uid, profile);
-      if (profile.theme) { document.body.setAttribute('data-theme', profile.theme); rememberTheme(profile.theme); }
+      showTheme(profile);
       callback(user, profile);
     } catch(e) {
       // Network trouble: keep them signed in and offer a retry, rather than bouncing to login
@@ -440,6 +441,11 @@ export function trialSheetsText(profile, unit = 'revision list') {
 // The adult views a person can switch between, in a fixed order
 // The last theme shown on this device, so pages can start in it rather than
 // flashing a different one while sign-in loads (Dec 2026)
+// Their own theme; a student who hasn't picked one gets the default for their age (look-of.js)
+function showTheme(profile) {
+  const t = profile.theme || (hasRole(profile, 'student') ? defaultTheme(profile) : '');
+  if (t) { document.body.setAttribute('data-theme', t); rememberTheme(t); }
+}
 function rememberTheme(t) { try { localStorage.setItem('ll-theme', t); } catch (e) {} }
 
 export function viewsOf(profile) {

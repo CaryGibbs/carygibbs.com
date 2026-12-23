@@ -7,7 +7,7 @@ import test_practice as T
 from playwright.async_api import async_playwright
 OUT = sys.argv[1] if len(sys.argv) > 1 else ''
 T.EXTRA += """(function(){ var D = window.__DEMO, now = Date.now();
-  var base = { email:'n@example.com', role:'student', roles:['student'], ageBand:'13-15', trialEnds: now+6*864e5, emailVerified:true, theme:'ocean', xp:0, sessions:[], groupIds:[], createdAt: now };
+  var base = { email:'n@example.com', role:'student', roles:['student'], ageBand:'13-15', trialEnds: now+6*864e5, emailVerified:true, xp:0, sessions:[], groupIds:[], createdAt: now };
   D['users/ks3-new'] = Object.assign({ name:'Noor Test' }, base);
   D['users/ks3-saved'] = Object.assign({ name:'Noor Test' }, base, { schoolYear:'Year 8', schoolYearAcad:2026, studyProfile:{ v:1, level:'KS3', by:'student', at: now, subjects:[{s:'Maths',b:'',t:'',st:'requested'},{s:'Science',b:'',t:'',st:'requested'},{s:'French',b:'',t:'',st:'none'}] } });
 })();"""
@@ -48,12 +48,22 @@ async def main():
                 await pg.click('.start-here .sx-first-b:has-text("Science")'); await pg.wait_for_selector('#cn-start', timeout=15000); await pg.wait_for_timeout(700); await shot(pg, f'4-{tag}')
                 c(await pg.locator('#cn-pack').is_hidden(), 'not asked about packs')
                 c(await pg.input_value('#cn-subj') == '__sub:Science', 'Science chosen')
-                c(await pg.locator('#cn-subj-new').is_hidden(), 'no subject to type')
+                c(await pg.locator('#cn-subj').is_hidden() and await pg.locator('#cn-topic').is_hidden(), 'no dropdowns, just the topic')
+                c(await pg.evaluate("document.body.dataset.theme") == 'light', 'light theme when none chosen')
                 await pg.fill('#cn-topic-new', 'Cells'); await pg.click('#cn-go'); await pg.wait_for_timeout(2500); await shot(pg, f'5-{tag}')
                 D = await pg.evaluate(READ)
                 c(D['subject'].get('level') == 'KS3' and D['subject'].get('name') == 'Science', f"subject saved as KS3 ({D['subject']})")
                 c(D['pack'].get('schoolYear') == 'Year 8' and D['pack'].get('yearFor') == 'ks3-saved' and D['topic'] == 'Cells', f"year pack and topic made ({D['pack'].get('name')}, {D['topic']})")
                 c(not errs, f'no page errors ({errs[:3]})'); await ctx.close()
+            print('Home with subjects, light and dark')
+            for th in ('', 'edge'):
+                ctx, pg, errs = await T.new_page(b, 'demo-sam')
+                await ctx.add_init_script(f"window.__DEMO['users/demo-sam'].theme = {json.dumps(th)}")
+                await pg.goto(f'{T.HUB}/hub.html'); await pg.wait_for_timeout(3500)
+                await pg.keyboard.press('Escape'); await pg.evaluate("localStorage.clear()")
+                await pg.evaluate("document.querySelector('[data-tab=subjects],[href=\"#subjects\"]')?.click()"); await pg.wait_for_timeout(600); await pg.evaluate("[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Got it')?.click()"); await pg.wait_for_timeout(500); await shot(pg, f'7-home-{th or "default"}')
+                c(await pg.locator('.si-tile svg.si').count() > 0, 'subject icons on Home'); c(not errs, f'no page errors ({errs[:3]})'); await ctx.close()
+            ctx, pg, errs = await T.new_page(b, 'ks3-new'); await pg.goto(f'{T.HUB}/hub.html'); await pg.wait_for_selector('#sx-setup'); await pg.click('#sx-setup .modal-close'); await pg.wait_for_timeout(900); await shot(pg, '8-start'); await ctx.close()
             print('Parent, Add a student')
             ctx, pg, errs = await T.new_page(b)
             await pg.goto(f'{T.HUB}/parent.html'); await pg.wait_for_timeout(3500)

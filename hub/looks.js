@@ -17,11 +17,15 @@
 //                               they've done (nothing extra is saved)
 // ============================================================
 
-import { setLobeyFallback, lobeyImg } from './lobey.js?v=20261223b';
-import { weekInfo, minsText } from './weekly.js?v=20261223b';
-import { getLevelInfo, studyEntries } from './gamification.js?v=20261223b';
-import { nextExam, isoDay, daysBetween } from './plan.js?v=20261223b';
-import { topicMastery } from './topic-mastery.js?v=20261223b';
+import { setLobeyFallback, lobeyImg } from './lobey.js?v=20261223c';
+import { weekInfo, minsText } from './weekly.js?v=20261223c';
+import { getLevelInfo, studyEntries } from './gamification.js?v=20261223c';
+import { nextExam, isoDay, daysBetween } from './plan.js?v=20261223c';
+import { topicMastery } from './topic-mastery.js?v=20261223c';
+
+import { autoLook, defaultTheme } from './look-of.js?v=20261223c';
+import { subjectColour, subjectIcon, addCss as addSubjectIconCss } from './subject-icon.js?v=20261223c';
+export { autoLook, subjectColour };
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -31,48 +35,16 @@ export const LOOKS = [
   { id: 'focus', name: 'Focused', desc: 'Clean and calm, with your progress figures first', who: 'Made for A level and beyond' },
 ];
 
-// The look that fits their level (or school year)
-export function autoLook(profile = {}) {
-  const level = profile.studyProfile?.level || '';
-  const year = String(profile.schoolYear || '');
-  if (level === 'Year 6' || /^Year [1-6]$/.test(year) || /^P[1-7]$/.test(year)) return 'play';
-  if (['A level', 'Higher', 'Other'].includes(level) || /^Year 1[23]$/.test(year) || /^S[56]$/.test(year) || /college|university/i.test(year)) return 'focus';
-  if (!level && !year && profile.ageBand === '16+') return 'focus';
-  return 'core';
-}
 export function lookFor(profile = {}) {
   return LOOKS.some(l => l.id === profile.look) ? profile.look : autoLook(profile);
 }
 
-// Default colour theme for each look, only used when they haven't chosen one
-const DEFAULT_THEME = { play: 'light', core: 'light', focus: 'midnight' };
 export function applyLook(profile = {}) {
   const look = lookFor(profile);
   document.body.dataset.look = look;
-  if (!profile.theme) document.body.setAttribute('data-theme', DEFAULT_THEME[look]);
+  if (!profile.theme) document.body.setAttribute('data-theme', defaultTheme(profile));
   setLobeyFallback(look === 'focus' ? 'off' : 'all');
   return look;
-}
-
-/* ── Subject colours ───────────────────────────────────────── */
-// [strong, tint] pairs; a subject keeps its colour everywhere
-const PALETTE = {
-  coral: ['#e0623f', 'rgba(255,122,89,0.18)'], teal: ['#1f8a7a', 'rgba(46,158,138,0.18)'],
-  sun: ['#b7791f', 'rgba(255,200,87,0.28)'], lilac: ['#6f5fd8', 'rgba(124,108,240,0.16)'],
-  sky: ['#2f74b5', 'rgba(59,130,196,0.16)'], berry: ['#c2456f', 'rgba(208,86,125,0.16)'],
-};
-const BY_NAME = [
-  [/math|arith|number/i, 'sun'], [/english|reading|literat|grammar|spelling|language/i, 'coral'],
-  [/biolog/i, 'teal'], [/chem/i, 'lilac'], [/physic/i, 'sky'], [/science/i, 'teal'],
-  [/econom|business/i, 'coral'], [/histor|religio/i, 'berry'], [/geograph/i, 'sky'],
-  [/french|spanish|german|latin/i, 'lilac'], [/comput/i, 'sky'], [/psycholog|sociolog/i, 'berry'],
-];
-export function subjectColour(name = '') {
-  const hit = BY_NAME.find(([re]) => re.test(name));
-  if (hit) return PALETTE[hit[1]];
-  const keys = Object.keys(PALETTE);
-  let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return PALETTE[keys[h % keys.length]];
 }
 
 /* ── Exam countdown ───────────────────────────────────────── */
@@ -91,6 +63,7 @@ export function countdownHtml(profile) {
 export function lookStartHtml(look, { name = '', subjects = [], extra = '' } = {}) {
   const first = subjects[0];
   if (!first) return '';
+  addSubjectIconCss();
   const add = `<div class="lk-add"><span>Want to add your own?</span>
     <a href="cards.html?new=1">Make flashcards</a><button type="button" data-sh="borrow">Borrow a set</button><a href="admin.html?mine=student&start=newpack">Make a pack</a></div>`;
   const shown = subjects.slice(0, 6);
@@ -106,14 +79,14 @@ export function lookStartHtml(look, { name = '', subjects = [], extra = '' } = {
       <div class="lk-bigsub">${esc(first.name)} · about 5 minutes</div>
       <h2 class="lk-h">My subjects</h2>
       <div class="lk-tiles">${shown.map((s, i) => { const [c, t] = subjectColour(s.name); return `<div class="lk-tile" style="--sc:${c};--st:${t}">
-        <span class="lk-emoji" aria-hidden="true">${esc(s.emoji || '📚')}</span><b>${esc(s.name)}</b>
+        <span class="lk-emoji" aria-hidden="true">${subjectIcon(s.name, s.emoji)}</span><b>${esc(s.name)}</b>
         <button type="button" class="lk-tile-quiz" data-lk-quiz="${i}">Quiz</button>
         <button type="button" class="lk-tile-learn" data-lk-learn="${i}">Learn first</button></div>`; }).join('')}</div>
       ${moreText}${extra}${add}</div>`;
   }
 
   const rows = shown.map((s, i) => { const [c, t] = subjectColour(s.name); return `<div class="lk-row" style="--sc:${c};--st:${t}">
-    ${look === 'focus' ? '<span class="lk-dot" aria-hidden="true"></span>' : `<span class="lk-ico" aria-hidden="true">${esc(s.emoji || '📚')}</span>`}
+    ${look === 'focus' ? '<span class="lk-dot" aria-hidden="true"></span>' : `<span class="lk-ico" aria-hidden="true">${subjectIcon(s.name, s.emoji)}</span>`}
     <span class="lk-row-t"><b>${esc(s.name)}</b>${s.src ? `<small>${esc(s.src)}</small>` : ''}</span>
     <button type="button" class="btn btn-secondary" data-lk-learn="${i}">Learn</button>
     <button type="button" class="btn btn-primary" data-lk-quiz="${i}">Quiz</button></div>`; }).join('');

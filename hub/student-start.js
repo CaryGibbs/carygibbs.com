@@ -20,13 +20,13 @@
 // Lobe Limpet (official) packs can be read by anyone signed in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261223b';
-import { listPacks, flatPackIds } from './packs.js?v=20261223b';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261223b';
-import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261223b';
-import { studyEntries } from './gamification.js?v=20261223b';
-import { logEvent } from './log.js?v=20261223b';
-import { openSubjectSetup, addSetupCss, firstTopicHtml } from './subject-setup.js?v=20261223b';
+import { db } from './firebase-config.js?v=20261223c';
+import { listPacks, flatPackIds } from './packs.js?v=20261223c';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261223c';
+import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261223c';
+import { studyEntries } from './gamification.js?v=20261223c';
+import { logEvent } from './log.js?v=20261223c';
+import { openSubjectSetup, addSetupCss, firstTopicHtml } from './subject-setup.js?v=20261223c';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -62,7 +62,8 @@ export const STUDENT_START_CSS = `${FIRST_STEPS_CSS}
   .sh-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
   .sh-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 18px; border-radius: var(--radius-card, 14px); border: 2px solid var(--color-border); background: var(--color-surface-2); color: var(--color-text); text-decoration: none; font: inherit; cursor: pointer; transition: border-color .2s, transform .2s; }
   .sh-btn:hover, .sh-btn:focus-visible { border-color: var(--color-primary); transform: translateY(-2px); }
-  .sh-btn .sh-e { font-size: 2rem; line-height: 1; margin-bottom: 4px; }
+  .sh-btn .sh-e { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; font-size: 1.45rem; line-height: 1; margin-bottom: 6px; color: color-mix(in srgb, var(--tc) 80%, var(--color-text)); background: color-mix(in srgb, var(--tc) 18%, transparent); }
+  .sh-e.t-coral { --tc: #e0623f; } .sh-e.t-lilac { --tc: #6f5fd8; } .sh-e.t-teal { --tc: #1f8a7a; } .sh-e.t-sun { --tc: #b7791f; }
   .sh-btn.sh-setup { width: 100%; margin-bottom: 12px; border-color: var(--color-primary); background: var(--color-primary-glow); }
   .sh-btn b { font-family: var(--font-ui); font-size: 1.1rem; }
   .sh-btn small { color: var(--color-text-muted); font-size: 0.85rem; line-height: 1.4; }
@@ -171,11 +172,11 @@ export function startHereHtml({ jump = null, setup = false, mine = [], own = [] 
   return `<div class="start-here">
     <h2>Start here 👋</h2>
     <p>${setup ? "Tell us your subjects and we'll set up your revision. Or pick another way in." : 'Pick one to begin. It only takes a few minutes.'}</p>
-    ${setup ? `<button type="button" class="sh-btn sh-setup" data-sh="setup"><span class="sh-e">🎯</span><b>Choose your subjects</b><small>Your year or exams, and what you're taking. We'll set up your revision to match.</small></button>` : ''}
+    ${setup ? `<button type="button" class="sh-btn sh-setup" data-sh="setup"><span class="sh-e t-coral"><i data-icon="target"></i></span><b>Choose your subjects</b><small>Your year or exams, and what you're taking. We'll set up your revision to match.</small></button>` : ''}
     <div class="sh-btns">
-      <a class="sh-btn" href="cards.html?new=1"><span class="sh-e">🃏</span><b>Make flashcards</b><small>Type or paste your own. Each card turns into quiz questions.</small></a>
-      <button type="button" class="sh-btn" data-sh="borrow"><span class="sh-e">📚</span><b>Borrow a set</b><small>Use a code from a friend or teacher, join your class, or pick a ready-made pack.</small></button>
-      <a class="sh-btn" href="admin.html?mine=student&start=newpack"><span class="sh-e">✏️</span><b>Make a pack</b><small>Your own subjects and topics, with notes and quiz questions from your class notes or typed in.</small></a>
+      <a class="sh-btn" href="cards.html?new=1"><span class="sh-e t-lilac"><i data-icon="layers"></i></span><b>Make flashcards</b><small>Type or paste your own. Each card turns into quiz questions.</small></a>
+      <button type="button" class="sh-btn" data-sh="borrow"><span class="sh-e t-teal"><i data-icon="library"></i></span><b>Borrow a set</b><small>Use a code from a friend or teacher, join your class, or pick a ready-made pack.</small></button>
+      <a class="sh-btn" href="admin.html?mine=student&start=newpack"><span class="sh-e t-sun"><i data-icon="pencil"></i></span><b>Make a pack</b><small>Your own subjects and topics, with notes and quiz questions from your class notes or typed in.</small></a>
     </div>
     ${jump ? `<div class="sh-jump"><div><b>${esc(jump.label)}</b>${jump.sub ? `<small>${esc(jump.sub)}</small>` : ''}</div><button type="button" class="btn btn-primary" data-sh="jump"><i data-icon="zap"></i> Try a quiz</button></div>` : ''}
   </div>`;
