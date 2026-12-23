@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
-  <script src="dev-flag.js?v=20261223d"></script>
-  <script src="emoji-icons.js?v=20261223d"></script>
+  <script src="dev-flag.js?v=20261223e"></script>
+  <script src="emoji-icons.js?v=20261223e"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Sign in — Lobe Limpet</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261223d">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261223d">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261223d">
-  <link rel="manifest" href="manifest.webmanifest?v=20261223d">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261223e">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261223e">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261223e">
+  <link rel="manifest" href="manifest.webmanifest?v=20261223e">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261223d">
-  <script src="icons.js?v=20261223d"></script>
+  <link rel="stylesheet" href="theme.css?v=20261223e">
+  <script src="icons.js?v=20261223e"></script>
   <style>
     body { min-height:100vh; display:flex; flex-direction:column; background:var(--color-bg); overflow-x:hidden; }
     .bg-orbs { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
@@ -30,7 +30,7 @@
     .tagline { font-family:var(--font-ui); color:var(--color-text-muted); font-size:1rem; letter-spacing:0.02em; }
     .auth-card { width:100%; max-width:420px; animation:fadeIn 0.6s 0.15s ease both; }
     .tab-row { display:flex; background:var(--color-surface-2); border-radius:var(--radius-button); padding:4px; margin-bottom:var(--space-lg); gap:4px; }
-    .tab-btn { flex:1; padding:10px; border-radius:calc(var(--radius-button) - 2px); background:transparent; color:var(--color-text-muted); font-family:var(--font-ui); font-weight:600; font-size:0.9rem; transition:all var(--transition-base); }
+    .tab-btn { flex:1; justify-content:center; text-align:center; padding:10px; border-radius:calc(var(--radius-button) - 2px); background:transparent; color:var(--color-text-muted); font-family:var(--font-ui); font-weight:600; font-size:0.9rem; transition:all var(--transition-base); }
     .tab-btn.active { background:var(--color-surface); color:var(--color-text); box-shadow:0 1px 4px rgba(0,0,0,0.12); }
     .form-panel { display:none; }
     .form-panel.active { display:block; }
@@ -46,10 +46,9 @@
     .divider::before,.divider::after { content:''; position:absolute; top:50%; width:calc(50% - 20px); height:1px; background:var(--color-border); }
     .divider::before{left:0} .divider::after{right:0}
     .signup-type-row { display:flex; gap:var(--space-sm); margin-bottom:var(--space-lg); }
-    .signup-type-btn { flex:1; padding:12px var(--space-sm); border-radius:var(--radius-card); background:var(--color-surface-2); border:2px solid var(--color-border); color:var(--color-text-muted); font-family:var(--font-ui); font-size:0.82rem; font-weight:600; text-align:center; cursor:pointer; transition:all var(--transition-base); }
-    .signup-type-btn .role-icon { display:grid; place-items:center; width:44px; height:44px; margin:0 auto 6px; border-radius:12px; font-size:1.45rem; color:var(--tc); background:color-mix(in srgb, var(--tc) 16%, transparent); }
-    .role-icon .icon { fill:color-mix(in srgb, var(--tc) 22%, transparent); }
-    .t-coral { --tc:#e0623f; } .t-teal { --tc:#1f8a7a; } .t-lilac { --tc:#6f5fd8; }
+    .signup-type-btn { flex:1; padding:12px var(--space-sm); border-radius:var(--radius-card); background:var(--color-surface); border:2px solid var(--color-border); color:var(--color-text); font-family:var(--font-ui); font-size:0.9rem; font-weight:600; text-align:center; cursor:pointer; transition:all var(--transition-base); }
+    .signup-type-btn .role-art { display:block; width:72px; max-width:100%; height:60px; margin:0 auto 6px; }
+    .signup-type-btn:hover { border-color:var(--color-primary); }
     .signup-type-btn.selected { border-color:var(--color-primary); background:var(--color-primary-glow); color:var(--color-primary); }
     .error-msg { background:rgba(255,107,107,0.1); border:1px solid rgba(255,107,107,0.3); border-radius:var(--radius-sm); color:var(--color-danger); padding:var(--space-sm) var(--space-md); font-size:0.875rem; margin-bottom:var(--space-md); display:none; }
     .error-msg.visible { display:block; }
@@ -74,7 +73,7 @@
   .pw-btn { background: none; border: 1px solid var(--color-border); border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--color-text-muted); cursor: pointer; }
   .pw-btn:hover { color: var(--color-primary); border-color: var(--color-primary); }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261223d">
+  <link rel="stylesheet" href="ui.css?v=20261223e">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -122,13 +121,13 @@
         <strong>Students:</strong> please ask a parent or carer to create your account. They sign up as a parent, then add you from their page. Teachers can add students to their classes too.</p>
       <div class="signup-type-row">
         <div class="signup-type-btn selected" id="type-parent" onclick="selectType('parent')">
-          <span class="role-icon t-coral"><i data-icon="users"></i></span>Parent
+          <svg class="role-art" viewBox="0 0 72 60" aria-hidden="true"><path d="M39 53c0-9 4.500-15 11-15s11 6 11 15z" fill="#ffc94d" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="28" r="6.500" fill="#fff" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 53c0-13 6-21 15-21s15 8 15 21z" fill="#ff7a59" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="18" r="8.500" fill="#fff" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Parent
         </div>
         <div class="signup-type-btn" id="type-student" onclick="selectType('student')">
-          <span class="role-icon t-teal"><i data-icon="graduation-cap"></i></span>Student
+          <svg class="role-art" viewBox="0 0 72 60" aria-hidden="true"><path d="M15 34v-4a21 21 0 0 1 42 0v4" fill="none" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="25" y="17" width="22" height="37" rx="5" fill="#fff" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="30" y="24" width="12" height="5" rx="2" fill="#a9e3d6"/><rect x="30" y="33" width="12" height="5" rx="2" fill="#ffc94d"/><rect x="30" y="42" width="12" height="5" rx="2" fill="#a9e3d6"/><rect x="10" y="32" width="10" height="16" rx="4.500" fill="#ff7a59" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="52" y="32" width="10" height="16" rx="4.500" fill="#ff7a59" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Student
         </div>
         <div class="signup-type-btn" id="type-teacher" onclick="selectType('teacher')">
-          <span class="role-icon t-lilac"><i data-icon="school"></i></span>Teacher
+          <svg class="role-art" viewBox="0 0 72 60" aria-hidden="true"><path d="M26 42l-5 12M46 42l5 12" fill="none" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="9" width="52" height="34" rx="4.500" fill="#fff" stroke="#123a4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="17" y="16" width="16" height="8" rx="2.500" fill="#a9e3d6"/><rect x="17" y="28" width="16" height="8" rx="2.500" fill="#ffc94d"/><path d="M41 26.500l5 5 9-11" fill="none" stroke="#ff7a59" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Teacher
         </div>
       </div>
       <div class="form-group">
@@ -198,8 +197,8 @@
 <script type="module">
 // Version of the Terms of use agreed at sign-up (users.terms.version); change when the terms change
 const TERMS_VERSION = '2026-11-28';
-  import { auth, db } from './firebase-config.js?v=20261223d';
-  import { redirectByRole, generatePassword } from './auth.js?v=20261223d';
+  import { auth, db } from './firebase-config.js?v=20261223e';
+  import { redirectByRole, generatePassword } from './auth.js?v=20261223e';
   // Password helpers: show/hide, and a memorable suggested password for new accounts
   document.querySelectorAll('[data-pw-show]').forEach(b => b.addEventListener('click', () => {
     const f = document.getElementById(b.dataset.pwShow);
@@ -231,13 +230,13 @@ const TERMS_VERSION = '2026-11-28';
       else { suHint.textContent = r.message; suHint.style.color = '#c0392b'; }
     });
   })();
-  import { logEvent } from './log.js?v=20261223d';
-  import { readInvite, acceptInvite, emailMatches, ROLE_LABEL } from './invite.js?v=20261223d';
-  import { findClass } from './join-class.js?v=20261223d';
-  import { saveEmailIndex } from './email-index.js?v=20261223d';
-  import { PROXY_URL, workerAction } from './ai.js?v=20261223d';
-  import { sendWelcome, sendPasswordEmail } from './mail.js?v=20261223d';
-  import { checkPasswordStrength } from './password-check.js?v=20261223d';
+  import { logEvent } from './log.js?v=20261223e';
+  import { readInvite, acceptInvite, emailMatches, ROLE_LABEL } from './invite.js?v=20261223e';
+  import { findClass } from './join-class.js?v=20261223e';
+  import { saveEmailIndex } from './email-index.js?v=20261223e';
+  import { PROXY_URL, workerAction } from './ai.js?v=20261223e';
+  import { sendWelcome, sendPasswordEmail } from './mail.js?v=20261223e';
+  import { checkPasswordStrength } from './password-check.js?v=20261223e';
   import {
     signInWithEmailAndPassword, createUserWithEmailAndPassword,
     sendPasswordResetEmail, onAuthStateChanged, updateProfile, signOut
@@ -636,6 +635,6 @@ const TERMS_VERSION = '2026-11-28';
     c.appendChild(t); setTimeout(()=>t.remove(),3500);
   };
 </script>
-<script src="site.js?v=20261223d"></script>
+<script src="site.js?v=20261223e"></script>
 </body>
 </html>
