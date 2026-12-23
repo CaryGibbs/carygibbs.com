@@ -2,11 +2,11 @@
 // CLASP — Shared Auth Utilities (Firestore version)
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261222a';
-import { ensureAccountNo } from './account-no.js?v=20261222a';
+import { auth, db } from './firebase-config.js?v=20261223a';
+import { ensureAccountNo } from './account-no.js?v=20261223a';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent, setLogActor, pageRole } from './log.js?v=20261222a';
+import { logEvent, setLogActor, pageRole } from './log.js?v=20261223a';
 
 // Never wait forever on the network: give up after `ms` so the UI can recover
 function withTimeout(promise, ms, label = 'Request') {
@@ -29,6 +29,23 @@ export async function getUserProfile(uid) {
     } catch (e) { lastErr = e; console.warn('getUserProfile attempt failed:', e.message); }
   }
   throw lastErr;
+}
+
+// A sign-in made in the last couple of minutes may not have its record yet:
+// another tab can be in the middle of signing up. Sign-in is shared between
+// tabs, so signing out here would sign that tab out half way through.
+function justMade() {
+  const at = Date.parse(auth.currentUser?.metadata?.creationTime || '') || 0;
+  return !!at && Date.now() - at < 120000;
+}
+// The record, waiting up to 15 seconds for one that's still being made
+async function profileWhenReady(uid) {
+  let profile = await getUserProfile(uid);
+  for (let i = 0; !profile && i < 15 && auth.currentUser?.uid === uid && justMade(); i++) {
+    await new Promise(r => setTimeout(r, 1000));
+    profile = await getUserProfile(uid);
+  }
+  return profile;
 }
 
 /* ── "View as" preview ────────────────────────────────────
@@ -327,11 +344,11 @@ export function requireAuth(callback) {
         callback(r.user, r.profile);
         return;
       }
-      let profile = await getUserProfile(user.uid);
+      let profile = await profileWhenReady(user.uid);
       loaded = true; clearTimeout(stall);
       document.getElementById('clasp-conn-problem')?.remove();
       // (an account in Recently deleted is signed out too: its sign-in is off)
-      if (!profile || profile.deleted) { await signOut(auth); window.location.href = 'login.html'; return; }
+      if (!profile || profile.deleted) { if (profile || !justMade()) await signOut(auth); window.location.href = 'login.html'; return; }
       // Weak password caught at sign-in: hold them on the "choose a new password"
       // screen until it's changed, so it can't be skipped by opening a page directly.
       if (profile.mustChangePassword && (location.pathname.split('/').pop() || '') !== 'set-password.html') {
@@ -481,9 +498,9 @@ let _redirecting = null;
 export function redirectByRole(uid) {
   if (_redirecting) return _redirecting;
   _redirecting = (async () => {
-    const profile = await getUserProfile(uid);
+    const profile = await profileWhenReady(uid);
     if (!profile) {
-      await signOut(auth);
+      if (!justMade()) await signOut(auth);   // (never while another tab may still be signing up)
       const e = new Error('No profile'); e.code = 'clasp/no-profile'; throw e;
     }
     // Students go to their hub. Adults go to the view they used last,

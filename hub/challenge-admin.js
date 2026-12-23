@@ -6,7 +6,7 @@
 // Turn off a challenge (the student can't turn it back on).
 // All through the Worker (challengeAdminList, challengeOff, challengeBoardFull).
 // ============================================================
-import { workerAction } from './ai.js?v=20261222a';
+import { workerAction } from './ai.js?v=20261223a';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const when = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
 

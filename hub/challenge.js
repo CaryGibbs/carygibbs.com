@@ -11,13 +11,13 @@
 // (friends.js). ?league=1 (from the league's "Challenge the league" button or
 // a quiz's "Challenge my league") ticks "Send to my friends league".
 // ============================================================
-import { auth, db } from './firebase-config.js?v=20261222a';
+import { auth, db } from './firebase-config.js?v=20261223a';
 import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
-import { workerAction } from './ai.js?v=20261222a';
-import { readDocument } from './doc-text.js?v=20261222a';
-import { mountCodeBox } from './code-box.js?v=20261222a';
-import { picHtml, picOf } from './pics.js?v=20261222a';
+import { workerAction } from './ai.js?v=20261223a';
+import { readDocument } from './doc-text.js?v=20261223a';
+import { mountCodeBox } from './code-box.js?v=20261223a';
+import { picHtml, picOf } from './pics.js?v=20261223a';
 
 const app = document.getElementById('make');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
