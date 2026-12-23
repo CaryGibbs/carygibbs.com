@@ -1,21 +1,22 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="edge">
+<html lang="en" data-theme="light">
 <head>
-  <script src="dev-flag.js?v=20261223c"></script>
-  <script src="emoji-icons.js?v=20261223c"></script>
+  <script>try { var t = localStorage.getItem('ll-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
+  <script src="dev-flag.js?v=20261223d"></script>
+  <script src="emoji-icons.js?v=20261223d"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Hub</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261223c">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261223c">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261223c">
-  <link rel="manifest" href="manifest.webmanifest?v=20261223c">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261223d">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261223d">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261223d">
+  <link rel="manifest" href="manifest.webmanifest?v=20261223d">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261223c">
-  <script src="icons.js?v=20261223c"></script>
-  <link rel="stylesheet" href="stats.css?v=20261223c">
+  <link rel="stylesheet" href="theme.css?v=20261223d">
+  <script src="icons.js?v=20261223d"></script>
+  <link rel="stylesheet" href="stats.css?v=20261223d">
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -364,8 +365,8 @@
     .tests-peek .tpk-txt { flex: 1; font-size: 0.88rem; }
     .tests-peek .tpk-txt small { display: block; color: var(--color-text-muted); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261223c">
-  <link rel="stylesheet" href="looks.css?v=20261223c">
+  <link rel="stylesheet" href="ui.css?v=20261223d">
+  <link rel="stylesheet" href="looks.css?v=20261223d">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -514,47 +515,47 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261223c';
-import { requireAuth, handleSignOut, showToast, isPreview, isPractice, practiceInfo, isStudent, hasRole, hasPlus, canUseAI } from './auth.js?v=20261223c';
-import { settingsNoteHtml, wireSettingsNote } from './student-settings.js?v=20261223c';
-import { mountUpcomingTests, upcomingTests } from './tests.js?v=20261223c';
-import { mountResultNudge, openPastExams, pastExams, resultsToAsk } from './exam-results.js?v=20261223c';
-import { kindKeyHtml, kindBadge, openWhatsWhat } from './kinds.js?v=20261223c';
-import { openAddTest } from './add-test.js?v=20261223c';
-import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261223c';
-import { getLevelInfo, streakStatus, loadStreakSettings, checkBadges } from './gamification.js?v=20261223c';
-import { tideToday, tideHtml, TIDE_CSS } from './tide.js?v=20261223c';
-import { mountFriendsLeague, familyPerks } from './friends.js?v=20261223c';
-import { avatarHtml, wornLimpet, limpetIsPicture } from './shop.js?v=20261223c';
-import { showBadgePops } from './badge-pop.js?v=20261223c';
-import { pearlBalance, pearlIcon } from './shop.js?v=20261223c';
-import { statsSectionsHtml, renderStats } from './stats.js?v=20261223c';
-import { freshenNames } from './fresh-names.js?v=20261223c';
-import { findClass, joinClass, cleanCode } from './join-class.js?v=20261223c';
-import { listPacks, samePackIds } from './packs.js?v=20261223c';
-import { packKindOf, packTagHtml, addPackTagCss } from './pack-kinds.js?v=20261223c';
-import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261223c';
-import { inOrder } from './order.js?v=20261223c';
-import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261223c';
-import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261223c';
-import { showLinkRequests } from './parent-link.js?v=20261223c';
-import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261223c';
-import { openReviewPicker, reviewUrl, dueCount, dueTree } from './review-pick.js?v=20261223c';
-import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261223c';
-import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261223c';
-import { logEvent } from './log.js?v=20261223c';
-import { fixCardHtml, wireFixCard, addFixCss, stepClick as fixStepClick } from './fix-tests.js?v=20261223c';
-import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261223c';
-import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261223c';
-import { loadCardSets } from './card-sets.js?v=20261223c';
-import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261223c';
-import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES, minsText } from './weekly.js?v=20261223c';
-import { mountMyRequests } from './my-requests.js?v=20261223c';
-import { subjectTile } from './subject-icon.js?v=20261223c';
-import { applyLook, lookStartHtml, wireLookStart, lookRewardsHtml, countdownHtml } from './looks.js?v=20261223c';
-import { mountCodeBox } from './code-box.js?v=20261223c';
-import { openSubjectSetup, ownSubjects, wantsSetupCard, setupCardHtml, newlyReady, readyCardHtml, addReady, dismissReady, declinedNotes, declinedCardHtml, dismissDeclined } from './subject-setup.js?v=20261223c';
-import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261223c';
+import { auth, db } from './firebase-config.js?v=20261223d';
+import { requireAuth, handleSignOut, showToast, isPreview, isPractice, practiceInfo, isStudent, hasRole, hasPlus, canUseAI } from './auth.js?v=20261223d';
+import { settingsNoteHtml, wireSettingsNote } from './student-settings.js?v=20261223d';
+import { mountUpcomingTests, upcomingTests } from './tests.js?v=20261223d';
+import { mountResultNudge, openPastExams, pastExams, resultsToAsk } from './exam-results.js?v=20261223d';
+import { kindKeyHtml, kindBadge, openWhatsWhat } from './kinds.js?v=20261223d';
+import { openAddTest } from './add-test.js?v=20261223d';
+import { yearCheckDue, nextSchoolYear, answerYearCheck } from './school-year.js?v=20261223d';
+import { getLevelInfo, streakStatus, loadStreakSettings, checkBadges } from './gamification.js?v=20261223d';
+import { tideToday, tideHtml, TIDE_CSS } from './tide.js?v=20261223d';
+import { mountFriendsLeague, familyPerks } from './friends.js?v=20261223d';
+import { avatarHtml, wornLimpet, limpetIsPicture } from './shop.js?v=20261223d';
+import { showBadgePops } from './badge-pop.js?v=20261223d';
+import { pearlBalance, pearlIcon } from './shop.js?v=20261223d';
+import { statsSectionsHtml, renderStats } from './stats.js?v=20261223d';
+import { freshenNames } from './fresh-names.js?v=20261223d';
+import { findClass, joinClass, cleanCode } from './join-class.js?v=20261223d';
+import { listPacks, samePackIds } from './packs.js?v=20261223d';
+import { packKindOf, packTagHtml, addPackTagCss } from './pack-kinds.js?v=20261223d';
+import { plusPillHtml, showPlusUpsell } from './plus.js?v=20261223d';
+import { inOrder } from './order.js?v=20261223d';
+import { videosOf, readsOf, readLabel, namedLinks } from './videos.js?v=20261223d';
+import { topicLocked, plusTagHtml, addAccessCss, showTopicLocked } from './access.js?v=20261223d';
+import { showLinkRequests } from './parent-link.js?v=20261223d';
+import { dueEntries, nextDueDay, scheduledCount, whenText, REVIEW_SIZE } from './srs.js?v=20261223d';
+import { openReviewPicker, reviewUrl, dueCount, dueTree } from './review-pick.js?v=20261223d';
+import { goalStatus, planSummary, loadPlanSettings, targetText, isoDay, daysBetween, planSchedule, subjectNeed, planPacks, planPack } from './plan.js?v=20261223d';
+import { openPlanCalendar, loadPlanSubjects } from './plan-view.js?v=20261223d';
+import { logEvent } from './log.js?v=20261223d';
+import { fixCardHtml, wireFixCard, addFixCss, stepClick as fixStepClick } from './fix-tests.js?v=20261223d';
+import { subjectPicture, todaySteps, todayPlanHtml, subjectsStripHtml, TODAY_CSS } from './today-plan.js?v=20261223d';
+import { inviteParentCardHtml, inviteParentGateHtml } from './parent-invite.js?v=20261223d';
+import { loadCardSets } from './card-sets.js?v=20261223d';
+import { lobeySays, lobeyImg, syncLobey, LINES, STREAK_MILESTONES } from './lobey.js?v=20261223d';
+import { weekInfo, goalDots, weeksText, WEEKLY_MILESTONES, minsText } from './weekly.js?v=20261223d';
+import { mountMyRequests } from './my-requests.js?v=20261223d';
+import { subjectTile } from './subject-icon.js?v=20261223d';
+import { applyLook, lookStartHtml, wireLookStart, lookRewardsHtml, countdownHtml } from './looks.js?v=20261223d';
+import { mountCodeBox } from './code-box.js?v=20261223d';
+import { openSubjectSetup, ownSubjects, wantsSetupCard, setupCardHtml, newlyReady, readyCardHtml, addReady, dismissReady, declinedNotes, declinedCardHtml, dismissDeclined } from './subject-setup.js?v=20261223d';
+import { openChoosePacks, openAddRevision, mountStudentStart, packSource, SOURCE_TEXT, hasStarted, startHereHtml, wireStartHere, openBorrow, PARENT_NOTE } from './student-start.js?v=20261223d';
 import {
   collection, getDocs, doc, getDoc, updateDoc, query, orderBy
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -587,7 +588,7 @@ let hubLook = 'core';   // the student's look by age (looks.js)
 requireAuth(async (user, profile) => {
   hubProfile = profile; hubUser = user;
   if (isStudent(profile)) { hubLook = applyLook(profile); try { localStorage.setItem('ll_look', hubLook); } catch (e) {} if (!hasStarted(profile)) document.body.classList.add('lk-fresh'); }
-  import('./confirm-note.js?v=20261223c').then(m => m.showConfirmNote(document.getElementById(isStudent(profile) && !hasStarted(profile) ? 'fresh-notes' : 'notice-wrap'), profile)).catch(() => {});
+  import('./confirm-note.js?v=20261223d').then(m => m.showConfirmNote(document.getElementById(isStudent(profile) && !hasStarted(profile) ? 'fresh-notes' : 'notice-wrap'), profile)).catch(() => {});
   await Promise.all([loadStreakSettings(), loadPlanSettings()]);   // admin's streak and study plan rules
   // Allow student, parent, admin — parents/admins can preview hub
   const firstName = (profile.name || 'there').split(' ')[0];
@@ -649,7 +650,7 @@ requireAuth(async (user, profile) => {
   // saved this week's points
   renderHomeStrip();
   // A challenge score from before they signed up (play.js → challenge-claim.js)
-  if (!isPreview() && isStudent(profile)) import('./challenge-claim.js?v=20261223c').then(m => m.claimChallenge(showToast, { onSetup: () => setupSubjects(user, profile) })).catch(() => {});
+  if (!isPreview() && isStudent(profile)) import('./challenge-claim.js?v=20261223d').then(m => m.claimChallenge(showToast, { onSetup: () => setupSubjects(user, profile) })).catch(() => {});
   familyPerks(profile).then(p => { stripState.perks = p; renderHomeStrip(); }).catch(() => {});
   setTimeout(() => mountFriendsLeague(document.getElementById('friends-league'), { uid: user.previewOf || user.uid, profile, preview: isPreview(), toast: showToast,
     onPearls: () => { const pv = document.getElementById('xp-pearls-val'); if (pv) pv.innerHTML = `${pearlIcon(18)} ${pearlBalance(profile, getLevelInfo(profile.xp || 0).current.level).toLocaleString('en-GB')}`; renderHomeStrip(); },
@@ -941,7 +942,7 @@ async function renderPackPicker(user, ids, current) {
   // An "All" pill first, then one per pack, the current one filled in (top of Revise)
   const sub = document.getElementById('pack-wrap');
   sub.innerHTML = `<div class="pack-tabs"><div class="pack-tabs-label">${packCount > 1 ? 'Your revision packs' : 'Your revision pack'}</div>
-    <div class="pack-tabs-row" role="tablist" aria-label="Show subjects from">${options.map(o => `<button type="button" class="pack-tab" role="tab" data-pack="${o.id}" aria-selected="${o.id === current}" title="${o.id === ALL ? 'All your packs' : esc(o.name)}">${o.id === hubProfile?.myPackId ? '🃏 My flashcards' : packKindTag(o.id) ? `<span class="pt-name">${esc(o.name)}</span>${packKindTag(o.id)}` : esc(o.name)}</button>`).join('')}</div></div>`;
+    <div class="pack-tabs-row" role="tablist" aria-label="Show subjects from">${options.map(o => `<button type="button" class="pack-tab" role="tab" data-pack="${o.id}" aria-selected="${o.id === current}" title="${o.id === ALL ? 'All your packs' : esc(o.name)}">${o.id === hubProfile?.myPackId ? '<i data-icon="layers"></i> My flashcards' : packKindTag(o.id) ? `<span class="pt-name">${esc(o.name)}</span>${packKindTag(o.id)}` : esc(o.name)}</button>`).join('')}</div></div>`;
   sub.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   sub.querySelectorAll('.pack-tab').forEach(btn => btn.onclick = async () => {
     const id = btn.dataset.pack;
@@ -1111,6 +1112,8 @@ function renderHomeStrip() {
     .hs-item:hover { border-color: var(--color-primary); }
     .hs-item small { font-weight: 600; color: var(--color-text-muted); font-size: 0.74rem; }
     .hs-ico { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--color-surface-2); font-size: 1rem; flex-shrink: 0; }
+    .hs-ico[data-all-icons] { color: color-mix(in srgb, var(--tc) 82%, var(--color-text)); background: color-mix(in srgb, var(--tc) 18%, transparent); }
+    .hs-ico.t-coral { --tc: #e0623f; } .hs-ico.t-sun { --tc: #b7791f; } .hs-ico.t-sky { --tc: #2f74b5; } .hs-ico.t-lilac { --tc: #6f5fd8; } .hs-ico.t-teal { --tc: #1f8a7a; }
     .hs-item.hot { border-color: var(--color-primary); box-shadow: 0 0 0 2px var(--color-primary-glow); }
     @media (max-width: 600px) { .hs-item { font-size: 0.8rem; padding-right: 10px; } .hs-item small { display: none; } }
     .nav-limpet { padding: 3px 10px 3px 3px !important; }
@@ -1126,16 +1129,16 @@ function renderHomeStrip() {
   const av = size => avatarHtml({ size, initials: esc(ini), colour: '#4aa3df', rankColour: current.rank ? current.colour : null, picture: pic, limpet: wornLimpet(profile, current.level, stripState.perks) });
   const t = stripState.tide, L = stripState.league;
   const league = !L ? '' : L.incoming
-    ? `<button type="button" class="hs-item hot" data-hs="friends"><span class="hs-ico">👋</span>${L.incoming} friend request${L.incoming === 1 ? '' : 's'}</button>`
+    ? `<button type="button" class="hs-item hot" data-hs="friends"><span class="hs-ico t-coral" data-all-icons>👋</span>${L.incoming} friend request${L.incoming === 1 ? '' : 's'}</button>`
     : L.friends
-    ? `<button type="button" class="hs-item" data-hs="friends"${L.challenges ? ` title="${L.challenges} league challenge${L.challenges === 1 ? '' : 's'} to play"` : ''}><span class="hs-ico">🏆</span>${ordinal(L.place)} of ${L.of} <small>this week</small>${L.challenges ? `<span class="hs-dot" aria-label="${L.challenges} new league challenge${L.challenges === 1 ? '' : 's'}"></span>` : ''}</button>`
-    : `<button type="button" class="hs-item" data-hs="friends"><span class="hs-ico">🏆</span>Invite friends <small>weekly league</small></button>`;
+    ? `<button type="button" class="hs-item" data-hs="friends"${L.challenges ? ` title="${L.challenges} league challenge${L.challenges === 1 ? '' : 's'} to play"` : ''}><span class="hs-ico t-sun" data-all-icons>🏆</span>${ordinal(L.place)} of ${L.of} <small>this week</small>${L.challenges ? `<span class="hs-dot" aria-label="${L.challenges} new league challenge${L.challenges === 1 ? '' : 's'}"></span>` : ''}</button>`
+    : `<button type="button" class="hs-item" data-hs="friends"><span class="hs-ico t-sun" data-all-icons>🏆</span>Invite friends <small>weekly league</small></button>`;
   box.innerHTML = `<div class="home-strip">
     <a class="hs-item" href="profile.html#limpet" title="Dress up your limpet">${av(30)}<span>My limpet</span></a>
     <a class="hs-item" href="profile.html#limpet" title="Spend pearls in the shell shop"><span class="hs-ico">${pearlIcon(18)}</span>${pearlBalance(profile, current.level).toLocaleString('en-GB')} <small>pearls</small></a>
-    ${t?.tasks?.length ? `<button type="button" class="hs-item${t.full ? '' : ''}" data-hs="tide"><span class="hs-ico">🌊</span>${t.full ? 'Full tide!' : `${t.doneN} of ${t.tasks.length}`} <small>Tide Tasks</small></button>` : ''}
+    ${t?.tasks?.length ? `<button type="button" class="hs-item${t.full ? '' : ''}" data-hs="tide"><span class="hs-ico t-sky" data-all-icons>🌊</span>${t.full ? 'Full tide!' : `${t.doneN} of ${t.tasks.length}`} <small>Tide Tasks</small></button>` : ''}
     ${league}
-    <button type="button" class="hs-item" data-hs="code" aria-expanded="false" title="Play a challenge someone sent you"><span class="hs-ico">🔢</span>Got a code? <small>play it</small></button>
+    <button type="button" class="hs-item" data-hs="code" aria-expanded="false" title="Play a challenge someone sent you"><span class="hs-ico t-lilac" data-all-icons>🔢</span>Got a code? <small>play it</small></button>
   </div><div id="hs-code" hidden></div>`;
   box.querySelector('[data-hs="code"]')?.addEventListener('click', e => {
     const c = document.getElementById('hs-code'), open = c.hidden;
@@ -1149,9 +1152,9 @@ function renderHomeStrip() {
       <div class="fun-h">Just for fun</div>
       <p class="fun-sub">Quiz your friends on anything. These don't count towards your revision.</p>
       <div class="fun-row">
-        <a class="hs-item" href="challenge.html" title="Make a quiz on anything and challenge your friends"><span class="hs-ico">⚡</span>Make a challenge <small>quiz your friends</small></a>
-        ${xmasQuizOn() ? `<a class="hs-item" href="christmas-quiz.html" title="Play the Christmas quiz, then challenge your friends"><span class="hs-ico">🎄</span>Christmas quiz</a>` : ''}
-        <a class="hs-item" href="pictures.html" title="Flags, maps, road signs and symbols: endless picture rounds and today's Picture Dip"><span class="hs-ico">🗺️</span>Picture rounds <small>and today's Dip</small></a>
+        <a class="hs-item" href="challenge.html" title="Make a quiz on anything and challenge your friends"><span class="hs-ico t-coral" data-all-icons>⚡</span>Make a challenge <small>quiz your friends</small></a>
+        ${xmasQuizOn() ? `<a class="hs-item" href="christmas-quiz.html" title="Play the Christmas quiz, then challenge your friends"><span class="hs-ico t-teal" data-all-icons>🎄</span>Christmas quiz</a>` : ''}
+        <a class="hs-item" href="pictures.html" title="Flags, maps, road signs and symbols: endless picture rounds and today's Picture Dip"><span class="hs-ico t-teal" data-all-icons>🗺️</span>Picture rounds <small>and today's Dip</small></a>
       </div></div>`;
   box.querySelector('[data-hs="tide"]')?.addEventListener('click', () => {
     const el = document.querySelector('.tide-tasks'); if (!el) return;
@@ -1624,6 +1627,6 @@ window.showToast = function(msg, type='info') {
 window.addEventListener('error',function(e){if(e&&e.target&&e.target.tagName==='SCRIPT'||/import|export|module/i.test(String(e&&e.message)))setTimeout(offer,1500);},true);
 setTimeout(function(){var w=document.getElementById('welcome-sub');if(w&&/Loading/.test(w.textContent))offer();},12000);})();
 </script>
-<script src="site.js?v=20261223c"></script>
+<script src="site.js?v=20261223d"></script>
 </body>
 </html>

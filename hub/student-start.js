@@ -20,13 +20,13 @@
 // Lobe Limpet (official) packs can be read by anyone signed in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261223c';
-import { listPacks, flatPackIds } from './packs.js?v=20261223c';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261223c';
-import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261223c';
-import { studyEntries } from './gamification.js?v=20261223c';
-import { logEvent } from './log.js?v=20261223c';
-import { openSubjectSetup, addSetupCss, firstTopicHtml } from './subject-setup.js?v=20261223c';
+import { db } from './firebase-config.js?v=20261223d';
+import { listPacks, flatPackIds } from './packs.js?v=20261223d';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261223d';
+import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261223d';
+import { studyEntries } from './gamification.js?v=20261223d';
+import { logEvent } from './log.js?v=20261223d';
+import { openSubjectSetup, addSetupCss, firstTopicHtml } from './subject-setup.js?v=20261223d';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -170,7 +170,7 @@ export function startHereHtml({ jump = null, setup = false, mine = [], own = [] 
   </div>`;
   }
   return `<div class="start-here">
-    <h2>Start here 👋</h2>
+    <h2>Start here</h2>
     <p>${setup ? "Tell us your subjects and we'll set up your revision. Or pick another way in." : 'Pick one to begin. It only takes a few minutes.'}</p>
     ${setup ? `<button type="button" class="sh-btn sh-setup" data-sh="setup"><span class="sh-e t-coral"><i data-icon="target"></i></span><b>Choose your subjects</b><small>Your year or exams, and what you're taking. We'll set up your revision to match.</small></button>` : ''}
     <div class="sh-btns">
@@ -185,7 +185,7 @@ const MINE_MAX = 6;
 function startHereMineHtml(mine) {
   const shown = mine.slice(0, MINE_MAX), more = mine.length - shown.length;
   return `<div class="start-here">
-    <h2>Start here 👋</h2>
+    <h2>Start here</h2>
     <p>Your revision is ready. Pick a subject to begin. A five-minute quiz is a good first step.</p>
     <div class="sh-mine">${shown.map((m, i) => `<div class="sh-sub">
       <div class="sh-sub-t"><b>${esc(m.name)}</b>${m.src ? `<small>${esc(m.src)}</small>` : ''}</div>

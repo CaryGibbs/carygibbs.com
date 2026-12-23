@@ -2,12 +2,12 @@
 // CLASP — Shared Auth Utilities (Firestore version)
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261223c';
-import { ensureAccountNo } from './account-no.js?v=20261223c';
-import { defaultTheme } from './look-of.js?v=20261223c';
+import { auth, db } from './firebase-config.js?v=20261223d';
+import { ensureAccountNo } from './account-no.js?v=20261223d';
+import { defaultTheme } from './look-of.js?v=20261223d';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent, setLogActor, pageRole } from './log.js?v=20261223c';
+import { logEvent, setLogActor, pageRole } from './log.js?v=20261223d';
 
 // Never wait forever on the network: give up after `ms` so the UI can recover
 function withTimeout(promise, ms, label = 'Request') {
@@ -444,7 +444,7 @@ export function trialSheetsText(profile, unit = 'revision list') {
 // Their own theme; a student who hasn't picked one gets the default for their age (look-of.js)
 function showTheme(profile) {
   const t = profile.theme || (hasRole(profile, 'student') ? defaultTheme(profile) : '');
-  if (t) { document.body.setAttribute('data-theme', t); rememberTheme(t); }
+  if (t) { document.body.setAttribute('data-theme', t); document.documentElement.setAttribute('data-theme', t); rememberTheme(t); }
 }
 function rememberTheme(t) { try { localStorage.setItem('ll-theme', t); } catch (e) {} }
 

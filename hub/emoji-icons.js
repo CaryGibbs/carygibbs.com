@@ -20,7 +20,7 @@
     + '.badges-grid,.badge-card,.badge-icon,.badge-mini,.badge-tier,.badge-hint,.badge-subhead,[class*="bd-"],[class*="bp-"],.bf-badge,'
     // levels, XP, streaks, limpets, the shop and leagues
     + '.level-ladder,[class*="level-row"],[class*="profile-level"],[class*="xp-"],.pp-level,.pp-levels,.pp-big,.pp-line,[class*="streak"],'
-    + '[class*="limpet"],[class*="shop"],[class*="league"],[class*="fl-"],.hs-ico,.goal-icon,.goal-more,.st-family,'
+    + '[class*="limpet"],[class*="shop"],[class*="league"],[class*="fl-"],.goal-icon,.goal-more,.st-family,'
     // celebrations, toasts, trivia and share grids
     + '.done-box,.toast,[class*="toast"],[class*="celebr"],[class*="confetti"],[class*="trivia"],[class*="tv-"],.share-grid';
   var ALL = {}; Object.keys(MAP).forEach(function (k) { ALL[k] = MAP[k]; }); Object.keys(EXTRA).forEach(function (k) { ALL[k] = EXTRA[k]; });
