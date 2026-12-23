@@ -20,13 +20,13 @@
 // Lobe Limpet (official) packs can be read by anyone signed in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261223a';
-import { listPacks, flatPackIds } from './packs.js?v=20261223a';
-import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261223a';
-import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261223a';
-import { studyEntries } from './gamification.js?v=20261223a';
-import { logEvent } from './log.js?v=20261223a';
-import { openSubjectSetup } from './subject-setup.js?v=20261223a';
+import { db } from './firebase-config.js?v=20261223b';
+import { listPacks, flatPackIds } from './packs.js?v=20261223b';
+import { pickerHtml, wirePicker, boardTagHtml } from './pack-picker.js?v=20261223b';
+import { firstStepsState, saveFirstSteps, firstStepsHtml, wireFirstSteps, FIRST_STEPS_CSS, appStep, noteAppInstalled } from './first-steps.js?v=20261223b';
+import { studyEntries } from './gamification.js?v=20261223b';
+import { logEvent } from './log.js?v=20261223b';
+import { openSubjectSetup, addSetupCss, firstTopicHtml } from './subject-setup.js?v=20261223b';
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -152,13 +152,26 @@ export function hasStarted(profile = {}) {
 // mine: [{ name, src }] subjects already set up for them (by a parent, class
 //   or themselves); they lead the card with Learn and Quiz, and the ways to
 //   add more drop to a smaller row underneath
-export function startHereHtml({ jump = null, setup = false, mine = [] } = {}) {
+// own: subject names a KS3 student chose, with no pack yet: one "Add a topic" button each
+export function startHereHtml({ jump = null, setup = false, mine = [], own = [] } = {}) {
   if (mine.length) return startHereMineHtml(mine);
   addStudentStartCss();
+  if (own.length) {
+    addSetupCss();
+    return `<div class="start-here">
+    <h2>Make your first topic</h2>
+    <p>Pick a subject and add something you've been doing in class.</p>
+    ${firstTopicHtml(own)}
+    <div class="sh-add"><span>Something else?</span>
+      <button type="button" data-sh="setup">Change my subjects</button>
+      <button type="button" data-sh="borrow">Use a code or join a class</button>
+    </div>
+  </div>`;
+  }
   return `<div class="start-here">
     <h2>Start here 👋</h2>
     <p>${setup ? "Tell us your subjects and we'll set up your revision. Or pick another way in." : 'Pick one to begin. It only takes a few minutes.'}</p>
-    ${setup ? `<button type="button" class="sh-btn sh-setup" data-sh="setup"><span class="sh-e">🎯</span><b>Choose your subjects</b><small>Your level, subjects and exam boards. We'll add the matching Lobe Limpet packs.</small></button>` : ''}
+    ${setup ? `<button type="button" class="sh-btn sh-setup" data-sh="setup"><span class="sh-e">🎯</span><b>Choose your subjects</b><small>Your year or exams, and what you're taking. We'll set up your revision to match.</small></button>` : ''}
     <div class="sh-btns">
       <a class="sh-btn" href="cards.html?new=1"><span class="sh-e">🃏</span><b>Make flashcards</b><small>Type or paste your own. Each card turns into quiz questions.</small></a>
       <button type="button" class="sh-btn" data-sh="borrow"><span class="sh-e">📚</span><b>Borrow a set</b><small>Use a code from a friend or teacher, join your class, or pick a ready-made pack.</small></button>

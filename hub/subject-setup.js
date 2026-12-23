@@ -21,6 +21,11 @@
 // missing subject is "Request this subject", with "make a topic from your
 // class notes" as the smaller route.
 //
+// Levels with no set syllabus (KS3, Dec 2026): each school picks its own
+// topics, so subjects without a pack aren't shown one by one as "Not here
+// yet". They share one panel (ownPanelHtml), and the student goes straight on
+// to making a first topic from class notes (firstTopicHtml, firstTopicUrl).
+//
 // users.studyProfile = { v: 1, level, by: 'student' | 'parent', at,
 //   subjects: [{ s: subject, b: board, t: tier, st, p: packId }] }
 //   st: added (exact pack) · close (took another board's pack) ·
@@ -32,10 +37,11 @@
 // No change to users rules (studyProfile is the student's own field).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261223a';
-import { listPacks, flatPackIds } from './packs.js?v=20261223a';
-import { packMeta } from './pack-picker.js?v=20261223a';
-import { logEvent } from './log.js?v=20261223a';
+import { db } from './firebase-config.js?v=20261223b';
+import { listPacks, flatPackIds } from './packs.js?v=20261223b';
+import { packMeta } from './pack-picker.js?v=20261223b';
+import { logEvent } from './log.js?v=20261223b';
+import { academicYear } from './school-year.js?v=20261223b';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -80,6 +86,26 @@ export function levelFromYear(y = '') {
   if (/^S[56]$/.test(y)) return 'Higher';
   if (y === 'College or university' || y === 'Adult learner' || y === 'Other') return 'Other';
   return '';
+}
+
+// Levels where the school, not an exam board, decides the topics
+export const ownTopics = level => level === 'KS3';
+const OWN_YEARS = ['Year 7', 'Year 8', 'Year 9', 'S1', 'S2', 'S3'];
+// Subjects a KS3 student chose that have no ready-made pack: they make their own topics for these
+export function ownSubjects(profile = {}) {
+  const sp = profile.studyProfile;
+  return (sp?.subjects || []).filter(x => ownTopics(x.l || sp.level) && x.st !== 'added').map(x => x.s);
+}
+// Class notes for one subject, with the pack and subject filled in (admin.html openClassNotesStart)
+export const firstTopicUrl = subject => `admin.html?mine=student&start=classnotes&newsubject=${encodeURIComponent(subject)}`;
+const isScience = s => ['science', 'biology', 'chemistry', 'physics', 'combined science'].includes(normSubject(s));
+// One button per subject, then the smaller ways in
+export function firstTopicHtml(subjects) {
+  return `<div class="sx-first">${subjects.map(s => `<a class="sx-first-b" href="${esc(firstTopicUrl(s))}"><b>${esc(s)}</b><span><i data-icon="camera"></i> Add a topic</span></a>`).join('')}</div>
+    <div class="sx-hint" style="margin-top:10px">Snap your class notes, a worksheet or a revision list, and it becomes notes to learn and a quiz. No notes to hand? The topic's name is enough.</div>
+    <div class="sx-also"><span>Or start with</span>
+      ${subjects.some(isScience) ? '<a href="ks3-science-quiz.html">A quick Science quiz</a>' : ''}
+      <a href="cards.html?new=1">Your own flashcards</a></div>`;
 }
 
 /* ── Matching ────────────────────────────────────────────── */
@@ -210,6 +236,18 @@ export const SETUP_CSS = `
   .sx-opt { display: flex; align-items: flex-start; gap: 8px; font-size: 0.86rem; cursor: pointer; margin-top: 4px; font-weight: 600; }
   .sx-opt input { margin-top: 2px; width: 16px; height: 16px; accent-color: var(--color-primary); flex-shrink: 0; }
   .sx-opt small { display: block; font-weight: 400; color: var(--color-text-muted); font-size: 0.78rem; }
+  .sx-own { border: 1.5px solid var(--color-primary); border-radius: 12px; padding: 14px 16px; background: var(--color-primary-glow); }
+  .sx-own b.sx-own-h { display: block; font-size: 1rem; margin-bottom: 4px; }
+  .sx-own p { margin: 0; font-size: 0.88rem; line-height: 1.5; color: var(--color-text); }
+  .sx-tell { margin: 10px 2px 0; }
+  .sx-first { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; font-family: var(--font-ui); }
+  .sx-first-b { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px; border: 1.5px solid var(--color-border); border-radius: 12px; background: var(--color-surface-2); color: var(--color-text); text-decoration: none; }
+  .sx-first-b:hover, .sx-first-b:focus-visible { border-color: var(--color-primary); }
+  .sx-first-b b { font-size: 0.98rem; min-width: 0; overflow-wrap: anywhere; }
+  .sx-first-b span { display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 700; color: var(--color-primary); white-space: nowrap; }
+  .sx-also { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; font-size: 0.88rem; font-family: var(--font-ui); }
+  .sx-also span { color: var(--color-text-muted); }
+  .sx-also a { font-weight: 600; color: var(--color-primary); }
   .sx-sum { font-size: 0.85rem; color: var(--color-text-muted); margin: 10px 0 0; }
   .sx-dialog.modal-overlay { position: fixed; inset: 0; z-index: 210; background: rgba(10,12,20,0.45); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .sx-dialog .modal { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: 22px; width: 100%; max-width: 600px; max-height: 92vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
@@ -244,6 +282,7 @@ export function addSetupCss() {
 //   included(id)    is this pack ticked?   setIncluded(id, on)
 //   have            Set of pack ids they already have (shown as "You have this")
 //   onChange()      after any change
+//   askYear, year   KS3 students: ask their school year (state.year)
 // Returns { state, results(), picks(), requests(), studyProfile(by), render() }
 export function mountSubjectChooser(el, opts) {
   addSetupCss();
@@ -251,6 +290,8 @@ export function mountSubjectChooser(el, opts) {
   const st = {
     level: opts.level || '',
     picks: (opts.picks || []).map(p => ({ subject: p.subject, board: p.board || '', tier: p.tier || '' })),
+    year: opts.year || '',
+    askOwn: true,     // KS3: "tell me if packs arrive", one tick for all of them
     ask: {},          // requestKey → false when unticked (asked by default)
     auto: new Set(),  // packs we ticked automatically once (so an untick sticks)
   };
@@ -260,6 +301,15 @@ export function mountSubjectChooser(el, opts) {
     return { pick, key: requestKey(pick), m: matchPick(pick, opts.official || []) };
   });
   const isOn = id => have.has(id) || opts.included(id);
+  const asks = key => ownTopics(st.level) ? st.askOwn : st.ask[key] !== false;
+  const ownPanelHtml = () => {
+    const n = esc(opts.who);
+    return `<div class="sx-own"><b class="sx-own-h">${you ? 'Made from what you do in class' : `Made from what ${n} does in class`}</b>
+      <p>${you ? 'In Years 7 to 9 your school picks the topics. So snap your class notes or a revision list, and it becomes notes to learn and quizzes on exactly that.'
+        : `In Years 7 to 9 each school picks its own topics. So once the account is made, add a photo of ${n}'s class notes or revision list, and it becomes notes to learn and quizzes on exactly that.`}</p></div>
+      <label class="sx-opt sx-tell"><input type="checkbox" data-sx-askown ${st.askOwn ? 'checked' : ''}>
+        <span>${you ? 'Tell me' : 'Tell us'} if ready-made packs arrive for these subjects</span></label>`;
+  };
   // Exact matches are ticked once, when they first appear
   const autoTick = () => results().forEach(({ m }) => {
     if (m.status === 'ready' && !have.has(m.pack.id) && !st.auto.has(m.pack.id)) { st.auto.add(m.pack.id); opts.setIncluded(m.pack.id, true); }
@@ -299,9 +349,13 @@ export function mountSubjectChooser(el, opts) {
     const subs = subjectsFor();
     const chosen = s => st.picks.some(p => normSubject(p.subject) === normSubject(s));
     const res = results();
+    const own = ownTopics(st.level) ? res.filter(r => r.m.status === 'none') : [];
+    const shown = res.filter(r => !own.includes(r));
     el.innerHTML = `<div class="sx">
       <div class="sx-q">${you ? 'What are you studying for?' : `What is ${esc(opts.who)} studying for?`}</div>
       <div class="sx-chips" role="group" aria-label="Level">${SETUP_LEVELS.map(([v, l]) => `<button type="button" class="sx-chip lvl${st.level === v ? ' on' : ''}" data-sx-level="${esc(v)}" aria-pressed="${st.level === v}">${esc(l)}</button>`).join('')}</div>
+      ${opts.askYear && ownTopics(st.level) ? `<div class="sx-q">Your year</div>
+      <div class="sx-chips" role="group" aria-label="School year">${OWN_YEARS.map(y => `<button type="button" class="sx-chip lvl${st.year === y ? ' on' : ''}" data-sx-year="${y}" aria-pressed="${st.year === y}">${y}</button>`).join('')}</div>` : ''}
       ${st.level ? `
       <div class="sx-q">${st.level === 'Other' ? `What ${you ? 'are you' : 'are they'} revising for?<small>A course, qualification or test, for example a driving theory test or a professional exam.</small>` : `${you ? 'Your' : 'Their'} subjects<small>Tap each one${you ? " you're taking" : ''}.</small>`}</div>
       ${subs.length ? `<div class="sx-chips" role="group" aria-label="Subjects">${subs.map(s => `<button type="button" class="sx-chip${chosen(s) ? ' on' : ''}" data-sx-subject="${esc(s)}" aria-pressed="${chosen(s)}">${esc(s)}</button>`).join('')}</div>` : ''}
@@ -312,7 +366,7 @@ export function mountSubjectChooser(el, opts) {
         <select data-sx-board="${i}" aria-label="Exam board for ${esc(p.subject)}"><option value="">Exam board…</option>${[...BOARDS, NOT_SURE].map(b => `<option${p.board === b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>
         ${askTier(st.level, p.subject) ? `<select data-sx-tier="${i}" aria-label="Tier for ${esc(p.subject)}"><option value="">Tier…</option>${['Foundation', 'Higher', NOT_SURE].map(t => `<option${p.tier === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}
       </div>`).join('')}</div>` : ''}
-      ${res.length ? `<div class="sx-q">${you ? 'Your revision' : 'Their revision'}</div><div class="sx-res">${res.map(resultHtml).join('')}</div>` : ''}
+      ${res.length ? `<div class="sx-q">${you ? 'Your revision' : 'Their revision'}</div>${shown.length ? `<div class="sx-res"${own.length ? ' style="margin-bottom:8px"' : ''}>${shown.map(resultHtml).join('')}</div>` : ''}${own.length ? ownPanelHtml() : ''}` : ''}
     </div>`;
     opts.onChange && opts.onChange();
   };
@@ -336,6 +390,8 @@ export function mountSubjectChooser(el, opts) {
       }
       return render();
     }
+    const yr = e.target.closest('[data-sx-year]');
+    if (yr) { st.year = st.year === yr.dataset.sxYear ? '' : yr.dataset.sxYear; return render(); }
     const sb = e.target.closest('[data-sx-subject]');
     if (sb) {
       const s = sb.dataset.sxSubject, i = st.picks.findIndex(p => normSubject(p.subject) === normSubject(s));
@@ -365,13 +421,14 @@ export function mountSubjectChooser(el, opts) {
     }
     if (t.matches('[data-sx-tier]')) { const p = st.picks[+t.dataset.sxTier]; if (p) p.tier = t.value; return; }
     if (t.matches('[data-sx-pack]')) { opts.setIncluded(t.dataset.sxPack, t.checked); opts.onChange && opts.onChange(); return; }
+    if (t.matches('[data-sx-askown]')) { st.askOwn = t.checked; opts.onChange && opts.onChange(); return; }
     if (t.matches('[data-sx-ask]')) { st.ask[t.dataset.sxAsk] = t.checked; opts.onChange && opts.onChange(); }
   });
 
   // Requests to save: subjects we don't have (if left ticked), and their own
   // board where we only have another one
   const requests = () => results().flatMap(({ pick, key, m }) => {
-    if (m.status === 'none' && st.ask[key] !== false) return [{ pick, kind: 'none' }];
+    if (m.status === 'none' && asks(key)) return [{ pick, kind: 'none' }];
     if (m.status === 'close' && m.reason === 'otherBoard') return [{ pick, kind: 'otherBoard' }];
     return [];
   });
@@ -384,7 +441,7 @@ export function mountSubjectChooser(el, opts) {
         const took = m.packs.find(p => isOn(p.id));
         return { ...s, st: took ? 'close' : (m.reason === 'otherBoard' ? 'requested' : 'none'), ...(took ? { p: took.id } : {}) };
       }
-      return { ...s, st: st.ask[key] === false ? 'none' : 'requested' };
+      return { ...s, st: asks(key) ? 'requested' : 'none' };
     }),
   });
   render();
@@ -409,7 +466,7 @@ export async function openSubjectSetup({ uid, profile, toast = () => {}, preview
   document.getElementById('sx-setup')?.remove();
   document.body.insertAdjacentHTML('beforeend', `<div class="modal-overlay open sx-dialog" id="sx-setup" role="dialog" aria-modal="true" aria-labelledby="sx-title"><div class="modal">
     <div class="modal-header"><h2 id="sx-title">Your subjects</h2><button class="modal-close" data-sx-close aria-label="Close">✕</button></div>
-    <p class="sx-lead">Tell us what you're studying and we'll add the right Lobe Limpet packs: notes to learn and quizzes for your exam board.</p>
+    <p class="sx-lead">Tell us what you're studying and we'll set up your revision: notes to learn and quizzes.</p>
     <div class="sx-body" id="sx-body"><div class="spinner" style="margin:20px auto"></div></div>
     <div class="error-msg" id="sx-err"></div>
     <div class="sx-foot"><button class="btn btn-ghost" data-sx-close>Not now</button><button class="btn btn-primary" id="sx-save" disabled>Save</button></div>
@@ -426,11 +483,14 @@ export async function openSubjectSetup({ uid, profile, toast = () => {}, preview
   let ch = null;
   ch = mountSubjectChooser(document.getElementById('sx-body'), {
     official: list, who: 'you', level: start.level, picks: start.picks, have,
+    askYear: true, year: OWN_YEARS.includes(profile.schoolYear) ? profile.schoolYear : '',
     included: id => on.has(id), setIncluded: (id, v) => { v ? on.add(id) : on.delete(id); },
     onChange: () => {
       const n = [...on].filter(id => !have.has(id)).length, r = ch ? ch.requests().filter(x => x.kind === 'none').length : 0;
       const any = ch ? ch.picks().length > 0 : false;
       save.disabled = !any;
+      const own = ch && ownTopics(ch.state.level) && ch.results().some(x => x.m.status === 'none');
+      if (own) { save.textContent = n ? `Add ${n} pack${n === 1 ? '' : 's'} and carry on` : 'Next: add a topic'; return; }
       save.textContent = n ? `Add ${n} pack${n === 1 ? '' : 's'}${r ? ` and ask for ${r}` : ''}` : r ? `Ask for ${r} subject${r === 1 ? '' : 's'}` : 'Save';
     },
   });
@@ -442,6 +502,7 @@ export async function openSubjectSetup({ uid, profile, toast = () => {}, preview
     try {
       const ids = [...on].filter(id => !have.has(id));
       const changes = { studyProfile: ch.studyProfile('student') };
+      if (ownTopics(ch.state.level) && ch.state.year && ch.state.year !== profile.schoolYear) Object.assign(changes, { schoolYear: ch.state.year, schoolYearAcad: academicYear() });
       if (ids.length) {
         const groupIds = [...new Set([...(profile.groupIds || (profile.groupId ? [profile.groupId] : [])), ...ids])];
         Object.assign(changes, { groupIds, groupId: groupIds[0], selfPackIds: [...new Set([...(profile.selfPackIds || []), ...ids])] });
@@ -456,6 +517,19 @@ export async function openSubjectSetup({ uid, profile, toast = () => {}, preview
       logEvent('student.subject_setup', { detail: `${LEVEL_NAME[sp.level] || sp.level}: ${sp.subjects.length} subject${sp.subjects.length === 1 ? '' : 's'}, ${count('added')} ready, ${count('close')} close match, ${count('requested')} requested` });
       if (ids.length) logEvent('student.choose_pack', { detail: ids.map(id => list.find(p => p.id === id)?.name || id).join(', ') });
       reqs.forEach(r => logEvent('student.subject_request', { detail: [LEVEL_NAME[r.pick.level] || r.pick.level, r.pick.subject, r.pick.board].filter(Boolean).join(' · ') + (r.kind === 'otherBoard' ? ' (has another board)' : '') }));
+      // KS3: straight on to a first topic, one button per subject
+      const mine = ownSubjects(profile);
+      if (mine.length) {
+        box.querySelector('.sx-lead').textContent = 'Pick a subject and add something you\'ve been doing in class.';
+        document.getElementById('sx-title').textContent = have.size ? 'Add a topic' : 'Make your first topic';
+        document.getElementById('sx-body').innerHTML = firstTopicHtml(mine);
+        document.getElementById('sx-body').scrollTop = 0;
+        box.querySelector('.sx-foot').innerHTML = '<button class="btn btn-ghost" id="sx-done">Do this later</button>';
+        const later = () => { box.remove(); onDone && onDone(changes); };
+        document.getElementById('sx-done').onclick = later;
+        box.querySelectorAll('[data-sx-close]').forEach(b => b.onclick = later);
+        return;
+      }
       const asked = reqs.filter(r => r.kind === 'none');
       if (!asked.length) {
         box.remove();

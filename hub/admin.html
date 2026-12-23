@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261223a"></script>
-  <script src="emoji-icons.js?v=20261223a"></script>
+  <script src="dev-flag.js?v=20261223b"></script>
+  <script src="emoji-icons.js?v=20261223b"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261223a">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261223a">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261223a">
-  <link rel="manifest" href="manifest.webmanifest?v=20261223a">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261223b">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261223b">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261223b">
+  <link rel="manifest" href="manifest.webmanifest?v=20261223b">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261223a">
-  <script src="icons.js?v=20261223a"></script>
+  <link rel="stylesheet" href="theme.css?v=20261223b">
+  <script src="icons.js?v=20261223b"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -971,8 +971,8 @@
   .ah-table tbody tr:last-child td { border-bottom: none; }
   .ah-plus { padding: 2px 8px; border-radius: 999px; background: rgba(255,122,89,0.14); color: #b4421f; font-size: 0.75rem; font-weight: 700; }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261223a">
-  <link rel="stylesheet" href="stats.css?v=20261223a">
+  <link rel="stylesheet" href="ui.css?v=20261223b">
+  <link rel="stylesheet" href="stats.css?v=20261223b">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
   <!-- Revision packs (?mine=): keep the content hidden until it's set up for you, so it
        doesn't swap and jump as it loads (Dec 2026). Shown after 3 seconds at most. -->
@@ -986,7 +986,7 @@
      SIDEBAR
 ════════════════════════════════════════════════════════════ -->
 <aside id="app-sidebar"></aside>
-<script src="shell-paint.js?v=20261223a"></script>
+<script src="shell-paint.js?v=20261223b"></script>
 
 <!-- ═══════════════════════════════════════════════════════════
      MAIN
@@ -2348,68 +2348,70 @@
 </script>
 
 <script type="module">
-import { chartHtml, addChartStyles } from './q-chart.js?v=20261223a';
+import { chartHtml, addChartStyles } from './q-chart.js?v=20261223b';
 addChartStyles();
-import { auth, db, storage } from './firebase-config.js?v=20261223a';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261223a';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261223a';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261223a';
-import { syncFamilyPlus } from './family-plus.js?v=20261223a';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261223a';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261223a';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261223a';
-import { openPasswordHelp } from './password-help.js?v=20261223a';
-import { addDocumentButton } from './doc-text.js?v=20261223a';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261223a';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261223a';
-import { mountMarksTool } from './marks-tool.js?v=20261223a';
-import { mountPicturePackTool } from './picture-pack-tool.js?v=20261223a';
-import { picHtml } from './pics.js?v=20261223a';
-import { mountExamTool, openTopicDrafts } from './exam-questions.js?v=20261223a';
-import { levelsToText, levelsFromText, levelsOf, levelProblems, plainScheme } from './extended.js?v=20261223a';
-import { schemeToText, schemeFromText, schemeTotal } from './methodmark.js?v=20261223a';
-import { showPlusUpsell } from './plus.js?v=20261223a';
-import { openPackShare, openGotPackCode, pendingPackCode, clearPendingPackCode, isPackCode, tidyPackCode } from './pack-share.js?v=20261223a';
-import { offerGivePack, openGivePack } from './first-steps.js?v=20261223a';
-import { openSplitTopic } from './split-topic.js?v=20261223a';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261223a';
-import { openSubjectMove } from './subject-move.js?v=20261223a';
-import { topicNameHint, packNameHint } from './names.js?v=20261223a';
+import { auth, db, storage } from './firebase-config.js?v=20261223b';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261223b';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261223b';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261223b';
+import { syncFamilyPlus } from './family-plus.js?v=20261223b';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261223b';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261223b';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261223b';
+import { openPasswordHelp } from './password-help.js?v=20261223b';
+import { addDocumentButton } from './doc-text.js?v=20261223b';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261223b';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261223b';
+import { mountMarksTool } from './marks-tool.js?v=20261223b';
+import { mountPicturePackTool } from './picture-pack-tool.js?v=20261223b';
+import { picHtml } from './pics.js?v=20261223b';
+import { mountExamTool, openTopicDrafts } from './exam-questions.js?v=20261223b';
+import { levelsToText, levelsFromText, levelsOf, levelProblems, plainScheme } from './extended.js?v=20261223b';
+import { schemeToText, schemeFromText, schemeTotal } from './methodmark.js?v=20261223b';
+import { showPlusUpsell } from './plus.js?v=20261223b';
+import { openPackShare, openGotPackCode, pendingPackCode, clearPendingPackCode, isPackCode, tidyPackCode } from './pack-share.js?v=20261223b';
+import { offerGivePack, openGivePack } from './first-steps.js?v=20261223b';
+import { openSplitTopic } from './split-topic.js?v=20261223b';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261223b';
+import { openSubjectMove } from './subject-move.js?v=20261223b';
+import { topicNameHint, packNameHint } from './names.js?v=20261223b';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261223a';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261223a';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261223a';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261223a';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261223a';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261223b';
+import { ownSubjects } from './subject-setup.js?v=20261223b';
+import { isSchoolYear } from './school-year.js?v=20261223b';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261223b';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261223b';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261223b';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261223b';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261223a';
-import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261223a';
-import { mountStudentSettings } from './student-settings.js?v=20261223a';
-import { loadSubjectRequests } from './subject-requests.js?v=20261223a';
-import { loadHintAdmin } from './hint-admin.js?v=20261223a';
-import { loadChallengeAdmin } from './challenge-admin.js?v=20261223a';
-import { loadContentMade } from './content-made.js?v=20261223a';
-import { loadAiUsageView } from './ai-usage-view.js?v=20261223a';
-import { openInviteDialog, signupLink } from './invite.js?v=20261223a';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261223a';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261223a';
-import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261223a';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261223a';
-import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, SHARE_KINDS, DEFAULT_SHARE_TEXTS, getReferralSettings, normCode } from './referral.js?v=20261223a';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261223a';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261223a';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261223a';
-import { freshenNames } from './fresh-names.js?v=20261223a';
-import { dueEntries } from './srs.js?v=20261223a';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261223a';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261223a';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261223b';
+import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261223b';
+import { mountStudentSettings } from './student-settings.js?v=20261223b';
+import { loadSubjectRequests } from './subject-requests.js?v=20261223b';
+import { loadHintAdmin } from './hint-admin.js?v=20261223b';
+import { loadChallengeAdmin } from './challenge-admin.js?v=20261223b';
+import { loadContentMade } from './content-made.js?v=20261223b';
+import { loadAiUsageView } from './ai-usage-view.js?v=20261223b';
+import { openInviteDialog, signupLink } from './invite.js?v=20261223b';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261223b';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261223b';
+import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261223b';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261223b';
+import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, SHARE_KINDS, DEFAULT_SHARE_TEXTS, getReferralSettings, normCode } from './referral.js?v=20261223b';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261223b';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261223b';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261223b';
+import { freshenNames } from './fresh-names.js?v=20261223b';
+import { dueEntries } from './srs.js?v=20261223b';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261223b';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261223b';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -2425,9 +2427,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261223a';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261223a';
-import { inOrder } from './order.js?v=20261223a';
+import { saveEmailIndex } from './email-index.js?v=20261223b';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261223b';
+import { inOrder } from './order.js?v=20261223b';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -5240,6 +5242,8 @@ async function openCreateWithAI({ start = '', onBack = null } = {}) {
      start=newpack            the New pack dialog (&for=<student or class id>: already chosen)
      start=classnotes         "Turn class notes into revision": choose or make a
                               pack, subject and topic, then Make notes and questions
+                              (&newsubject=<name>: that subject already filled in, from a
+                              KS3 student's Start here)
      pack=<id>&start=questions  the first topic in that pack with notes but no
                               questions, opened at Make notes and questions's questions step
      pack=<id>&subject=<id>&topic=<id>  that topic, with its questions
@@ -5255,7 +5259,7 @@ async function startFromLink() {
   if (!start && !packId) return;
   try { history.replaceState(null, '', `admin.html?mine=${MINE}`); } catch (e) {}
   if (start === 'newpack') { makeRevision(null, forId); return; }
-  if (start === 'classnotes') { openClassNotesStart(packId); return; }
+  if (start === 'classnotes') { openClassNotesStart(packId, '', q.get('newsubject') || ''); return; }
   if (!packId) return;
   const pSnap = await getDoc(doc(db, 'content', packId)).catch(() => null);
   if (!pSnap?.exists()) return;
@@ -5365,7 +5369,8 @@ function makeRevision(presetPack = null, presetWho = '') {
 }
 
 // "Turn class notes into revision": pick (or make) where it goes, then Make notes and questions
-async function openClassNotesStart(packId = '', subjectId = '') {
+// wantSubject: a subject's name to choose (theirs if they have it, else a new one)
+async function openClassNotesStart(packId = '', subjectId = '', wantSubject = '') {
   if (!aiAllowed('Turning class notes into revision')) return;
   document.getElementById('cn-start')?.remove();
   const packs = [];
@@ -5374,6 +5379,13 @@ async function openClassNotesStart(packId = '', subjectId = '') {
   const t = x => x?.toMillis?.() || 0;
   packs.sort((a, b) => t(a.createdAt) - t(b.createdAt));
   const NEW = '__new';
+  // A KS3 student's subjects from "Your subjects": offered ready to pick, and a
+  // first pack named after their school year (school-year.js finds it again later)
+  const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  const chosenSubs = STUDENT ? ownSubjects(mineProfile || {}) : [];
+  wantSubject = String(wantSubject).trim().slice(0, 60);
+  const year = STUDENT && isSchoolYear(mineProfile?.schoolYear) ? mineProfile.schoolYear : '';
+  if (!packId && year) packId = packs.find(p => p.schoolYear === year)?.id || '';
   const opt = (v, label, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(label)}</option>`;
   document.body.insertAdjacentHTML('beforeend', `<div class="modal-overlay open" id="cn-start" role="dialog" aria-modal="true" aria-labelledby="cn-title"><div class="modal" style="max-width:480px">
     <div class="modal-header"><h2 id="cn-title">📷 Turn class notes into revision</h2><button class="modal-close" data-cn="close" aria-label="Close">✕</button></div>
@@ -5383,15 +5395,15 @@ async function openClassNotesStart(packId = '', subjectId = '') {
         <label><input type="radio" name="cn-kind" value="one" checked> <span><b>One topic</b>, e.g. notes from one lesson</span></label>
         <label><input type="radio" name="cn-kind" value="many"> <span><b>Several topics</b>, e.g. a revision list, knowledge organiser or test topics. We'll split it into topics for you.</span></label>
       </div></div>
-    <div class="cn-field"><label for="cn-pack">Pack</label>
+    <div class="cn-field" ${wantSubject && (year || !packs.length) ? 'hidden' : ''}><label for="cn-pack">Pack</label>
       <select id="cn-pack">${packs.map(p => opt(p.id, p.name || 'Untitled pack', p.id === packId)).join('')}${opt(NEW, '＋ A new pack', !packs.length)}</select>
-      <input id="cn-pack-new" placeholder="e.g. Year 9 revision" hidden></div>
+      <input id="cn-pack-new" placeholder="e.g. Year 9 revision" value="${esc(year || (wantSubject ? 'My revision' : ''))}" hidden></div>
     <div class="cn-field"><label for="cn-subj">Subject</label>
       <select id="cn-subj"></select>
       <input id="cn-subj-new" placeholder="e.g. Religious Studies" hidden></div>
     <div class="cn-field" id="cn-topic-field"><label for="cn-topic">Topic</label>
       <select id="cn-topic"></select>
-      <input id="cn-topic-new" placeholder="e.g. Marriage and the family" hidden>
+      <input id="cn-topic-new" placeholder="${wantSubject ? 'What did you do in class?' : 'e.g. Marriage and the family'}" hidden>
       <div class="form-hint" id="cn-topic-hint" style="font-size:0.78rem;color:var(--color-text-muted);margin-top:6px"></div></div>
     <div class="error-msg" id="cn-err"></div>
     <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:8px">
@@ -5402,12 +5414,17 @@ async function openClassNotesStart(packId = '', subjectId = '') {
   const $ = id => document.getElementById(id);
   box.querySelectorAll('[data-cn="close"]').forEach(b => b.onclick = () => box.remove());
   const showNew = (sel, input) => { input.hidden = sel.value !== NEW; if (!input.hidden) setTimeout(() => input.focus(), 30); };
+  // '__sub:Maths' = one of their chosen subjects, not in this pack yet
+  const PICK = '__sub:';
+  const isNewSub = () => $('cn-subj').value === NEW || $('cn-subj').value.startsWith(PICK);
+  const newSubName = () => $('cn-subj').value.startsWith(PICK) ? $('cn-subj').value.slice(PICK.length) : $('cn-subj-new').value.trim();
+  const newSubData = () => ({ name: newSubName(), emoji: emojiFor(newSubName()), level: chosenSubs.some(s => same(s, newSubName())) ? 'KS3' : '' });
   let subs = [], topics = [];
   async function fillTopics() {
     showNew($('cn-subj'), $('cn-subj-new'));
     topics = [];
     const sid = $('cn-subj').value;
-    if ($('cn-pack').value !== NEW && sid && sid !== NEW) {
+    if ($('cn-pack').value !== NEW && sid && !isNewSub()) {
       const tl = inOrder(await getDocs(collection(db, `content/${$('cn-pack').value}/subjects/${sid}/topics`)).catch(() => null));
       await Promise.all(tl.map(async x => { x.q = await qCountOf(`content/${$('cn-pack').value}/subjects/${sid}/topics/${x.id}/questions`); }));
       topics = tl;
@@ -5423,8 +5440,13 @@ async function openClassNotesStart(packId = '', subjectId = '') {
     showNew($('cn-pack'), $('cn-pack-new'));
     subs = [];
     if ($('cn-pack').value !== NEW) subs = inOrder(await getDocs(collection(db, `content/${$('cn-pack').value}/subjects`)).catch(() => null));
-    const pick = subs.some(x => x.id === subjectId) ? subjectId : subs[0]?.id;
-    $('cn-subj').innerHTML = subs.map(x => opt(x.id, `${x.emoji || '📚'} ${x.name}`, x.id === pick)).join('') + opt(NEW, '＋ A new subject', !subs.length);
+    const wanted = wantSubject && subs.find(x => same(x.name, wantSubject));
+    const pick = wanted ? wanted.id : wantSubject ? '' : subs.some(x => x.id === subjectId) ? subjectId : subs[0]?.id;
+    const extra = [...chosenSubs, ...(wantSubject ? [wantSubject] : [])]
+      .filter((s, i, a) => a.findIndex(y => same(y, s)) === i && !subs.some(x => same(x.name, s)));
+    const pickNew = pick ? '' : wantSubject || extra[0] || '';
+    $('cn-subj').innerHTML = subs.map(x => opt(x.id, `${x.emoji || '📚'} ${x.name}`, x.id === pick)).join('') + extra.map(s => opt(PICK + s, `${emojiFor(s)} ${s}`, same(s, pickNew))).join('')
+      + opt(NEW, '＋ A new subject', !pick && !pickNew);
     await fillTopics();
   }
   $('cn-pack').onchange = fillSubjects;
@@ -5445,9 +5467,9 @@ async function openClassNotesStart(packId = '', subjectId = '') {
     // Several topics: nothing is made until topics start being made in the builder,
     // so Back from it comes straight back to this dialog as it was
     if (many()) {
-      const packNew = $('cn-pack').value === NEW, subjNew = $('cn-subj').value === NEW;
+      const packNew = $('cn-pack').value === NEW, subjNew = isNewSub();
       const draftPack = packNew ? { id: null, name: $('cn-pack-new').value.trim() } : { id: $('cn-pack').value, name: packs.find(p => p.id === $('cn-pack').value)?.name || '' };
-      const sd = subjNew ? { name: $('cn-subj-new').value.trim() } : (subs.find(x => x.id === $('cn-subj').value) || {});
+      const sd = subjNew ? newSubData() : (subs.find(x => x.id === $('cn-subj').value) || {});
       box.style.display = 'none';
       openBuilder({ pack: draftPack, subject: { ...sd, id: subjNew ? null : $('cn-subj').value }, mode: 'sheet',
         prepare: async () => {
@@ -5485,15 +5507,16 @@ async function openClassNotesStart(packId = '', subjectId = '') {
     let pack;
     if ($('cn-pack').value === NEW) {
       if (!(await roomForOwnPack())) throw new Error(`you have ${OWN_PACK_LIMIT} packs already`);
-      const data = { name: $('cn-pack-new').value.trim(), description: '', ...myPackFields(), createdAt: serverTimestamp() };
+      const name = $('cn-pack-new').value.trim();
+      const data = { name, description: '', ...myPackFields(), ...(year && name === year ? { yearFor: currentAdminUid, schoolYear: year } : {}), createdAt: serverTimestamp() };
       const ref = await addDoc(collection(db, 'content'), data);
       await afterOwnPackMade(ref.id);
       logEvent('content.pack', { target: data.name, targetId: ref.id, detail: 'Created (class notes)' });
       pack = { id: ref.id, data };
     } else pack = { id: $('cn-pack').value, data: packs.find(p => p.id === $('cn-pack').value) };
     let subject;
-    if ($('cn-subj').value === NEW) {
-      const data = { name: $('cn-subj-new').value.trim(), emoji: '📚', resources: [], examBoard: '', level: '', order: subs.length, createdAt: serverTimestamp() };
+    if (isNewSub()) {
+      const data = { ...newSubData(), resources: [], examBoard: '', order: subs.length, createdAt: serverTimestamp() };
       const ref = await addDoc(collection(db, `content/${pack.id}/subjects`), data);
       logEvent('content.subject', { target: `${pack.data.name} › ${data.name}`, detail: 'Created (class notes)' });
       subject = { id: ref.id, data };
@@ -8981,6 +9004,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261223a"></script>
+<script src="site.js?v=20261223b"></script>
 </body>
 </html>
