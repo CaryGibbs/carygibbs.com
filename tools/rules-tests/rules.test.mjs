@@ -115,6 +115,20 @@ test('signing up with Plus is refused', () => assertFails(setDoc(doc(as('NEW'), 
 test('signing up as admin without an invite is refused', () => assertFails(setDoc(doc(as('NEW'), 'users/NEW'), { role: 'admin', roles: ['admin'] })));
 test('signing up already linked to someone\'s student is refused', () => assertFails(setDoc(doc(as('NEW'), 'users/NEW'), { role: 'parent', roles: ['parent'], guardianIds: ['S'] })));
 test('a student signing up needs an age band', () => assertFails(setDoc(doc(as('NEW'), 'users/NEW'), { role: 'student', roles: ['student'] })));
+// Exactly what login.html saves when a student signs up (keep in step with it)
+const studentSignUp = (extra = {}) => ({ name: 'New Student', email: 'new+student@example.com', role: 'student', theme: 'edge',
+  createdAt: Date.now(), xp: 0, level: 1, streak: 0, sessions: [], classes: {}, classPacks: {}, packIds: [],
+  ageConfirmed: { over13: true, at: Date.now() }, ageBand: '16+', terms: { version: '1', at: Date.now() }, teacherIds: [], ...extra });
+test('a 16+ student can sign themselves up', () => assertSucceeds(setDoc(doc(as('NEW'), 'users/NEW'), studentSignUp())));
+test('a 13 to 15 student can sign themselves up with 7 days', () => assertSucceeds(setDoc(doc(as('NEW'), 'users/NEW'),
+  studentSignUp({ ageBand: '13-15', trialEnds: Date.now() + 7 * DAY }))));
+test('a student can sign up from a friend\'s code link', () => assertSucceeds(setDoc(doc(as('NEW'), 'users/NEW'),
+  studentSignUp({ refFrom: { code: 'CAT', at: Date.now(), site: 'dev' } }))));
+test('a new student can read their own record, before and after it is made', async () => {
+  await assertSucceeds(getDoc(doc(as('NEW'), 'users/NEW')));
+  await assertSucceeds(setDoc(doc(as('NEW'), 'users/NEW'), studentSignUp()));
+  await assertSucceeds(getDoc(doc(as('NEW'), 'users/NEW')));
+});
 test('a 13 to 15 student cannot give themselves a long trial', () => assertFails(setDoc(doc(as('NEW'), 'users/NEW'),
   { role: 'student', roles: ['student'], ageBand: '13-15', trialEnds: Date.now() + 30 * DAY })));
 test('a parent can create a student linked to themselves', () => assertSucceeds(setDoc(doc(as('P'), 'users/KID'),
