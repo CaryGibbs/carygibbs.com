@@ -2,12 +2,12 @@
 // CLASP — Shared Auth Utilities (Firestore version)
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261223f';
-import { ensureAccountNo } from './account-no.js?v=20261223f';
-import { defaultTheme } from './look-of.js?v=20261223f';
+import { auth, db } from './firebase-config.js?v=20261223g';
+import { ensureAccountNo } from './account-no.js?v=20261223g';
+import { defaultTheme } from './look-of.js?v=20261223g';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent, setLogActor, pageRole } from './log.js?v=20261223f';
+import { logEvent, setLogActor, pageRole } from './log.js?v=20261223g';
 
 // Never wait forever on the network: give up after `ms` so the UI can recover
 function withTimeout(promise, ms, label = 'Request') {

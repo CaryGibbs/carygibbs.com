@@ -37,12 +37,12 @@
 // No change to users rules (studyProfile is the student's own field).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261223f';
-import { listPacks, flatPackIds } from './packs.js?v=20261223f';
-import { packMeta } from './pack-picker.js?v=20261223f';
-import { logEvent } from './log.js?v=20261223f';
-import { subjectTile } from './subject-icon.js?v=20261223f';
-import { academicYear } from './school-year.js?v=20261223f';
+import { db } from './firebase-config.js?v=20261223g';
+import { listPacks, flatPackIds } from './packs.js?v=20261223g';
+import { packMeta } from './pack-picker.js?v=20261223g';
+import { logEvent } from './log.js?v=20261223g';
+import { subjectTile } from './subject-icon.js?v=20261223g';
+import { academicYear } from './school-year.js?v=20261223g';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -220,9 +220,11 @@ export const SETUP_CSS = `
   .sx-add input { flex: 1; min-width: 0; font: inherit; font-size: 0.88rem; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text); margin: 0 !important; }
   .sx-add button { white-space: nowrap; }
   .sx-boards { display: grid; gap: 6px; }
-  .sx-brow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
-  .sx-brow b { flex: 1 1 150px; font-size: 0.9rem; }
-  .sx-brow select { font: inherit; font-size: 0.85rem; padding: 6px 8px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text); width: auto !important; margin: 0 !important; appearance: auto; -webkit-appearance: auto; }
+  /* Board and tier in columns, so they line up from row to row */
+  .sx-brow { display: grid; grid-template-columns: minmax(0, 1fr) 138px; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
+  .sx-boards.tiers .sx-brow { grid-template-columns: minmax(0, 1fr) 138px 122px; }
+  .sx-brow b { font-size: 0.9rem; overflow-wrap: anywhere; }
+  .sx-brow select { font: inherit; font-size: 0.85rem; padding: 6px 8px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text); width: 100% !important; min-width: 0; margin: 0 !important; appearance: auto; -webkit-appearance: auto; }
   .sx-hint { font-size: 0.8rem; color: var(--color-text-muted); margin: 6px 0 0; line-height: 1.45; }
   .sx-res { display: grid; gap: 8px; }
   .sx-r { border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; background: var(--color-surface); }
@@ -269,7 +271,7 @@ export const SETUP_CSS = `
   .sx-card .sx-ct b { display: block; font-size: 1.02rem; }
   .sx-card .sx-ct small { color: var(--color-text-muted); font-size: 0.85rem; line-height: 1.4; }
   .sx-card .sx-x { background: none; border: 0; color: var(--color-text-muted); cursor: pointer; font-size: 1rem; padding: 4px; }
-  @media (max-width: 560px) { .sx-dialog .modal { padding: 16px; max-height: 96vh; } .sx-brow b { flex-basis: 100%; } }
+  @media (max-width: 560px) { .sx-dialog .modal { padding: 16px; max-height: 96vh; } .sx-brow { grid-template-columns: 1fr 1fr !important; } .sx-brow b { grid-column: 1 / -1; } }
 `;
 export function addSetupCss() {
   if (!document.getElementById('subject-setup-css')) document.head.insertAdjacentHTML('beforeend', `<style id="subject-setup-css">${SETUP_CSS}</style>`);
@@ -363,7 +365,7 @@ export function mountSubjectChooser(el, opts) {
       <div class="sx-add"><input type="text" maxlength="60" data-sx-new placeholder="${st.level === 'Other' ? 'e.g. Driving theory test' : 'Another subject'}" aria-label="Add a subject"><button type="button" class="btn btn-secondary btn-sm" data-sx-addbtn>Add</button></div>` : ''}
       ${st.picks.length && askBoard(st.level) ? `
       <div class="sx-q">Exam boards<small>${you ? "It's on your exam timetable, or ask your teacher." : 'On their exam timetable, or ask their teacher.'} "Not sure" is fine.</small></div>
-      <div class="sx-boards">${st.picks.map((p, i) => `<div class="sx-brow"><b>${esc(p.subject)}</b>
+      <div class="sx-boards${st.picks.some(p => askTier(st.level, p.subject)) ? ' tiers' : ''}">${st.picks.map((p, i) => `<div class="sx-brow"><b>${esc(p.subject)}</b>
         <select data-sx-board="${i}" aria-label="Exam board for ${esc(p.subject)}"><option value="">Exam board…</option>${[...BOARDS, NOT_SURE].map(b => `<option${p.board === b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>
         ${askTier(st.level, p.subject) ? `<select data-sx-tier="${i}" aria-label="Tier for ${esc(p.subject)}"><option value="">Tier…</option>${['Foundation', 'Higher', NOT_SURE].map(t => `<option${p.tier === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}
       </div>`).join('')}</div>` : ''}
