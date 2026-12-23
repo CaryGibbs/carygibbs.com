@@ -11,6 +11,7 @@ export function autoLook(profile = {}) {
   if (!level && !year && profile.ageBand === '16+') return 'focus';
   return 'core';
 }
-// Default colour theme for each look, only used when they haven't chosen one
-export const DEFAULT_THEME = { play: 'light', core: 'light', focus: 'midnight' };
+// Default colour theme for each look, only used when they haven't chosen one.
+// Light for everyone (Cary, 23 Dec 2026); dark themes are a choice in Profile
+export const DEFAULT_THEME = { play: 'light', core: 'light', focus: 'light' };
 export const defaultTheme = (profile = {}) => DEFAULT_THEME[profile.look] || DEFAULT_THEME[autoLook(profile)];
