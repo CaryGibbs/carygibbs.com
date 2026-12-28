@@ -441,38 +441,53 @@
     .btn-next { min-width: 140px; }
 
     /* ── Results screen ──────────────────────────────────── */
-    .results-screen { text-align: center; padding: var(--space-xl) 0; }
-    .results-icon { font-size: 4rem; margin-bottom: var(--space-md); }
-    .results-title { font-family: var(--font-heading); font-size: 2rem; font-weight: 800; margin-bottom: var(--space-sm); }
-    .results-sub { color: var(--color-text-muted); margin-bottom: var(--space-xl); }
-    .score-ring-wrap { display: flex; justify-content: center; margin-bottom: var(--space-xl); }
+    /* A slim band with the score, then straight into what to look at again (Rhys, FB-143).
+       Everything right (.celebrate): the big centred version instead. */
+    .results-screen { padding: var(--space-md) 0 var(--space-lg); }
+    .results-screen [hidden] { display: none !important; }   /* .btn sets its own display */
+    .res-band {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 16px; align-items: center;
+      background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card);
+      padding: 14px 18px; margin-bottom: var(--space-lg);
+    }
+    .results-screen .results-icon { margin: 0; width: 56px; height: 56px; }
+    .results-screen .results-icon .lobey-img { display: block; width: auto; height: 64px; }
+    .results-title { font-family: var(--font-heading); font-size: 1.3rem; font-weight: 800; line-height: 1.2; }
+    .results-sub { color: var(--color-text); font-size: 0.92rem; line-height: 1.4; margin-top: 2px; }
+    .res-line { color: var(--color-text-muted); font-size: 0.86rem; line-height: 1.4; margin-top: 2px; }
+    .res-line:empty { display: none; }
+    .res-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--color-border); }
+    .res-xp { font-family: var(--font-ui); font-size: 0.86rem; font-weight: 800; color: var(--color-primary); min-height: 1.4em; }
+    .res-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+    .res-btns .btn { padding: 7px 14px; font-size: 0.84rem; min-height: 0; }
     .score-ring {
-      width: 140px; height: 140px; border-radius: 50%;
+      width: 76px; height: 76px; border-radius: 50%;
       background: conic-gradient(var(--color-primary) calc(var(--pct) * 1%), var(--color-surface-2) 0);
       display: flex; align-items: center; justify-content: center;
       position: relative;
     }
     .score-ring::before {
       content: ''; position: absolute;
-      width: 100px; height: 100px; border-radius: 50%;
-      background: var(--color-bg);
+      width: 58px; height: 58px; border-radius: 50%;
+      background: var(--color-surface);
     }
-    .score-ring-inner {
-      position: relative; z-index: 1; text-align: center;
+    .results-screen .score-ring-inner { position: relative; z-index: 1; text-align: center; box-shadow: none; }
+    .score-pct { font-family: var(--font-heading); font-size: 1.1rem; font-weight: 800; color: var(--color-text); }
+    .results-screen.celebrate .res-band { display: flex; flex-direction: column; text-align: center; gap: 12px; padding: var(--space-lg); }
+    .results-screen.celebrate .results-icon .lobey-img { height: 112px; }
+    .results-screen.celebrate .results-title { font-size: 2rem; }
+    .results-screen.celebrate .score-ring { width: 140px; height: 140px; }
+    .results-screen.celebrate .score-ring::before { width: 108px; height: 108px; }
+    .results-screen.celebrate .score-pct { font-size: 1.8rem; }
+    .results-screen.celebrate .res-foot { align-self: stretch; }
+    @media (max-width: 520px) {
+      .res-band { padding: 12px 14px; column-gap: 12px; }
+      .score-ring { width: 64px; height: 64px; }
+      .score-ring::before { width: 48px; height: 48px; }
+      .score-pct { font-size: 0.98rem; }
+      .results-screen .results-icon .lobey-img { height: 52px; }
     }
-    .score-pct { font-family: var(--font-heading); font-size: 1.8rem; font-weight: 800; color: var(--color-text); }
-    .score-label { font-family: var(--font-ui); font-size: 0.78rem; color: var(--color-text-muted); }
-    .results-stats {
-      display: flex; gap: var(--space-md); justify-content: center;
-      margin-bottom: var(--space-xl); flex-wrap: wrap;
-    }
-    .result-stat {
-      background: var(--color-surface); border: 1px solid var(--color-border);
-      border-radius: var(--radius-card); padding: var(--space-md) var(--space-lg);
-      text-align: center; min-width: 100px;
-    }
-    .result-stat-val { font-family: var(--font-heading); font-size: 1.5rem; font-weight: 800; }
-    .result-stat-label { font-size: 0.78rem; color: var(--color-text-muted); font-family: var(--font-ui); margin-top: 2px; }
+    #xp-earned-wrap { text-align: center; }
     .results-actions { display: flex; gap: var(--space-sm); justify-content: center; flex-wrap: wrap; }
 
     /* ── Answer review (Milly's idea) ────────────────────── */
@@ -727,32 +742,42 @@
 
   <!-- Results -->
   <div class="screen" id="screen-results">
-    <div class="results-screen">
-      <div class="results-icon" id="results-icon"><i data-icon="party-popper"></i></div>
-      <div class="results-title" id="results-title">Quiz complete!</div>
-      <div class="results-sub" id="results-sub"></div>
-      <div class="score-ring-wrap">
+    <div class="results-screen" id="results-box">
+      <div class="res-band">
+        <div class="results-icon" id="results-icon"><i data-icon="party-popper"></i></div>
+        <div class="res-main">
+          <div class="results-title" id="results-title">Quiz complete!</div>
+          <div class="results-sub" id="results-sub"></div>
+          <div class="res-line" id="res-line"></div>
+        </div>
         <div class="score-ring" id="score-ring" style="--pct:0">
-          <div class="score-ring-inner">
-            <div class="score-pct" id="score-pct">0%</div>
-            <div class="score-label">score</div>
+          <div class="score-ring-inner"><div class="score-pct" id="score-pct"></div></div>
+        </div>
+        <div class="res-foot">
+          <div class="res-xp" id="res-xp" aria-live="polite"></div>
+          <div class="res-btns">
+            <button type="button" class="btn btn-secondary" id="res-jump" hidden>See what went wrong</button>
+            <button type="button" class="btn btn-secondary" onclick="restartQuiz()"><i data-icon="refresh-cw"></i> Try again</button>
           </div>
         </div>
       </div>
-      <div class="results-stats">
-        <div class="result-stat">
-          <div class="result-stat-val" id="stat-correct" style="color:var(--color-success);">0</div>
-          <div class="result-stat-label" id="stat-correct-label">Correct</div>
+
+      <!-- Exam mode: marks by topic, weakest first -->
+      <div class="exam-topics" id="exam-topics" hidden></div>
+
+      <!-- Every answer, right and wrong, with why -->
+      <div class="ans-review" id="ans-review" style="display:none;">
+        <div class="ans-review-head">
+          <div class="ans-review-title" id="ans-title">Your answers</div>
+          <div class="ans-filters" id="ans-filters">
+            <button class="ans-filter" data-f="all">All</button>
+            <button class="ans-filter" data-f="wrong">Wrong</button>
+            <button class="ans-filter" data-f="right">Right</button>
+          </div>
         </div>
-        <div class="result-stat">
-          <div class="result-stat-val" id="stat-wrong" style="color:var(--color-danger);">0</div>
-          <div class="result-stat-label" id="stat-wrong-label">Wrong</div>
-        </div>
-        <div class="result-stat">
-          <div class="result-stat-val" id="stat-total">10</div>
-          <div class="result-stat-label" id="stat-total-label">Questions</div>
-        </div>
+        <div class="ans-list" id="ans-list"></div>
       </div>
+
       <!-- XP earned display -->
       <div id="xp-earned-wrap" style="display:none;margin-bottom:var(--space-xl);">
         <div id="xp-earned-banner" style="background:var(--color-primary-glow);border:1px solid var(--color-primary);border-radius:var(--radius-card);padding:var(--space-md) var(--space-lg);margin-bottom:var(--space-md);">
@@ -770,22 +795,6 @@
           <div style="font-family:var(--font-ui);font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--color-text-muted);margin-bottom:var(--space-sm);">Badges earned</div>
           <div id="new-badges-list" data-keep-emoji style="display:flex;flex-wrap:wrap;gap:var(--space-sm);justify-content:center;"></div>
         </div>
-      </div>
-
-      <!-- Exam mode: marks by topic, weakest first -->
-      <div class="exam-topics" id="exam-topics" hidden></div>
-
-      <!-- Every answer, right and wrong, with why -->
-      <div class="ans-review" id="ans-review" style="display:none;">
-        <div class="ans-review-head">
-          <div class="ans-review-title">Your answers</div>
-          <div class="ans-filters" id="ans-filters">
-            <button class="ans-filter" data-f="all">All</button>
-            <button class="ans-filter" data-f="wrong">Wrong</button>
-            <button class="ans-filter" data-f="right">Right</button>
-          </div>
-        </div>
-        <div class="ans-list" id="ans-list"></div>
       </div>
 
       <div class="results-actions">
@@ -1053,8 +1062,7 @@ requireAuth(async (user, profile) => {
   }
   if (reviewMode && groupId) {
     document.getElementById('nav-title').textContent = reviewLabel ? `Review · ${reviewLabel}` : 'Review today';
-    const again = document.querySelector('[onclick="restartQuiz()"]');
-    if (again) again.innerHTML = '<i data-icon="refresh-cw"></i> Review more';
+    document.querySelectorAll('[onclick="restartQuiz()"]').forEach(b => { b.innerHTML = '<i data-icon="refresh-cw"></i> Review more'; });
     const types = document.querySelector('[onclick="changeTypes()"]');
     if (types) types.style.display = 'none';
     await loadReview();
@@ -1495,7 +1503,7 @@ function beginQuestions() {
   else questions = paper ? questionPool.slice() : pickQuestions();
   recentQuizIds.push(...questions.map(q => q.id));
   document.getElementById('q-total').textContent = questions.length;
-  document.getElementById('stat-total').textContent = questions.length;
+  resetResults();
   document.getElementById('xp-earned-wrap').style.display = 'none';
   document.getElementById('new-badges-wrap').style.display = 'none';
   quizStartTime = Date.now();
@@ -2812,8 +2820,32 @@ function offerChallenge() {
   if (lb) lb.onclick = () => go(lb, '🏆 Challenge my league', true);
 }
 
+// Before each quiz: clear the last result, so nothing old shows while a paper is being marked
+function resetResults() {
+  document.getElementById('results-box').classList.remove('celebrate');
+  document.getElementById('score-ring').style.setProperty('--pct', 0);
+  ['score-pct', 'res-line', 'res-xp'].forEach(id => { document.getElementById(id).textContent = ''; });
+  document.getElementById('res-line').style.minHeight = '';
+  document.getElementById('ans-review').style.display = 'none';
+  document.getElementById('exam-topics').hidden = true;
+  document.getElementById('res-jump').hidden = true;
+}
+
+// Corrections come straight after the score. Exams and diagnostics keep their marks by
+// topic first, with a jump to the corrections; a review's topics go below them.
+function layoutResults(pct) {
+  const topics = document.getElementById('exam-topics'), ans = document.getElementById('ans-review');
+  if (reviewMode) ans.after(topics); else ans.before(topics);
+  const toFix = questions.some((q, i) => !results[i] && !unmarked.has(i));
+  document.getElementById('results-box').classList.toggle('celebrate', pct === 100 && !toFix && !unmarked.size);
+  const jump = document.getElementById('res-jump');
+  jump.hidden = !toFix || reviewMode || topics.hidden;
+  jump.onclick = () => window.scrollTo({ top: ans.getBoundingClientRect().top + scrollY - 76, behavior: 'smooth' });
+}
+
 async function showResults() {
   showScreen('results');
+  window.scrollTo({ top: 0, behavior: 'instant' });   // the last question may have been scrolled down
   // Back to where this quiz came from (students): its subject's card with its topics open, Tests, or Home
   const back = document.getElementById('res-back');
   if (back && isStudent(currentProfile)) { const b = backTo(); back.href = b.href; back.textContent = `← ${b.label}`; }
@@ -2835,23 +2867,19 @@ async function showResults() {
   document.getElementById('progress-bar').style.width = '100%';
   document.getElementById('score-ring').style.setProperty('--pct', pct);
   document.getElementById('score-pct').textContent = pct + '%';
-  document.getElementById('stat-correct').textContent = got;
-  document.getElementById('stat-wrong').textContent = total - got;
-  document.getElementById('stat-total').textContent = pt ? `${pt.answeredN}/${questions.length}` : total;
-  document.getElementById('stat-correct-label').textContent = pt ? 'Marks' : 'Correct';
-  document.getElementById('stat-wrong-label').textContent = pt ? 'Marks missed' : 'Wrong';
-  document.getElementById('stat-total-label').textContent = pt ? 'Answered' : 'Questions';
   renderAnswerReview();
   offerChallenge();
   if (paper?.exam) renderExamTopics();
   else if (reviewMode) renderReviewTopics();
   else if (diagMode) renderDiagTopics();
   else document.getElementById('exam-topics').hidden = true;
+  layoutResults(pct);
 
   const resultTitle = pct >= 80 ? 'Excellent work!' : pct >= 60 ? 'Good effort!' : pct >= 40 ? 'Keep practising' : 'Don\'t give up!';
   document.getElementById('results-title').textContent = resultTitle;
   document.getElementById('results-sub').textContent = pt
     ? `You got ${got} out of ${total} marks ${paper.exam ? 'in your' : 'on'} ${paper.name}, in ${(m => `${m} minute${m === 1 ? '' : 's'}`)(Math.max(1, Math.round(pt.seconds / 60)))}.`
+      + (pt.answeredN < questions.length ? ` You answered ${pt.answeredN} of the ${questions.length} questions.` : '')
       + (paper.overtime ? ` When the ${paper.minutes} minute${paper.minutes === 1 ? ' was' : 's were'} up, you had ${pt.inTime} mark${pt.inTime === 1 ? '' : 's'}.` : '')
       + (pt.notChecked ? ` ${pt.notChecked === 1 ? 'One answer\'s working' : `${pt.notChecked} answers' working`} couldn't be checked, so compare it with the method in your answers below.` : '')
       + (pt.notMarked ? ` ${pt.notMarked === 1 ? 'One written answer' : `${pt.notMarked} written answers`} couldn't be marked just now, so ${pt.notMarked === 1 ? 'it\'s' : 'they\'re'} left out of the total: compare with the full answer below.` : '')
@@ -2866,6 +2894,7 @@ async function showResults() {
   if (isPreview()) {
     const wrap = document.getElementById('xp-earned-wrap');
     wrap.style.display = 'block';
+    document.getElementById('res-xp').textContent = 'Preview: not saved';
     document.getElementById('xp-earned-text').textContent = 'Preview: this quiz was not saved to their record';
     document.getElementById('xp-progress-bar').parentElement.style.display = 'none';
     document.getElementById('xp-level-label').textContent = '';
@@ -3017,11 +3046,16 @@ function renderReviewTopics() {
 }
 
 function showResultLobey(mood, line) {
-  const html = lobeySays(mood, line, { big: true, size: 112, cls: 'center' });
+  const html = lobeySays(mood, line, { big: true, size: 112 });
   if (!html) return;
-  const el = document.getElementById('results-icon');
+  // The picture goes in the band and his words under the score (no speech bubble: it took half the screen)
+  const tmp = document.createElement('div'); tmp.innerHTML = html;
+  const img = tmp.querySelector('.lobey-img'), say = tmp.querySelector('.lobey-bubble');
+  const el = document.getElementById('results-icon'), words = document.getElementById('res-line');
   el.classList.add('has-lobey');
-  el.innerHTML = html;
+  el.replaceChildren(img);
+  if (words.offsetHeight) words.style.minHeight = words.offsetHeight + 'px';   // a badge or level up changes the words later: don't move the corrections
+  words.textContent = say.textContent;
 }
 
 function showXpEarned(result, minutes) {
@@ -3037,6 +3071,7 @@ function showXpEarned(result, minutes) {
   if (result.streakBonus > 0) xpText += ` (includes +${result.streakBonus} streak bonus)`;
   if (result.levelledUp) xpText = (result.newLevel.rankStart ? `New rank! You're now a ${result.newLevel.icon} ${result.newLevel.rank}! ` : `Level up! You're now ${result.newLevel.icon} ${result.newLevel.name}! `) + xpText;
   document.getElementById('xp-earned-text').textContent = xpText;
+  document.getElementById('res-xp').textContent = `+${result.xpGained} XP${result.levelledUp ? ' · Level up!' : result.newlyEarned?.length ? ' · New badge!' : ''}`;
 
   // Progress bar
   const { progress, xpIntoLevel, xpNeeded, current, next } = getLevelInfo(result.newXp);
@@ -3160,6 +3195,7 @@ function renderAnswerReview() {
   }
 
   function draw() {
+    document.getElementById('ans-title').textContent = ansFilter === 'wrong' && nWrong ? `${nWrong} to look at again` : 'Your answers';
     document.querySelectorAll('#ans-filters .ans-filter').forEach(b => b.classList.toggle('on', b.dataset.f === ansFilter));
     const shown = items.filter(x => ansFilter === 'all' || x.status === ansFilter || (ansFilter === 'wrong' && inWrong(x.status)));
     const list = document.getElementById('ans-list');
