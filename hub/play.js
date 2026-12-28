@@ -1,6 +1,6 @@
-import { themeFor, applyTheme, heroArt, artImage, lookOf } from './play-themes.js?v=20261228d';
-import { picHtml, picSrc, picOf } from './pics.js?v=20261228d';
-import { setForTopic, SETS } from './rounds.js?v=20261228d';
+import { themeFor, applyTheme, heroArt, artImage, lookOf } from './play-themes.js?v=20261228e';
+import { picHtml, picSrc, picOf } from './pics.js?v=20261228e';
+import { setForTopic, SETS } from './rounds.js?v=20261228e';
 // ============================================================
 // LOBE LIMPET PLAY: challenges and trivia, no account needed
 // (project doc claude/trivia-section.md)
@@ -64,7 +64,7 @@ function idToken() {
   if (!tokenP) tokenP = (async () => {
     try {
       const [{ auth }, { onAuthStateChanged }] = await Promise.all([
-        import('./firebase-config.js?v=20261228d'),
+        import('./firebase-config.js?v=20261228e'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'),
       ]);
       const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); setTimeout(() => res(null), 4000); });
@@ -255,8 +255,12 @@ function ask() {
 const gridText = (wa = false) => { if (wa) { const per = marks.length > 10 ? Math.ceil(marks.length / 2) : marks.length, rows = []; for (let k = 0; k < marks.length; k += per) rows.push(marks.slice(k, k + per).map(m => (m ? '✅' : '❌')).join('')); return rows.join('\n'); }
   return gridSquares(); };
 const gridSquares = () => { const per = marks.length > 10 ? Math.ceil(marks.length / 2) : marks.length, rows = []; for (let k = 0; k < marks.length; k += per) rows.push(marks.slice(k, k + per).map(m => (m ? '🟩' : '🟥')).join('')); return rows.join('\n'); };
+// Once the score is on the scoreboard, the Worker gives this round its own short link, whose preview
+// picture shows the real score and squares (FB-123). Until then (no nickname yet, or the Worker
+// can't be reached) the quiz's own link goes out, with the ordinary picture.
 function shareUrl(name) {
   const score = marks.filter(Boolean).length;
+  if (/^[A-Za-z0-9]{9}$/.test(posted?.share || '') && posted.score === score) return `${PROXY}/s/${posted.share}`;
   const u = official ? new URL(official.page || 'christmas-quiz.html', SITE) : new URL('play.html', SITE);
   if (!official) u.searchParams.set('c', C.code);
   if (official && myRoom) u.searchParams.set('r', myRoom);
@@ -312,7 +316,7 @@ function finish() {
   const doPost = async (nick, rename = false) => {
     postBox.innerHTML = '<div class="p-spin" aria-label="Saving"></div>';
     try {
-      const d = await api('challengePlay', { code: C.code, device: DEVICE, nick, answers, ms, room: myRoom || undefined, by: store.get('ll_by_' + C.code, '') || undefined, via: cameByLink ? 'link' : 'direct', ...(rename ? { rename: true } : {}) }, true);
+      const d = await api('challengePlay', { code: C.code, device: DEVICE, nick, answers, ms, look: TH, room: myRoom || undefined, by: store.get('ll_by_' + C.code, '') || undefined, via: cameByLink ? 'link' : 'direct', ...(rename ? { rename: true } : {}) }, true);
       posted = d; myRoom = d.room || myRoom; if (official && myRoom) store.set('ll_room_' + C.code, myRoom);
       if (nick) store.set('ll_nick', nick);
       postBox.innerHTML = '';

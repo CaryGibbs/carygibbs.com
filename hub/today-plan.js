@@ -12,12 +12,12 @@
 // Nothing is saved. See claude/today-plan.md.
 // ============================================================
 
-import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261228d';
-import { activeFocus, focusTopics } from './focus.js?v=20261228d';
-import { practiseHref } from './paper-insights.js?v=20261228d';
-import { deepDive, nextFixStep, fixTopics, boostedTodayList, perDay, stepHref } from './fix-tests.js?v=20261228d';
-import { upcomingTests } from './tests.js?v=20261228d';
-import { kindBadge } from './kinds.js?v=20261228d';
+import { topicMastery, routeOrder, nextUp, STATUS } from './topic-mastery.js?v=20261228e';
+import { activeFocus, focusTopics } from './focus.js?v=20261228e';
+import { practiseHref } from './paper-insights.js?v=20261228e';
+import { deepDive, nextFixStep, fixTopics, boostedTodayList, perDay, stepHref } from './fix-tests.js?v=20261228e';
+import { upcomingTests } from './tests.js?v=20261228e';
+import { kindBadge } from './kinds.js?v=20261228e';
 
 // Which of the five kinds of revision a step is (kinds.js)
 export const stepKind = s => s.kind === 'review' ? 'review' : s.kind === 'test-focus' || (s.kind === 'fix-tests' && s.icon !== 'book-open') ? 'followup' : s.icon === 'book-open' ? 'learn' : 'quiz';
