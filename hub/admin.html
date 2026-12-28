@@ -753,6 +753,7 @@
   #official-copy details.pp-fold .pp-items { padding: 0 12px 12px; }
   #official-copy .pp-bar { position: sticky; top: 0; z-index: 5; background: var(--color-bg); padding: 6px 0; }
   #groups-grid .add-card { min-height: 0; }
+  #subjects-panel-sub { max-width: 75ch; line-height: 1.5; }
   /* Wide rows (tabs, level buttons) scroll inside the page rather than widening it on a phone */
   #panel-groups.mp-tabbed { contain: inline-size; }
   @media (max-width: 640px) { #groups-grid .add-card { padding: 16px; } }
@@ -1060,7 +1061,7 @@
       <div class="panel-header">
         <div>
           <div class="panel-title" id="subjects-panel-title">Subjects</div>
-          <div class="panel-subtitle">Subjects in this revision pack</div>
+          <div class="panel-subtitle" id="subjects-panel-sub">Subjects in this revision pack</div>
         </div>
         <button class="btn btn-primary" data-action="new-subject">＋ New subject</button>
       </div>
@@ -4095,10 +4096,39 @@ async function loadGroups() {
     grid.insertAdjacentHTML('beforeend', `<div class="admin-picker" style="grid-column:1/-1;">${pickerHtml({ official: list.map(p => ({ id: p.id, ...p.data })), officialTitle: '',
       item: p => `<div data-pack-slot="${esc(p.id)}"></div>` })}</div>`);
     if (!document.getElementById('admin-picker-css')) document.head.insertAdjacentHTML('beforeend', `<style id="admin-picker-css">
-      .admin-picker .pp-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-md); }
-      .admin-picker .pp-item > div, .admin-picker .pp-item .item-card { height: 100%; }</style>`);
-    list.forEach(p => grid.querySelector(`[data-pack-slot="${CSS.escape(p.id)}"]`)?.replaceWith(groupCard(p.id, p.data)));
-    wirePicker(grid.querySelector('.admin-picker'));
+      /* Each level is one grid of slim rows: the subject is the row's title, so no heading per subject */
+      .admin-picker .pack-picker > .pp-group > .pp-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px 12px; align-items: start; margin-bottom: 18px; }
+      .admin-picker .pack-picker > .pp-group > .pp-group > .pp-group, .admin-picker .pp-items { display: contents; }
+      .admin-picker .pp-group[hidden], .admin-picker .pack-picker > .pp-group > .pp-group[hidden], .admin-picker .pack-picker > .pp-group > .pp-group > .pp-group[hidden], .admin-picker .pp-item[hidden] { display: none; }
+      .admin-picker .pp-subject { display: none; }
+      .admin-picker .pp-level { grid-column: 1 / -1; margin: 6px 0 0; font-size: 0.95rem; }
+      .admin-picker .item-card.pack-row { padding: 0; gap: 0; }
+      .admin-picker .item-card.pack-row:hover { transform: none; }
+      .pr-top { display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 14px; }
+      .pr-name { flex: 1; min-width: 0; border: 0; background: none; padding: 2px 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+      .pr-name b { display: block; font: 700 0.95rem/1.25 var(--font-ui); overflow-wrap: anywhere; }
+      .pr-name small { display: block; font: 500 0.78rem/1.3 var(--font-ui); color: var(--color-text-muted); margin-top: 1px; }
+      .pr-top .pm-wrap { margin: 0; }
+      .pr-more svg { transition: transform 0.15s; }
+      .pr-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+      .pr-sum { padding: 10px 14px 12px; border-top: 1px solid var(--color-border); font-size: 0.86rem; line-height: 1.5; color: var(--color-text); cursor: default; }
+      .pr-sum[hidden] { display: none; }
+      .pr-sum p { margin: 0 0 8px; }
+      .pr-links { display: flex; gap: 16px; }
+      .pr-links button { border: 0; background: none; padding: 2px 0; font: 700 0.82rem var(--font-ui); color: var(--color-primary); cursor: pointer; }
+      .pr-links button:hover { text-decoration: underline; }
+      .pr-all { flex: none; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); padding: 6px 14px; font: 600 0.82rem var(--font-ui); color: var(--color-text-muted); cursor: pointer; }
+      .pr-all:hover { border-color: var(--color-primary); color: var(--color-primary); }</style>`);
+    const picker = grid.querySelector('.admin-picker');
+    list.forEach(p => picker.querySelector(`[data-pack-slot="${CSS.escape(p.id)}"]`)?.replaceWith(packRow(p.id, p.data)));
+    picker.querySelector('.pp-bar')?.insertAdjacentHTML('beforeend', '<button type="button" class="pr-all" data-pr-all aria-pressed="false">Show all summaries</button>');
+    picker.querySelector('[data-pr-all]')?.addEventListener('click', e => {
+      const show = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+      e.currentTarget.setAttribute('aria-pressed', String(show));
+      e.currentTarget.textContent = show ? 'Hide all summaries' : 'Show all summaries';
+      picker.querySelectorAll('.pack-row').forEach(c => showPackSummary(c, show));
+    });
+    wirePicker(picker);
   } else if (MINE && !STUDENT && list.length) {
     // In use first (each group keeps its own order), then the filter bar on top
     [...list.filter(p => packInUse(p.id)), ...list.filter(p => !packInUse(p.id))].forEach(p => grid.appendChild(groupCard(p.id, p.data)));
@@ -4179,6 +4209,43 @@ function deleteForever(id, name) {
   openModal('modal-confirm');
 }
 
+// Admin's list: one slim row per Lobe Limpet pack, with the summary folded under it
+function packRow(id, data) {
+  const div = document.createElement('div');
+  div.className = 'item-card pack-card pack-row';
+  div.dataset.packId = id;
+  // "A level French (Edexcel 9FR0)" sits under its level, so it shows as "French" with "Edexcel 9FR0" below
+  const name = String(data.name || 'Untitled pack');
+  const m = packMeta(data).level ? name.match(/^(?:GCSE|AS[ -]level|A[ -]level)\s+(.+?)(?:\s*\(([^)]*)\))?\s*$/i) : null;
+  const meta = packMeta(data);
+  const title = m ? m[1] : name;
+  const sub = m ? (m[2] || [meta.board, meta.code].filter(Boolean).join(' ')) : (name.includes('(') ? '' : [meta.board, meta.code].filter(Boolean).join(' '));
+  const sid = `pr-sum-${id}`;
+  div.innerHTML = `
+    <div class="pr-top">
+      <button type="button" class="pr-name" data-pr-open title="Open ${esc(name)}"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>
+      <button type="button" class="pm-btn pr-more" data-pr-more aria-expanded="false" aria-controls="${esc(sid)}" title="Show summary" aria-label="Summary of ${esc(name)}"><i data-icon="chevron-down"></i></button>
+      <div class="pm-wrap">
+        <button type="button" class="pm-btn" data-pm-toggle aria-haspopup="menu" aria-expanded="false" title="More for ${esc(name)}" aria-label="More for ${esc(name)}"><i data-icon="ellipsis"></i></button>
+        <div class="pm-menu" role="menu" hidden>${packMenuHtml(id, data)}</div>
+      </div>
+    </div>
+    <div class="pr-sum" id="${esc(sid)}" hidden><p>${data.description ? esc(data.description) : 'No summary yet.'}</p>
+      <div class="pr-links"><button type="button" data-pr-open>Open pack</button><button type="button" data-action="edit-group" data-id="${esc(id)}" data-name="${esc(name)}">Edit details</button></div></div>`;
+  div.addEventListener('click', e => {
+    const more = e.target.closest('[data-pr-more]');
+    if (more) { showPackSummary(div, more.getAttribute('aria-expanded') !== 'true'); return; }
+    if (!e.target.closest('[data-pr-open]') && e.target.closest('[data-action],[data-pm-toggle],.pm-menu,.pr-sum,a')) return;
+    openGroup(id, data);
+  });
+  return div;
+}
+function showPackSummary(card, show) {
+  const btn = card.querySelector('[data-pr-more]');
+  card.querySelector('.pr-sum').hidden = !show;
+  btn.setAttribute('aria-expanded', String(show));
+  btn.title = show ? 'Hide summary' : 'Show summary';
+}
 function groupCard(id, data) {
   const div = document.createElement('div');
   div.className = 'item-card pack-card';
@@ -4278,6 +4345,10 @@ document.addEventListener('keydown', e => {
   if (open) { closePackMenus(); open.previousElementSibling?.focus(); }
 });
 
+// The pack's full summary, under its name on the pack's own page
+function setPackSummary(text) {
+  document.getElementById('subjects-panel-sub').textContent = text || 'Subjects in this revision pack';
+}
 function openGroup(id, data) {
   // If data not passed, look it up — for delegation-triggered case
   if (!data) { getDoc(doc(db,'content',id)).then(s => openGroup(id, s.data())); return; }
@@ -4285,6 +4356,7 @@ function openGroup(id, data) {
   selectedGroup = { id, name: data.name, lockable: !MINE && isOfficialPack(data) };
   selectedSubject = null; selectedTopic = null;
   document.getElementById('subjects-panel-title').textContent = data.name + ' — Subjects';
+  setPackSummary(data.description);
   showPanel('subjects');
   loadSubjects();
 }
@@ -7361,6 +7433,7 @@ async function openSupportTopic(id) {
     const pd = p.data();
     selectedGroup = { id: qq.packId, name: pd.name, lockable: !MINE && isOfficialPack(pd) };
     document.getElementById('subjects-panel-title').textContent = pd.name + ' — Subjects';
+    setPackSummary(pd.description);
     if (!sj?.exists()) { selectedSubject = null; selectedTopic = null; showPanel('subjects'); loadSubjects(); return; }
     const sd = sj.data();
     selectedSubject = { id: qq.subjectId, name: sd.name, emoji: sd.emoji || '📚', level: sd.level || '', examBoard: sd.examBoard || '' };
