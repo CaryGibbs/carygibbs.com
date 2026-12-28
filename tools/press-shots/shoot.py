@@ -330,7 +330,7 @@ async def revision_packs(b):
     await pg.screenshot(path=f'{OUT}/_revision-packs-menu.png')
     await pg.keyboard.press('Escape')
     await pg.evaluate("document.querySelector('[data-mp-tab=official]').click()"); await pg.wait_for_timeout(500)
-    await pg.evaluate("[...document.querySelectorAll('#official-copy summary')].find(s => /Biology/.test(s.textContent) && s.closest('[data-pp-group]').parentElement.textContent.includes('GCSE')).click()"); await pg.wait_for_timeout(400)
+    await pg.locator('#official-copy .pack-row', has_text='Biology').first.locator('.pr-more').click(); await pg.wait_for_timeout(400)
     await pg.screenshot(path=f'{OUT}/parent-ready-made-packs.png')
     await ctx.close()
 
