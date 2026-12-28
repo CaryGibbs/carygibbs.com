@@ -9,11 +9,11 @@
 //             topicIds, parts: { notes, recall, cards, quiz }, forName })
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261223g';
-import { topicLocked } from './access.js?v=20261223g';
-import { inOrder } from './order.js?v=20261223g';
-import { logEvent } from './log.js?v=20261223g';
-import { paperPage, pickQuestions, planQuiz, questionText, PAPER_TYPES } from './paper-core.js?v=20261223g';
+import { db, auth } from './firebase-config.js?v=20261228a';
+import { topicLocked } from './access.js?v=20261228a';
+import { inOrder } from './order.js?v=20261228a';
+import { logEvent } from './log.js?v=20261228a';
+import { paperPage, pickQuestions, planQuiz, questionText, PAPER_TYPES } from './paper-core.js?v=20261228a';
 import { collection, getDocs, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // Where to log a printed quiz (dev or live, whichever this is)
@@ -45,42 +45,44 @@ async function saveQuiz({ plan, packId, subjectId, subject, title, studentUid, s
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const MAX_CARDS = 240;   // 30 sheets double-sided is plenty for one go
 
+// Class names and ids start "ppr" (paper print): "pp" belongs to the Progress page
+// and the pack picker, and sharing it left this dialog with no styles.
 const CSS = `
-  .pp-back { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 1000; display: flex; align-items: flex-start; justify-content: center; padding: 16px; overflow-y: auto; }
-  .pp { background: var(--color-surface); color: var(--color-text); border-radius: 18px; padding: 20px; max-width: 560px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,.25); margin: auto 0; }
-  .pp h2 { font-family: var(--font-heading); font-size: 1.2rem; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
-  .pp p.pp-lead { color: var(--color-text-muted); font-size: .88rem; line-height: 1.5; margin: 0 0 14px; }
-  .pp h3 { font-family: var(--font-ui); font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-muted); margin: 14px 0 6px; }
-  .pp select { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-bg, var(--color-surface)); color: var(--color-text); font: inherit; margin-bottom: 6px; }
-  .pp-topics { max-height: 190px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 10px; padding: 4px 10px; }
-  .pp-topics label { display: flex; gap: 8px; align-items: center; padding: 5px 0; font-size: .9rem; cursor: pointer; }
-  .pp-topics label.off { opacity: .55; cursor: default; }
-  .pp-topics .pp-all { border-bottom: 1px solid var(--color-border); font-weight: 600; }
-  .pp-topics small { color: var(--color-text-muted); margin-left: auto; white-space: nowrap; }
-  .pp-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  @media (max-width: 480px) { .pp-parts { grid-template-columns: 1fr; } }
-  .pp-part { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
-  .pp-part:has(input:checked) { border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary) inset; }
-  .pp-part input[type=checkbox] { margin-top: 3px; }
-  .pp-part strong { display: block; font-size: .92rem; }
-  .pp-part span { display: block; color: var(--color-text-muted); font-size: .8rem; line-height: 1.4; }
-  .pp-opts { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--color-surface-2, rgba(0,0,0,.04)); font-size: .88rem; }
-  .pp-opts label { display: inline-flex; align-items: center; gap: 6px; margin: 3px 14px 3px 0; cursor: pointer; }
-  .pp-opts .pp-row + .pp-row { margin-top: 6px; }
-  .pp-opts .pp-k { font-weight: 600; margin-right: 6px; }
-  .pp-est { font-size: .85rem; color: var(--color-text-muted); margin: 14px 0 0; min-height: 1.2em; }
-  .pp-est.err { color: var(--color-danger); }
-  .pp input[type=checkbox], .pp input[type=radio] { width: auto; min-width: 0; flex: 0 0 auto; margin: 0; padding: 0; accent-color: var(--color-primary); }
-  .pp label { width: auto; }
-  .pp-log { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: -4px 0 12px; border-radius: 12px; background: var(--color-surface-2, rgba(0,0,0,.04)); color: var(--color-text); text-decoration: none; font-size: .88rem; }
-  .pp-log:hover { color: var(--color-primary); }
-  .pp-log span { flex: 1; } .pp-log b { color: var(--color-primary); }
-  .pp-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .ppr-back { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 1000; display: flex; align-items: flex-start; justify-content: center; padding: 16px; overflow-y: auto; }
+  .ppr { background: var(--color-surface); color: var(--color-text); border-radius: 18px; padding: 20px; max-width: 560px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,.25); margin: auto 0; }
+  .ppr h2 { font-family: var(--font-heading); font-size: 1.2rem; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+  .ppr p.ppr-lead { color: var(--color-text-muted); font-size: .88rem; line-height: 1.5; margin: 0 0 14px; }
+  .ppr h3 { font-family: var(--font-ui); font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-muted); margin: 14px 0 6px; }
+  .ppr select { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-bg, var(--color-surface)); color: var(--color-text); font: inherit; margin-bottom: 6px; }
+  .ppr-topics { max-height: 190px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 10px; padding: 4px 10px; }
+  .ppr-topics label { display: flex; gap: 8px; align-items: center; padding: 5px 0; font-size: .9rem; cursor: pointer; }
+  .ppr-topics label.off { opacity: .55; cursor: default; }
+  .ppr-topics .ppr-all { border-bottom: 1px solid var(--color-border); font-weight: 600; }
+  .ppr-topics small { color: var(--color-text-muted); margin-left: auto; white-space: nowrap; }
+  .ppr-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (max-width: 480px) { .ppr-parts { grid-template-columns: 1fr; } }
+  .ppr-part { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--color-border); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+  .ppr-part:has(input:checked) { border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary) inset; }
+  .ppr-part input[type=checkbox] { margin-top: 3px; }
+  .ppr-part strong { display: block; font-size: .92rem; }
+  .ppr-part span { display: block; color: var(--color-text-muted); font-size: .8rem; line-height: 1.4; }
+  .ppr-opts { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--color-surface-2, rgba(0,0,0,.04)); font-size: .88rem; }
+  .ppr-opts label { display: inline-flex; align-items: center; gap: 6px; margin: 3px 14px 3px 0; cursor: pointer; }
+  .ppr-opts .ppr-row + .ppr-row { margin-top: 6px; }
+  .ppr-opts .ppr-k { font-weight: 600; margin-right: 6px; }
+  .ppr-est { font-size: .85rem; color: var(--color-text-muted); margin: 14px 0 0; min-height: 1.2em; }
+  .ppr-est.err { color: var(--color-danger); }
+  .ppr input[type=checkbox], .ppr input[type=radio] { width: auto; min-width: 0; flex: 0 0 auto; margin: 0; padding: 0; accent-color: var(--color-primary); }
+  .ppr label { width: auto; }
+  .ppr-log { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: -4px 0 12px; border-radius: 12px; background: var(--color-surface-2, rgba(0,0,0,.04)); color: var(--color-text); text-decoration: none; font-size: .88rem; }
+  .ppr-log:hover { color: var(--color-primary); }
+  .ppr-log span { flex: 1; } .ppr-log b { color: var(--color-primary); }
+  .ppr-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 `;
 
 function addCss() {
-  if (document.getElementById('pp-css')) return;
-  const s = document.createElement('style'); s.id = 'pp-css'; s.textContent = CSS; document.head.appendChild(s);
+  if (document.getElementById('ppr-css')) return;
+  const s = document.createElement('style'); s.id = 'ppr-css'; s.textContent = CSS; document.head.appendChild(s);
 }
 
 // Cards for a topic: a student's own set has cards; otherwise use its notes
@@ -104,63 +106,63 @@ export function openPaper(opts = {}) {
   const fixed = !!(opts.subjectId && opts.topicIds?.length === 1 && opts.lockTopic);
 
   const back = document.createElement('div');
-  back.className = 'pp-back';
-  back.innerHTML = `<div class="pp" role="dialog" aria-modal="true" aria-labelledby="pp-title">
-    <h2 id="pp-title"><i data-icon="file-text"></i> Print for paper revision</h2>
-    <p class="pp-lead">${opts.forName ? `Revision for ${esc(opts.forName)} to do on paper.` : 'Revise away from the screen.'} Choose what to print, then print it or save it as a PDF.</p>
-    <a class="pp-log" href="paper-results.html${opts.studentUid ? `?for=${encodeURIComponent(opts.studentUid)}` : ''}"><i data-icon="list-checks"></i><span><strong>Done a printed quiz?</strong> Log the results, or mark it from a photo</span><b aria-hidden="true">→</b></a>
-    <div id="pp-where"${fixed ? ' hidden' : ''}>
+  back.className = 'ppr-back';
+  back.innerHTML = `<div class="ppr" role="dialog" aria-modal="true" aria-labelledby="ppr-title">
+    <h2 id="ppr-title"><i data-icon="file-text"></i> Print for paper revision</h2>
+    <p class="ppr-lead">${opts.forName ? `Revision for ${esc(opts.forName)} to do on paper.` : 'Revise away from the screen.'} Choose what to print, then print it or save it as a PDF.</p>
+    <a class="ppr-log" href="paper-results.html${opts.studentUid ? `?for=${encodeURIComponent(opts.studentUid)}` : ''}"><i data-icon="list-checks"></i><span><strong>Done a printed quiz?</strong> Log the results, or mark it from a photo</span><b aria-hidden="true">→</b></a>
+    <div id="ppr-where"${fixed ? ' hidden' : ''}>
       <h3>What to revise</h3>
-      <select id="pp-pack"${packs.length > 1 ? '' : ' hidden'} aria-label="Revision pack">${packs.map(p => `<option value="${esc(p.id)}"${p.id === packId ? ' selected' : ''}>${esc(p.name || 'Pack')}</option>`).join('')}</select>
-      <select id="pp-subject" aria-label="Subject"><option>Loading…</option></select>
-      <div class="pp-topics" id="pp-topics"></div>
+      <select id="ppr-pack"${packs.length > 1 ? '' : ' hidden'} aria-label="Revision pack">${packs.map(p => `<option value="${esc(p.id)}"${p.id === packId ? ' selected' : ''}>${esc(p.name || 'Pack')}</option>`).join('')}</select>
+      <select id="ppr-subject" aria-label="Subject"><option>Loading…</option></select>
+      <div class="ppr-topics" id="ppr-topics"></div>
     </div>
     <h3>What to print</h3>
-    <div class="pp-parts">
+    <div class="ppr-parts">
       ${partBox('notes', 'Revision notes', 'The key points, two columns a page.')}
       ${partBox('recall', 'Recall sheet', 'Key terms with space to write what they mean.')}
       ${partBox('cards', 'Flashcards', 'Cut-out cards, 8 to a page.')}
       ${partBox('quiz', 'Practice quiz', 'Questions with space to answer, plus an answer key.')}
       ${partBox('leitner', 'Leitner box kit', 'Box labels, the rules and a 4-week planner for reviewing cards on paper.')}
     </div>
-    <div class="pp-opts" id="pp-card-opts" hidden><div class="pp-row"><span class="pp-k">Cards:</span>
-      <label><input type="radio" name="pp-layout" value="double" checked> Double-sided (answers on the back)</label>
-      <label><input type="radio" name="pp-layout" value="fold"> Single-sided (fold in half)</label></div></div>
-    <div class="pp-opts" id="pp-quiz-opts" hidden>
-      <div class="pp-row"><span class="pp-k">Questions:</span>${[10, 20, 30].map(n => `<label><input type="radio" name="pp-count" value="${n}"${n === 10 ? ' checked' : ''}> ${n}</label>`).join('')}</div>
-      <div class="pp-row"><span class="pp-k">Types:</span>${PAPER_TYPES.map(t => `<label><input type="checkbox" name="pp-type" value="${t.id}" checked> ${t.label}</label>`).join('')}</div>
+    <div class="ppr-opts" id="ppr-card-opts" hidden><div class="ppr-row"><span class="ppr-k">Cards:</span>
+      <label><input type="radio" name="ppr-layout" value="double" checked> Double-sided (answers on the back)</label>
+      <label><input type="radio" name="ppr-layout" value="fold"> Single-sided (fold in half)</label></div></div>
+    <div class="ppr-opts" id="ppr-quiz-opts" hidden>
+      <div class="ppr-row"><span class="ppr-k">Questions:</span>${[10, 20, 30].map(n => `<label><input type="radio" name="ppr-count" value="${n}"${n === 10 ? ' checked' : ''}> ${n}</label>`).join('')}</div>
+      <div class="ppr-row"><span class="ppr-k">Types:</span>${PAPER_TYPES.map(t => `<label><input type="checkbox" name="ppr-type" value="${t.id}" checked> ${t.label}</label>`).join('')}</div>
     </div>
-    <p class="pp-est" id="pp-est"></p>
-    <div class="pp-actions"><button class="btn btn-ghost" data-pp-close>Cancel</button><button class="btn btn-primary" id="pp-go" disabled><i data-icon="file-text"></i> Print</button></div>
+    <p class="ppr-est" id="ppr-est"></p>
+    <div class="ppr-actions"><button class="btn btn-ghost" data-ppr-close>Cancel</button><button class="btn btn-primary" id="ppr-go" disabled><i data-icon="file-text"></i> Print</button></div>
   </div>`;
   document.body.appendChild(back);
   const $ = s => back.querySelector(s);
   const close = () => { back.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
-  back.addEventListener('click', e => { if (e.target === back || e.target.closest('[data-pp-close]')) close(); });
+  back.addEventListener('click', e => { if (e.target === back || e.target.closest('[data-ppr-close]')) close(); });
 
   function partBox(k, title, desc) {
-    return `<label class="pp-part"><input type="checkbox" data-part="${k}"${parts[k] ? ' checked' : ''}><div><strong>${title}</strong><span>${desc}</span></div></label>`;
+    return `<label class="ppr-part"><input type="checkbox" data-part="${k}"${parts[k] ? ' checked' : ''}><div><strong>${title}</strong><span>${desc}</span></div></label>`;
   }
 
   async function loadSubjects() {
-    $('#pp-subject').innerHTML = '<option>Loading…</option>';
-    $('#pp-topics').innerHTML = '';
+    $('#ppr-subject').innerHTML = '<option>Loading…</option>';
+    $('#ppr-topics').innerHTML = '';
     try {
       subjects = inOrder(await getDocs(collection(db, `content/${packId}/subjects`)));
     } catch (e) { subjects = []; }
     if (!subjects.length) {
-      $('#pp-subject').innerHTML = '<option>No subjects in this pack yet</option>';
+      $('#ppr-subject').innerHTML = '<option>No subjects in this pack yet</option>';
       topics = []; update(); return;
     }
     if (!subjects.some(s => s.id === subjectId)) { subjectId = subjects[0].id; picked = new Set(); }
-    $('#pp-subject').innerHTML = subjects.map(s => `<option value="${esc(s.id)}"${s.id === subjectId ? ' selected' : ''}>${esc(s.name || 'Subject')}</option>`).join('');
+    $('#ppr-subject').innerHTML = subjects.map(s => `<option value="${esc(s.id)}"${s.id === subjectId ? ' selected' : ''}>${esc(s.name || 'Subject')}</option>`).join('');
     await loadTopics();
   }
 
   async function loadTopics() {
-    $('#pp-topics').innerHTML = '<label class="off">Loading topics…</label>';
+    $('#ppr-topics').innerHTML = '<label class="off">Loading topics…</label>';
     try {
       topics = inOrder(await getDocs(collection(db, `content/${packId}/subjects/${subjectId}/topics`)))
         .map(t => ({ ...t, locked: topicLocked(t, profile) }));
@@ -172,9 +174,9 @@ export function openPaper(opts = {}) {
   }
 
   function drawTopics() {
-    if (!topics.length) { $('#pp-topics').innerHTML = '<label class="off">No topics in this subject yet</label>'; update(); return; }
+    if (!topics.length) { $('#ppr-topics').innerHTML = '<label class="off">No topics in this subject yet</label>'; update(); return; }
     const open = topics.filter(t => !t.locked);
-    $('#pp-topics').innerHTML = (open.length > 1 ? `<label class="pp-all"><input type="checkbox" data-all${open.every(t => picked.has(t.id)) ? ' checked' : ''}> All topics</label>` : '') +
+    $('#ppr-topics').innerHTML = (open.length > 1 ? `<label class="ppr-all"><input type="checkbox" data-all${open.every(t => picked.has(t.id)) ? ' checked' : ''}> All topics</label>` : '') +
       topics.map(t => {
         const n = (t.cards || []).length || (t.keyPoints || []).length;
         return `<label${t.locked ? ' class="off"' : ''}><input type="checkbox" data-topic="${esc(t.id)}"${t.locked ? ' disabled' : picked.has(t.id) ? ' checked' : ''}> ${esc(t.name || 'Topic')}<small>${t.locked ? 'Plus' : n ? `${n} point${n === 1 ? '' : 's'}` : 'no notes yet'}</small></label>`;
@@ -184,46 +186,46 @@ export function openPaper(opts = {}) {
 
   const chosen = () => topics.filter(t => picked.has(t.id) && !t.locked);
   const val = name => back.querySelector(`input[name=${name}]:checked`)?.value;
-  const types = () => [...back.querySelectorAll('input[name=pp-type]:checked')].map(i => i.value);
+  const types = () => [...back.querySelectorAll('input[name=ppr-type]:checked')].map(i => i.value);
 
   // Rough page count, so a parent knows how much paper it'll take
   function update() {
-    $('#pp-card-opts').hidden = !parts.cards;
-    $('#pp-quiz-opts').hidden = !parts.quiz;
+    $('#ppr-card-opts').hidden = !parts.cards;
+    $('#ppr-quiz-opts').hidden = !parts.quiz;
     const ts = chosen();
     let pages = 0;
     const nCards = Math.min(MAX_CARDS, ts.reduce((n, t) => n + cardsOf(t).length, 0));
     if (parts.notes) pages += ts.filter(t => pointsOf(t).length).reduce((n, t) => n + Math.max(1, Math.ceil(pointsOf(t).length / 30)), 0);
     if (parts.recall) pages += ts.filter(t => pointsOf(t).length).reduce((n, t) => n + Math.ceil(pointsOf(t).length / 14), 0);
-    if (parts.cards) pages += val('pp-layout') === 'fold' ? Math.ceil(nCards / 4) : Math.ceil(nCards / 8) * 2;
-    if (parts.quiz) pages += Math.ceil(+val('pp-count') / 8) + 1;
+    if (parts.cards) pages += val('ppr-layout') === 'fold' ? Math.ceil(nCards / 4) : Math.ceil(nCards / 8) * 2;
+    if (parts.quiz) pages += Math.ceil(+val('ppr-count') / 8) + 1;
     if (parts.leitner) pages += 2;
     const anyPart = Object.values(parts).some(Boolean);
     const onlyKit = parts.leitner && !parts.notes && !parts.recall && !parts.cards && !parts.quiz;
-    const est = $('#pp-est');
+    const est = $('#ppr-est');
     est.classList.remove('err');
     if (!ts.length && !onlyKit) est.textContent = topics.length ? 'Choose at least one topic.' : '';
     else if (!anyPart) est.textContent = 'Choose at least one thing to print.';
     else if (parts.quiz && !types().length) est.textContent = 'Choose at least one type of question.';
-    else est.textContent = `About ${pages} page${pages === 1 ? '' : 's'}${parts.cards && val('pp-layout') !== 'fold' ? ' (cards print double-sided)' : ''}.`;
-    $('#pp-go').disabled = (!ts.length && !onlyKit) || !anyPart || (parts.quiz && !types().length);
+    else est.textContent = `About ${pages} page${pages === 1 ? '' : 's'}${parts.cards && val('ppr-layout') !== 'fold' ? ' (cards print double-sided)' : ''}.`;
+    $('#ppr-go').disabled = (!ts.length && !onlyKit) || !anyPart || (parts.quiz && !types().length);
   }
 
   back.addEventListener('change', e => {
     const t = e.target;
-    if (t.id === 'pp-pack') { packId = t.value; subjectId = ''; picked = new Set(); loadSubjects(); return; }
-    if (t.id === 'pp-subject') { subjectId = t.value; picked = new Set(); loadTopics(); return; }
+    if (t.id === 'ppr-pack') { packId = t.value; subjectId = ''; picked = new Set(); loadSubjects(); return; }
+    if (t.id === 'ppr-subject') { subjectId = t.value; picked = new Set(); loadTopics(); return; }
     if (t.dataset.all !== undefined) { topics.filter(x => !x.locked).forEach(x => t.checked ? picked.add(x.id) : picked.delete(x.id)); drawTopics(); return; }
     if (t.dataset.topic) { t.checked ? picked.add(t.dataset.topic) : picked.delete(t.dataset.topic); drawTopics(); return; }
     if (t.dataset.part) parts[t.dataset.part] = t.checked;
     update();
   });
 
-  $('#pp-go').addEventListener('click', async () => {
+  $('#ppr-go').addEventListener('click', async () => {
     // Open the window straight away (in the tap), or browsers block it
     const w = window.open('', '_blank');
     if (w) w.document.write('<!doctype html><meta charset="utf-8"><title>Lobe Limpet</title><p style="font:16px system-ui,sans-serif;text-align:center;margin-top:30vh;color:#555">Getting your pages ready…</p>');
-    const go = $('#pp-go'); go.disabled = true; go.textContent = 'Getting it ready…';
+    const go = $('#ppr-go'); go.disabled = true; go.textContent = 'Getting it ready…';
     try {
       const ts = chosen();
       const subject = subjects.find(s => s.id === subjectId)?.name || opts.subjectName || '';
@@ -237,13 +239,13 @@ export function openPaper(opts = {}) {
         }));
         // A practice paper (e.g. the SATs arithmetic paper) prints whole and in order
         const paperTopic = ts.length === 1 && ts[0].paper;
-        questions = paperTopic ? pool.sort((a, b) => (Number(a.n) || 0) - (Number(b.n) || 0)) : pickQuestions(pool, +val('pp-count'), types());
+        questions = paperTopic ? pool.sort((a, b) => (Number(a.n) || 0) - (Number(b.n) || 0)) : pickQuestions(pool, +val('ppr-count'), types());
         plan = planQuiz(questions);
         if (plan.length) code = await saveQuiz({ plan, packId, subjectId, subject, title, studentUid: opts.studentUid, studentName: opts.forName });
       }
       const html = paperPage({
         title, subject, setName: ts.length === 1 ? ts[0].name : '',
-        parts: { ...parts }, layout: val('pp-layout') || 'double',
+        parts: { ...parts }, layout: val('ppr-layout') || 'double',
         topics: ts.map(t => ({ name: t.name, points: pointsOf(t) })),
         cards: ts.flatMap(cardsOf).slice(0, MAX_CARDS),
         plan, code, logUrl: logPageUrl(),
@@ -255,8 +257,8 @@ export function openPaper(opts = {}) {
       close();
     } catch (e) {
       if (w && !w.closed) w.close();
-      $('#pp-est').textContent = 'Couldn\'t get that ready just now. Please try again.';
-      $('#pp-est').classList.add('err');
+      $('#ppr-est').textContent = 'Couldn\'t get that ready just now. Please try again.';
+      $('#ppr-est').classList.add('err');
       go.disabled = false; go.innerHTML = 'Print';
     }
   });
@@ -267,7 +269,7 @@ export function openPaper(opts = {}) {
     subjects = opts.subjectName ? [{ id: subjectId, name: opts.subjectName }] : [];
     if (topics.length) drawTopics(); else loadSubjects();
   } else if (packId) loadSubjects();
-  else { $('#pp-subject').innerHTML = '<option>No revision packs yet</option>'; update(); }
+  else { $('#ppr-subject').innerHTML = '<option>No revision packs yet</option>'; update(); }
 }
 
 // Pop-ups blocked: print from a hidden frame on this page instead
