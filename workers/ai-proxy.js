@@ -166,6 +166,14 @@
 // aiUsageFamily/{payerUid}_{YYYY-MM}. 0 switches it off. People with a
 // personal monthly limit (users.aiLimitMonth) aren't held by it; admins'
 // own use never counts.
+// Those allowances are for MAKING revision. Learning (cheat sheets, explanations,
+// marking, Show me how) has its own monthly allowance (learnMonth, learnFreeMonth),
+// so a big set-up day never stops a student learning. It only covers the cheap
+// model (LEARN_MODEL); on any other model learning counts as making.
+// New Plus families also get a one-off extra (welcome tokens, for welcomeDays days
+// from their first use on Plus), used once a normal limit is reached and kept in
+// aiWelcome/{payerUid}. Each record's tokens are the total; learnTokens and
+// welcomeTokens are the parts that don't count towards the making limits.
 // Only the models below can be used, and each task has a size limit.
 // If Anthropic refuses (out of credit, key wrong): people see "AI tools are paused",
 // and admin@lobelimpet.com gets one email a day plus an "AI paused" activity log entry.
@@ -232,7 +240,10 @@ const MAX_IMAGE_B64 = 5 * 1024 * 1024;   // per picture (base64 characters)
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const BUCKET = 'clasp-revision.firebasestorage.app';
 // Daily AI allowance in tokens (prompt + reply), unless settings/aiLimits says otherwise
-const LIMIT_DEFAULTS = { free: 50000, plus: 200000, freeMonth: 150000, plusMonth: 400000, familyMonth: 600000 };
+const LIMIT_DEFAULTS = { free: 50000, plus: 300000, freeMonth: 150000, plusMonth: 400000, familyMonth: 600000,
+  learnMonth: 500000, learnFreeMonth: 150000, welcome: 400000, welcomeDays: 30 };
+const LEARN_TASKS = ['learning', 'marking', 'hints'];
+const LEARN_MODEL = 'claude-haiku-5-5';
 // Free try of AI building for parents and teachers without Plus: tokens, once
 // per account (about two worksheets turned into notes and questions)
 const TRIAL_DEFAULT = 60000;
@@ -672,27 +683,13 @@ export default {
         }
       }
     }
-    if (user && who && !isAdmin && taskName !== 'papers') {
-      const lim = { ...LIMIT_DEFAULTS, ...(limits || {}) };
-      const cap = Number(who.aiLimit) > 0 ? Number(who.aiLimit) : Number(isPlus ? lim.plus : lim.free);
-      if (cap > 0 && (used?.tokens || 0) >= cap) {
-        return fail(429, "You've used today's allowance. It resets at midnight. If you need more, ask Lobe Limpet to raise your limit.");
-      }
-      const capMonth = Number(who.aiLimitMonth) > 0 ? Number(who.aiLimitMonth) : Number(isPlus ? lim.plusMonth : lim.freeMonth);
-      if (capMonth > 0 && (usedMonth?.tokens || 0) >= capMonth) {
-        return fail(429, `You've used this month's allowance. It starts again on ${nextMonthText()}. If you need more, ask Lobe Limpet to raise your limit.`);
-      }
-      // One pot per Plus family a month: the payer's id (their own, or plusFrom)
-      const capFamily = Number(lim.familyMonth);
-      if (isPlus && svc && capFamily > 0 && !(Number(who.aiLimitMonth) > 0)) {
-        who._familyKey = familyPlus ? who.plusFrom : user.uid;
-        const fam = await fsGet(svc, `aiUsageFamily/${who._familyKey}_${month}`).catch(() => null);
-        if ((fam?.tokens || 0) >= capFamily) {
-          return fail(429, `Your Plus has used this month's allowance. It's shared by everyone on your plan, and starts again on ${nextMonthText()}. If you need more, ask Lobe Limpet to raise your limit.`);
-        }
-      }
-    }
     const model = MODELS.includes(body.model) && body.model !== 'claude-sonnet-4-5' ? body.model : 'claude-sonnet-5-5';   // (Sonnet 4.5 retired 30 Nov 2026)
+    let bucket = 'making';
+    if (user && who && !isAdmin && taskName !== 'papers') {
+      const a = await checkAllowance(svc, { uid: user.uid, who, isPlus, familyPlus, limits, used, usedMonth, task: taskName, model });
+      if (a.refuse) return fail(429, a.refuse);
+      bucket = a.bucket;
+    }
     const messages = Array.isArray(body.messages) ? body.messages : [];
     if (!messages.length) return fail(400, 'Nothing to send');
     // Pictures are checked separately and don't count towards the text limit
@@ -789,7 +786,7 @@ export default {
         const input = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
         const output = u.output_tokens || 0;
         if (paperUse) ctx.waitUntil(recordPaper(svc, user, who, paperUse, month, model, input, output).catch(e => console.warn('Paper use not saved:', e.message)));
-        else ctx.waitUntil(recordUsage(svc, user, who, day, taskName, model, input, output).catch(e => console.warn('Usage not saved:', e.message)));
+        else ctx.waitUntil(recordUsage(svc, user, who, day, taskName, model, input, output, bucket).catch(e => console.warn('Usage not saved:', e.message)));
         if (onTrial) ctx.waitUntil(recordTrial(svc, user, who, input + output, trialUid).catch(e => console.warn('Trial not saved:', e.message)));
         if (marksWeek) ctx.waitUntil(recordMark(svc, user, who, marksWeek, marksCap).catch(e => console.warn('Mark not counted:', e.message)));
         // Creating with AI on Plus: noted once a day, so a refund request can be checked
@@ -1643,11 +1640,82 @@ async function recordPaper(tok, user, who, use, month, model, input, output) {
   await fsCommit(tok, writes);
 }
 
-async function recordUsage(tok, user, who, day, task, model, input, output) {
+// The part of a usage record that counts towards the making limits
+const makingOf = r => Math.max(0, (Number(r?.tokens) || 0) - (Number(r?.learnTokens) || 0) - (Number(r?.welcomeTokens) || 0));
+
+/* ── May this person use AI for this now, and what does it count towards? ──
+   Returns { bucket: 'making' | 'learn' | 'welcome' } or { refuse: message }.
+   Sets who._familyKey (the family's pot) and who._welcome for recordUsage. */
+async function checkAllowance(svc, { uid, who, isPlus, familyPlus, limits, used, usedMonth, task, model }) {
+  const lim = { ...LIMIT_DEFAULTS, ...(limits || {}) };
+  const learning = LEARN_TASKS.includes(task);
+  if (learning && model === LEARN_MODEL) {
+    const cap = Number(isPlus ? lim.learnMonth : lim.learnFreeMonth);
+    if (cap > 0 && (Number(usedMonth?.learnTokens) || 0) >= cap) {
+      return { refuse: `You've used this month's allowance for cheat sheets, explanations and marking. It starts again on ${nextMonthText()}.` };
+    }
+    return { bucket: 'learn' };
+  }
+  const more = `If you need more, ask Lobe Limpet to raise your limit.${learning ? '' : ' Cheat sheets, explanations and marking still work.'}`;
+  const ownDay = Number(who.aiLimit) > 0 ? Number(who.aiLimit) : 0, ownMonth = Number(who.aiLimitMonth) > 0 ? Number(who.aiLimitMonth) : 0;
+  const cap = ownDay || Number(isPlus ? lim.plus : lim.free);
+  const capMonth = ownMonth || Number(isPlus ? lim.plusMonth : lim.freeMonth);
+  let refuse = '';
+  if (capMonth > 0 && makingOf(usedMonth) >= capMonth) refuse = `You've used this month's allowance. It starts again on ${nextMonthText()}. ${more}`;
+  else if (cap > 0 && makingOf(used) >= cap) refuse = `You've used today's allowance. It resets at midnight. ${more}`;
+  if (!isPlus || !svc) return refuse ? { refuse } : { bucket: 'making' };
+  const payer = familyPlus ? who.plusFrom : uid;
+  // One pot per Plus family a month: the payer's id (their own, or plusFrom)
+  const capFamily = Number(lim.familyMonth);
+  if (capFamily > 0 && !ownMonth) {
+    who._familyKey = payer;
+    const fam = await fsGet(svc, `aiUsageFamily/${payer}_${londonMonth()}`).catch(() => null);
+    if (!refuse && (Number(fam?.tokens) || 0) >= capFamily) {
+      refuse = `Your Plus has used this month's allowance. It's shared by everyone on your plan, and starts again on ${nextMonthText()}. ${more}`;
+    }
+  }
+  // New families' one-off extra. Not for anyone given their own monthly limit, or held to less than usual a day.
+  if (!learning && !ownMonth && !(ownDay && ownDay < Number(lim.plus))) {
+    who._welcome = await welcomeOf(svc, payer, payer === uid ? who : null, lim).catch(e => { console.warn('Welcome allowance skipped:', e.message); return null; });
+    if (refuse && who._welcome?.left > 0) return { bucket: 'welcome' };
+  }
+  return refuse ? { refuse } : { bucket: 'making' };
+}
+
+/* ── New Plus families' one-off extra: aiWelcome/{payerUid} (Worker only)
+   { uid, startMs, endMs, cap, used }. Made the first time the family makes
+   something on Plus, so nobody can get it twice. New = the account is under
+   welcomeDays old, or the family has no Plus use in the last three months;
+   others get cap 0. */
+async function welcomeOf(svc, payer, payerRec, lim) {
+  const cap = Number(lim.welcome) || 0, days = Number(lim.welcomeDays) || 0;
+  if (!(cap > 0 && days > 0)) return null;
+  const now = Date.now();
+  let w = await fsGet(svc, `aiWelcome/${payer}`);
+  if (!w) {
+    const rec = payerRec || await fsGet(svc, `users/${payer}`);
+    let fresh = Number(rec?.createdAt) > now - days * 86400000;
+    if (!fresh) {
+      const [y, m] = londonMonth().split('-').map(Number);
+      const before = [1, 2, 3].map(n => new Date(Date.UTC(y, m - 1 - n, 1)).toISOString().slice(0, 7));
+      const old = await Promise.all(before.map(k => fsGet(svc, `aiUsageFamily/${payer}_${k}`)));
+      fresh = !old.some(f => Number(f?.tokens) > 0);
+    }
+    w = { uid: payer, startMs: now, endMs: now + days * 86400000, cap: fresh ? cap : 0, used: 0 };
+    const write = fsSetDoc(`aiWelcome/${payer}`, w);
+    await fsCommit(svc, [{ ...write, currentDocument: { exists: false } }]);   // (two at once: the second fails, and is right next time)
+  }
+  return { key: payer, endMs: Number(w.endMs) || 0, left: now < Number(w.endMs) ? Math.max(0, (Number(w.cap) || 0) - (Number(w.used) || 0)) : 0 };
+}
+
+// bucket: what it counts towards (checkAllowance). 'learn' and 'welcome' stay
+// out of the family's pot, and are noted apart in the day's and month's totals.
+async function recordUsage(tok, user, who, day, task, model, input, output, bucket = 'making') {
   const path = `aiUsage/${user.uid}_${day}`;
   const name = `${DOCS}/${path}`;
   const inc = (fieldPath, n) => ({ fieldPath, increment: { integerValue: String(n) } });
   const month = day.slice(0, 7);
+  const apart = bucket === 'learn' ? [inc('learnTokens', input + output)] : bucket === 'welcome' ? [inc('welcomeTokens', input + output)] : [];
   // This month's running total (checked against the monthly allowance)
   const monthWrite = {
     update: { name: `${DOCS}/aiUsageMonth/${user.uid}_${month}`, fields: {
@@ -1656,17 +1724,25 @@ async function recordUsage(tok, user, who, day, task, model, input, output) {
       lastAt: tsv(new Date()), expireAt: tsv(new Date(Date.now() + 400 * 86400000)),
     } },
     updateMask: { fieldPaths: ['uid', 'month', 'name', 'lastAt', 'expireAt'] },
-    updateTransforms: [inc('tokens', input + output), inc('inputTokens', input), inc('outputTokens', output), inc('requests', 1), inc(`models.${bt(model)}`, input + output)],
+    updateTransforms: [inc('tokens', input + output), inc('inputTokens', input), inc('outputTokens', output), inc('requests', 1), inc(`models.${bt(model)}`, input + output), ...apart],
   };
-  // The family's shared monthly pot (Plus only; set in the allowance check)
-  const familyWrites = who?._familyKey ? [{
+  // The family's shared monthly pot (Plus only; set in the allowance check), with
+  // what's left of a new family's extra so the app can show it
+  const w = who?._welcome, welcomeLeft = w ? Math.max(0, w.left - (bucket === 'welcome' ? input + output : 0)) : 0;
+  const familyWrites = who?._familyKey && bucket !== 'learn' ? [{
     update: { name: `${DOCS}/aiUsageFamily/${who._familyKey}_${month}`, fields: {
       family: { stringValue: who._familyKey }, month: { stringValue: month },
       lastAt: tsv(new Date()), expireAt: tsv(new Date(Date.now() + 400 * 86400000)),
+      ...(w ? { welcomeLeft: { integerValue: String(welcomeLeft) }, welcomeEnds: { integerValue: String(w.endMs) } } : {}),
     } },
-    updateMask: { fieldPaths: ['family', 'month', 'lastAt', 'expireAt'] },
-    updateTransforms: [inc('tokens', input + output), inc('requests', 1), inc(`members.${bt(user.uid)}`, input + output)],
+    updateMask: { fieldPaths: ['family', 'month', 'lastAt', 'expireAt', ...(w ? ['welcomeLeft', 'welcomeEnds'] : [])] },
+    updateTransforms: bucket === 'welcome' ? [inc('welcomeTokens', input + output)]
+      : [inc('tokens', input + output), inc('requests', 1), inc(`members.${bt(user.uid)}`, input + output)],
   }] : [];
+  if (bucket === 'welcome' && w) familyWrites.push({
+    update: { name: `${DOCS}/aiWelcome/${w.key}`, fields: { lastAt: tsv(new Date()) } },
+    updateMask: { fieldPaths: ['lastAt'] }, updateTransforms: [inc('used', input + output)],
+  });
   await fsCommit(tok, [monthWrite, ...familyWrites, {
     update: { name, fields: {
       uid: { stringValue: user.uid }, day: { stringValue: day },
@@ -1677,7 +1753,7 @@ async function recordUsage(tok, user, who, day, task, model, input, output) {
     updateMask: { fieldPaths: ['uid', 'day', 'name', 'email', 'plan', 'lastAt', 'expireAt'] },
     updateTransforms: [
       inc('tokens', input + output), inc('inputTokens', input), inc('outputTokens', output), inc('requests', 1),
-      inc(`tasks.${bt(task)}`, 1), inc(`models.${bt(model)}`, input + output),
+      inc(`tasks.${bt(task)}`, 1), inc(`models.${bt(model)}`, input + output), ...apart,
     ],
   }]);
 }
@@ -5328,7 +5404,7 @@ function hintShapeProblems(q, h) {
 }
 
 // Write and check the hints for one question, and keep them. Returns the hints record.
-async function writeHints(env, svc, { p, s, t, q, qd, sig, topic, subj, mode, user, who }) {
+async function writeHints(env, svc, { p, s, t, q, qd, sig, topic, subj, mode, user, who, bucket = 'making' }) {
   const [writeModel, checkModel] = HINT_MODELS[mode] || HINT_MODELS.live;
   const notes = hintNotes(topic);
   const ctx = { about: [subj?.level, subj?.examBoard, subj?.name].filter(Boolean).join(' ') || 'revision', level: subj?.level || '', topicName: topic?.name || 'Topic', notes: notes.text };
@@ -5355,7 +5431,7 @@ async function writeHints(env, svc, { p, s, t, q, qd, sig, topic, subj, mode, us
   };
   await fsCommit(svc, [fsSetDoc(`hints/${encSeg(hintKey(p, s, t, q))}`, rec)]);
   // Counted like any AI use (admins' own use is unlimited)
-  await recordUsage(svc, user, who, londonDay(), 'hints', writeModel, input, output).catch(e => console.warn('Hint usage not saved:', e.message));
+  await recordUsage(svc, user, who, londonDay(), 'hints', writeModel, input, output, bucket).catch(e => console.warn('Hint usage not saved:', e.message));
   return rec;
 }
 
@@ -5395,24 +5471,16 @@ async function hintAction(env, user, body) {
   let h = await fsGet(svc, `hints/${encSeg(key)}`).catch(() => null);
   const recentFlag = h && h.sig === sig && h.status !== 'ok' && Number(h.at) > Date.now() - 7 * 86400000;
   if (!(h && h.sig === sig && h.status === 'ok') && !recentFlag) {
-    // Writing them is AI use: held to the same allowances as everything else
+    // Writing them is AI use: it counts as learning
+    let bucket = 'making';
     if (!isAdmin) {
-      const lim = { ...LIMIT_DEFAULTS, ...(limits || {}) };
       const [used, usedMonth] = await Promise.all([fsGet(svc, `aiUsage/${user.uid}_${londonDay()}`).catch(() => null), fsGet(svc, `aiUsageMonth/${user.uid}_${londonMonth()}`).catch(() => null)]);
-      const over = msg => Object.assign(oops(429, msg), { code: 'hints_allowance' });
-      const cap = Number(who.aiLimit) > 0 ? Number(who.aiLimit) : Number(isPlus ? lim.plus : lim.free);
-      if (cap > 0 && (used?.tokens || 0) >= cap) throw over("You've used today's AI allowance, so Show me how can't write new hints until tomorrow.");
-      const capMonth = Number(who.aiLimitMonth) > 0 ? Number(who.aiLimitMonth) : Number(isPlus ? lim.plusMonth : lim.freeMonth);
-      if (capMonth > 0 && (usedMonth?.tokens || 0) >= capMonth) throw over(`You've used this month's AI allowance, so Show me how can't write new hints until ${nextMonthText()}.`);
-      const capFamily = Number(lim.familyMonth);
-      if (isPlus && capFamily > 0 && !(Number(who.aiLimitMonth) > 0)) {
-        who._familyKey = (ownPlus(who) || !who.plusFrom) ? user.uid : who.plusFrom;
-        const fam = await fsGet(svc, `aiUsageFamily/${who._familyKey}_${londonMonth()}`).catch(() => null);
-        if ((fam?.tokens || 0) >= capFamily) throw over(`Your Plus has used this month's AI allowance, so Show me how can't write new hints until ${nextMonthText()}.`);
-      }
+      const a = await checkAllowance(svc, { uid: user.uid, who, isPlus, familyPlus: isPlus && !ownPlus(who) && !!who.plusFrom, limits, used, usedMonth, task: 'hints', model: HINT_MODELS.live[0] });
+      if (a.refuse) throw Object.assign(oops(429, a.refuse.replace(/^You've used/, "Show me how can't write new hints just now. You've used")), { code: 'hints_allowance' });
+      bucket = a.bucket;
     }
     const [topic, subj] = await Promise.all([fsGetAs(user.idToken, base), fsGetAs(user.idToken, `content/${encSeg(p)}/subjects/${encSeg(s)}`).catch(() => null)]);
-    h = await writeHints(env, svc, { p, s, t, q, qd, sig, topic, subj, mode: 'live', user, who });
+    h = await writeHints(env, svc, { p, s, t, q, qd, sig, topic, subj, mode: 'live', user, who, bucket });
   }
   if (!h || h.status !== 'ok') throw Object.assign(oops(409, "Show me how isn't ready for this question yet."), { code: 'hints_unavailable' });
   // Count the try (once per question a week)

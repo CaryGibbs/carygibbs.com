@@ -16,13 +16,15 @@
 // pot each month; that isn't split per person here.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261228c';
-import { PERIODS, rangeOf, addCss as addFilterCss } from './content-made.js?v=20261228c';
+import { db } from './firebase-config.js?v=20261228d';
+import { PERIODS, rangeOf, addCss as addFilterCss } from './content-made.js?v=20261228d';
 import {
   collection, getDocs, getDoc, doc, query, where,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+// What counts towards the making limits (learning and a new family's extra don't)
+const makingOf = r => Math.max(0, (r.tokens || 0) - (r.learnTokens || 0) - (r.welcomeTokens || 0));
 const DAY = 86400000, MONTH_DAYS = 30.44, KEEP_DAYS = 90;
 const dayKey = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
 const rolesOf = u => new Set(Array.isArray(u?.roles) && u.roles.length ? u.roles : [u?.role || 'student']);
@@ -62,7 +64,7 @@ function shellHtml() {
     <div class="card au-card"><div class="au-card-head"><h3 id="au-time-title">Over time</h3><span id="au-time-note" class="au-note"></span></div><div id="au-time"></div></div>
     <div class="card au-card"><div class="au-card-head"><h3>By person, against their limit</h3><span class="au-note">Tap a person to see what they used AI for</span></div><div id="au-people"></div>
       <div class="au-key"><span><i class="au-sw ok"></i>Under 80%</span><span><i class="au-sw near"></i>80% or more</span><span><i class="au-sw over"></i>At or over the limit</span><span><i class="au-sw nolim"></i>No limit (admin)</span><span><i class="au-mark-key"></i>Allowance for the period</span></div>
-      <p class="cm-note">Allowance for a period = for each calendar month in it, the smaller of their daily limit × the days and their full monthly limit, as the limits are checked. Plus families also share a monthly family allowance, shown in the detail below. Costs are estimates from the models used. Limits are changed in Settings → Site settings → AI limits.</p>
+      <p class="cm-note">Allowance for a period = for each calendar month in it, the smaller of their daily limit × the days and their full monthly limit, as the limits are checked. Limits are for making revision: learning (cheat sheets, explanations, marking) and a new family's welcome extra don't count towards them. Plus families also share a monthly family allowance, shown in the detail below. Costs are estimates from the models used. Limits are changed in Settings → Site settings → AI limits.</p>
     </div>
     <div class="card au-card"><div class="au-card-head"><h3>In detail</h3><span class="au-note" id="au-detail-note"></span></div><div id="au-detail"></div></div>`;
 }
@@ -175,9 +177,9 @@ function people() {
   const { recs, range } = state.data;
   const by = {};
   recs.forEach(r => {
-    const p = by[r.uid] ||= { uid: r.uid, tokens: 0, cost: 0, requests: 0, peak: 0, peakKey: '', series: {}, tasks: {}, days: [] };
+    const p = by[r.uid] ||= { uid: r.uid, tokens: 0, making: 0, cost: 0, requests: 0, peak: 0, peakKey: '', series: {}, tasks: {}, days: [] };
     const tok = r.tokens || 0, c = H.usageCost(r);
-    p.tokens += tok; p.cost += c; p.requests += r.requests || 0;
+    p.tokens += tok; p.making += makingOf(r); p.cost += c; p.requests += r.requests || 0;
     // Feature counts (daily records only). Anything not counted by feature shows as "Other".
     const t = {}; let counted = 0;
     Object.entries(r.tasks || {}).forEach(([k, n]) => { n = Number(n) || 0; if (n) { t[k] = (t[k] || 0) + n; counted += n; } });
@@ -191,7 +193,7 @@ function people() {
   return Object.values(by).map(p => {
     const info = personInfo(p.uid, p._name);
     const allow = allowanceFor(info, range);
-    return { ...p, ...info, allow, pct: allow ? p.tokens / allow * 100 : 0 };
+    return { ...p, ...info, allow, pct: allow ? p.making / allow * 100 : 0 };
   });
 }
 
@@ -220,7 +222,7 @@ function render(el) {
   });
   // The picked person's daily (or monthly) limit as a line
   let capLine = 0;
-  if (picked && !picked.admin) {
+  if (picked && !picked.admin && picked.making === picked.tokens) {   // (the bars are everything, so the line only fits when it all counts)
     const L = state.lim, plus = /^plus/.test(picked.plan);
     const tokCap = daily ? (picked.dayCap || (plus ? L.plus : L.free)) : (picked.monthCap || (plus ? L.plusMonth : L.freeMonth));
     capLine = state.show === 'cost' ? (picked.tokens ? tokCap * picked.cost / picked.tokens : 0) : tokCap;
@@ -235,12 +237,12 @@ function render(el) {
   const maxScale = Math.max(...list.map(p => Math.max(p.tokens, p.allow || 0)), 1);
   box.innerHTML = list.map(p => {
     const cls = !p.allow ? 'nolim' : p.pct >= 100 ? 'over' : p.pct >= 80 ? 'near' : 'ok';
-    const w = p.tokens / maxScale * 100, mark = p.allow ? p.allow / maxScale * 100 : null;
+    const w = (p.allow ? p.making : p.tokens) / maxScale * 100, mark = p.allow ? p.allow / maxScale * 100 : null;
     const planTxt = p.admin ? 'Admin' : p.plan === 'plus (family)' ? 'Plus (family)' : p.plan === 'plus' ? 'Plus' : 'Free';
     return `<div class="au-row${state.pick === p.uid ? ' on' : ''}" data-uid="${esc(p.uid)}" title="Chart just ${esc(p.name)}">
       <div class="au-who"><b>${esc(p.name)}</b><span class="au-plan ${esc(cls)}">${planTxt}${p.own ? ' · own limit' : ''}</span></div>
       <div class="au-bar"><div class="au-fill ${cls}" style="width:${Math.max(0.5, w).toFixed(2)}%"></div>${mark != null ? `<div class="au-mark" style="left:${Math.min(100, mark).toFixed(2)}%" title="Allowance for this period: ${H.fmtTok(p.allow)}"></div>` : ''}</div>
-      <div class="au-nums"><b>${H.fmtTok(p.tokens)}</b>${p.allow ? ` <span class="${cls === 'over' ? 'au-red' : cls === 'near' ? 'au-amber' : ''}">${Math.round(p.pct)}% of ${H.fmtTok(p.allow)}</span>` : ' <span class="muted">no limit</span>'}
+      <div class="au-nums"><b>${H.fmtTok(p.tokens)}</b>${p.allow ? ` <span class="${cls === 'over' ? 'au-red' : cls === 'near' ? 'au-amber' : ''}">${Math.round(p.pct)}% of ${H.fmtTok(p.allow)}</span>${p.making < p.tokens ? `<small>${H.fmtTok(p.tokens - p.making)} of it learning or welcome extra, outside the limit</small>` : ''}` : ' <span class="muted">no limit</span>'}
         <small>${H.fmtGbp(p.cost)} · ${p.requests} request${p.requests === 1 ? '' : 's'}${p.peak ? ` · busiest ${daily ? 'day' : 'month'} ${esc(keyText(p.peakKey, daily))}: ${H.fmtTok(p.peak)}` : ''}</small></div>
       ${state.pick === p.uid ? featuresHtml(p, daily) : ''}
     </div>`;

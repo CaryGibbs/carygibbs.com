@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="parent">
 <head>
-  <script src="dev-flag.js?v=20261228c"></script>
-  <script src="emoji-icons.js?v=20261228c"></script>
+  <script src="dev-flag.js?v=20261228d"></script>
+  <script src="emoji-icons.js?v=20261228d"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Admin</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261228c">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261228c">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261228c">
-  <link rel="manifest" href="manifest.webmanifest?v=20261228c">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261228d">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261228d">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261228d">
+  <link rel="manifest" href="manifest.webmanifest?v=20261228d">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261228c">
-  <script src="icons.js?v=20261228c"></script>
+  <link rel="stylesheet" href="theme.css?v=20261228d">
+  <script src="icons.js?v=20261228d"></script>
   <style>
     /* ── Layout ──────────────────────────────────────────── */
     body { display: flex; min-height: 100vh; background: var(--color-bg); overflow-x: hidden; }
@@ -995,8 +995,8 @@
   .ah-table tbody tr:last-child td { border-bottom: none; }
   .ah-plus { padding: 2px 8px; border-radius: 999px; background: rgba(255,122,89,0.14); color: #b4421f; font-size: 0.75rem; font-weight: 700; }
 </style>
-  <link rel="stylesheet" href="ui.css?v=20261228c">
-  <link rel="stylesheet" href="stats.css?v=20261228c">
+  <link rel="stylesheet" href="ui.css?v=20261228d">
+  <link rel="stylesheet" href="stats.css?v=20261228d">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
   <!-- Revision packs (?mine=): keep the content hidden until it's set up for you, so it
        doesn't swap and jump as it loads (Dec 2026). Shown after 3 seconds at most. -->
@@ -1010,7 +1010,7 @@
      SIDEBAR
 ════════════════════════════════════════════════════════════ -->
 <aside id="app-sidebar"></aside>
-<script src="shell-paint.js?v=20261228c"></script>
+<script src="shell-paint.js?v=20261228d"></script>
 
 <!-- ═══════════════════════════════════════════════════════════
      MAIN
@@ -1772,11 +1772,11 @@
         <div class="ai-settings-head">
           <div>
             <h3>AI limits</h3>
-            <p>Each person's AI use is counted every day (UK time). When someone reaches their daily allowance, AI stops for them until midnight; at their monthly allowance, until the 1st of next month. Monthly counting started on 11 November 2026. Admins have no limit. A token is roughly ¾ of a word, counting both what's sent and the reply.</p>
+            <p>Each person's AI use is counted every day (UK time). When someone reaches their daily allowance, making revision stops for them until midnight; at their monthly allowance, until the 1st of next month. Cheat sheets, explanations, marking and Show me how have their own allowance (Learning, below), so they carry on. Monthly counting started on 11 November 2026. Admins have no limit. A token is roughly ¾ of a word, counting both what's sent and the reply.</p>
             <p class="lim-cost" id="lim-guide"></p>
           </div>
         </div>
-        <div class="ai-field"><label>Free accounts</label><p>Learning notes, cheat sheets and marking written answers.</p>
+        <div class="ai-field"><label>Free accounts</label><p>The free try of making revision. Learning has its own allowance below.</p>
           <div class="lim-pair"><label>Tokens a day <input type="text" inputmode="numeric" id="lim-free" data-tokens class="lim-input"></label>
             <label>Tokens a month <input type="text" inputmode="numeric" id="lim-free-month" data-tokens class="lim-input"></label></div>
           <p class="lim-cost" id="lim-free-cost"></p>
@@ -1784,7 +1784,7 @@
           <p class="lim-cost">Written answers marked by AI each week (Monday to Sunday, UK time) without Plus. After that, students check their answer against the model answer, and their parent sees a note. 0 = no weekly limit. Plus is unlimited. Each mark is about 1,000 tokens.</p>
           <div class="lim-pair" style="margin-top:8px;"><label>Free Show me how tries a week <input type="number" id="lim-free-hints" min="0" step="1" class="lim-input"></label></div>
           <p class="lim-cost">Questions a week (Monday to Sunday, UK time) a student without Plus can open Show me how on: one try covers every step of a question. 0 = none (Plus only). Plus is unlimited. Hints are written once per question and kept, so a try usually costs nothing.</p></div>
-        <div class="ai-field"><label>Plus accounts</label><p>Also covers creating notes, questions and flashcards with AI.</p>
+        <div class="ai-field"><label>Plus accounts</label><p>Making notes, questions and flashcards with AI.</p>
           <div class="lim-pair"><label>Tokens a day <input type="text" inputmode="numeric" id="lim-plus" data-tokens class="lim-input"></label>
             <label>Tokens a month <input type="text" inputmode="numeric" id="lim-plus-month" data-tokens class="lim-input"></label>
             <label>Plus price, £ a year <input type="number" id="lim-plus-price" min="0" step="1" class="lim-input"></label></div>
@@ -1792,6 +1792,14 @@
           <div class="lim-pair" style="margin-top:8px;"><label>Tokens a month, whole family <input type="text" inputmode="numeric" id="lim-family-month" data-tokens class="lim-input"></label></div>
           <p class="lim-cost">One shared pot for everyone on one Plus (the person who pays, their students and any co-parent), on top of each person's own amounts above. Stops a family with several students costing more than the Plus fee. 0 = no family limit. People with a personal monthly limit aren't held by it.</p>
           <p class="lim-cost" id="lim-family-cost"></p></div>
+        <div class="ai-field"><label>Learning</label><p>Cheat sheets, explanations, marking written answers and Show me how, per person. Kept apart from making revision, so a big set-up day never stops a student learning. Only while the learning and marking models are Haiku: on a dearer model, learning counts as making.</p>
+          <div class="lim-pair"><label>Tokens a month, with Plus <input type="text" inputmode="numeric" id="lim-learn-month" data-tokens class="lim-input"></label>
+            <label>Tokens a month, free <input type="text" inputmode="numeric" id="lim-learn-free" data-tokens class="lim-input"></label></div>
+          <p class="lim-cost" id="lim-learn-cost"></p></div>
+        <div class="ai-field"><label>Welcome extra for new Plus families</label><p>One-off, shared by the family, used once someone reaches a normal limit. The days start the first time the family makes something on Plus. 0 = off.</p>
+          <div class="lim-pair"><label>Extra tokens <input type="text" inputmode="numeric" id="lim-welcome" data-tokens class="lim-input"></label>
+            <label>Days <input type="number" id="lim-welcome-days" min="1" step="1" class="lim-input"></label></div>
+          <p class="lim-cost" id="lim-welcome-cost"></p></div>
         <div class="ai-field"><label>Marked test papers</label><p>Reading a marked school test paper (photos, PDF or Word) to find strengths and areas to work on. Counted in pages, separately from the token allowances above, so a burst of test results doesn't stop revision. Free accounts get one paper on their free try.</p>
           <div class="lim-pair"><label>Pages a month, per Plus family <input type="number" id="lim-paper-pages" min="0" step="1" class="lim-input"></label></div>
           <p class="lim-cost" id="lim-paper-cost"></p></div>
@@ -2372,71 +2380,71 @@
 </script>
 
 <script type="module">
-import { chartHtml, addChartStyles } from './q-chart.js?v=20261228c';
+import { chartHtml, addChartStyles } from './q-chart.js?v=20261228d';
 addChartStyles();
-import { auth, db, storage } from './firebase-config.js?v=20261228c';
-import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261228c';
-import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261228c';
-import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261228c';
-import { syncFamilyPlus } from './family-plus.js?v=20261228c';
-import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261228c';
-import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261228c';
-import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261228c';
-import { openPasswordHelp } from './password-help.js?v=20261228c';
-import { addDocumentButton } from './doc-text.js?v=20261228c';
-import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261228c';
-import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261228c';
-import { mountMarksTool } from './marks-tool.js?v=20261228c';
-import { mountPicturePackTool } from './picture-pack-tool.js?v=20261228c';
-import { picHtml } from './pics.js?v=20261228c';
-import { mountExamTool, openTopicDrafts } from './exam-questions.js?v=20261228c';
-import { levelsToText, levelsFromText, levelsOf, levelProblems, plainScheme } from './extended.js?v=20261228c';
-import { schemeToText, schemeFromText, schemeTotal } from './methodmark.js?v=20261228c';
-import { showPlusUpsell } from './plus.js?v=20261228c';
-import { openPackShare, openGotPackCode, pendingPackCode, clearPendingPackCode, isPackCode, tidyPackCode } from './pack-share.js?v=20261228c';
-import { offerGivePack, openGivePack } from './first-steps.js?v=20261228c';
-import { openSplitTopic } from './split-topic.js?v=20261228c';
-import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261228c';
-import { openSubjectMove } from './subject-move.js?v=20261228c';
-import { topicNameHint, packNameHint } from './names.js?v=20261228c';
+import { auth, db, storage } from './firebase-config.js?v=20261228d';
+import { requireRole, requireAuth, hasRole, hasPlus, canUseAI, onAiTrial, aiTrialLeft, trialSheetsText, handleSignOut, showToast, openViewAs, primaryRole, rolesOf } from './auth.js?v=20261228d';
+import { listPacks, flatPackIds, samePackIds, isOfficialPack, ownPackFields, addOwnPackToStudent, countsAsOwnPack, OWN_PACK_LIMIT } from './packs.js?v=20261228d';
+import { isPlusOnly, plusTagHtml, addAccessCss } from './access.js?v=20261228d';
+import { syncFamilyPlus } from './family-plus.js?v=20261228d';
+import { ensureAccountNo, formatAccountNo, accountSearchText } from './account-no.js?v=20261228d';
+import { pickerHtml, wirePicker, boardTagHtml, packMeta } from './pack-picker.js?v=20261228d';
+import { openDeleteAccount, restoreAccount, purgeAccount, backupSignIns, ACCOUNT_BIN_DAYS } from './account.js?v=20261228d';
+import { openPasswordHelp } from './password-help.js?v=20261228d';
+import { addDocumentButton } from './doc-text.js?v=20261228d';
+import { openTopicWizard, notesPromptFromText, notesPromptResearch, questionsPrompt } from './topic-wizard.js?v=20261228d';
+import { MARK_OPTIONS, marksOf, marksLabel, estimateMarks } from './question-marks.js?v=20261228d';
+import { mountMarksTool } from './marks-tool.js?v=20261228d';
+import { mountPicturePackTool } from './picture-pack-tool.js?v=20261228d';
+import { picHtml } from './pics.js?v=20261228d';
+import { mountExamTool, openTopicDrafts } from './exam-questions.js?v=20261228d';
+import { levelsToText, levelsFromText, levelsOf, levelProblems, plainScheme } from './extended.js?v=20261228d';
+import { schemeToText, schemeFromText, schemeTotal } from './methodmark.js?v=20261228d';
+import { showPlusUpsell } from './plus.js?v=20261228d';
+import { openPackShare, openGotPackCode, pendingPackCode, clearPendingPackCode, isPackCode, tidyPackCode } from './pack-share.js?v=20261228d';
+import { offerGivePack, openGivePack } from './first-steps.js?v=20261228d';
+import { openSplitTopic } from './split-topic.js?v=20261228d';
+import { openJoinTopics, splitFamilies } from './join-topics.js?v=20261228d';
+import { openSubjectMove } from './subject-move.js?v=20261228d';
+import { topicNameHint, packNameHint } from './names.js?v=20261228d';
 // Gentle hints while naming: topics that don't say what they cover, packs named after a test
 document.getElementById('topic-name-input').addEventListener('input', e => { document.getElementById('topic-name-hint').textContent = topicNameHint(e.target.value); });
 document.getElementById('group-name-input').addEventListener('input', e => { document.getElementById('group-name-hint').textContent = MINE ? packNameHint(e.target.value) : ''; });
 document.head.insertAdjacentHTML('beforeend', '<style>.ex-shape{font-size:0.85rem;color:var(--color-text-muted);max-width:520px;margin:10px auto 0;line-height:1.5}.ex-shape a{color:var(--color-primary)}.name-hint{font-size:0.8rem;color:#b26a00;margin:4px 0 0;line-height:1.4}.name-hint:empty{display:none}</style>');
-import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261228c';
-import { subjectTile } from './subject-icon.js?v=20261228c';
-import { ownSubjects } from './subject-setup.js?v=20261228c';
-import { isSchoolYear } from './school-year.js?v=20261228c';
-import { openMakeRevision, emojiFor } from './make-revision.js?v=20261228c';
-import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261228c';
-import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261228c';
-import { spellingMode, isLanguageSubject } from './spelling.js?v=20261228c';
+import { openSubjectBuilder, TOKENS_PER_TOPIC } from './subject-builder.js?v=20261228d';
+import { subjectTile } from './subject-icon.js?v=20261228d';
+import { ownSubjects } from './subject-setup.js?v=20261228d';
+import { isSchoolYear } from './school-year.js?v=20261228d';
+import { openMakeRevision, emojiFor } from './make-revision.js?v=20261228d';
+import { SCHOOL_LEVELS, OTHER_LEVELS, STD_BOARDS, OTHER_BODIES, SUBJECT_BOARD, isSchoolLevel, needsBoard, tidyBoard, officialName, officialDescription, refreshOfficialDescription } from './official-pack.js?v=20261228d';
+import { openDeletePack, restorePack, isBinned, binDaysLeft, binExpired, addBinCss, BIN_DAYS, openDeleteItem, restoreItem } from './pack-bin.js?v=20261228d';
+import { spellingMode, isLanguageSubject } from './spelling.js?v=20261228d';
 // "Upload a document" above each box where content is pasted for AI generation
 // (these boxes are only shown to Plus users and admins, who also get "Read with AI")
 ['gen-content', 'kp-paste-content', 'kp-modal-paste-content'].forEach(id => addDocumentButton(document.getElementById(id), {
   askClaude, allowed: () => canAI, onLocked: () => showPlusUpsell('Reading scans and diagrams') }));
 const OWNER_UID = '0hFoAiW9YFhqk2BovndPnoT1Ul22';   // the site owner (same as the security rules)
-import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261228c';
-import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261228c';
-import { mountStudentSettings } from './student-settings.js?v=20261228c';
-import { loadSubjectRequests } from './subject-requests.js?v=20261228c';
-import { loadHintAdmin } from './hint-admin.js?v=20261228c';
-import { loadChallengeAdmin } from './challenge-admin.js?v=20261228c';
-import { loadContentMade } from './content-made.js?v=20261228c';
-import { loadAiUsageView } from './ai-usage-view.js?v=20261228c';
-import { openInviteDialog, signupLink } from './invite.js?v=20261228c';
-import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261228c';
-import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261228c';
-import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261228c';
-import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261228c';
-import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, SHARE_KINDS, DEFAULT_SHARE_TEXTS, getReferralSettings, normCode } from './referral.js?v=20261228c';
-import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261228c';
-import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261228c';
-import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261228c';
-import { freshenNames } from './fresh-names.js?v=20261228c';
-import { dueEntries } from './srs.js?v=20261228c';
-import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261228c';
-import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261228c';
+import { helloHtml, tilesHtml, attentionHtml, activityHtml, dotHtml, smallBtn, agoText, DAY } from './home-kit.js?v=20261228d';
+import { mountShell, setNavCount, fbIsNew } from './shell.js?v=20261228d';
+import { mountStudentSettings } from './student-settings.js?v=20261228d';
+import { loadSubjectRequests } from './subject-requests.js?v=20261228d';
+import { loadHintAdmin } from './hint-admin.js?v=20261228d';
+import { loadChallengeAdmin } from './challenge-admin.js?v=20261228d';
+import { loadContentMade } from './content-made.js?v=20261228d';
+import { loadAiUsageView } from './ai-usage-view.js?v=20261228d';
+import { openInviteDialog, signupLink } from './invite.js?v=20261228d';
+import { logEvent, ACTIONS as LOG_ACTIONS, CATS as LOG_CATS } from './log.js?v=20261228d';
+import { videosOf, parseVideoLines, videoLines, readsOf, readLines, parseReadLines } from './videos.js?v=20261228d';
+import { askClaude, MODELS, TASKS, TASK_DEFAULTS, FALLBACK_MODEL, loadAiSettings, textOf, parseJsonLoose, checkLinks, workerAction } from './ai.js?v=20261228d';
+import { IS_DEV, PRICING_DOC, PAYMENTS_DOC, BILLING_COLL, STRIPE_DASH, PAID_STATES, getPricing, getPaymentsMode, students16Open, gbp, perWeekText, dateText as payDate } from './billing.js?v=20261228d';
+import { REFERRALS_DOC, REF_DEFAULTS, DEFAULT_SHARE_TEXT, SHARE_KINDS, DEFAULT_SHARE_TEXTS, getReferralSettings, normCode } from './referral.js?v=20261228d';
+import { REPAIR, SHIELDS, REPAIR_DEFAULTS, SHIELD_DEFAULTS, loadStreakSettings, studyEntries, currentStreak, getLevelInfo, lastActive, lastActiveText } from './gamification.js?v=20261228d';
+import { weekInfo, loadWeeklySettings, WEEKLY_DEFAULT, mondayOf, addDays } from './weekly.js?v=20261228d';
+import { statsSectionsHtml, renderStats, fmtTime } from './stats.js?v=20261228d';
+import { freshenNames } from './fresh-names.js?v=20261228d';
+import { dueEntries } from './srs.js?v=20261228d';
+import { progressMatches, progressSubjects, forgetProgress } from './progress-tidy.js?v=20261228d';
+import { LEVELS as PLAN_LEVELS, LEVEL_DEFAULTS as PLAN_DEFAULTS, loadPlanSettings } from './plan.js?v=20261228d';
 
 // Content generation uses the model chosen in Settings. Wraps the result so
 // the existing code (which expected a fetch Response) works unchanged.
@@ -2452,9 +2460,9 @@ import {
   collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp, where, limit, startAfter, arrayUnion, deleteField, writeBatch, getCountFromServer, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { saveEmailIndex } from './email-index.js?v=20261228c';
-import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261228c';
-import { inOrder } from './order.js?v=20261228c';
+import { saveEmailIndex } from './email-index.js?v=20261228d';
+import { TOPIC_LABEL as SUPPORT_TOPICS } from './support.js?v=20261228d';
+import { inOrder } from './order.js?v=20261228d';
 import {
   ref as storageRef, uploadBytes, getDownloadURL
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -3001,7 +3009,7 @@ document.getElementById('btn-test-ai').onclick = async () => {
 /* ── AI usage and limits ─────────────────────────────────────
    The Worker counts tokens per person per day in aiUsage/{uid}_{day}
    and enforces settings/aiLimits (see workers/ai-proxy.js). */
-const LIMIT_DEFAULTS = { free: 50000, plus: 200000, freeMonth: 150000, plusMonth: 400000, familyMonth: 600000, plusPriceYear: 36, freeMarksWeek: 15, freeHintsWeek: 2, paperPagesMonth: 100 };
+const LIMIT_DEFAULTS = { learnMonth: 500000, learnFreeMonth: 150000, welcome: 400000, welcomeDays: 30, free: 50000, plus: 300000, freeMonth: 150000, plusMonth: 400000, familyMonth: 600000, plusPriceYear: 36, freeMarksWeek: 15, freeHintsWeek: 2, paperPagesMonth: 100 };
 const PAPER_TOKENS_PER_PAGE = 2300;   // roughly: a page picture (~2,000) plus its share of the instructions and reply
 const londonDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const fmtTok = n => n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n || 0);
@@ -3566,6 +3574,13 @@ function renderLimitCosts() {
     fEl.textContent = `Most it could cost one Plus family: about ${fmtGbp(cost)} a month, however many students they have, if it were all used on ${modelName(dear)}.${fee ? ` That's ${Math.round(cost / fee * 100)}% of the ${fmtGbp(fee)} a month Plus fee.` : ''}`;
     fEl.classList.toggle('warn', !!fee && cost > fee * 0.5);
   } else { fEl.textContent = 'No family limit: each person on a Plus can use their own full monthly amount.'; fEl.classList.add('warn'); }
+  // Learning (Haiku only) and the welcome extra
+  const haiku = 'claude-haiku-5-5', lm = v('lim-learn-month'), lf = v('lim-learn-free'), lEl = document.getElementById('lim-learn-cost');
+  const dearLearn = [aiModels.learning, aiModels.marking].some(m => m !== haiku);
+  lEl.textContent = `Most it could cost one person a month: ${lm ? `about ${fmtGbp(lm / 1e6 * gbpPerMillion(haiku))}` : 'no limit'} with Plus, ${lf ? fmtGbp(lf / 1e6 * gbpPerMillion(haiku)) : 'no limit'} free.${dearLearn ? ' Your learning or marking model isn\'t Haiku now, so that part counts as making.' : ''}`;
+  lEl.classList.toggle('warn', dearLearn || !lm || !lf);
+  const wt = v('lim-welcome');
+  document.getElementById('lim-welcome-cost').textContent = wt ? `Most it could cost: about ${fmtGbp(wt / 1e6 * gbpPerMillion(aiModels.generation))} per new family, once.` : 'Off.';
   // Marked test papers: pages a month on the chosen model, and with the family pot on top
   const pp = Math.max(0, Number(document.getElementById('lim-paper-pages').value) || 0), pEl = document.getElementById('lim-paper-cost');
   if (pp) {
@@ -3583,7 +3598,7 @@ function renderLimitCosts() {
     + `${fmtGbp(0.1 * gbpPerMillion(aiModels.learning))} on ${modelName(aiModels.learning)} (learning notes) and ${fmtGbp(0.1 * gbpPerMillion(aiModels.marking))} on ${modelName(aiModels.marking)} (marking). `
     + `Making 30 questions for a topic uses about 20,000 tokens; marking one written answer about 1,000. Prices are approximate.`;
 }
-['lim-free', 'lim-plus', 'lim-free-month', 'lim-plus-month', 'lim-family-month', 'lim-plus-price', 'lim-paper-pages', 'pl-tokens', 'pl-tokens-month'].forEach(id => document.getElementById(id).addEventListener('input', renderLimitCosts));
+['lim-free', 'lim-plus', 'lim-free-month', 'lim-plus-month', 'lim-family-month', 'lim-plus-price', 'lim-paper-pages', 'lim-learn-month', 'lim-learn-free', 'lim-welcome', 'pl-tokens', 'pl-tokens-month'].forEach(id => document.getElementById(id).addEventListener('input', renderLimitCosts));
 // Estimated cost of one usage record, from the tokens per model and its input/output split
 function usageCost(r) {
   const total = r.tokens || 0; if (!total) return 0;
@@ -3602,6 +3617,10 @@ async function renderAiLimits() {
   document.getElementById('lim-free-month').value = tokBox(lim.freeMonth);
   document.getElementById('lim-plus-month').value = tokBox(lim.plusMonth);
   document.getElementById('lim-family-month').value = tokBox(lim.familyMonth) || '0';
+  document.getElementById('lim-learn-month').value = tokBox(lim.learnMonth) || '0';
+  document.getElementById('lim-learn-free').value = tokBox(lim.learnFreeMonth) || '0';
+  document.getElementById('lim-welcome').value = tokBox(lim.welcome) || '0';
+  document.getElementById('lim-welcome-days').value = lim.welcomeDays;
   document.getElementById('lim-plus-price').value = lim.plusPriceYear;
   document.getElementById('lim-free-marks').value = lim.freeMarksWeek;
   document.getElementById('lim-free-hints').value = lim.freeHintsWeek;
@@ -3614,6 +3633,8 @@ async function renderAiLimits() {
 /* ── Usage in detail (Reports → AI usage, below the charts) ──
    Last 7 days per person (today and this month against their limits),
    then Plus families' shared pots and marked test papers for a month. */
+// What counts towards the making limits (not learning, or a new family's welcome extra)
+const makingOf = r => Math.max(0, (r?.tokens || 0) - (r?.learnTokens || 0) - (r?.welcomeTokens || 0));
 async function renderUsageDetail(box, month = londonDay().slice(0, 7)) {
   const snap = await getDoc(doc(db, 'settings', 'aiLimits')).catch(() => null);
   const lim = { ...LIMIT_DEFAULTS, ...(snap?.exists() ? snap.data() : {}) };
@@ -3629,9 +3650,9 @@ async function renderUsageDetail(box, month = londonDay().slice(0, 7)) {
     if (!rows.length) { box.innerHTML = '<p class="ai-status" style="margin-top:12px;">No AI use recorded yet (counting starts once the updated Worker is live).</p>'; return; }
     const people = {};
     rows.forEach(r => {
-      const p = people[r.uid] = people[r.uid] || { name: r.name || r.email || 'Someone', plan: r.plan, today: 0, week: 0, req: 0, cost: 0 };
+      const p = people[r.uid] = people[r.uid] || { name: r.name || r.email || 'Someone', plan: r.plan, today: 0, todayAll: 0, week: 0, req: 0, cost: 0 };
       p.week += r.tokens || 0; p.req += r.requests || 0; p.cost += usageCost(r);
-      if (r.day === days[0]) p.today += r.tokens || 0;
+      if (r.day === days[0]) { p.today += makingOf(r); p.todayAll += r.tokens || 0; }
       if (!p.planDay || r.day > p.planDay) { p.plan = r.plan; p.planDay = r.day; }   // latest day's label
     });
     // Plan as it is now (the account), not as it was on an older day's record:
@@ -3643,16 +3664,16 @@ async function renderUsageDetail(box, month = londonDay().slice(0, 7)) {
       p.plan = ownPlusNow(u) ? 'plus' : (src && (ownPlusNow(src) || rolesOf(src).has('admin'))) ? 'plus (family)' : 'free';
     });
     const list = Object.entries(people).sort((a, b) => b[1].week - a[1].week);
-    const total = list.reduce((a, [, p]) => a + p.week, 0), today = list.reduce((a, [, p]) => a + p.today, 0);
+    const total = list.reduce((a, [, p]) => a + p.week, 0), today = list.reduce((a, [, p]) => a + p.todayAll, 0);
     const costWeek = list.reduce((a, [, p]) => a + p.cost, 0);
     const capOf = (uid, p) => { const u = plUsers.find(x => x.id === uid); if (u && rolesOf(u).has('admin')) return 0; return Number(u?.aiLimit) || (/^plus/.test(p.plan || '') ? lim.plus : lim.free); };
     const capMonthOf = (uid, p) => { const u = plUsers.find(x => x.id === uid); if (u && rolesOf(u).has('admin')) return 0; return Number(u?.aiLimitMonth) || (/^plus/.test(p.plan || '') ? lim.plusMonth : lim.freeMonth); };
-    const monthCell = (uid, p) => { const m = monthUse[uid]; const used = m?.tokens || 0; const cap = capMonthOf(uid, p); const pct = cap ? Math.round(used / cap * 100) : 0;
+    const monthCell = (uid, p) => { const m = monthUse[uid]; const used = makingOf(m); const cap = capMonthOf(uid, p); const pct = cap ? Math.round(used / cap * 100) : 0;
       return `<td${pct >= 100 ? ' style="color:var(--color-danger);font-weight:700;"' : ''}>${m ? fmtTok(used) : '<span class="muted">from now</span>'}${m && cap ? ` <span class="muted">(${pct}% of ${fmtTok(cap)}, ${fmtGbp(usageCost(m))})</span>` : ''}</td>`; };
     const ownLimit = uid => { const u = plUsers.find(x => x.id === uid); return Number(u?.aiLimit) > 0 || Number(u?.aiLimitMonth) > 0; };
     const isAdminUid = uid => { const u = plUsers.find(x => x.id === uid); return !!u && rolesOf(u).has('admin'); };
     box.innerHTML = `<h4 style="margin:16px 0 6px;font-size:0.9rem;">Last 7 days: ${fmtTok(total)} tokens, about ${fmtGbp(costWeek)} (${fmtTok(today)} today)</h4>
-      <table class="users-table"><thead><tr><th>Person</th><th>Plan</th><th>Today</th><th>This month</th><th class="hide-sm">7 days</th><th class="hide-sm">Cost (7 days)</th><th class="hide-sm">Requests</th><th></th></tr></thead><tbody>
+      <table class="users-table"><thead><tr><th>Person</th><th>Plan</th><th title="Making revision, against their limit">Making today</th><th title="Making revision, against their limit">Making this month</th><th class="hide-sm">7 days (all)</th><th class="hide-sm">Cost (7 days)</th><th class="hide-sm">Requests</th><th></th></tr></thead><tbody>
       ${list.map(([uid, p]) => { const cap = capOf(uid, p); const pct = cap ? Math.round(p.today / cap * 100) : 0;
         return `<tr><td>${esc(p.name)}${ownLimit(uid) ? ' <span class="badge badge-primary" title="Has a personal limit">Own limit</span>' : ''}</td><td>${/^plus/.test(p.plan || '') ? `<span class="badge badge-warning">${p.plan === 'plus (family)' ? 'Plus (family)' : 'Plus'}</span>` : 'Free'}</td>
         <td${pct >= 100 ? ' style="color:var(--color-danger);font-weight:700;"' : ''}>${fmtTok(p.today)}${cap ? ` <span class="muted">(${pct}% of ${fmtTok(cap)})</span>` : ' <span class="muted">(no limit)</span>'}</td>
@@ -3669,7 +3690,7 @@ async function renderUsageDetail(box, month = londonDay().slice(0, 7)) {
         <table class="users-table"><thead><tr><th>Plus paid or given to</th><th>Used this month</th><th class="hide-sm">Who used it</th></tr></thead><tbody>
         ${fams.map(f => { const pct = capF ? Math.round((f.tokens || 0) / capF * 100) : 0;
           const who = Object.entries(f.members || {}).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${esc(nameOf(id).split(' ')[0])} ${fmtTok(n)}`).join(', ');
-          return `<tr><td>${esc(nameOf(f.family))}</td><td${pct >= 100 ? ' style="color:var(--color-danger);font-weight:700;"' : ''}>${fmtTok(f.tokens || 0)}${capF ? ` <span class="muted">(${pct}%)</span>` : ''}</td><td class="hide-sm">${who}</td></tr>`; }).join('')}
+          return `<tr><td>${esc(nameOf(f.family))}</td><td${pct >= 100 ? ' style="color:var(--color-danger);font-weight:700;"' : ''}>${fmtTok(f.tokens || 0)}${capF ? ` <span class="muted">(${pct}%)</span>` : ''}${f.welcomeEnds > Date.now() && f.welcomeLeft > 0 ? ` <span class="muted">+ ${fmtTok(f.welcomeLeft)} welcome extra left</span>` : ''}</td><td class="hide-sm">${who}</td></tr>`; }).join('')}
         </tbody></table>`);
     }
     // Marked test papers this month (pages per family, free tries, admins)
@@ -3692,14 +3713,15 @@ async function renderUsageDetail(box, month = londonDay().slice(0, 7)) {
 }
 document.getElementById('btn-save-limits').onclick = async () => {
   const num = id => Math.max(0, Math.round(tokNum(document.getElementById(id).value)));
-  const free = num('lim-free'), plus = num('lim-plus'), freeMonth = num('lim-free-month'), plusMonth = num('lim-plus-month'), familyMonth = num('lim-family-month'), plusPriceYear = num('lim-plus-price');
+  const free = num('lim-free'), plus = num('lim-plus'), freeMonth = num('lim-free-month'), plusMonth = num('lim-plus-month'), familyMonth = num('lim-family-month'), learnMonth = num('lim-learn-month'), learnFreeMonth = num('lim-learn-free'), welcome = num('lim-welcome'), plusPriceYear = num('lim-plus-price');
   const freeMarksWeek = Math.max(0, Math.round(Number(document.getElementById('lim-free-marks').value) || 0));
   const paperPagesMonth = Math.max(0, Math.round(Number(document.getElementById('lim-paper-pages').value) || 0));
+  const welcomeDays = Math.max(1, Math.round(Number(document.getElementById('lim-welcome-days').value) || 30));
   const freeHintsWeek = Math.max(0, Math.round(Number(document.getElementById('lim-free-hints').value) || 0));
   try {
     // merge: keep other settings in this document (e.g. the free try of creating with AI)
-    await setDoc(doc(db, 'settings', 'aiLimits'), { free, plus, freeMonth, plusMonth, familyMonth, plusPriceYear, freeMarksWeek, freeHintsWeek, paperPagesMonth, updatedAt: Date.now() }, { merge: true });
-    logEvent('admin.settings', { target: 'AI limits', detail: `Free ${fmtTok(free)} a day / ${fmtTok(freeMonth)} a month, ${freeMarksWeek || 'unlimited'} AI marks a week, ${freeHintsWeek} Show me how tries a week; Plus ${fmtTok(plus)} a day / ${fmtTok(plusMonth)} a month, ${familyMonth ? fmtTok(familyMonth) + ' a month per family' : 'no family limit'}` });
+    await setDoc(doc(db, 'settings', 'aiLimits'), { free, plus, freeMonth, plusMonth, familyMonth, learnMonth, learnFreeMonth, welcome, welcomeDays, plusPriceYear, freeMarksWeek, freeHintsWeek, paperPagesMonth, updatedAt: Date.now() }, { merge: true });
+    logEvent('admin.settings', { target: 'AI limits', detail: `Free ${fmtTok(free)} a day / ${fmtTok(freeMonth)} a month, ${freeMarksWeek || 'unlimited'} AI marks a week, ${freeHintsWeek} Show me how tries a week; Plus ${fmtTok(plus)} a day / ${fmtTok(plusMonth)} a month, ${familyMonth ? fmtTok(familyMonth) + ' a month per family' : 'no family limit'}; learning ${fmtTok(learnMonth)} Plus / ${fmtTok(learnFreeMonth)} free a month; welcome ${fmtTok(welcome)} for ${welcomeDays} days` });
     showToast('Limits saved', 'success'); renderAiLimits();
   } catch (e) { showToast('Could not save: ' + e.message, 'error'); }
 };
@@ -9107,6 +9129,6 @@ window.showToast = function(msg, type='info') {
   c.appendChild(t); setTimeout(() => t.remove(), 3500);
 };
 </script>
-<script src="site.js?v=20261228c"></script>
+<script src="site.js?v=20261228d"></script>
 </body>
 </html>

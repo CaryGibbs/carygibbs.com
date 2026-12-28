@@ -8,16 +8,21 @@
 //       sees who used it), plus free AI marks left this week without Plus
 //   mountAllowanceNote  a small heads-up at the top of the AI tools
 //       (Make notes and questions, Topics from a sheet, Make cards for me), only
-//       once 80% or more of the month is used
+//       once 80% or more of the month, or of today, is used
 // Admins have no limit, so nothing is shown for them.
+// These are the allowances for MAKING revision, so learning (learnTokens: cheat
+// sheets, explanations, marking) and a new family's one-off extra
+// (welcomeTokens) are left out of what's been used. What's left of the extra
+// is on the family's record (welcomeLeft, welcomeEnds).
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261228c';
+import { auth, db } from './firebase-config.js?v=20261228d';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { marksLeft } from './marks.js?v=20261228c';
+import { marksLeft } from './marks.js?v=20261228d';
 
 // Same defaults as the Worker (LIMIT_DEFAULTS)
-const DEFAULTS = { free: 50000, plus: 200000, freeMonth: 150000, plusMonth: 400000, familyMonth: 600000 };
+const DEFAULTS = { free: 50000, plus: 300000, freeMonth: 150000, plusMonth: 400000, familyMonth: 600000 };
+const makingOf = r => Math.max(0, (Number(r?.tokens) || 0) - (Number(r?.learnTokens) || 0) - (Number(r?.welcomeTokens) || 0));
 const TOKENS_PER_TOPIC = 20000;   // notes and 30 questions for one topic
 const NOTE_FROM = 80;              // heads-up in the AI tools from this % used
 
@@ -41,15 +46,19 @@ export async function loadAllowance(uid, profile = null) {
   const familyPlus = profile._familyPlus === true || (!ownPlus(profile) && typeof profile.plusFrom === 'string' && !!profile.plusFrom && profile._familyPlus !== false);
   const plus = ownPlus(profile) || familyPlus;
   const month = londonMonth();
-  const [limSnap, mine] = await Promise.all([
+  const [limSnap, mine, todays] = await Promise.all([
     getDoc(doc(db, 'settings', 'aiLimits')).catch(() => null),
     getDoc(doc(db, 'aiUsageMonth', `${uid}_${month}`)).catch(() => null),
+    getDoc(doc(db, 'aiUsage', `${uid}_${londonDay()}`)).catch(() => null),
   ]);
   const lim = { ...DEFAULTS, ...(limSnap?.exists?.() ? limSnap.data() : {}) };
   const personalCap = Number(profile.aiLimitMonth) > 0 ? Number(profile.aiLimitMonth) : Number(plus ? lim.plusMonth : lim.freeMonth);
-  const used = Number(mine?.exists?.() ? mine.data().tokens : 0) || 0;
+  const used = makingOf(mine?.exists?.() ? mine.data() : null);
+  const dayCap = Number(profile.aiLimit) > 0 ? Number(profile.aiLimit) : Number(plus ? lim.plus : lim.free);
+  const usedToday = makingOf(todays?.exists?.() ? todays.data() : null);
   const out = { plus, familyPlus, payer: plus && !familyPlus, reset: resetText(),
-    me: { used, cap: personalCap, pct: pct(used, personalCap) }, family: null, marks: null };
+    me: { used, cap: personalCap, pct: pct(used, personalCap) },
+    day: { used: usedToday, cap: dayCap, pct: pct(usedToday, dayCap) }, welcome: 0, family: null, marks: null };
   // The family's shared pot (Plus, unless the person has their own monthly limit)
   const famCap = Number(lim.familyMonth) || 0;
   if (plus && famCap > 0 && !(Number(profile.aiLimitMonth) > 0)) {
@@ -57,18 +66,22 @@ export async function loadAllowance(uid, profile = null) {
     const fam = await getDoc(doc(db, 'aiUsageFamily', `${key}_${month}`)).catch(() => null);
     const d = fam?.exists?.() ? fam.data() : {};
     out.family = { used: Number(d.tokens) || 0, cap: famCap, pct: pct(Number(d.tokens) || 0, famCap), members: d.members || {} };
+    if (Number(d.welcomeEnds) > Date.now()) out.welcome = Math.max(0, Number(d.welcomeLeft) || 0);
   }
   if (!plus) {
     const m = await marksLeft(uid).catch(() => null);
     if (m && m.cap) out.marks = m;
   }
-  // The tighter of the two decides what's really left
+  // The tightest of the month, the family's pot and today decides what's really left, plus a new family's extra
   const left = Math.min(personalCap - used, out.family ? out.family.cap - out.family.used : Infinity);
+  const leftToday = dayCap > 0 ? dayCap - usedToday : Infinity;
   out.pctUsed = Math.max(out.me.pct, out.family ? out.family.pct : 0);
-  out.topicsLeft = Math.max(0, Math.floor(left / TOKENS_PER_TOPIC));
+  out.topicsLeft = Math.max(0, Math.floor((Math.max(0, left) + out.welcome) / TOKENS_PER_TOPIC));
+  out.topicsToday = Math.max(0, Math.floor((Math.max(0, Math.min(left, leftToday)) + out.welcome) / TOKENS_PER_TOPIC));
   return out;
 }
 
+const topics = n => `${n} more topic${n === 1 ? '' : 's'}`;
 const bar = (p, label, sub = '') => `<div class="aia-row">
     <div class="aia-top"><span>${label}</span><strong>${p}% used</strong></div>
     <div class="aia-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-label="${esc(label.replace(/<[^>]+>/g, ''))}"><div class="aia-fill${p >= 100 ? ' full' : p >= NOTE_FROM ? ' high' : ''}" style="width:${Math.max(p, 2)}%"></div></div>
@@ -91,25 +104,43 @@ export function allowanceHtml(a, { uid = '', names = {} } = {}) {
   } else {
     rows.push(bar(a.me.pct, 'Used this month'));
   }
+  if (a.day.pct >= 50) rows.push(bar(a.day.pct, 'Used today <small>(starts again at midnight)</small>'));
   if (a.marks) rows.push(`<div class="aia-sub" style="margin-top:6px">Free marks this week: <strong>${a.marks.left} of ${a.marks.cap} left</strong> (starts again on Monday)${a.plus ? '' : '. <a href="plus.html">Plus</a> makes marking unlimited.'}</div>`);
-  const tail = a.pctUsed >= 100 ? `It's all used. It starts again on ${esc(a.reset)}.`
-    : a.pctUsed >= NOTE_FROM ? `Starts again on ${esc(a.reset)}. Enough left for about ${a.topicsLeft} more topic${a.topicsLeft === 1 ? '' : 's'} made for you.`
+  const learn = ' This is for making revision: cheat sheets, explanations and marking have their own allowance.';
+  const tail = a.welcome > 0 && a.pctUsed >= NOTE_FROM ? `As you're new to Plus there's some extra for your first month: enough for about ${topics(a.topicsLeft)}. Then it starts again on ${esc(a.reset)}.`
+    : a.pctUsed >= 100 ? `It's all used. It starts again on ${esc(a.reset)}.`
+    : a.pctUsed >= NOTE_FROM ? `Starts again on ${esc(a.reset)}. Enough left for about ${topics(a.topicsLeft)}.`
     : `Starts again on ${esc(a.reset)}. Normal revision rarely gets near it.`;
-  return `<div class="aia">${rows.join('')}<p class="aia-sub">${tail}</p></div>`;
+  return `<div class="aia">${rows.join('')}<p class="aia-sub">${tail}${learn}</p></div>`;
+}
+
+// What the heads-up says, or '' when there's plenty left. Goes by whichever runs out first: today or the month.
+export function noteText(a) {
+  const today = a.day.pct >= NOTE_FROM && a.pctUsed < 100 && a.topicsToday <= a.topicsLeft;
+  if (!today && a.pctUsed < NOTE_FROM) return '';
+  const shared = !today && a.family && a.family.pct >= a.me.pct ? ' (shared by your family)' : '';
+  const p = today ? a.day.pct : a.pctUsed, which = today ? "today's" : "this month's";
+  const when = today ? 'It starts again at midnight.' : `It starts again on ${esc(a.reset)}.`;
+  const still = ' Cheat sheets, explanations and marking carry on as normal.';
+  if (a.welcome > 0 && a.topicsToday > 0) return `You've used ${p}% of ${which} allowance${shared}. As you're new to Plus there's some extra for your first month, so you can make about ${topics(a.topicsToday)} now.`;
+  if (p >= 100) return `${which[0].toUpperCase() + which.slice(1)} allowance${shared} is used up. ${when}${still}`;
+  return `You've used ${p}% of ${which} allowance${shared}: enough for about ${topics(a.topicsToday)}. ${when}`;
 }
 
 // The heads-up at the top of an AI tool: el is where it goes (filled or left empty)
 export async function mountAllowanceNote(el) {
   if (!el) return;
   try {
-    const uid = auth.currentUser?.uid;
+    // (in practice mode the allowance used is the adult's own)
+    const uid = auth.currentUser?.realUid || auth.currentUser?.uid;
     if (!uid || sessionStorage.getItem('clasp_viewAs')) return;
     const a = await loadAllowance(uid);
-    if (!a || a.pctUsed < NOTE_FROM || !el.isConnected) return;
+    if (!a || !el.isConnected) return;
+    const text = noteText(a);
+    if (!text) return;
     addCss();
-    el.innerHTML = `<div class="aia-note${a.pctUsed >= 100 ? ' full' : ''}">⚡ ${a.pctUsed >= 100
-      ? `This month's allowance${a.family ? ' (shared by your family)' : ''} is used up. It starts again on ${esc(a.reset)}.`
-      : `You've used ${a.pctUsed}% of this month's allowance${a.family ? ' (shared by your family)' : ''}: enough for about ${a.topicsLeft} more topic${a.topicsLeft === 1 ? '' : 's'}. It starts again on ${esc(a.reset)}.`}</div>`;
+    const full = a.topicsToday < 1;
+    el.innerHTML = `<div class="aia-note${full ? ' full' : ''}">${text}</div>`;
   } catch (e) { /* the note is optional */ }
 }
 
