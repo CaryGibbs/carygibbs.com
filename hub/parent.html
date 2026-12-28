@@ -564,7 +564,7 @@
       <div id="manage-pauses" style="margin-top:4px"></div>
       <label class="check-row" style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-weight:600;font-size:0.9rem;cursor:pointer;">
         <input type="checkbox" id="manage-reminders" style="margin-top:3px;">
-        <span>Allow reminders on their phone<br><span class="form-hint" style="font-weight:400;">At most one a day: 4:30pm if reviews are waiting, or 7pm if they need to revise that day to hit their weekly goal. They still choose to turn them on, in their Profile.</span></span>
+        <span>Allow reminders on their phone<br><span class="form-hint" style="font-weight:400;">At most one a day: a nudge from you, or a reminder at 4:30pm if reviews are waiting or 7pm if they need to revise that day to hit their weekly goal. They still choose to turn them on, in their Profile.</span></span>
       </label>
       </div>
       <div class="form-group plan-edit">
@@ -677,6 +677,11 @@
       <button class="modal-close" onclick="closeModal('modal-notify')" aria-label="Close"><i data-icon="x"></i></button>
     </div>
     <p id="notify-intro" style="font-size:0.88rem;color:var(--color-text-muted);margin-bottom:var(--space-md);"></p>
+    <div class="nudge-phone" id="notify-phone" hidden>
+      <i data-icon="bell"></i>
+      <div><strong>Want it on their phone too?</strong><span id="notify-phone-text"></span></div>
+      <button type="button" class="btn btn-secondary" id="notify-phone-btn">Allow reminders</button>
+    </div>
     <div class="nudge-presets" id="notify-presets"></div>
     <div class="form-group">
       <label for="notify-message">Or in your own words</label>
@@ -695,6 +700,12 @@
   </div>
 </div>
 <style>
+  .nudge-phone { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; margin: 0 0 var(--space-md); padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-2); font-size: 0.86rem; line-height: 1.4; }
+  .nudge-phone[hidden] { display: none; }
+  .nudge-phone .icon { width: 20px; height: 20px; color: var(--color-primary); flex-shrink: 0; }
+  .nudge-phone > div { flex: 1 1 200px; min-width: 0; }
+  .nudge-phone span { display: block; color: var(--color-text-muted); }
+  .nudge-phone .btn { padding: 7px 14px; font-size: 0.84rem; min-height: 0; }
   .nudge-presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 var(--space-md); }
   .nudge-presets button { border: 1px solid var(--color-border, #d5e0e3); background: var(--color-surface, #fff); color: var(--color-text); border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 0.85rem; cursor: pointer; text-align: left; }
   .nudge-presets button.on { border-color: var(--color-primary); background: var(--color-primary-glow); font-weight: 600; }
@@ -882,6 +893,7 @@ window.openManageAt = (uid, where) => {
   window._openManageModal(uid, where === 'exams' ? 'exams' : where);
 };
 let pendingAddExam = false;
+let pendingReminders = false;   // from Send a nudge: show the "Allow reminders" tick box
 /* ── Manage student: tabs, and a check before closing with unsaved changes ── */
 const MTABS = ['packs', 'goals', 'exams', 'account', 'family'];
 let manageDirty = false;
@@ -2221,6 +2233,10 @@ function mountManageInline(uid, section) {
   if (manageFor !== uid) { fillManage(uid, section || 'packs'); manageFor = uid; }
   else if (section) showManageTab(section);
   if (pendingAddExam) { pendingAddExam = false; showManageTab('exams'); setTimeout(() => { document.getElementById('btn-add-exam')?.click(); manageDirty = false; }, 60); }
+  if (pendingReminders) {
+    pendingReminders = false; showManageTab('goals');
+    setTimeout(() => { const cb = document.getElementById('manage-reminders'); cb.closest('label').scrollIntoView({ block: 'center' }); cb.focus({ preventScroll: true }); }, 350);
+  }
 }
 // Cancel on the page: put back what's saved
 window._cancelManage = () => {
@@ -2457,7 +2473,16 @@ window._openNotifyModal = function(uid) {
   const first = (child.name || 'them').split(' ')[0];
   document.getElementById('notify-title').textContent = `Send ${first} a nudge`;
   const phone = child.remindersAllowed === true || child.ageBand === '16+';
-  document.getElementById('notify-intro').textContent = `Pick one or write your own. It shows on ${first}'s Home page next time they open Lobe Limpet${phone ? ', and on their phone if they\'ve turned reminders on (held until after school on weekdays, and never after 9pm)' : ''}. One nudge a day.`;
+  document.getElementById('notify-intro').textContent = `Pick one or write your own. It shows on ${first}'s Home page next time they open Lobe Limpet${phone ? ', and on their phone if they\'ve turned reminders on in their Profile (usually after school on weekdays, and never after 9pm)' : ''}. One nudge a day.`;
+  // Phone reminders not allowed yet: say so, with the way to the tick box
+  document.getElementById('notify-phone').hidden = phone;
+  document.getElementById('notify-phone-text').textContent = `Allow reminders in ${first}'s Settings, then they turn them on in their Profile on their phone.`;
+  document.getElementById('notify-phone-btn').onclick = () => {
+    if (document.getElementById('notify-message').value.trim() && !confirm("Your nudge hasn't been sent. Go to Settings anyway?")) return;
+    window._closeModal('modal-notify');
+    pendingReminders = true;
+    window._openManageModal(uid, 'goals');
+  };
   document.getElementById('notify-message').value = '';
   document.getElementById('notify-preview').style.display = 'none';
   document.getElementById('notify-error').classList.remove('visible');
@@ -2501,7 +2526,7 @@ window._sendNotification = async function() {
     const r = await workerAction('sendNudge', { studentId: uid, message: msg });
     child.notification = { message: msg, from: 'parent', kind: 'nudge', sentAt: Date.now(), read: false };
     document.getElementById('modal-notify').classList.remove('open');
-    showToast(r.delivery === 'phone' ? `Sent to ${first}'s Home page and phone` : r.delivery === 'later' ? `Sent. It's on ${first}'s Home page now, and goes to their phone after school` : `Sent. ${first} will see it next time they open Lobe Limpet`, 'success');
+    showToast(r.delivery === 'phone' ? `Sent to ${first}'s Home page and phone` : r.delivery === 'later' ? `Sent. It's on ${first}'s Home page now, and goes to their phone after school` : `Sent. ${first} will see it next time they open Lobe Limpet${r.noDevice ? ". For their phone too, they need to turn on reminders in their Profile" : ''}`, 'success');
   } catch(e) { showErr('notify-error', e.message); }
   finally { btn.classList.remove('loading'); }
 };

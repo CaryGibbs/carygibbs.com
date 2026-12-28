@@ -4781,7 +4781,8 @@ async function studentReminders(env, { force = '' } = {}) {
        reminder that day, and no push if a reminder already went
      - not after 9pm or before 7am (hub only), and not in school hours
        (8:30am to 3:30pm on weekdays): then it waits for the 3:30pm
-       reminders run (Cron Trigger "0,30 15-19 * * *"), unless the
+       reminders run (Cron Trigger "0,30 15-19 * * *"; not over Christmas
+       or in early August, when schools are closed), unless the
        student has seen it in the app by then
    ============================================================ */
 const NUDGE_MAX = 200;
@@ -4790,11 +4791,19 @@ function londonClock(d = new Date()) {
   const get = t => p.find(x => x.type === t)?.value || '';
   return { weekday: get('weekday'), hm: Number(get('hour')) * 100 + Number(get('minute')) };
 }
+// Weekdays when schools are closed everywhere in the UK: no need to wait for
+// the end of the school day. Kept narrow on purpose, as other holidays differ
+// by area: Scotland goes back from about 11 August, and some English schools
+// finish in the last week of July.
+function schoolsOut(d = new Date()) {
+  const md = Number(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d).slice(5).replace('-', ''));
+  return md >= 1224 || md === 101 || (md >= 801 && md <= 809);
+}
 // '' (fine to send now), 'school' (hold until after school) or 'night' (hub only)
 function nudgeQuiet(d = new Date()) {
   const { weekday, hm } = londonClock(d);
   if (hm >= 2100 || hm < 700) return 'night';
-  if (!['Sat', 'Sun'].includes(weekday) && hm >= 830 && hm < 1530) return 'school';
+  if (!['Sat', 'Sun'].includes(weekday) && hm >= 830 && hm < 1530 && !schoolsOut(d)) return 'school';
   return '';
 }
 const nudgePush = message => ({ title: 'Message from your parent', body: message, url: 'hub.html', tag: 'nudge' });
@@ -4820,7 +4829,8 @@ async function sendNudge(env, user, body) {
     updateMask: { fieldPaths: ['notification'] } }]);
   // On their phone too?
   let delivery = 'app';
-  if (remindersOn(st) && (await pushSubs(tok, sid)).length) {
+  const allowed = remindersOn(st), devices = allowed ? (await pushSubs(tok, sid)).length : 0;
+  if (devices) {
     const pushedToday = (await fsExisting(tok, [`pushSent/${sid}_${today}`])).size > 0;
     const quiet = nudgeQuiet(now);
     if (!pushedToday && !quiet) {
@@ -4837,7 +4847,8 @@ async function sendNudge(env, user, body) {
   await fsCommit(tok, [{ update: { name: `${DOCS}/nudges/${sid}_${today}`, fields: { expireAt: tsv(new Date(Date.now() + 30 * 86400000)), delivery: { stringValue: delivery } } },
     updateMask: { fieldPaths: ['expireAt', 'delivery'] } }]).catch(() => {});
   await workerLog(tok, user.uid, me, 'student.nudge', `Nudge sent (${{ phone: 'Home page and phone', later: 'Home page now, phone after school', app: 'Home page' }[delivery]}), ${message.length} characters`, { name: st.name || first, id: sid });
-  return { ok: true, delivery };
+  // noDevice: allowed, but the student hasn't turned reminders on yet (the app says so)
+  return { ok: true, delivery, noDevice: allowed && !devices };
 }
 
 /* ── Friends (hub/friends.js): parents are told when a friendship starts ──
