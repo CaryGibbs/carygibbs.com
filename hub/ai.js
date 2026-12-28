@@ -6,7 +6,7 @@
 // app has always used, so nothing breaks.
 // ============================================================
 
-import { db, auth } from './firebase-config.js?v=20261228b';
+import { db, auth } from './firebase-config.js?v=20261228c';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 export const PROXY_URL = 'https://curly-recipe-8b84.clasp-hub-app.workers.dev';
@@ -80,8 +80,8 @@ export async function askClaude(task, prompt, maxTokens = 1500, { model, noFallb
   });
   try { return await send(chosen); }
   catch (e) {
-    // Not allowed, not signed in, too big or AI paused (out of credit): another model won't help
-    if (chosen === FALLBACK_MODEL || noFallback || [401, 402, 403, 413].includes(e.status) || e.code === 'ai_paused') throw e;
+    // Not allowed, not signed in, too big, allowance used up or AI paused (out of credit): another model won't help
+    if (chosen === FALLBACK_MODEL || noFallback || [401, 402, 403, 413, 429].includes(e.status) || e.code === 'ai_paused') throw e;
     console.warn(`Model ${chosen} failed (${e.message}); retrying with ${FALLBACK_MODEL}`);
     return send(FALLBACK_MODEL);
   }

@@ -17,14 +17,14 @@
 //                               they've done (nothing extra is saved)
 // ============================================================
 
-import { setLobeyFallback, lobeyImg } from './lobey.js?v=20261228b';
-import { weekInfo, minsText } from './weekly.js?v=20261228b';
-import { getLevelInfo, studyEntries } from './gamification.js?v=20261228b';
-import { nextExam, isoDay, daysBetween } from './plan.js?v=20261228b';
-import { topicMastery } from './topic-mastery.js?v=20261228b';
+import { setLobeyFallback, lobeyImg } from './lobey.js?v=20261228c';
+import { weekInfo, minsText } from './weekly.js?v=20261228c';
+import { getLevelInfo, studyEntries } from './gamification.js?v=20261228c';
+import { nextExam, isoDay, daysBetween } from './plan.js?v=20261228c';
+import { topicMastery } from './topic-mastery.js?v=20261228c';
 
-import { autoLook, defaultTheme } from './look-of.js?v=20261228b';
-import { subjectColour, subjectIcon, addCss as addSubjectIconCss } from './subject-icon.js?v=20261228b';
+import { autoLook, defaultTheme } from './look-of.js?v=20261228c';
+import { subjectColour, subjectIcon, addCss as addSubjectIconCss } from './subject-icon.js?v=20261228c';
 export { autoLook, subjectColour };
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

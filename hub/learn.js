@@ -6,13 +6,13 @@
 // with the topic so it loads instantly for everyone afterwards.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261228b';
-import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261228b';
-import { awardXp, badgeById } from './gamification.js?v=20261228b';
-import { askClaude, jsonOf } from './ai.js?v=20261228b';
-import { showBadgePops } from './badge-pop.js?v=20261228b';
-import { studentFor } from './level-of.js?v=20261228b';
-import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261228b';
+import { db } from './firebase-config.js?v=20261228c';
+import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261228c';
+import { awardXp, badgeById } from './gamification.js?v=20261228c';
+import { askClaude, jsonOf } from './ai.js?v=20261228c';
+import { showBadgePops } from './badge-pop.js?v=20261228c';
+import { studentFor } from './level-of.js?v=20261228c';
+import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261228c';
 import { doc, getDoc, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 
@@ -152,9 +152,11 @@ async function showCurrent() {
     wireNote(topic, p, id);
   } catch (e) {
     if (showCurrent.token !== token) return;
+    const why = whyNot(e, 'explanations', "Couldn't load more detail just now.");
     document.getElementById('learn-more').innerHTML =
-      `<div class="learn-error"><i data-icon="circle-alert"></i> Couldn't load more detail just now. <button class="btn btn-ghost" id="learn-retry">Try again</button></div>`;
-    document.getElementById('learn-retry').onclick = showCurrent;
+      `<div class="learn-error"><i data-icon="${why.icon}"></i> <span>${esc(why.text)}</span>${why.retry ? ' <button class="btn btn-ghost" id="learn-retry">Try again</button>' : ''}</div>`;
+    const again = document.getElementById('learn-retry');
+    if (again) again.onclick = showCurrent;
   }
 }
 
@@ -204,7 +206,10 @@ Write a short lesson on this one point. Use British English and plain, encouragi
 
 Respond ONLY with a JSON object, no markdown, in exactly this shape:
 {"simple":"2 to 3 sentences explaining it simply","keyFacts":["3 to 5 short facts worth remembering"],"example":"one concrete example or well-known case study, 1 to 2 sentences","mistake":"one common misconception and the correct idea, 1 sentence","examTip":"how this tends to come up in exams and what to include, 1 to 2 sentences","check":{"question":"one quick question to test understanding","answer":"the answer in 1 sentence"}}`;
-  const note = await askAi(prompt, 1400);
+  const { data: note, whole } = await askAi(prompt, 1400);
+  if (!note?.simple) throw new Error('The explanation came back unfinished');
+  // Cut off part-way: show what there is, but don't keep it for everyone
+  if (!whole || !note.check?.question) return note;
   note.term = p.term; note.createdAt = Date.now();
   setDoc(ref, note).catch(() => {});               // save for next time
   return note;
@@ -287,8 +292,12 @@ async function recordCheatSheet(topic) {
 }
 
 /* ── Cheat sheets ────────────────────────────────────────── */
+// The box has the class cs-none until there's a sheet to read (learn.css
+// then hides "Read it through? Now test yourself" below it).
 export async function renderCheatSheet(container, topic, { force = false } = {}) {
+  container.classList.add('cs-none');
   container.innerHTML = `<div class="cs-loading"><div class="spinner" style="width:28px;height:28px;"></div><p>${force ? 'Rewriting' : 'Preparing'} the cheat sheet for <strong>${esc(topic.name)}</strong>…</p><small>The first time takes about 20 seconds. After that it's instant.</small></div>`;
+  let unfinished = false;
   try {
     let sheet = !force && topic.cheatSheet && topic.cheatSheet.sections ? topic.cheatSheet : null;
     if (!sheet) {
@@ -297,17 +306,25 @@ export async function renderCheatSheet(container, topic, { force = false } = {})
       if (!force && saved?.sections) sheet = saved;
     }
     if (!sheet) {
-      sheet = await makeCheatSheet(topic);
-      topic.cheatSheet = sheet;
-      updateDoc(doc(db, topicPath(topic)), { cheatSheet: sheet }).catch(() => {});
+      const made = await makeCheatSheet(topic);
+      sheet = made.sheet;
+      // Only a finished sheet is saved: it's shared with everyone using the pack
+      if (made.whole) {
+        topic.cheatSheet = sheet;
+        updateDoc(doc(db, topicPath(topic)), { cheatSheet: sheet }).catch(() => {});
+      } else unfinished = true;
     }
-    container.innerHTML = cheatSheetHtml(topic, sheet);
+    container.innerHTML = (unfinished ? `<div class="cs-unfinished no-print"><i data-icon="circle-alert"></i> <span>This sheet stopped before the end, so we haven't saved it.</span> <button class="btn btn-secondary" data-cs-retry>Make it again</button></div>` : '')
+      + cheatSheetHtml(topic, sheet);
+    container.classList.remove('cs-none');
+    container.querySelector('[data-cs-retry]')?.addEventListener('click', () => renderCheatSheet(container, topic, { force }));
     recordCheatSheet(topic);
     container.querySelector('[data-cs-print]')?.addEventListener('click', () => printSheet(container));
     container.querySelector('[data-cs-regen]')?.addEventListener('click', () => renderCheatSheet(container, topic, { force: true }));
   } catch (e) {
-    container.innerHTML = `<div class="cs-loading"><i data-icon="circle-alert"></i><p>Couldn't make the cheat sheet just now.</p><button class="btn btn-secondary" data-cs-retry>Try again</button></div>`;
-    container.querySelector('[data-cs-retry]').onclick = () => renderCheatSheet(container, topic);
+    const why = whyNot(e, 'cheat sheets', "Couldn't make the cheat sheet just now.");
+    container.innerHTML = `<div class="cs-loading"><i data-icon="${why.icon}"></i><p class="cs-why">${esc(why.text)}</p>${why.retry ? '<button class="btn btn-secondary" data-cs-retry>Try again</button>' : ''}</div>`;
+    container.querySelector('[data-cs-retry]')?.addEventListener('click', () => renderCheatSheet(container, topic));
   }
 }
 
@@ -338,9 +355,12 @@ Make a concise, accurate cheat sheet using only ${ctx.level || 'GCSE'}-level con
 Respond ONLY with a JSON object, no markdown, in exactly this shape:
 {"summary":"the big idea of the topic in 1 to 2 sentences","sections":[{"heading":"section name","points":["short must-know fact"]}],"keyTerms":[{"term":"word","definition":"short definition"}],"remember":["1 to 3 memory aids or must-remember lines"],"examTips":["2 to 4 exam tips"],"mistakes":["2 to 3 common mistakes to avoid"]}
 Use 2 to 5 sections with 3 to 6 points each, and 4 to 10 key terms.`;
-  const sheet = await askAi(prompt, 3000);
+  const { data: sheet, whole } = await askAi(prompt, 4000);   // (4000 is the most the Worker allows for this)
+  const some = a => Array.isArray(a) && a.length > 0;
+  if (!some(sheet?.sections)) throw new Error('The cheat sheet came back unfinished');
   sheet.createdAt = Date.now();
-  return sheet;
+  // Finished = not cut off, and the parts asked for last are there
+  return { sheet, whole: whole && some(sheet.keyTerms) && some(sheet.examTips) && some(sheet.mistakes) };
 }
 
 // Printed sheets say whose they are and when: "Abi · 7 Dec 2026" (students only)
@@ -449,8 +469,35 @@ function printSheet(container) {
 }
 
 /* ── AI helper ───────────────────────────────────────────── */
+// whole: false when the reply hit its length limit (jsonOf keeps what
+// arrived, so the end is missing)
 async function askAi(prompt, maxTokens) {
-  return jsonOf(await askClaude('learning', prompt, maxTokens));
+  const reply = await askClaude('learning', prompt, maxTokens);
+  return { data: jsonOf(reply), whole: reply.stop_reason !== 'max_tokens' };
+}
+
+/* What to say when something couldn't be made, and whether trying again can
+   help. what: "cheat sheets" / "explanations". In practice mode (View as) the
+   allowance used is the adult's own, so the message says so. */
+function whyNot(e, what, fallback) {
+  if (e?.status === 429 && /allowance/i.test(e.message || '')) {
+    const month = /month/i.test(e.message);
+    const from = month ? `on ${(e.message.match(/starts again on (\d{1,2} [A-Z][a-z]+)/) || [])[1] || 'the 1st'}` : 'at midnight';
+    const period = month ? "this month's" : "today's";
+    const practice = !!window.LL_PRACTICE?.studentUid;
+    const family = /shared by everyone/i.test(e.message);
+    const first = String(ctx?.profile?.name || '').trim().split(/\s+/)[0] || 'your student';
+    const adult = practice || !isStudent(ctx?.profile);
+    let text;
+    if (family) text = `Your family has used ${period} allowance, so new ${what} start again ${from}.`;
+    else if (practice) text = `You've used ${period} allowance, so new ${what} start again ${from}. View as uses your allowance, not ${first}'s, so ${first} may still be able to open this one.`;
+    else text = `${adult ? '' : "You've been busy! "}You've used ${period} allowance, so new ${what} start again ${from}.`;
+    return { icon: 'clock', retry: false, text: `${text} Anything already made still works, and so do quizzes.` };
+  }
+  if (e?.code === 'ai_paused') return { icon: 'clock', retry: false, text: `New ${what} are paused for a moment. We've been told and are sorting it, so please come back a bit later.` };
+  if (e?.code === 'ai_busy') return { icon: 'circle-alert', retry: true, text: 'Lobe Limpet is very busy right now. Please wait a minute and try again.' };
+  if (e?.status === 401) return { icon: 'circle-alert', retry: false, text: 'Please sign out and back in, then open this again.' };
+  return { icon: 'circle-alert', retry: true, text: fallback };
 }
 
 /* Admin: clear saved content for a topic so it is rewritten next time */

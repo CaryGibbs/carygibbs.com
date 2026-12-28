@@ -64,6 +64,9 @@ body.learn-open .learn-scrim { opacity: 1; pointer-events: auto; }
 .cs-topic-pick button.on { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }
 .cs-loading { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 60px 20px; color: var(--color-text-muted); }
 .cs-loading small { opacity: .8; }
+.cs-why { max-width: 46ch; line-height: 1.5; }
+.cs-none ~ .cs-next { display: none !important; }
+.cs-unfinished { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin: 0 auto 12px; font-size: 0.9rem; color: var(--color-text-muted); }
 .cheatsheet { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 28px; }
 .cs-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; border-bottom: 2px solid var(--color-primary); padding-bottom: 16px; margin-bottom: 18px; }
 .cs-kicker { font-family: var(--font-ui); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-primary); }
