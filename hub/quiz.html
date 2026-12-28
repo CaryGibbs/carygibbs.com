@@ -2,21 +2,21 @@
 <html lang="en" data-theme="light">
 <head>
   <script>try { var t = localStorage.getItem('ll-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
-  <script src="dev-flag.js?v=20261228a"></script>
-  <script src="emoji-icons.js?v=20261228a"></script>
+  <script src="dev-flag.js?v=20261228b"></script>
+  <script src="emoji-icons.js?v=20261228b"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261228a">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261228a">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261228a">
-  <link rel="manifest" href="manifest.webmanifest?v=20261228a">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261228b">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261228b">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261228b">
+  <link rel="manifest" href="manifest.webmanifest?v=20261228b">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261228a">
-  <script src="icons.js?v=20261228a"></script>
-  <script src="help-sheet.js?v=20261228a" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261228b">
+  <script src="icons.js?v=20261228b"></script>
+  <script src="help-sheet.js?v=20261228b" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -197,6 +197,29 @@
     .exam-pick ul { padding-left: 1.2em; line-height: 1.6; font-size: 0.92rem; color: var(--color-text); margin: var(--space-sm) 0 var(--space-md); }
     .exam-pick li { margin-bottom: 4px; }
     .paper-clock { cursor: pointer; }
+    /* Exams and timed papers: all questions, flag for later, and the check screen */
+    .paper-tools { display: flex; justify-content: space-between; gap: var(--space-sm); margin: var(--space-md) 0; }
+    .paper-tools[hidden] { display: none; }
+    .paper-tools button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text); font: inherit; font-family: var(--font-ui); font-weight: 700; font-size: 0.86rem; cursor: pointer; }
+    .paper-tools button:hover { border-color: var(--color-primary); }
+    .paper-tools svg { width: 15px; height: 15px; }
+    .paper-tools [aria-pressed="true"] { border-color: var(--color-warning, #f59f00); background: color-mix(in srgb, var(--color-warning, #f59f00) 16%, var(--color-surface)); }
+    #btn-back { margin-right: auto; }
+    .check-screen { padding-top: var(--space-lg); }
+    .check-screen h2:focus { outline: none; }
+    .check-screen h2 { font-family: var(--font-heading); text-align: center; margin-bottom: 6px; }
+    .check-screen .chk-lead { text-align: center; color: var(--color-text-muted); line-height: 1.5; margin-bottom: 4px; }
+    .check-screen .chk-sum { text-align: center; font-family: var(--font-ui); font-weight: 700; margin-bottom: var(--space-md); }
+    .chk-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--space-lg); }
+    .chk-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-button); background: var(--color-surface); color: var(--color-text); font: inherit; text-align: left; cursor: pointer; }
+    .chk-row:hover { border-color: var(--color-primary); }
+    .chk-n { flex: none; min-width: 1.6em; font-family: var(--font-ui); font-weight: 800; }
+    .chk-q { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; }
+    .chk-tag { flex: none; font-family: var(--font-ui); font-weight: 700; font-size: 0.76rem; padding: 3px 10px; border-radius: var(--radius-pill); background: var(--color-surface-2); color: var(--color-text); }
+    .chk-tag.todo { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-text-muted); }
+    .chk-tag.flag { background: color-mix(in srgb, var(--color-warning, #f59f00) 24%, var(--color-surface)); }
+    .chk-foot { text-align: center; }
+    .chk-foot p { font-size: 0.85rem; color: var(--color-text-muted); margin-top: 8px; }
     /* Exam results: marks by topic */
     .exam-topics { text-align: left; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: var(--space-md) var(--space-lg); margin-bottom: var(--space-lg); }
     .exam-topics h3 { font-family: var(--font-ui); font-size: 0.95rem; font-weight: 800; margin-bottom: 4px; }
@@ -300,6 +323,8 @@
     .tf-btn.correct  { border-color: var(--color-success); background: rgba(107,203,119,0.12); }
     .tf-btn.wrong    { border-color: var(--color-danger);  background: rgba(255,107,107,0.12); }
     .tf-btn.selected { border-color: var(--color-primary); background: var(--color-primary-glow); }
+    /* Picked in an exam: the same look for True and False, so it never reads as right or wrong */
+    .paper-tools:not([hidden]) ~ #input-tf .tf-btn.selected, .paper-tools:not([hidden]) ~ #input-tf .tf-btn.selected:hover { border-color: var(--color-primary); background: var(--color-primary-glow); box-shadow: 0 0 0 2px var(--color-primary); }
     .tf-btn:disabled { cursor: default; transform: none; }
 
     /* ── Fill blank ──────────────────────────────────────── */
@@ -529,7 +554,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261228a">
+  <link rel="stylesheet" href="ui.css?v=20261228b">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -611,6 +636,11 @@
 
   <!-- Question -->
   <div class="screen" id="screen-question">
+    <!-- Exams and timed papers only -->
+    <div class="paper-tools" id="paper-tools" hidden>
+      <button type="button" id="btn-all-q"><i data-icon="list-checks"></i> All questions</button>
+      <button type="button" id="btn-flag" aria-pressed="false"><i data-icon="bookmark"></i> <span id="flag-label">Flag for later</span></button>
+    </div>
     <div class="q-header">
       <div class="q-number">
         Question <span id="q-num">1</span> of <span id="q-total">10</span>
@@ -649,7 +679,7 @@
     <!-- Match pairs -->
     <div id="input-match" class="q-input" style="display:none;">
       <div class="match-wrap">
-        <p style="font-size:0.88rem;color:var(--color-text-muted);margin-bottom:var(--space-md);">Tap an item on the left, then its match on the right. You can change any pair (tap it again) until you press Check answer.</p>
+        <p style="font-size:0.88rem;color:var(--color-text-muted);margin-bottom:var(--space-md);">Tap an item on the left, then its match on the right. You can change any pair (tap it again) until you press <span id="match-until">Check answer</span>.</p>
         <div class="match-cols">
           <div>
             <div class="match-col-label">Terms</div>
@@ -734,9 +764,24 @@
     </div>
 
     <div class="q-footer">
+      <button class="btn btn-secondary" id="btn-back" style="display:none;" type="button">← Back</button>
       <button class="btn btn-ghost" id="btn-skip" style="display:none;" type="button">Skip</button>
       <button class="btn btn-primary btn-next" id="btn-submit" onclick="submitAnswer()">Check answer</button>
       <button class="btn btn-primary btn-next" id="btn-next" style="display:none;" onclick="nextQuestion()">Next →</button>
+    </div>
+  </div>
+
+  <!-- Exams and timed papers: look back over every answer before finishing -->
+  <div class="screen" id="screen-check">
+    <div class="check-screen">
+      <h2 id="chk-title" tabindex="-1">Check your answers</h2>
+      <p class="chk-lead" id="chk-time"></p>
+      <p class="chk-sum" id="chk-sum"></p>
+      <div class="chk-list" id="chk-list"></div>
+      <div class="chk-foot">
+        <button type="button" class="btn btn-primary" id="chk-finish">Finish the exam</button>
+        <p>You can't change your answers after you finish.</p>
+      </div>
     </div>
   </div>
 
@@ -822,28 +867,28 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261228a';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261228a';
-import { marksLeft, marksLeftText } from './marks.js?v=20261228a';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261228a';
-import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261228a';
-import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261228a';
-import { showPlusUpsell } from './plus.js?v=20261228a';
-import { askClaude, jsonOf, workerAction } from './ai.js?v=20261228a';
-import { awardXp, getLevelInfo, LEVELS, badgeById } from './gamification.js?v=20261228a';
-import { logEvent } from './log.js?v=20261228a';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261228a';
-import { showBadgePops } from './badge-pop.js?v=20261228a';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261228a';
-import { inOrder } from './order.js?v=20261228a';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261228a';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261228a';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261228a';
-import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261228a';
-import { picHtml } from './pics.js?v=20261228a';
-import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261228a';
-import { hintable, fetchHints, stepsHtml, hintTriesText, HINT_CSS, FREE_HINTS_DEFAULT } from './hints.js?v=20261228a';
-import { quizKindOf, kindBarHtml, KINDS } from './kinds.js?v=20261228a';
+import { auth, db } from './firebase-config.js?v=20261228b';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261228b';
+import { marksLeft, marksLeftText } from './marks.js?v=20261228b';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261228b';
+import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261228b';
+import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261228b';
+import { showPlusUpsell } from './plus.js?v=20261228b';
+import { askClaude, jsonOf, workerAction } from './ai.js?v=20261228b';
+import { awardXp, getLevelInfo, LEVELS, badgeById } from './gamification.js?v=20261228b';
+import { logEvent } from './log.js?v=20261228b';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261228b';
+import { showBadgePops } from './badge-pop.js?v=20261228b';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261228b';
+import { inOrder } from './order.js?v=20261228b';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261228b';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261228b';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261228b';
+import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261228b';
+import { picHtml } from './pics.js?v=20261228b';
+import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261228b';
+import { hintable, fetchHints, stepsHtml, hintTriesText, HINT_CSS, FREE_HINTS_DEFAULT } from './hints.js?v=20261228b';
+import { quizKindOf, kindBarHtml, KINDS } from './kinds.js?v=20261228b';
 addChartStyles();
 // Pictures on questions (pics.js): sizes for the quiz page
 document.head.insertAdjacentHTML('beforeend', `<style>.pic{display:block;width:min(240px,70%);height:auto;margin:6px auto 14px}.pic svg{display:block;width:100%;height:auto}.pic-flag,.pic-outline{aspect-ratio:4/3}.pic-flag,.pic-hazard,.pic-sign,.pic-element,.pic-clock,.pic-fraction{filter:drop-shadow(0 2px 5px rgba(0,0,0,.25))}.pic-map{width:min(340px,100%)}.pic-map svg{border-radius:10px}.pic-outline{filter:drop-shadow(0 0 1px #0e2a33)}.pic.pic-small{width:90px;margin:4px 0 8px}</style>`);
@@ -1498,7 +1543,7 @@ function pickQuestions() {
 function beginQuestions() {
   currentIdx = 0; score = 0; selectedMCQIdx = null; results = []; answerLog = []; unmarked = new Set(); resetTally();
   helpedIdx.clear(); hintedIdx.clear(); Object.keys(reviewHints).forEach(k => delete reviewHints[k]);
-  paperMarks = []; answeredAt = [];
+  paperMarks = []; answeredAt = []; drafts = []; sentDraft = []; atTime = []; matchOrder = []; flagged = new Set(); fromCheck = false; paperTo = null;
   if (paper?.exam) { const ex = buildExam(paper.baseMinutes); questions = ex.qs; paper.total = ex.total; }
   else questions = paper ? questionPool.slice() : pickQuestions();
   recentQuizIds.push(...questions.map(q => q.id));
@@ -1537,7 +1582,7 @@ function setupPaper(t) {
       <li>No calculator: work everything out yourself, as in the real test. Have some paper handy for jottings.</li>
       ${methods ? `<li>The ${methods} questions worth 2 marks have a box for your working. If your answer is wrong, a correct method can still get a mark.</li>` : ''}
       <li>You'll see your answers and marks at the end, not after each question.</li>
-      <li>Stuck? Press <b>Skip</b> and keep going.</li>
+      <li>Stuck? Press <b>Skip</b> and come back to it. You can go back and change any answer until you finish.</li>
       <li>The clock starts when you press Start. When it reaches zero, you can stop or finish the paper without the clock.</li>
     </ul>`;
   document.getElementById('btn-start-quiz').disabled = false;
@@ -1635,7 +1680,8 @@ function renderExamPick() {
     </div>
     <ul>
       <li>Every question type, from ${scope}. Written answers show their marks, as on a real paper.</li>
-      <li>No answers or marks until the end. Stuck? Press <b>Skip</b> and keep going.</li>
+      <li>No answers or marks until the end. Stuck? Press <b>Skip</b> and come back to it.</li>
+      <li>Finished early? Check your answers before you hand in: you can go back and change any of them.</li>
       <li>Tap the clock to hide it if it puts you off. When time's up, you can stop or finish without the clock.</li>
       <li>At the end: your mark, your marks for each topic, and every answer with feedback.</li>
     </ul>`;
@@ -1657,7 +1703,7 @@ function startExam() {
 }
 // Leaving mid-exam loses it: check first
 window.addEventListener('beforeunload', e => {
-  if (paper?.exam && document.getElementById('screen-question').classList.contains('active')) { e.preventDefault(); e.returnValue = ''; }
+  if (paper?.exam && inPaper()) { e.preventDefault(); e.returnValue = ''; }
 });
 
 const clockText = ms => { const sec = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
@@ -1677,8 +1723,9 @@ function startClock() {
     if (left > 0) { el.textContent = show(clockText(left)); el.className = 'paper-clock' + (left <= 5 * 60000 ? ' low' : ''); el.title = paper.hideClock ? 'Clock hidden: tap to show' : 'Time left: tap to hide'; }
     else {
       el.textContent = show('+' + clockText(-left)); el.className = 'paper-clock over'; el.title = 'Over the time limit';
-      if (!paper.timeUpShown && document.getElementById('screen-question').classList.contains('active')) { paper.timeUpShown = true; timeUp(); }
+      if (!paper.timeUpShown && inPaper()) { paper.timeUpShown = true; timeUp(); }
     }
+    checkTimeText();
   };
   tick();
   paper.timer = setInterval(tick, 1000);
@@ -1690,13 +1737,18 @@ function stopClock() {
   document.querySelector('.timeup')?.remove();
 }
 function timeUp() {
+  document.querySelector('.timeup')?.remove();
   const box = document.createElement('div');
   box.className = 'timeup';
   box.innerHTML = `<div class="timeup-box" role="dialog" aria-modal="true" aria-labelledby="tu-h"><h3 id="tu-h">⏰ Time's up!</h3>
     <p>That's ${paper.minutes} minute${paper.minutes === 1 ? '' : 's'}. In the real test you'd put your pencil down now. You can see how you did, or finish the ${paper.exam ? 'exam' : 'paper'} without the clock (we'll show what you had when the time ran out too).</p>
     <button type="button" class="btn btn-primary" id="tu-stop">See my results</button><button type="button" class="btn btn-secondary" id="tu-go">Finish without the clock</button></div>`;
   document.body.appendChild(box);
-  document.getElementById('tu-stop').onclick = () => { box.remove(); finishPaper(); };
+  document.getElementById('tu-stop').onclick = () => {
+    box.remove();
+    // An answer on the screen counts, as it would on paper
+    if (document.getElementById('screen-question').classList.contains('active')) leaveQuestion('finish'); else finishPaper();
+  };
   document.getElementById('tu-go').onclick = () => { box.remove(); paper.overtime = true; };
 }
 // Stop now: questions not reached count as not answered
@@ -1713,29 +1765,177 @@ function finishPaper() {
 }
 const rightText = q => q.type === 'mcq' ? ((q.options || []).find(o => o.correct)?.text || '') : q.type === 'short' ? (q.markScheme || q.modelAnswer || '') : String(q.answer ?? '');
 
-// An answer in a paper: record it (got null = still being checked) and move on
+/* ── Going back and checking answers (Emily, FB-141) ─────────
+   In an exam or timed paper, what's in the boxes is kept for each question
+   (drafts), so any answer can be opened again and changed until the end.
+   An answer is only recorded again (and written answers only marked again)
+   if it changed. After the last question comes a list of every question. */
+let drafts = [];           // per question: what's been typed or picked
+let sentDraft = [];        // per question: the draft last recorded as the answer (JSON)
+let atTime = [];           // per question: its marks when the time ran out, if it was changed after that
+let matchOrder = [];       // per question: match pairs' right-hand order, the same each time it's opened
+let flagged = new Set();   // questions flagged for later
+let fromCheck = false;     // came from the list, so go back to it afterwards
+let paperTo = null;        // where to go once the answer is recorded: a question, 'check' or 'finish'
+let tfPick = null;
+const inPaper = () => !!paper && ['question', 'check'].some(n => document.getElementById('screen-' + n).classList.contains('active'));
+const hasAnswer = i => !!answerLog[i] && !answerLog[i].skipped && !answerLog[i].notDone;
+const nextInPaper = () => fromCheck || currentIdx >= questions.length - 1 ? 'check' : currentIdx + 1;
+
+function readDraft() {
+  const q = questions[currentIdx], val = id => document.getElementById(id).value;
+  if (q.type === 'mcq') return { pick: selectedMCQIdx };
+  if (q.type === 'tf') return { pick: tfPick };
+  if (q.type === 'match') return { picks: { ...matchState.picks } };
+  if (q.type === 'method') return { work: val('method-working'), ans: val('method-answer'), photo: methodPhoto };
+  return { text: val(q.type === 'short' ? 'short-input' : 'fill-input') };
+}
+// Is there enough there to count as an answer?
+function draftDone(q, d) {
+  if (!d) return false;
+  if (q.type === 'mcq' || q.type === 'tf') return d.pick !== null;
+  if (q.type === 'match') return Object.keys(d.picks).length >= (q.pairs || []).length;
+  if (q.type === 'method') return !!(d.ans.trim() || (isSchemed(q) && (d.work.trim() || d.photo)));
+  return !!d.text.trim();
+}
+const draftStarted = d => !!d && !!(d.text?.trim() || d.work?.trim() || Object.keys(d.picks || {}).length);
+
+function restoreDraft(q) {
+  const d = drafts[currentIdx];
+  if (!d) return;
+  if (q.type === 'mcq' && d.pick !== null) selectMCQ(document.querySelectorAll('#mcq-options .option-btn')[d.pick], d.pick);
+  else if (q.type === 'tf' && d.pick !== null) pickTF(d.pick);
+  else if (q.type === 'match') { matchState.picks = { ...d.picks }; drawMatchPairs(); }
+  else if (q.type === 'fill') document.getElementById('fill-input').value = d.text;
+  else if (q.type === 'short') document.getElementById('short-input').value = d.text;
+  else if (q.type === 'method') {
+    document.getElementById('method-working').value = d.work;
+    document.getElementById('method-answer').value = d.ans;
+    if (d.photo) showMethodPhoto(d.photo);
+  }
+}
+
+// If an answer given in time is changed once time is up, keep what it had when the time ran out
+function keepAtTime(i) {
+  if (atTime[i] || !paperMarks[i] || !answeredAt[i]) return;
+  if (answeredAt[i] <= paper.deadline && Date.now() > paper.deadline) atTime[i] = paperMarks[i];
+}
+function clearAnswer(i) {
+  keepAtTime(i);
+  delete answerLog[i]; delete paperMarks[i]; delete answeredAt[i]; delete sentDraft[i];
+}
+// Leave this question for another one, the list or the end, keeping what's there
+function leaveQuestion(to) {
+  if (answered) { paperTo = to; return; }   // already being recorded
+  const i = currentIdx, q = questions[i], d = drafts[i] = readDraft(), key = JSON.stringify(d);
+  if (hasAnswer(i) && key === sentDraft[i]) return goPaper(to);
+  if (draftDone(q, d)) { keepAtTime(i); sentDraft[i] = key; paperTo = to; recordAnswer(); return; }
+  if (hasAnswer(i)) clearAnswer(i);   // the answer was rubbed out
+  goPaper(to);
+}
+function goPaper(to) {
+  paperTo = null; selectedMCQIdx = null;
+  if (to === 'finish') return finishPaper();
+  if (to === 'check') return showCheck();
+  currentIdx = to;
+  showScreen('question');
+  renderQuestion();
+}
+
+// An answer in a paper: record it (got null = still to be marked) and move on
 function paperAnswered(got, of, how = 'answer') {
   const idx = currentIdx;
   if (got !== null) paperMarks[idx] = { got, of, how };
   if (answerLog[idx] && got !== null) answerLog[idx].marks = of > 1 ? `${got}/${of}` : '';
   answeredAt[idx] = Date.now();
-  if (got !== null && got === of) score++;
-  window._nextQuestion();
+  goPaper(paperTo ?? nextInPaper());
+}
+// Marking in the background: started on moving forward, or left until the end if they went
+// back or to the list (it may well change), or are on free marks (so none are used twice)
+function markInBackground(idx, of, run, note) {
+  const log = answerLog[idx], entry = { got: 0, of, how: 'checking' };
+  entry.start = () => entry.pending = entry.pending || run().then(r => { Object.assign(entry, r); note(log, r); });
+  paperMarks[idx] = entry;
+  if (typeof paperTo === 'number' && paperTo > idx && !marksInfo) entry.start();
 }
 document.getElementById('btn-skip').onclick = () => {
   if (!paper || answered) return;
-  const q = questions[currentIdx];
+  const i = currentIdx, q = questions[i], d = drafts[i] = readDraft(), to = nextInPaper();
+  // Something's there already: keep it as their answer, flagged to come back to
+  if (draftDone(q, d)) { flagged.add(i); leaveQuestion(to); return; }
+  clearAnswer(i);
   answered = true;
   const extra = { yours: '', right: rightText(q), skipped: true };
   if (q.type === 'method') extra.method = q.method || '';
   logAnswer(extra);
+  paperTo = to;
   paperAnswered(0, qMarks(q), 'none');
 };
+document.getElementById('btn-back').onclick = () => { if (paper && currentIdx > 0) leaveQuestion(currentIdx - 1); };
+document.getElementById('btn-all-q').onclick = () => { if (paper) leaveQuestion('check'); };
+document.getElementById('btn-flag').onclick = () => {
+  if (flagged.has(currentIdx)) flagged.delete(currentIdx); else flagged.add(currentIdx);
+  drawFlag();
+};
+function drawFlag() {
+  const on = flagged.has(currentIdx);
+  document.getElementById('btn-flag').setAttribute('aria-pressed', String(on));
+  document.getElementById('flag-label').textContent = on ? 'Flagged' : 'Flag for later';
+}
+// Skip shows until the question has an answer (or while a changed match is unfinished)
+function drawSkip() {
+  const q = questions[currentIdx];
+  const show = paper && (!hasAnswer(currentIdx) || (q.type === 'match' && !draftDone(q, readDraft())));
+  document.getElementById('btn-skip').style.display = show ? 'inline-flex' : 'none';
+}
+
+// The list of every question: answered, skipped or flagged (never right or wrong)
+function showCheck() {
+  showScreen('check');
+  const thing = paper.exam ? 'exam' : 'paper';
+  const state = i => hasAnswer(i) ? ['Answered', ''] : draftStarted(drafts[i]) ? ['Not finished', 'todo'] : answerLog[i]?.skipped ? ['Skipped', 'todo'] : ['Not answered', 'todo'];
+  const left = questions.filter((q, i) => !hasAnswer(i)).length;
+  document.getElementById('nav-progress').textContent = '';
+  document.getElementById('progress-bar').style.width = Math.round((questions.length - left) / questions.length * 100) + '%';
+  document.getElementById('chk-sum').textContent = [`${questions.length - left} answered`, left ? `${left} still to answer` : '', flagged.size ? `${flagged.size} flagged` : ''].filter(Boolean).join(' · ');
+  document.getElementById('chk-list').innerHTML = questions.map((q, i) => {
+    const [label, cls] = state(i);
+    return `<button type="button" class="chk-row" data-i="${i}"><span class="chk-n">${i + 1}</span><span class="chk-q">${esc(q.question || q.sentence || q.instruction || '')}</span>${flagged.has(i) ? '<span class="chk-tag flag">Flagged</span>' : ''}<span class="chk-tag ${cls}">${label}</span></button>`;
+  }).join('');
+  document.querySelectorAll('#chk-list .chk-row').forEach(b => b.onclick = () => { fromCheck = true; goPaper(Number(b.dataset.i)); });
+  const fin = document.getElementById('chk-finish');
+  fin.textContent = `Finish the ${thing}`;
+  fin.onclick = () => { if (left) confirmFinish(left, thing); else finishPaper(); };
+  checkTimeText();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  document.getElementById('chk-title').focus({ preventScroll: true });
+}
+function checkTimeText() {
+  const ms = paper.deadline - Date.now(), min = Math.floor(ms / 60000);
+  const text = ms <= 0 ? 'Tap a question to look at it again or change your answer.'
+    : `${paper.hideClock ? 'You still have time' : min < 1 ? 'You have less than a minute' : `You have ${min} minute${min === 1 ? '' : 's'}`} left. Tap a question to look at it again or change your answer.`;
+  const el = document.getElementById('chk-time');
+  if (el.textContent !== text) el.textContent = text;
+}
+function confirmFinish(n, thing) {
+  document.querySelector('.timeup')?.remove();
+  const box = document.createElement('div');
+  box.className = 'timeup';
+  box.innerHTML = `<div class="timeup-box" role="dialog" aria-modal="true" aria-labelledby="cf-h"><h3 id="cf-h">Finish now?</h3>
+    <p>${n === 1 ? 'One question isn\'t' : `${n} questions aren't`} answered yet. Even a good guess can get a mark.</p>
+    <button type="button" class="btn btn-primary" id="cf-back">Keep going</button><button type="button" class="btn btn-secondary" id="cf-go">Finish the ${thing}</button></div>`;
+  document.body.appendChild(box);
+  document.getElementById('cf-back').onclick = () => box.remove();
+  document.getElementById('cf-go').onclick = () => { box.remove(); finishPaper(); };
+  document.getElementById('cf-back').focus();
+}
 
 // When the paper ends: wait for any working still being checked, then add up the marks
 async function paperTotals() {
   stopClock();
-  const pend = paperMarks.map(m => m?.pending).filter(Boolean);
+  const toMark = [...paperMarks, ...atTime].filter(m => m?.start);
+  toMark.forEach(m => m.start());
+  const pend = toMark.filter(m => m.how === 'checking').map(m => m.pending);
   if (pend.length) {
     document.getElementById('results-title').textContent = paper.exam ? 'Marking your answers…' : 'Checking your working…';
     document.getElementById('results-sub').textContent = 'Nearly there.';
@@ -1749,7 +1949,8 @@ async function paperTotals() {
     // (not counted as 0), as in practice quizzes
     if (paper.exam && q.type === 'short' && m.how === 'error') { unmarked.add(i); notMarked++; return; }
     got += m.got; of += m.of;
-    if (answeredAt[i] && answeredAt[i] <= paper.deadline) inTime += m.got;
+    if (atTime[i]) inTime += atTime[i].got;
+    else if (answeredAt[i] && answeredAt[i] <= paper.deadline) inTime += m.got;
     // A written answer counts as right for reviews at 60%, as in practice quizzes
     results[i] = q.type === 'short' || isSchemed(q) ? m.of > 0 && m.got / m.of >= 0.6 : m.got === m.of && m.of > 0;
   });
@@ -1790,7 +1991,7 @@ function renderQuestion() {
   answered = false;
 
   // Progress
-  const pct = Math.round((currentIdx / questions.length) * 100);
+  const pct = Math.round(((paper ? questions.filter((x, i) => answerLog[i]).length : currentIdx) / questions.length) * 100);
   document.getElementById('progress-bar').style.width = pct + '%';
   document.getElementById('nav-progress').textContent = `${currentIdx + 1} / ${questions.length}`;
   document.getElementById('q-num').textContent = currentIdx + 1;
@@ -1845,8 +2046,11 @@ function renderQuestion() {
   document.getElementById('feedback-banner').classList.remove('visible','correct','wrong');
   resetHelp();
   document.getElementById('btn-submit').style.display = 'inline-flex';
-  document.getElementById('btn-submit').textContent = paper ? (currentIdx < questions.length - 1 ? 'Next →' : `Finish the ${paper.exam ? 'exam' : 'paper'}`) : 'Check answer';
-  document.getElementById('btn-skip').style.display = paper ? 'inline-flex' : 'none';
+  document.getElementById('btn-submit').textContent = paper ? (fromCheck ? 'Save and go to the list' : currentIdx < questions.length - 1 ? 'Next →' : 'Check your answers') : 'Check answer';
+  document.getElementById('btn-skip').style.display = 'none';
+  document.getElementById('btn-back').style.display = paper && currentIdx > 0 ? 'inline-flex' : 'none';
+  document.getElementById('paper-tools').hidden = !paper;
+  document.getElementById('match-until').textContent = paper ? 'finish' : 'Check answer';
   document.getElementById('btn-next').style.display = 'none';
 
   // Reset AI marking
@@ -1865,6 +2069,7 @@ function renderQuestion() {
   if (q.type === 'match') renderMatch(q);
   if (q.type === 'short') renderShort(q);
   if (q.type === 'method') renderMethod(q);
+  if (paper) { restoreDraft(q); drawFlag(); drawSkip(); }
 
   // Scroll to top
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1880,7 +2085,8 @@ function renderMCQ(q) {
   // q.options is replaced, so marking (which reads q.options) still lines up.
   const isTail = o => /^(all|none|both|neither) of (the )?(above|these)|^(both|neither) [a-z]+ (and|nor) /i.test((o.text || '').trim());
   const opts = q.options || [];
-  q.options = [...shuffle(opts.filter(o => !isTail(o))), ...opts.filter(isTail)];
+  // (Coming back to a question in an exam: keep the order they saw.)
+  if (!(paper && drafts[currentIdx])) q.options = [...shuffle(opts.filter(o => !isTail(o))), ...opts.filter(isTail)];
   // Diagrams as the choices: the option's text is a caption, shown once the answer is checked
   const drawn = hasChartOptions(q);
   list.classList.toggle('chart-opts', drawn);
@@ -1897,6 +2103,7 @@ function renderMCQ(q) {
 }
 
 function renderTF(q) {
+  tfPick = null;
   document.getElementById('input-tf').style.display = 'block';
   document.querySelectorAll('.tf-btn').forEach(b => {
     b.className = 'tf-btn ' + (b.dataset.val === 'true' ? 'true-btn' : 'false-btn');
@@ -1933,7 +2140,8 @@ function renderMatch(q) {
   leftEl.innerHTML = ''; rightEl.innerHTML = '';
 
   // Shuffle right side
-  const rightItems = shuffle([...(q.pairs||[]).map((p,i) => ({ text: p.right, pairIdx: i }))]);
+  const rightItems = (paper && matchOrder[currentIdx]) || shuffle([...(q.pairs||[]).map((p,i) => ({ text: p.right, pairIdx: i }))]);
+  if (paper) matchOrder[currentIdx] = rightItems;
 
   (q.pairs||[]).forEach((pair, i) => {
     const lItem = document.createElement('div');
@@ -1971,6 +2179,13 @@ function renderShort(q) {
 
 // Exam-style maths: an optional photo of handwritten working (Plus), as a small JPEG
 let methodPhoto = null;
+function showMethodPhoto(photo) {
+  methodPhoto = photo;
+  const thumb = document.getElementById('mp-thumb');
+  thumb.src = 'data:image/jpeg;base64,' + photo; thumb.hidden = false;
+  document.getElementById('mp-done').hidden = false;
+  document.getElementById('mp-label').textContent = 'Change photo';
+}
 function setupMethodPhoto() {
   const inp = document.getElementById('mp-input'), done = document.getElementById('mp-done'), thumb = document.getElementById('mp-thumb');
   document.getElementById('mp-plus').hidden = plusMarking();
@@ -1981,9 +2196,8 @@ function setupMethodPhoto() {
   inp.onchange = async () => {
     const f = inp.files?.[0]; if (!f) return;
     try {
-      methodPhoto = await shrinkPhoto(f);
-      thumb.src = 'data:image/jpeg;base64,' + methodPhoto; thumb.hidden = false; done.hidden = false;
-      document.getElementById('mp-label').textContent = 'Change photo';
+      const at = currentIdx, small = await shrinkPhoto(f);
+      if (at === currentIdx) showMethodPhoto(small);
     } catch (e) { showToast(e.message, 'error'); }
   };
   document.getElementById('mp-remove').onclick = () => { methodPhoto = null; done.hidden = true; thumb.hidden = true; inp.value = ''; document.getElementById('mp-label').textContent = 'Or add a photo of your working'; };
@@ -2054,15 +2268,20 @@ function selectMCQ(btn, idx) {
 }
 
 /* ── T/F ─────────────────────────────────────────────────── */
+// In an exam a tap only selects it (it can be changed); Next records it
+function pickTF(val) {
+  tfPick = val;
+  document.querySelectorAll('.tf-btn').forEach(b => b.classList.toggle('selected', b.dataset.val === val));
+}
 window._submitTF = function(btn) {
   if (answered) return;
+  if (paper) { pickTF(btn.dataset.val); return; }
   const q = questions[currentIdx];
   const userVal = btn.dataset.val === 'true';
   const answer  = q.answer === true || String(q.answer).trim().toLowerCase() === 'true';
   const correct = userVal === answer;
   answered = true;
   logAnswer({ yours: userVal ? 'True' : 'False', right: answer ? 'True' : 'False' });
-  if (paper) { paperAnswered(correct ? 1 : 0, 1); return; }
 
   document.querySelectorAll('.tf-btn').forEach(b => b.disabled = true);
   btn.classList.add('selected');
@@ -2110,6 +2329,7 @@ function drawMatchPairs() {
   });
   const all = Object.keys(picks).length >= matchState.total;
   document.getElementById('btn-submit').style.display = all ? 'inline-flex' : 'none';
+  if (paper) drawSkip();
 }
 function handleMatchClick(item, side) {
   if (answered) return;
@@ -2194,9 +2414,24 @@ function showMatchReview() {
 }
 
 /* ── Submit answer ───────────────────────────────────────── */
-window._submitAnswer = async function() {
+window._submitAnswer = function() {
+  // In a paper: Next. An empty question gets the usual nudge (or Skip); a rubbed-out answer just moves on
+  if (paper && !answered && (hasAnswer(currentIdx) || draftDone(questions[currentIdx], readDraft()))) return leaveQuestion(nextInPaper());
+  return recordAnswer();
+};
+async function recordAnswer() {
   const q = questions[currentIdx];
   if (answered) return;
+
+  if (q.type === 'tf') {
+    if (!paper) return;
+    if (tfPick === null) { showToast('Choose True or False, or press Skip', 'error'); return; }
+    const answer = q.answer === true || String(q.answer).trim().toLowerCase() === 'true';
+    answered = true;
+    logAnswer({ yours: tfPick === 'true' ? 'True' : 'False', right: answer ? 'True' : 'False' });
+    paperAnswered((tfPick === 'true') === answer ? 1 : 0, 1);
+    return;
+  }
 
   if (q.type === 'mcq') {
     if (selectedMCQIdx === null) { showToast('Select an answer first', 'error'); return; }
@@ -2267,10 +2502,9 @@ window._submitAnswer = async function() {
     if (paper) {
       // Exam: marked in the background while the student carries on
       const idx = currentIdx, of = marksOf(q);
-      paperMarks[idx] = { got: 0, of, how: 'checking', pending: markShortQuiet(q, userAns).then(r => {
-        paperMarks[idx] = r;
-        if (answerLog[idx] && r.how === 'ai') Object.assign(answerLog[idx], { marks: `${r.got}/${r.of}`, aiWhy: r.feedback, missed: r.missed, toFull: r.toFull, level: r.level });
-      }) };
+      markInBackground(idx, of, () => markShortQuiet(q, userAns), (log, r) => {
+        if (r.how === 'ai') Object.assign(log, { marks: `${r.got}/${r.of}`, aiWhy: r.feedback, missed: r.missed, toFull: r.toFull, level: r.level });
+      });
       paperAnswered(null, of); return;
     }
     document.getElementById('btn-submit').style.display = 'none';
@@ -2290,7 +2524,7 @@ window._submitAnswer = async function() {
       if (!photo) document.getElementById('method-photo').hidden = true;
       if (paper) {
         const idx = currentIdx, of = methodMarks(q);
-        paperMarks[idx] = { got: 0, of, how: 'checking', pending: markSchemed(q, ans, work, photo).then(r => { paperMarks[idx] = r; if (answerLog[idx]) Object.assign(answerLog[idx], { marks: r.how === 'ai' ? `${r.got}/${r.of}` : '', aiWhy: r.feedback || '', lines: r.lines, transcript: r.transcript }); }) };
+        markInBackground(idx, of, () => markSchemed(q, ans, work, photo), (log, r) => { Object.assign(log, { marks: r.how === 'ai' ? `${r.got}/${r.of}` : '', aiWhy: r.feedback || '', lines: r.lines, transcript: r.transcript }); });
         paperAnswered(null, of); return;
       }
       document.getElementById('btn-submit').style.display = 'none';
@@ -2307,7 +2541,7 @@ window._submitAnswer = async function() {
       if (right || !work) { paperAnswered(right ? of : 0, of, right ? 'answer' : 'none'); return; }
       // Wrong with working: check the method in the background, carry on now
       const idx = currentIdx;
-      paperMarks[idx] = { got: 0, of, how: 'checking', pending: checkMethod(q, ans, work).then(r => { paperMarks[idx] = r; if (answerLog[idx]) { answerLog[idx].marks = `${r.got}/${r.of}`; answerLog[idx].aiWhy = r.feedback || ''; } }) };
+      markInBackground(idx, of, () => checkMethod(q, ans, work), (log, r) => { log.marks = `${r.got}/${r.of}`; log.aiWhy = r.feedback || ''; });
       paperAnswered(null, of); return;
     }
     a.classList.add(right ? 'correct' : 'wrong');
@@ -2318,7 +2552,7 @@ window._submitAnswer = async function() {
   }
 
   else if (q.type === 'match') submitMatch();
-};
+}
 
 // Ask the AI whether a wrong answer's working earns the method mark: { got, of, how, feedback }
 async function checkMethod(q, ans, work) {
@@ -3104,7 +3338,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261228a');
+    const { openSupport } = await import('./support.js?v=20261228b');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,
@@ -3163,7 +3397,7 @@ function renderAnswerReview() {
         a.pairs.map(p => `<li>${p.ok ? '✓' : '✗'} <strong>${esc(p.left)}</strong> → <span class="ans-right">${esc(p.right)}</span>` +
           (!p.ok && p.yours ? ` <span class="ans-yours bad">(you picked: ${esc(p.yours)})</span>` : '') + `</li>`).join('') + `</ul>`;
     } else {
-      if (a.yours !== undefined) html += `<div class="ans-row"><span class="ans-label">You answered:</span><span class="ans-yours ${bad ? 'bad' : status === 'right' ? 'good' : ''}">${esc(a.yours) || `<em>(${a.skipped ? 'skipped' : a.notDone ? 'not reached in time' : 'no answer'})</em>`}</span>${a.marks ? ` <span class="ans-label">(${esc(a.marks)} marks${a.level ? `, Level ${a.level}` : ''})</span>` : ''}</div>`;
+      if (a.yours !== undefined) html += `<div class="ans-row"><span class="ans-label">You answered:</span><span class="ans-yours ${bad ? 'bad' : status === 'right' ? 'good' : ''}">${esc(a.yours) || `<em>(${a.skipped ? 'skipped' : a.notDone ? 'not answered' : 'no answer'})</em>`}</span>${a.marks ? ` <span class="ans-label">(${esc(a.marks)} marks${a.level ? `, Level ${a.level}` : ''})</span>` : ''}</div>`;
       if (a.type === 'method' && a.working) html += `<div class="ans-row"><span class="ans-label">Your working:</span><span class="ans-working">${esc(a.working)}</span></div>`;
       if (bad && a.right && a.type !== 'short') html += `<div class="ans-row"><span class="ans-label">Right answer:</span><span class="ans-right">${esc(a.right)}</span></div>`;
     }
