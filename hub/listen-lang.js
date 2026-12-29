@@ -9,7 +9,7 @@
 // quote mark, bracket or comma, so single stray words rarely flip it.
 // Loaded only for language subjects.
 // ============================================================
-import * as WORDS from './listen-words.js?v=20261229c';
+import * as WORDS from './listen-words.js?v=20261229d';
 
 const tables = {};
 function table(lang) {
@@ -19,10 +19,13 @@ function table(lang) {
 }
 const CLAMP = 3;
 // Plus: French or Spanish. Minus: English
-export function wordScore(word, lang) {
+export function wordScore(word, lang, starts = false) {
   const { g, w } = table(lang);
   const lower = word.toLowerCase().replace(/[’‘]/g, "'");
   // Everyday words that only one of the two uses ("and", "mean", "avec") are as good as certain
+  if (/^[A-ZÀ-Ý]{2,}$/.test(word)) return 0;   // CDD, PSOE, AI: go with the words round it
+  // laïcité, télétravail, étudier: accents settle it, unless it looks like a name
+  if (/[àâæçèéêëîïôœùûÿáíóúñ]/.test(lower) && (starts || !/^[A-ZÀ-Ý]/.test(word)) && !(w.get(lower) < 1)) return 4.6;
   if (w.has(lower)) { const v = w.get(lower); return Math.abs(v) >= 1.9 ? v * 1.8 : v; }
   // l'opéra, qu'il, d'accord
   const el = lang === 'fr' && lower.match(/^(l|d|j|m|t|s|n|c|qu|jusqu|lorsqu|puisqu)'(.*)$/);
@@ -32,7 +35,7 @@ export function wordScore(word, lang) {
   for (let i = 0; i < t.length - 2; i++) s += g.get(t.slice(i, i + 3)) || 0;
   s = Math.max(-CLAMP, Math.min(CLAMP, s));
   // An unknown word with a capital is probably a name: go with the words round it
-  return /^[A-ZÀ-Ý]/.test(word) ? s * 0.35 : s;
+  return /^[A-ZÀ-Ý]/.test(word) && !starts ? s * 0.35 : s;
 }
 
 const TOKEN = /_{2,}|[A-Za-zÀ-ÖØ-öø-ÿŒœ]+(?:['’][A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*(?:['’](?=_))?|[^A-Za-zÀ-ÖØ-öø-ÿŒœ_]+|_/g;
@@ -50,7 +53,7 @@ export function split(text, lang, { bias = 0 } = {}) {
   for (const m of String(text || '').matchAll(TOKEN)) {
     const s = m[0], word = /[A-Za-zÀ-ÖØ-öø-ÿŒœ]/.test(s);
     if (/^_{2,}$/.test(s)) toks.push({ s, gap: true });
-    else toks.push({ s, word, score: word ? wordScore(s, lang) + bias : 0 });
+    else toks.push({ s, word, score: word ? wordScore(s, lang, !toks.length || /[.!?:«“"(¿¡]\s*$|\s['‘]$/.test(toks[toks.length - 1].s)) + bias : 0 });
   }
   // Cost of being English (0) or the other language (1) at each token
   let a = bias > 0 ? 0.5 : 0, b = bias > 0 ? 0 : 0.8;

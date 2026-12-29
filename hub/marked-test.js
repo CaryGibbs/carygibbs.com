@@ -10,12 +10,12 @@
 // (Tests tab). See claude/marked-test.md.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261229c';
-import { logEvent } from './log.js?v=20261229c';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261229c';
-import { openPaperInsights, insightsFor } from './paper-insights.js?v=20261229c';
-import { pastExams } from './exam-results.js?v=20261229c';
-import { loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261229c';
+import { db } from './firebase-config.js?v=20261229d';
+import { logEvent } from './log.js?v=20261229d';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261229d';
+import { openPaperInsights, insightsFor } from './paper-insights.js?v=20261229d';
+import { pastExams } from './exam-results.js?v=20261229d';
+import { loadPlanSubjects, subjectOptionsHtml } from './plan-view.js?v=20261229d';
 import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

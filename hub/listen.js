@@ -213,7 +213,7 @@ export const isListening = () => !!playing;
 // French and Spanish: fetched the first time a language subject is opened
 let langMod = null;
 export async function readyLang(lang) {
-  if (lang && !langMod) { try { langMod = await import('./listen-lang.js?v=20261229c'); } catch (e) { console.warn('Listen languages', e); } }
+  if (lang && !langMod) { try { langMod = await import('./listen-lang.js?v=20261229d'); } catch (e) { console.warn('Listen languages', e); } }
 }
 // Words for a French or Spanish voice: it says its own numbers, so only tidy up
 const speakableIn = t => { let s = String(t).replace(/\s*→\s*|\s*\/\s*(?=\D)|\s[–—-]\s/g, ', ').replace(/[«»“”"()[\]*#|~`]/g, ' ').replace(/(^|\s)-(?=[A-Za-zÀ-ÿ])/g, '$1');
