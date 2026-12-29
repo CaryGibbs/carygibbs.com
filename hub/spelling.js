@@ -23,6 +23,7 @@ const stripAccents = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
 // Lower case, single spaces, no quotes or full stop at the end
 export function normaliseAnswer(s = '', { accents = true } = {}) {
   let t = String(s).toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+    .replace(/œ/g, 'oe').replace(/æ/g, 'ae')   // no œ key on most keyboards
     .replace(/\s+/g, ' ').trim()
     .replace(/^["']+|["']+$/g, '').replace(/[.!?,;:]+$/, '').trim();
   if (!accents) t = stripAccents(t);
@@ -52,9 +53,69 @@ const digits = s => (s.match(/\d+/g) || []).join(' ');
 
 /* Check a typed answer.
    answers: the right answer and accepted alternatives
+   sentence: the question with its gap, so words printed beside it can be repeated
+   lang:    'fr' or 'es' (accentLang), to forgive an accent when it isn't the point
    others:  answers to other questions nearby (so "affect" isn't taken for "effect")
-   Returns { correct, nearMiss, answer } — answer is the spelling to show. */
-export function checkTyped(typed, answers = [], { mode = 'relaxed', others = [] } = {}) {
+   Returns { correct, nearMiss, accent, answer } — answer is the spelling to show. */
+export function checkTyped(typed, answers = [], opts = {}) {
+  const first = checkOne(typed, answers, opts);
+  if (first.correct || !opts.sentence) return first;
+  // "los nietos" for "… is los _____.": words already printed beside the gap don't count against them
+  for (const t of withoutPrinted(typed, opts.sentence)) {
+    const c = checkOne(t, answers, opts);
+    if (c.correct) return c;
+  }
+  return first;
+}
+
+// What's left of an answer once words printed right beside the gap are taken off it
+export function withoutPrinted(typed, sentence) {
+  const m = String(sentence || '').split(/_{2,}/);
+  if (m.length !== 2) return [];
+  const flat = s => normaliseAnswer(s).normalize('NFC');
+  const t = flat(typed), out = [];
+  const before = m[0].toLowerCase().replace(/[‘’]/g, "'").match(/[^\s"“”«»(),;:.!?¡¿]+/g) || [];
+  // Only what follows directly: not the next sentence, nor a note in brackets
+  const after = (m[1].toLowerCase().replace(/[‘’]/g, "'").match(/^[^"“”«»(),;:.!?¡¿]*/) || [''])[0].trim().split(/\s+/).filter(Boolean);
+  const starts = [''], ends = [''];
+  for (let n = 1; n <= Math.min(5, before.length); n++) starts.push(before.slice(-n).join(' '));
+  for (let n = 1; n <= Math.min(5, after.length); n++) ends.push(after.slice(0, n).join(' '));
+  for (const a of starts) for (const b of ends) {
+    if (!a && !b) continue;
+    const pre = a && !a.endsWith("'") ? a + ' ' : a, post = b ? ' ' + b : '';
+    if (t.length > pre.length + post.length && t.startsWith(pre) && t.endsWith(post)) out.push(t.slice(pre.length, t.length - post.length).trim());
+  }
+  return [...new Set(out)].filter(Boolean);
+}
+
+/* Accents in French and Spanish: a missing or wrong accent still counts, with
+   "Watch the accent", unless the accent is the point:
+   - the question is about verb forms, spelling or accents
+   - without it, it's a different word (si and sí, ou and où, esta and está)
+   - it's the stressed last vowel of a verb form or participle (habló, passé)
+   ñ is a letter of its own, so it always has to be there. */
+const ACCENT_POINT = /accent|spel(l|t)|subjunctive|preterite|imperfect|conditional|future|futur\b|perfect|tense|participle|gerund|conjugat|infinitive|command|imperative|(form|forms) of|verb form|correct form|\bform\b|subjonctif|imparfait|conditionnel|passé composé/i;
+const TWINS = new Set('si tu el mi te se de mas aun solo este ese esta estas que quien cual como cuando donde papa ou a la du sur mur cru des pres tache peche cote jeune notre votre foret'.split(' '));
+const keepN = s => s.normalize('NFC').replace(/ñ/g, '\u0001').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\u0001/g, 'ñ');
+export function accentLang(name = '') {
+  const fr = /\bfrench\b|français/i.test(name), es = /\bspanish\b|español/i.test(name);
+  return fr === es ? '' : fr ? 'fr' : 'es';
+}
+function accentSlip(typed, answer, { lang = '', sentence = '', others = [] }) {
+  if (!lang || ACCENT_POINT.test(sentence)) return false;
+  const t = normaliseAnswer(typed).normalize('NFC'), a = normaliseAnswer(answer).normalize('NFC');
+  if (t === a || keepN(t) !== keepN(a)) return false;
+  const tw = t.split(/\s+/), aw = a.split(/\s+/);
+  for (let i = 0; i < aw.length; i++) {
+    if (tw[i] === aw[i]) continue;
+    if (TWINS.has(keepN(aw[i]))) return false;
+    if (lang === 'es' && /[áéíóú]$/.test(aw[i])) return false;
+    if (lang === 'fr' && /é(e?s?)$/.test(aw[i]) && !/[a-zà-ÿ]{3,}té$/.test(aw[i])) return false;
+  }
+  return !others.some(o => normaliseAnswer(String(o || '')).normalize('NFC') === t);
+}
+
+function checkOne(typed, answers = [], { mode = 'relaxed', others = [], lang = '', sentence = '' } = {}) {
   const strict = mode === 'strict';
   const list = answers.filter(a => a != null && String(a).trim() !== '').map(String);
   const t = normaliseAnswer(typed);
@@ -63,7 +124,10 @@ export function checkTyped(typed, answers = [], { mode = 'relaxed', others = [] 
   // Exactly right (ignoring capitals, spaces and a full stop)
   const exact = list.find(a => normaliseAnswer(a) === t);
   if (exact) return { correct: true, nearMiss: false, answer: exact };
-  if (strict) return { correct: false, nearMiss: false, answer: list[0] };
+  if (strict) {
+    const slip = list.find(a => accentSlip(typed, a, { lang, sentence, others }));
+    return slip ? { correct: true, nearMiss: true, accent: true, answer: slip } : { correct: false, nearMiss: false, answer: list[0] };
+  }
 
   // Right apart from accents: fine outside languages
   const tPlain = normaliseAnswer(typed, { accents: false });
@@ -89,9 +153,9 @@ export function checkTyped(typed, answers = [], { mode = 'relaxed', others = [] 
 }
 
 // Words for the marking prompt, so the AI marks spelling like an examiner
-export function markingSpellingRules(mode = 'relaxed') {
+export function markingSpellingRules(mode = 'relaxed', lang = '') {
   if (mode === 'strict') {
-    return `Spelling counts in this subject: a misspelt key word or answer is not credited, though you can still credit other correct points. If the answer has spelling mistakes, name the correct spellings in your feedback.`;
+    return `${lang ? 'A missing or wrong accent alone does not lose a mark, unless the question is testing verb forms or accents, or it makes a different word: credit it and give the right accent in your feedback. ' : ''}Spelling counts in this subject: a misspelt key word or answer is not credited, though you can still credit other correct points. If the answer has spelling mistakes, name the correct spellings in your feedback.`;
   }
   return `Mark spelling the way a GCSE or A level examiner would: do not take marks off for spelling, punctuation or grammar. Credit a misspelt word when it is recognisable and the meaning is clear (for example "vicer" for "vicar", "photosynthisis" for "photosynthesis"). Only refuse credit when the misspelling turns it into a different subject word or makes the meaning unclear (for example "mitosis" written where "meiosis" is needed). If you credited a misspelt word, end your feedback with one short, friendly note giving the correct spelling, e.g. "Watch the spelling: vicar."`;
 }
