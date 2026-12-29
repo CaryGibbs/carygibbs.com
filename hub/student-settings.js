@@ -9,17 +9,17 @@
 // chooses their own: their parents see the settings but can't change
 // them (the security rules say the same).
 // ============================================================
-import { db } from './firebase-config.js?v=20261229a';
+import { db } from './firebase-config.js?v=20261229b';
 import { doc, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261229a';
-import { LOOKS, autoLook } from './looks.js?v=20261229a';
-import { defaultTheme } from './look-of.js?v=20261229a';
-import { LOBEY_LEVELS } from './lobey.js?v=20261229a';
-import { LENGTHS } from './card-length.js?v=20261229a';
-import { logEvent } from './log.js?v=20261229a';
+import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261229b';
+import { LOOKS, autoLook } from './looks.js?v=20261229b';
+import { defaultTheme } from './look-of.js?v=20261229b';
+import { LOBEY_LEVELS } from './lobey.js?v=20261229b';
+import { LENGTHS } from './card-length.js?v=20261229b';
+import { logEvent } from './log.js?v=20261229b';
 
 // The settings a student has for themselves (users fields)
-export const SETTING_FIELDS = ['theme', 'look', 'lobey', 'cardLength', 'hintsOff'];
+export const SETTING_FIELDS = ['theme', 'look', 'lobey', 'cardLength', 'hintsOff', 'readAloud'];
 // A student who chooses their own settings (16+ and signed up themselves)
 export const ownSettings = s => s?.ageBand === '16+';
 
@@ -38,6 +38,7 @@ export function settingChanges(before = {}, after = {}) {
   if (ch('lobey')) out.push(`Lobey: ${lobeyName(after.lobey)}`);
   if ('cardLength' in after && (after.cardLength || 'full') !== (before.cardLength || 'full')) out.push(`Flashcard answers: ${lengthName(after.cardLength)}`);
   if ('hintsOff' in after && (after.hintsOff === true) !== (before.hintsOff === true)) out.push(`Show me how: ${after.hintsOff === true ? 'off' : 'on'}`);
+  if ('readAloud' in after && (after.readAloud === true) !== (before.readAloud === true)) out.push(`Read questions aloud: ${after.readAloud === true ? 'on' : 'off'}`);
   if ('remindersAllowed' in after && (after.remindersAllowed === true) !== (before.remindersAllowed === true)) out.push(`Phone reminders: ${after.remindersAllowed === true ? 'allowed (turn them on in your Profile)' : 'off'}`);
   return out;
 }
@@ -103,6 +104,7 @@ export function mountStudentSettings(el, { student, viewer, toast = () => {} }) 
     <label class="sts-l" for="sts-len">Flashcard answers</label>
     <select id="sts-len">${LENGTHS.map(l => `<option value="${l.id}"${(s.cardLength || 'full') === l.id ? ' selected' : ''}>${esc(l.label)}: ${esc(l.desc)}</option>`).join('')}</select>
     <label class="sts-l"><input type="checkbox" id="sts-hints"${s.hintsOff === true ? '' : ' checked'}> Show me how on wrong answers</label>
+    <label class="sts-l"><input type="checkbox" id="sts-read"${s.readAloud === true ? ' checked' : ''}> Read quiz questions aloud automatically</label>
   </div>`;
   const save = async (upd, after) => {
     const items = settingChanges(s, after);
@@ -126,5 +128,6 @@ export function mountStudentSettings(el, { student, viewer, toast = () => {} }) 
   el.querySelector('#sts-look').onchange = e => { const v = e.target.value; save({ look: v || deleteField() }, { look: v || null }); };
   el.querySelector('#sts-lobey').onchange = e => { const v = e.target.value; save({ lobey: v || deleteField() }, { lobey: v || null }); };
   el.querySelector('#sts-len').onchange = e => save({ cardLength: e.target.value }, { cardLength: e.target.value });
+  el.querySelector('#sts-read').onchange = e => save({ readAloud: e.target.checked }, { readAloud: e.target.checked });
   el.querySelector('#sts-hints').onchange = e => save({ hintsOff: !e.target.checked }, { hintsOff: !e.target.checked });
 }

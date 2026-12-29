@@ -16,9 +16,9 @@
 // is on the family's record (welcomeLeft, welcomeEnds).
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261229a';
+import { auth, db } from './firebase-config.js?v=20261229b';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { marksLeft } from './marks.js?v=20261229a';
+import { marksLeft } from './marks.js?v=20261229b';
 
 // Same defaults as the Worker (LIMIT_DEFAULTS)
 const DEFAULTS = { free: 50000, plus: 300000, freeMonth: 150000, plusMonth: 400000, familyMonth: 600000 };

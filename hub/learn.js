@@ -6,13 +6,14 @@
 // with the topic so it loads instantly for everyone afterwards.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261229a';
-import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261229a';
-import { awardXp, badgeById } from './gamification.js?v=20261229a';
-import { askClaude, jsonOf } from './ai.js?v=20261229a';
-import { showBadgePops } from './badge-pop.js?v=20261229a';
-import { studentFor } from './level-of.js?v=20261229a';
-import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261229a';
+import { listenBtn, wireListen, stopListening, partsOf, otherLanguage, canListen, addListenStyles } from './listen.js?v=20261229b';
+import { db } from './firebase-config.js?v=20261229b';
+import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261229b';
+import { awardXp, badgeById } from './gamification.js?v=20261229b';
+import { askClaude, jsonOf } from './ai.js?v=20261229b';
+import { showBadgePops } from './badge-pop.js?v=20261229b';
+import { studentFor } from './level-of.js?v=20261229b';
+import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261229b';
 import { doc, getDoc, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 
@@ -63,6 +64,7 @@ export function initLearn(options) {
       <aside class="learn-panel" id="learn-panel" aria-hidden="true" aria-label="Learn about this point">
         <div class="learn-head">
           <div class="learn-crumb" id="learn-crumb"></div>
+          ${listenBtn('learn-listen', 'Listen to this note')}
           <button class="learn-close" id="learn-close" aria-label="Close"><i data-icon="x"></i></button>
         </div>
         <div class="learn-body" id="learn-body"></div>
@@ -73,6 +75,8 @@ export function initLearn(options) {
         </div>
       </aside>`);
     document.getElementById('learn-close').onclick = closeLearn;
+    addListenStyles();
+    wireListen(document.getElementById('learn-listen'), () => partsOf(document.getElementById('learn-body'), '.learn-term, .learn-short, .learn-sec'));
     document.getElementById('learn-scrim').onclick = closeLearn;
     document.getElementById('learn-prev').onclick = () => step(-1);
     document.getElementById('learn-next').onclick = () => step(1);
@@ -112,6 +116,7 @@ export function openPoint(topic, term, group = null) {
 }
 
 export function closeLearn() {
+  stopListening();
   document.body.classList.remove('learn-open');
   document.getElementById('learn-panel')?.setAttribute('aria-hidden', 'true');
   document.dispatchEvent(new CustomEvent('learn:closed'));
@@ -126,6 +131,8 @@ function step(d) {
 }
 
 async function showCurrent() {
+  stopListening();
+  document.getElementById('learn-listen').hidden = !canListen() || otherLanguage(ctx?.subjectName);
   const { topic, list, index } = current;
   const p = list[index];
   const id = pointKey(topic, p);

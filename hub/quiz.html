@@ -2,21 +2,21 @@
 <html lang="en" data-theme="light">
 <head>
   <script>try { var t = localStorage.getItem('ll-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
-  <script src="dev-flag.js?v=20261229a"></script>
-  <script src="emoji-icons.js?v=20261229a"></script>
+  <script src="dev-flag.js?v=20261229b"></script>
+  <script src="emoji-icons.js?v=20261229b"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261229a">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261229a">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261229a">
-  <link rel="manifest" href="manifest.webmanifest?v=20261229a">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261229b">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261229b">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261229b">
+  <link rel="manifest" href="manifest.webmanifest?v=20261229b">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261229a">
-  <script src="icons.js?v=20261229a"></script>
-  <script src="help-sheet.js?v=20261229a" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261229b">
+  <script src="icons.js?v=20261229b"></script>
+  <script src="help-sheet.js?v=20261229b" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -274,6 +274,11 @@
       line-height: 1.4; color: var(--color-text);
     }
     .q-marks { text-align: right; font-weight: 700; font-size: 0.92rem; color: var(--color-text-muted); margin-top: 6px; }
+    .q-listen { vertical-align: middle; margin-left: 4px; padding: 4px 11px; min-height: 32px; text-transform: none; letter-spacing: 0; }
+    .q-header:has(.q-listen:not([hidden])) { margin-top: 12px; }
+    .q-passage-listen { padding: 0 16px 8px; }
+    .q-passage-listen:has(> [hidden]) { display: none; }
+    .fb-listen, .hint-listen, .ai-listen { margin-top: 10px; }
     .q-image { max-width: 100%; border-radius: var(--radius-card); margin-top: var(--space-md); }
 
     /* ── MCQ options ─────────────────────────────────────── */
@@ -554,7 +559,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261229a">
+  <link rel="stylesheet" href="ui.css?v=20261229b">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -646,9 +651,10 @@
         Question <span id="q-num">1</span> of <span id="q-total">10</span>
         <span class="q-type-pill" id="q-type-pill"></span>
         <span class="q-fix-tag" id="q-fix-tag" hidden title="Written to practise where marks were lost on a marked test">🎯 From your test</span>
+        <button type="button" class="ll-listen q-listen" id="q-listen" data-say="Listen to the question" aria-label="Listen to the question" hidden><i data-icon="volume-2"></i> <span>Listen</span></button>
         <button type="button" class="q-report" id="q-report" title="Report a problem with this question"><i data-icon="flag"></i> Report</button>
       </div>
-      <details class="q-passage" id="q-passage" hidden><summary id="q-passage-title"></summary><div class="q-passage-text" id="q-passage-text"></div></details>
+      <details class="q-passage" id="q-passage" hidden><summary id="q-passage-title"></summary><div class="q-passage-listen"><button type="button" class="ll-listen" id="psg-listen" data-say="Listen to the text" aria-label="Listen to the text" hidden><i data-icon="volume-2"></i> <span>Listen</span></button></div><div class="q-passage-text" id="q-passage-text"></div></details>
       <div class="q-text" id="q-text"></div>
       <div class="q-marks" id="q-marks" hidden></div>
       <img id="q-image" class="q-image" style="display:none;">
@@ -738,6 +744,7 @@
             </div>
             <div class="ai-feedback" id="ai-feedback"></div>
             <div class="ai-extra" id="ai-extra"></div>
+            <button type="button" class="ll-listen ai-listen" id="ai-listen" data-say="Listen to the feedback" aria-label="Listen to the feedback" hidden><i data-icon="volume-2"></i> <span>Listen</span></button>
             <a class="help-inline" href="help.html#marking" target="_blank" rel="noopener">How are written answers marked?</a>
             <div class="model-answer" id="model-answer" style="display:none;"></div>
           </div>
@@ -750,12 +757,14 @@
       <div class="feedback-result" id="feedback-result"></div>
       <div class="feedback-explanation" id="feedback-explanation"></div>
       <div class="feedback-correct-answer" id="feedback-correct-answer"></div>
+      <button type="button" class="ll-listen fb-listen" id="fb-listen" data-say="Listen to the explanation" aria-label="Listen to the explanation" hidden><i data-icon="volume-2"></i> <span>Listen</span></button>
     </div>
 
     <!-- Show me how (FB-75): step-by-step hints on a wrong answer, then try again -->
     <div class="hint-box" id="hint-box" hidden>
       <p class="hint-lead" id="hint-lead"></p>
       <div class="hint-steps" id="hint-steps"></div>
+      <button type="button" class="ll-listen hint-listen" id="hint-listen" data-say="Listen to the steps" aria-label="Listen to the steps" hidden><i data-icon="volume-2"></i> <span>Listen</span></button>
       <div class="hint-acts" id="hint-acts">
         <button type="button" class="btn btn-secondary" id="hint-more">💡 Show me how</button>
         <button type="button" class="btn btn-ghost" id="hint-answer">See the answer</button>
@@ -867,28 +876,29 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261229a';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261229a';
-import { marksLeft, marksLeftText } from './marks.js?v=20261229a';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261229a';
-import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261229a';
-import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261229a';
-import { showPlusUpsell } from './plus.js?v=20261229a';
-import { askClaude, jsonOf, workerAction } from './ai.js?v=20261229a';
-import { awardXp, getLevelInfo, LEVELS, badgeById } from './gamification.js?v=20261229a';
-import { logEvent } from './log.js?v=20261229a';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261229a';
-import { showBadgePops } from './badge-pop.js?v=20261229a';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261229a';
-import { inOrder } from './order.js?v=20261229a';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261229a';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261229a';
-import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261229a';
-import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261229a';
-import { picHtml } from './pics.js?v=20261229a';
-import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261229a';
-import { hintable, fetchHints, stepsHtml, hintTriesText, HINT_CSS, FREE_HINTS_DEFAULT } from './hints.js?v=20261229a';
-import { quizKindOf, kindBarHtml, KINDS } from './kinds.js?v=20261229a';
+import { auth, db } from './firebase-config.js?v=20261229b';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261229b';
+import { marksLeft, marksLeftText } from './marks.js?v=20261229b';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261229b';
+import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261229b';
+import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261229b';
+import { showPlusUpsell } from './plus.js?v=20261229b';
+import { askClaude, jsonOf, workerAction } from './ai.js?v=20261229b';
+import { awardXp, getLevelInfo, LEVELS, badgeById } from './gamification.js?v=20261229b';
+import { logEvent } from './log.js?v=20261229b';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261229b';
+import { showBadgePops } from './badge-pop.js?v=20261229b';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261229b';
+import { inOrder } from './order.js?v=20261229b';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261229b';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261229b';
+import { checkTyped, spellingMode, markingSpellingRules } from './spelling.js?v=20261229b';
+import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261229b';
+import { picHtml } from './pics.js?v=20261229b';
+import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261229b';
+import { hintable, fetchHints, stepsHtml, hintTriesText, HINT_CSS, FREE_HINTS_DEFAULT } from './hints.js?v=20261229b';
+import { listen, listenBtn, wireListen, stopListening, partsOf, readsChoices, otherLanguage, canListen, readyToRead, addListenStyles } from './listen.js?v=20261229b';
+import { quizKindOf, kindBarHtml, KINDS } from './kinds.js?v=20261229b';
 addChartStyles();
 // Pictures on questions (pics.js): sizes for the quiz page
 document.head.insertAdjacentHTML('beforeend', `<style>.pic{display:block;width:min(240px,70%);height:auto;margin:6px auto 14px}.pic svg{display:block;width:100%;height:auto}.pic-flag,.pic-outline{aspect-ratio:4/3}.pic-flag,.pic-hazard,.pic-sign,.pic-element,.pic-clock,.pic-fraction{filter:drop-shadow(0 2px 5px rgba(0,0,0,.25))}.pic-map{width:min(340px,100%)}.pic-map svg{border-radius:10px}.pic-outline{filter:drop-shadow(0 0 1px #0e2a33)}.pic.pic-small{width:90px;margin:4px 0 8px}</style>`);
@@ -1041,6 +1051,57 @@ function showShortHint(q = questions[currentIdx]) {
     : `${guide}You've used this week's free marks, so you'll check this one against the model answer.`;
 }
 
+/* ── Listen (FB-157): reads the question and the choices aloud ──
+   See listen.js. Never offered in language subjects, and never reads
+   what a picture or diagram shows, as that can be the answer. */
+let listenOk = false;         // this question's subject can be read aloud
+const listenOpts = { onPart: () => { quizClock.lastInput = Date.now(); }, onProblem: m => showToast(m, 'info') };   // listening is revision time
+function questionParts(q) {
+  const el = id => document.getElementById(id);
+  const text = q.question || q.sentence || q.instruction || '';
+  const parts = [{ text: q.type === 'tf' && !/^\s*true or false/i.test(text) ? `True or false? ${text}` : text, el: el('q-text') }];
+  // The sentence with the gap, when it's a different one from the question
+  if (q.type === 'fill' && q.sentence && q.sentence !== text) parts.push({ text: q.sentence, el: el('fill-sentence-display') });
+  if (readsChoices(q, { drawn: hasChartOptions(q) })) {
+    const btns = document.querySelectorAll('#mcq-options .option-btn');
+    (q.options || []).forEach((o, i) => parts.push({ text: `${'ABCDEF'[i]}: ${o.text || ''}`, el: btns[i] }));
+  }
+  if (q.type === 'match') {
+    parts.push({ text: 'Terms:' });
+    document.querySelectorAll('#match-left .match-item').forEach(x => parts.push({ text: x.textContent, el: x }));
+    parts.push({ text: 'Definitions:' });
+    document.querySelectorAll('#match-right .match-item').forEach(x => parts.push({ text: x.textContent, el: x }));
+  }
+  return parts;
+}
+const LISTEN_BTNS = ['q-listen', 'psg-listen', 'fb-listen', 'hint-listen', 'ai-listen'];
+async function setUpListen(q) {
+  stopListening(); listenOk = false;
+  LISTEN_BTNS.forEach(id => { document.getElementById(id).hidden = true; });
+  if (!canListen()) return;
+  const at = currentIdx, subj = await subjectOf(q);
+  if (at !== currentIdx || questions[currentIdx] !== q) return;
+  if (otherLanguage(subj?.name, q.subjectName)) return;
+  listenOk = true;
+  document.getElementById('q-listen').hidden = false;
+  document.getElementById('psg-listen').hidden = !q.passage?.text;
+  showListenAfter();
+  if (currentProfile?.readAloud === true && !answered) listen(questionParts(q), { ...listenOpts, btn: document.getElementById('q-listen'), quiet: true });
+}
+// The buttons that come once there's an explanation, steps or feedback to read
+function showListenAfter() {
+  const has = id => !!document.getElementById(id).textContent.trim();
+  document.getElementById('fb-listen').hidden = !listenOk || !(has('feedback-explanation') || has('feedback-correct-answer'));
+  document.getElementById('hint-listen').hidden = !listenOk || !has('hint-steps');
+  document.getElementById('ai-listen').hidden = !listenOk || !has('ai-feedback');
+}
+addListenStyles();
+wireListen(document.getElementById('q-listen'), () => questionParts(questions[currentIdx]), listenOpts);
+wireListen(document.getElementById('psg-listen'), () => [{ text: `${questions[currentIdx]?.passage?.title || ''}.\n${questions[currentIdx]?.passage?.text || ''}` }], listenOpts);
+wireListen(document.getElementById('fb-listen'), () => partsOf(document.getElementById('feedback-banner'), '.feedback-result, .feedback-explanation, .feedback-correct-answer'), listenOpts);
+wireListen(document.getElementById('hint-listen'), () => partsOf(document.getElementById('hint-steps'), '.hint-step, .hint-note-box, .hint-why'), listenOpts);
+wireListen(document.getElementById('ai-listen'), () => partsOf(document.getElementById('ai-result'), '.ai-score-label, .ai-feedback, .ax-block, .model-answer'), listenOpts);
+
 // Subjects where exams give marks for spelling, punctuation and grammar on longer answers
 const SPAG_RE = /\b(religio|r\.?e\.?\b|rs\b|history|geograph|english lit|literature|sociology|classical civ|citizenship)/i;
 const spagApplies = (subj, answer) => SPAG_RE.test(subj?.name || '') && String(answer || '').trim().split(/\s+/).length >= 40;
@@ -1092,6 +1153,7 @@ requireAuth(async (user, profile) => {
   if (!isStudent(profile) && !viewsOf(profile).length) { location.href = 'hub.html'; return; }
   currentUser = user;
   currentProfile = profile;
+  if (profile?.readAloud === true) readyToRead();
   await loadMarksLeft();
   // Set smart back link: a test follow-up goes back to Tests, a subject quiz to its subject, a review to Home
   if (isStudent(profile)) {
@@ -1682,6 +1744,7 @@ function renderExamPick() {
       <li>Every question type, from ${scope}. Written answers show their marks, as on a real paper.</li>
       <li>No answers or marks until the end. Stuck? Press <b>Skip</b> and come back to it.</li>
       <li>Finished early? Check your answers before you hand in: you can go back and change any of them.</li>
+      ${canListen() && !otherLanguage(subjectName) ? '<li>Want a question read out? Press <b>Listen</b>. In your real exams, having a reader has to be agreed with your school first.</li>' : ''}
       <li>Tap the clock to hide it if it puts you off. When time's up, you can stop or finish without the clock.</li>
       <li>At the end: your mark, your marks for each topic, and every answer with feedback.</li>
     </ul>`;
@@ -2071,6 +2134,8 @@ function renderQuestion() {
   if (q.type === 'method') renderMethod(q);
   if (paper) { restoreDraft(q); drawFlag(); drawSkip(); }
 
+  setUpListen(q);
+
   // Scroll to top
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -2415,6 +2480,7 @@ function showMatchReview() {
 
 /* ── Submit answer ───────────────────────────────────────── */
 window._submitAnswer = function() {
+  stopListening();
   // In a paper: Next. An empty question gets the usual nudge (or Skip); a rubbed-out answer just moves on
   if (paper && !answered && (hasAnswer(currentIdx) || draftDone(questions[currentIdx], readDraft()))) return leaveQuestion(nextInPaper());
   return recordAnswer();
@@ -2674,6 +2740,7 @@ async function markShortWritten(q, userAnswer) {
     document.getElementById('ai-score-badge').textContent = `${result.score}/${result.outOf}`;
     document.getElementById('ai-score-label').textContent = ext ? (result.level ? `marks · Level ${result.level}` : 'marks · no level reached') : `marks`;
     document.getElementById('ai-feedback').textContent = result.feedback;
+    showListenAfter();
     if (answerLog[idx]) { answerLog[idx].marks = `${result.score}/${result.outOf}`; answerLog[idx].aiWhy = result.feedback || ''; if (ext) Object.assign(answerLog[idx], { level: result.level, missed: plus ? result.missed : null, toFull: plus ? result.toFull : '' }); }
     if (plus) { showPlusMarking(result); if (ext) showTopBand(q, userAnswer); }
     else {
@@ -2834,6 +2901,7 @@ function showModelAnswer(q) {
 
 /* ── Feedback helpers ────────────────────────────────────── */
 function showFeedback(correct, explanation, correctAnswer, spellAs) {
+  stopListening();
   const banner = document.getElementById('feedback-banner');
   banner.classList.add('visible', correct ? 'correct' : 'wrong');
 
@@ -2846,6 +2914,7 @@ function showFeedback(correct, explanation, correctAnswer, spellAs) {
   // A near-miss counts, with a gentle note on the spelling
   caEl.innerHTML = spellAs ? `<strong>Watch the spelling:</strong> ${esc(spellAs)}`
     : correctAnswer ? `<strong>Correct answer:</strong> ${esc(correctAnswer)}` : '';   // callers pass just the answer (FB-86)
+  showListenAfter();
 }
 
 // Running score after each answer (Milly's idea)
@@ -2908,9 +2977,11 @@ function offerHelp(q, reveal, chosen = '') {
 }
 function drawHelp() {
   const h = helping;
+  stopListening();
   document.getElementById('hint-box').hidden = false;
   document.getElementById('hint-acts').hidden = false;
   document.getElementById('hint-steps').innerHTML = h.steps ? stepsHtml(h.steps, h.shown, h.why, h.chosen, h.note) : '';
+  showListenAfter();
   const more = document.getElementById('hint-more');
   more.disabled = false;
   more.hidden = h.shown >= 3;
@@ -3338,7 +3409,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261229a');
+    const { openSupport } = await import('./support.js?v=20261229b');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,
@@ -3446,9 +3517,11 @@ function renderAnswerReview() {
           <span class="ans-q"><span class="ans-qnum">Question ${x.i + 1} · ${typeLabels[x.a.type] || ''}${questions[x.i]?.passage?.title ? ` · ${esc(questions[x.i].passage.title)}` : ''}</span>${esc(x.a.text)}</span>
           <span class="ans-chev">▾</span>
         </button>
-        <div class="ans-body">${body(x)}</div>
+        <div class="ans-body">${body(x)}${canListen() && !otherLanguage(questions[x.i]?.subjectName, subjectName) ? listenBtn('', 'Listen to this answer', 'ans-listen') : ''}</div>
       </div>`;
     }).join('');
+    list.querySelectorAll('.ans-listen').forEach(btn => { btn.style.marginTop = '10px';
+      wireListen(btn, () => partsOf(btn.closest('.ans-item'), '.ans-sum .ans-q, .ans-body .ans-row, .ans-body .ans-why, .ans-body .hint-step, .ans-body .hint-why'), listenOpts); });
     list.querySelectorAll('.ans-hint-btn').forEach(btn => btn.onclick = async () => {
       const box = btn.closest('.ans-hints'), i = Number(box.dataset.hintI), q = questions[i];
       btn.disabled = true;
@@ -3504,6 +3577,7 @@ function scopeLabel() {
 
 /* ── Screens ─────────────────────────────────────────────── */
 function showScreen(name) {
+  stopListening();
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
 }
