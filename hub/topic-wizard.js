@@ -9,13 +9,14 @@
 // wizard and the older screens write notes and questions the same way.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261229g';
-import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261229g';
-import { mergeReads, siteOf } from './videos.js?v=20261229g';
-import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261229g';
-import { logEvent } from './log.js?v=20261229g';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261229g';
-import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261229g';
+import { isLanguageSubject } from './spelling.js?v=20261229h';
+import { db } from './firebase-config.js?v=20261229h';
+import { askClaude, textOf, parseJsonLoose, findArrayLoose, workerAction } from './ai.js?v=20261229h';
+import { mergeReads, siteOf } from './videos.js?v=20261229h';
+import { readDocument, readDocumentWithAI } from './doc-text.js?v=20261229h';
+import { logEvent } from './log.js?v=20261229h';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261229h';
+import { MARKS_PROMPT, marksOf, marksLabel } from './question-marks.js?v=20261229h';
 import {
   doc, getDoc, getDocs, updateDoc, addDoc, collection, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -29,8 +30,8 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 const NOTES_JSON = `Leave out exam admin (marks, timings, word counts, assessment objectives, how many questions or tasks, how the paper is laid out): teach the subject itself. Exam technique is fine as advice on how to do it well, without numbers.
 Return ONLY a JSON array of groups, no markdown, no backticks, no preamble. Use between 3 and 12 groups, with no more than 12 points in a group. Every group MUST have a clear descriptive name about the SUBJECT (e.g. "Atoms and Elements", "Balancing Equations"), never about the document (not "Revision Checklist Format" or "Row 3"). Keep each explanation under 30 words. Write each fact ONCE: merge points that overlap, never repeat a fact in another group, and don't pad with filler. But cover everything a student needs: don't leave out content to keep it short.
 [{"group":"Grid References","points":[{"term":"4-figure grid reference","explanation":"Identifies a 1km grid square using 4 digits: 2 for easting, 2 for northing"},{"term":"Easting","explanation":"The horizontal value, read first"}]},{"group":"Scale & Distance","points":[{"term":"Map scale","explanation":"The ratio between map distance and real-world distance"}]}]`;
-export { levelOf } from './level-of.js?v=20261229g';
-import { levelOf } from './level-of.js?v=20261229g';
+export { levelOf } from './level-of.js?v=20261229h';
+import { levelOf } from './level-of.js?v=20261229h';
 const IGNORE_LAYOUT = `Ignore everything about how the document is laid out or used, and never make notes about it: tables and columns, row numbers, tick boxes, confidence or traffic-light columns, smiley faces, page headers and footers, logos, instructions to the student (e.g. "tick when revised"), and messages like "Good luck".`;
 // opts.fromWeb: the content is a published web page (e.g. BBC Bitesize), so
 // the notes are written in our own words and the page's extras are skipped
@@ -83,7 +84,7 @@ export const QUESTION_TYPES = [
 // context: e.g. "A level AQA Economics: Micro 1" sets the level and subject
 export function questionsPrompt(content, qty, types = QUESTION_TYPES.map(t => t.id), context = '') {
   const schemas = QUESTION_TYPES.filter(t => types.includes(t.id)).map(t => t.schema).join('\n');
-  const lvl = levelOf(context);
+  const lvl = levelOf(context), subjectPart = String(context || '').split(':')[0];   // "AQA GCSE History: the French Revolution" isn't a language
   const higher = /A level|AS level/.test(lvl) ? ` Pitch questions at ${lvl} standard, testing understanding and application, not just recall.` : '';
   return `You are a ${lvl} revision question writer${context ? ` for ${context}` : ''}.${higher} Generate up to ${qty} high-quality questions based on the revision content below. If the content does not support ${qty} distinct, non-repetitive questions, generate fewer — quality over quantity. Spread questions evenly across ALL the content, covering early and late sections equally. Never repeat the same fact in two different questions.
 Do NOT ask about exam admin (marks, timings, word counts, assessment objectives, how many questions or tasks there are, how the paper is laid out), even if the content mentions it. Every question must test the subject or skill itself.
@@ -98,8 +99,9 @@ Before returning, reread each question as a student who has seen nothing else, a
 
 For MCQ questions: make all options similar in length (avoid answer-length giveaways). 4 options per MCQ.
 For True/False: make roughly HALF the answers true and HALF false (e.g. 5 of 10), in a random order, not alternating. Build each false statement from a real fact with one key detail changed (a number, term, place, cause or direction) so it is a plausible misconception, not obviously silly. Don't give away the answer through wording: avoid putting words like "always", "never" or "only" mostly in the false ones, and keep true and false statements similar in length.
-For Fill-in-the-blank: use _____ (five underscores) for the gap.
-For Match pairs: include exactly 4 pairs, and make all 4 right-hand items different from each other (never two the same, e.g. two "Chemical change"), so each left item has only one possible match.
+For Fill-in-the-blank: use _____ (five underscores) for the gap. Write the sentence so only one idea fits; if many different answers would be fair, reword it or drop it. In "alternatives", list every other answer a teacher would also mark right (a true synonym, a number as a word), or [] if there are none. Never list an answer that is only close, a misspelling, or the same answer in capitals.
+${isLanguageSubject(subjectPart) && !/histor|civili[sz]ation/i.test(subjectPart) ? `This is a language, so read each fill-in again as a student and add to "alternatives": other words that are just as correct, including regional ones (e.g. contratar / emplear); the masculine or feminine if the sentence allows both; and the answer with its article (el, la, un, le, der ...) if no article is printed beside the gap. If the question tests a verb form or agreement, list only forms that are fully correct in that sentence.
+` : ''}For Match pairs: include exactly 4 pairs, and make all 4 right-hand items different from each other (never two the same, e.g. two "Chemical change"), so each left item has only one possible match.
 ${types.includes('short') ? `${MARKS_PROMPT} (The "marks" field is fine: the rule above is about what questions test.)
 ` : ''}
 Return ONLY a JSON array with no markdown, no preamble, no backticks: your reply must start with [ and end with ]. Each element must follow one of these schemas:
@@ -120,7 +122,10 @@ const BATCH = 30;            // questions per AI request
 const notesWord = n => `${n} note${n === 1 ? '' : 's'}`;
 const pointCount = kps => (kps || []).reduce((a, g) => a + (g && g.points ? g.points.length : 1), 0);
 const asGroups = kps => !kps?.length ? [] : ('group' in (kps[0] || {}) ? kps : [{ group: 'Notes', points: kps }]);
-const tfFix = qs => { (qs || []).forEach(q => { if (q && q.type === 'tf' && typeof q.answer !== 'boolean') q.answer = String(q.answer).trim().toLowerCase() === 'true'; }); return qs; };
+const tfFix = qs => { (qs || []).forEach(q => { if (q && q.type === 'tf' && typeof q.answer !== 'boolean') q.answer = String(q.answer).trim().toLowerCase() === 'true';
+  // Alternatives always a clean list of words, without the answer itself
+  if (q && q.type === 'fill') q.alternatives = [...new Set((Array.isArray(q.alternatives) ? q.alternatives : String(q.alternatives || '').split(/[,;]/)).map(a => String(a ?? '').trim()).filter(a => a && a.toLowerCase() !== String(q.answer ?? '').trim().toLowerCase()))].slice(0, 8);
+}); return qs; };
 
 // Asks for a list. If the reply has no usable list, it's written to the
 // browser console and asked once more before giving up.

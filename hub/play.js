@@ -1,6 +1,6 @@
-import { themeFor, applyTheme, heroArt, artImage, lookOf } from './play-themes.js?v=20261229g';
-import { picHtml, picSrc, picOf } from './pics.js?v=20261229g';
-import { setForTopic, SETS } from './rounds.js?v=20261229g';
+import { themeFor, applyTheme, heroArt, artImage, lookOf } from './play-themes.js?v=20261229h';
+import { picHtml, picSrc, picOf } from './pics.js?v=20261229h';
+import { setForTopic, SETS } from './rounds.js?v=20261229h';
 // ============================================================
 // LOBE LIMPET PLAY: challenges and trivia, no account needed
 // (project doc claude/trivia-section.md)
@@ -64,7 +64,7 @@ function idToken() {
   if (!tokenP) tokenP = (async () => {
     try {
       const [{ auth }, { onAuthStateChanged }] = await Promise.all([
-        import('./firebase-config.js?v=20261229g'),
+        import('./firebase-config.js?v=20261229h'),
         import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'),
       ]);
       const user = await new Promise(res => { const off = onAuthStateChanged(auth, u => { off(); res(u); }); setTimeout(() => res(null), 4000); });
