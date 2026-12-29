@@ -9,8 +9,9 @@
 // - It only reads what's on the screen. Picture and diagram descriptions
 //   are never read, as they can give the answer away.
 // - Formulas, units and gaps are turned into words first (speakable).
-// - Not offered in language subjects yet: French words in an English
-//   voice would teach the wrong sounds.
+// - French and Spanish (FB-159): listen-lang.js finds which words are which,
+//   and each part is read by its own voice. Other languages aren't offered
+//   yet: their words in an English voice would teach the wrong sounds.
 // - users.readAloud true: each quiz question is read when it opens.
 //   The student or their parent can change it. Speed is kept per device.
 // ============================================================
@@ -120,15 +121,28 @@ export function speakable(text) {
 
 /* ── What a quiz question says ───────────────────────────── */
 const LANGUAGES = /\b(french|spanish|german|italian|latin|greek|mandarin|chinese|japanese|korean|arabic|urdu|bengali|punjabi|gujarati|hindi|polish|portuguese|russian|turkish|welsh|irish|gaelic|dutch|hebrew|persian|farsi|mfl|modern (foreign )?languages?)\b/i;
-export const otherLanguage = (...names) => names.some(n => LANGUAGES.test(String(n || '')) && !/histor|civili[sz]ation|cuisine|revolution/i.test(String(n || '')));
+const NOT_A_LANGUAGE = /histor|civili[sz]ation|cuisine|revolution/i;
+// 'fr' or 'es' when the subject is French or Spanish (not both), else null
+export function subjectLang(...names) {
+  const all = names.map(n => String(n || '')).filter(n => !NOT_A_LANGUAGE.test(n)).join(' · ');
+  const fr = /\bfrench\b|français/i.test(all), es = /\bspanish\b|español|castellano/i.test(all);
+  return fr === es ? null : fr ? 'fr' : 'es';
+}
+// A language Listen can't read yet
+export const otherLanguage = (...names) => !subjectLang(...names) && names.some(n => LANGUAGES.test(String(n || '')) && !NOT_A_LANGUAGE.test(String(n || '')));
 
 const bare = s => { const t = String(s || '').toLowerCase().trim(); return /[\d=+×÷√²³]/.test(t) ? t : t.replace(/[\s.,'’‘"“”!?:;()\-–—…]/g, ''); };
 // Should the choices be read? Not when hearing them is no help (which spelling is
 // right?), and not pictures: their captions stay hidden until it's answered.
-export function readsChoices(q, { drawn = false } = {}) {
+// French endings that sound the same: arrivé, arrivée, arrivés, arriver
+const frenchSound = s => bareFr(s).replace(/(?:er|ez|ées|ée|és|é)(?= |$)/g, 'é').replace(/([a-zà-ÿ]{3,}?)(?:ent|es|e|s|t|x|d)(?= |$)/g, '$1');
+const bareFr = s => String(s || '').toLowerCase().replace(/[^a-zà-ÿœ ]/g, '').trim();
+export function readsChoices(q, { drawn = false, lang = null } = {}) {
   if (q?.type !== 'mcq' || drawn) return false;
   const ask = `${q.question || ''} ${q.instruction || ''}`;
   if (/\bspel(l|t|ling|lings|led)\b|\bmisspel/i.test(ask)) return false;
+  if (lang && /\baccents?\b|\baccented\b/i.test(ask)) return false;
+  if (lang === 'fr') { const f = (q.options || []).map(o => frenchSound(o.text)).filter(Boolean); if (new Set(f).size < f.length) return false; }
   const texts = (q.options || []).map(o => bare(o.text)).filter(Boolean);
   return new Set(texts).size === texts.length;   // the same words with different punctuation sound the same
 }
@@ -141,12 +155,14 @@ export const SPEEDS = [['slow', 'Slower', 0.8], ['normal', 'Normal', 1], ['fast'
 export function listenSpeed() { try { const v = localStorage.getItem(SPEED_KEY); return SPEEDS.some(s => s[0] === v) ? v : 'normal'; } catch (e) { return 'normal'; } }
 export function setListenSpeed(v) { try { localStorage.setItem(SPEED_KEY, v); } catch (e) { /* private window */ } }
 
-// A British voice on the device, else any English one on the device. undefined: the
-// list hasn't loaded. null: no English voice here that keeps the words on the device.
-export function pickVoice(list = synth?.getVoices?.() || []) {
+// A British voice on the device, else any English one on the device (or one from France
+// or Spain first). undefined: the list hasn't loaded. null: no voice for the language
+// here that keeps the words on the device.
+const HOME = { en: 'GB', fr: 'FR', es: 'ES' }, LANG_NAME = { en: 'English', fr: 'French', es: 'Spanish' };
+export function pickVoice(list = synth?.getVoices?.() || [], lang = 'en') {
   if (!list.length) return undefined;
-  const en = list.filter(v => v.localService && /^en([-_]|$)/i.test(v.lang || ''));
-  const gb = en.filter(v => /^en[-_]GB/i.test(v.lang));
+  const en = list.filter(v => v.localService && new RegExp(`^${lang}([-_]|$)`, 'i').test(v.lang || ''));
+  const gb = en.filter(v => new RegExp(`^${lang}[-_]${HOME[lang]}`, 'i').test(v.lang));
   return gb.find(v => v.default) || gb[0] || en.find(v => v.default) || en[0] || null;
 }
 function voicesReady() {
@@ -171,7 +187,7 @@ export function pieces(text, max = 220) {
     }
     out.push(rest);
   }
-  return out.filter(t => /[A-Za-z0-9]/.test(t));
+  return out.filter(t => /[A-Za-z0-9À-ÿ]/.test(t));
 }
 
 let run = 0, playing = null, keep = [];   // keep: some browsers drop an utterance nobody holds
@@ -194,25 +210,53 @@ export function stopListening() {
 }
 export const isListening = () => !!playing;
 
-// parts: [{ text, el }]. el is lit up while its words are read.
-export async function listen(parts, { btn = null, onPart = null, quiet = false, onProblem = null } = {}) {
+// French and Spanish: fetched the first time a language subject is opened
+let langMod = null;
+export async function readyLang(lang) {
+  if (lang && !langMod) { try { langMod = await import('./listen-lang.js?v=20261229c'); } catch (e) { console.warn('Listen languages', e); } }
+}
+// Words for a French or Spanish voice: it says its own numbers, so only tidy up
+const speakableIn = t => { let s = String(t).replace(/\s*→\s*|\s*\/\s*(?=\D)|\s[–—-]\s/g, ', ').replace(/[«»“”"()[\]*#|~`]/g, ' ').replace(/(^|\s)-(?=[A-Za-zÀ-ÿ])/g, '$1');
+  try { s = s.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, ''); } catch (e) { /* older browser */ }
+  return s.replace(/\s+/g, ' ').trim(); };
+// What to say, in order, and in which language
+export function script(parts, lang) {
+  if (!lang) return parts.flatMap(p => pieces(speakable(`${p.pre ? p.pre + ' ' : ''}${p.text}`)).map(text => ({ text, el: p.el, lang: 'en' })));
+  const groups = {};
+  parts.forEach(p => { if (p.group) (groups[p.group] = groups[p.group] || []).push(p.text); });
+  for (const g in groups) groups[g] = langMod.lean(groups[g], lang);
+  return parts.flatMap(p => [
+    ...(p.pre ? [{ text: p.pre, el: p.el, lang: 'en' }] : []),
+    ...langMod.split(p.text, lang, { bias: p.like ? langMod.lean(p.like, lang) : groups[p.group] ?? 0 })
+      .flatMap(s => pieces(s.lang === 'en' ? speakable(s.text) : speakableIn(s.text)).map(text => ({ text, el: p.el, lang: s.lang }))),
+  ]);
+}
+
+// parts: [{ text, el, pre, group, like }]. el is lit up while its words are read. pre is
+// always English ("A:"). group: texts that go together, such as the choices. like: others
+// of the same kind that aren't being read, such as that side of the whole set of cards.
+export async function listen(parts, { btn = null, onPart = null, quiet = false, onProblem = null, lang = null } = {}) {
   if (!canListen()) return false;
   const busy = synth.speaking || synth.pending;
   stopListening();
-  const queue = parts.flatMap(p => pieces(speakable(p.text)).map(text => ({ text, el: p.el })));
-  if (!queue.length) return false;
   const me = ++run;
+  if (lang && !langMod) { await readyLang(lang); if (me !== run) return false; if (!langMod) { if (!quiet) onProblem?.("Couldn't read that aloud just now. Try again in a moment."); return false; } }
+  const queue = script(parts, lang);
+  if (!queue.length) return false;
   playing = { btn }; face(btn, true);
   const problem = msg => { if (me !== run) return; stopListening(); if (!quiet) onProblem?.(msg); };
   if (!(synth.getVoices() || []).length) { await voicesReady(); if (me !== run) return false; }
-  const voice = pickVoice();
-  if (!voice) { problem("This device doesn't have an English voice to read with. You can add one in its settings, under speech or text to speech."); return false; }
+  const voices = {};
+  for (const l of new Set(queue.map(x => x.lang))) {
+    voices[l] = pickVoice(undefined, l);
+    if (!voices[l]) { const n = LANG_NAME[l]; problem(`This device doesn't have ${n === 'English' ? 'an' : 'a'} ${n} voice to read with. You can add one in its settings, under speech or text to speech.`); return false; }
+  }
   const rate = (SPEEDS.find(s => s[0] === listenSpeed()) || SPEEDS[1])[2];
   let i = 0, started = false;
   const next = () => {
     if (me !== run) return;
     if (i >= queue.length) { stopListening(); return; }
-    const { text, el } = queue[i++];
+    const { text, el, lang: l } = queue[i++], voice = voices[l];
     const u = new SpeechSynthesisUtterance(text);
     u.voice = voice; u.lang = voice.lang; u.rate = rate;
     u.onstart = () => { if (me !== run) return; started = true; unmark(); el?.classList.add('ll-reading'); onPart?.(); };
@@ -253,7 +297,7 @@ export function wireListen(btn, getParts, opts = {}) {
   btn.onclick = e => {
     e.preventDefault(); e.stopPropagation();
     if (playing?.btn === btn) { stopListening(); return; }
-    listen(getParts(), { ...opts, btn });
+    listen(getParts(), { ...opts, btn, lang: typeof opts.lang === 'function' ? opts.lang() : opts.lang });
   };
 }
 // The words in some elements, skipping anything hidden, buttons and small print

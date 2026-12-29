@@ -6,14 +6,14 @@
 // with the topic so it loads instantly for everyone afterwards.
 // ============================================================
 
-import { listenBtn, wireListen, stopListening, partsOf, otherLanguage, canListen, addListenStyles } from './listen.js?v=20261229b';
-import { db } from './firebase-config.js?v=20261229b';
-import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261229b';
-import { awardXp, badgeById } from './gamification.js?v=20261229b';
-import { askClaude, jsonOf } from './ai.js?v=20261229b';
-import { showBadgePops } from './badge-pop.js?v=20261229b';
-import { studentFor } from './level-of.js?v=20261229b';
-import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261229b';
+import { listenBtn, wireListen, stopListening, partsOf, otherLanguage, subjectLang, readyLang, canListen, addListenStyles } from './listen.js?v=20261229c';
+import { db } from './firebase-config.js?v=20261229c';
+import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261229c';
+import { awardXp, badgeById } from './gamification.js?v=20261229c';
+import { askClaude, jsonOf } from './ai.js?v=20261229c';
+import { showBadgePops } from './badge-pop.js?v=20261229c';
+import { studentFor } from './level-of.js?v=20261229c';
+import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261229c';
 import { doc, getDoc, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 
@@ -76,7 +76,7 @@ export function initLearn(options) {
       </aside>`);
     document.getElementById('learn-close').onclick = closeLearn;
     addListenStyles();
-    wireListen(document.getElementById('learn-listen'), () => partsOf(document.getElementById('learn-body'), '.learn-term, .learn-short, .learn-sec'));
+    wireListen(document.getElementById('learn-listen'), () => partsOf(document.getElementById('learn-body'), '.learn-term, .learn-short, .learn-sec'), { lang: () => subjectLang(ctx?.subjectName), onProblem: m => window.showToast && window.showToast(m, 'info') });
     document.getElementById('learn-scrim').onclick = closeLearn;
     document.getElementById('learn-prev').onclick = () => step(-1);
     document.getElementById('learn-next').onclick = () => step(1);
@@ -131,7 +131,7 @@ function step(d) {
 }
 
 async function showCurrent() {
-  stopListening();
+  stopListening(); readyLang(subjectLang(ctx?.subjectName));
   document.getElementById('learn-listen').hidden = !canListen() || otherLanguage(ctx?.subjectName);
   const { topic, list, index } = current;
   const p = list[index];

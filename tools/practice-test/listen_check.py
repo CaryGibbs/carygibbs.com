@@ -5,7 +5,7 @@ import test_practice as T
 from playwright.async_api import async_playwright
 OUT = sys.argv[1] if len(sys.argv) > 1 else ''
 VOICE = r"""(() => { window.__said = []; let q = [], cur = null, timer = null;
-  const V = [{ name: 'Online Sonia', lang: 'en-GB', localService: false, default: true }, { name: 'US', lang: 'en-US', localService: true }, { name: 'Hazel', lang: 'en-GB', localService: true }];
+  const V = [{ name: 'Online Sonia', lang: 'en-GB', localService: false, default: true }, { name: 'US', lang: 'en-US', localService: true }, { name: 'Hazel', lang: 'en-GB', localService: true }, { name: 'Hortense', lang: 'fr-FR', localService: true }, { name: 'Amelie', lang: 'fr-CA', localService: true }, { name: 'Online Elvira', lang: 'es-ES', localService: false }];
   window.SpeechSynthesisUtterance = function (t) { this.text = t; this.volume = 1; };
   const pump = () => { if (cur || !q.length) return; cur = q.shift(); const u = cur; setTimeout(() => { if (cur !== u) return; if (u.text.trim()) window.__said.push([u.text, u.voice && u.voice.name, u.rate]); u.onstart && u.onstart({});
       timer = setTimeout(() => { if (cur !== u) return; cur = null; u.onend && u.onend({}); pump(); }, window.__slow || 25); }, 5); };
@@ -110,7 +110,7 @@ async def main():
                     await pg.locator('[data-action="study"]').nth(k).click(); await pg.wait_for_timeout(500)
                     if await pg.locator('#st-listen').count(): n = 1; break
                     await pg.locator('[data-study="close"]').click()
-                if n: await pg.evaluate('window.__said = []'); await pg.locator('#st-listen').click(); await pg.wait_for_timeout(300); print('      set', await said(pg)); c(len(await said(pg)) == 1, 'own flashcards read')
+                if n: await pg.evaluate('window.__said = []'); await pg.locator('#st-listen').click(); await pg.wait_for_timeout(300); c(await said(pg) == [] and 'Spanish voice' in await pg.locator('body').inner_text(), 'Spanish set: says a Spanish voice is needed')
             else: print('       (no own flashcard sets in the demo)')
             c(not errs, f'no page errors ({errs[:3]})'); await ctx.close()
 
@@ -143,15 +143,48 @@ async def main():
             g = [x[0] for x in await said(pg)]; c('Think about 5 cubic centimetres.' in g, f'step read ({g})'); c(not errs, f'no page errors ({errs[:3]})'); await ctx.close()
 
             print('Language subject, no local voice')
-            ctx, pg, errs = await fresh(b, 'demo-sam', f"window.__DEMO['content/demo-y10/subjects/{S}'].name = 'French';")
-            await pg.goto(quiz.replace('Chemistry', 'French')); await pg.wait_for_timeout(2500); await pg.locator('#btn-start-quiz').click(); await pg.wait_for_timeout(800)
-            c(not await pg.locator('#q-listen').is_visible(), 'no Listen in French'); await ctx.close()
+            ctx, pg, errs = await fresh(b, 'demo-sam', f"window.__DEMO['content/demo-y10/subjects/{S}'].name = 'German';")
+            await pg.goto(quiz.replace('Chemistry', 'German')); await pg.wait_for_timeout(2500); await pg.locator('#btn-start-quiz').click(); await pg.wait_for_timeout(800)
+            c(not await pg.locator('#q-listen').is_visible(), 'no Listen in German'); await ctx.close()
             ctx, pg, errs = await fresh(b, 'demo-sam', 'window.__novoice = true;', 390, 844)
             await pg.goto(quiz); await pg.wait_for_timeout(2500); await pg.locator('#btn-start-quiz').click(); await pg.wait_for_timeout(800)
             if OUT: await pg.screenshot(path=f'{OUT}/phone.png')
             c(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'phone: no sideways scroll')
             await pg.locator('#q-listen').click(); await pg.wait_for_timeout(300)
             c(await said(pg) == [] and "doesn't have an English voice" in await pg.locator('body').inner_text(), 'only an online voice: says so, sends nothing'); await ctx.close()
+
+            print('French and Spanish')
+            Q = {'type': 'mcq', 'question': 'What does la vivienda mean?', 'options': [{'text': 'pan'}, {'text': 'la casa', 'correct': True}, {'text': 'el perro'}], 'explanation': 'La vivienda means housing.'}
+            FQ = {'type': 'mcq', 'question': 'Which means "I ate an apple"?', 'options': [{'text': "J'ai mangé une pomme", 'correct': True}, {'text': 'Je mange du pain'}, {'text': 'Nous avons bu'}], 'explanation': "J'ai mangé is the perfect tense."}
+            for name, q in (('French', FQ), ('Spanish', Q)):
+                import json
+                ctx, pg, errs = await fresh(b, 'demo-sam', f"window.__DEMO['content/demo-y10/subjects/{S}'].name = '{name}'; for (const k in window.__DEMO) if (/questions\\/[^/]+$/.test(k)) window.__DEMO[k] = {json.dumps(q)};")
+                await pg.goto(quiz.replace('Chemistry', name)); await pg.wait_for_timeout(2500); await pg.locator('#btn-start-quiz').click(); await pg.wait_for_timeout(1200)
+                c(await pg.locator('#q-listen').is_visible(), f'Listen in {name}')
+                await pg.locator('#q-listen').click(); await pg.wait_for_timeout(1500); g = await said(pg)
+                if name == 'French':
+                    print('      ', [(x[0], x[1]) for x in g])
+                    c(any('mangé' in x[0] and x[1] == 'Hortense' for x in g) and all(x[1] == 'Hazel' for x in g if 'Which' in x[0] or x[0] in ('A:', 'B:', 'C:')), 'each part read by its own voice, France first')
+                    await pg.locator('#mcq-options button').first.click(); await pg.locator('#btn-submit').click(); await pg.wait_for_timeout(500)
+                    if await pg.locator('#hint-answer').is_visible(): await pg.locator('#hint-answer').click(); await pg.wait_for_timeout(200)
+                    await pg.evaluate('window.__said = []'); await pg.locator('#fb-listen').click(); await pg.wait_for_timeout(900); print('       after:', [(x[0], x[1]) for x in await said(pg)])
+                else: c(g == [] and "doesn't have a Spanish voice" in await pg.locator('body').inner_text(), 'only an online Spanish voice: says so, sends nothing')
+                c(not errs, f'no page errors ({errs[:3]})'); await ctx.close()
+            ctx, pg, errs = await fresh(b, 'demo-sam', "for (const k in window.__DEMO) if (/demo-span/.test(k)) window.__DEMO[k].name = window.__DEMO[k].name && window.__DEMO[k].name.replace('Spanish', 'French');")
+            await pg.goto(f'{T.HUB}/cards.html'); await pg.wait_for_timeout(2500); await pg.locator('[data-action="study"]').first.click(); await pg.wait_for_timeout(700)
+            await pg.locator('#st-listen').click(); await pg.wait_for_timeout(700); print('       card', await said(pg)); c(len(await said(pg)) > 0 and not errs, f'cards in a language set ({errs[:3]})'); await ctx.close()
+
+            print('Parent using View as (practice mode)')
+            ctx, pg, errs = await fresh(b, 'demo-parent', "window.__DEMO['users/demo-sam'].readAloud = true;")
+            await pg.goto(f'{T.HUB}/hub.html?practice=demo-sam'); await pg.wait_for_timeout(3000)
+            await pg.goto(quiz); await pg.wait_for_timeout(2500)
+            await pg.evaluate("document.querySelectorAll('.llpr-note button, .llpr-ok').forEach(x => x.click())")
+            await pg.locator('#btn-start-quiz').click(); await pg.wait_for_timeout(700)
+            c('practice mode' in (await pg.locator('body').inner_text()).lower(), 'in practice mode')
+            c(len(await said(pg)) > 0, "Sam's automatic reading works for the parent")
+            await pg.wait_for_timeout(600); await pg.evaluate('window.__said = []'); await pg.locator('#q-listen').click(); await pg.wait_for_timeout(600)
+            c(len(await said(pg)) > 0, 'Listen works for the parent')
+            c(not errs, f'no page errors ({errs[:3]})'); await ctx.close()
 
             print('Settings')
             ctx, pg, errs = await fresh(b, 'demo-parent')

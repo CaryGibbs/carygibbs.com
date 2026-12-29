@@ -2,20 +2,20 @@
 <html lang="en" data-theme="light">
 <head>
   <script>try { var t = localStorage.getItem('ll-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
-  <script src="dev-flag.js?v=20261229b"></script>
-  <script src="emoji-icons.js?v=20261229b"></script>
+  <script src="dev-flag.js?v=20261229c"></script>
+  <script src="emoji-icons.js?v=20261229c"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — My flashcards</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261229b">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261229b">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261229b">
-  <link rel="manifest" href="manifest.webmanifest?v=20261229b">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261229c">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261229c">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261229c">
+  <link rel="manifest" href="manifest.webmanifest?v=20261229c">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261229b">
-  <script src="icons.js?v=20261229b"></script>
+  <link rel="stylesheet" href="theme.css?v=20261229c">
+  <script src="icons.js?v=20261229c"></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px;
@@ -237,24 +237,24 @@
 </div>
 
 <script type="module">
-import { db, storage } from './firebase-config.js?v=20261229b';
-import { requireAuth, isPreview, isStudent, hasPlus, canUseAI, showToast } from './auth.js?v=20261229b';
-import { askClaude, jsonOf } from './ai.js?v=20261229b';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261229b';
-import { showPlusUpsell, plusPillHtml } from './plus.js?v=20261229b';
-import { addDocumentButton, MAX_CHARS } from './doc-text.js?v=20261229b';
-import { flatPackIds } from './packs.js?v=20261229b';
-import { logEvent } from './log.js?v=20261229b';
-import { openPaper } from './paper.js?v=20261229b';
-import { byOrder } from './order.js?v=20261229b';
-import { listenBtn, wireListen, stopListening, otherLanguage, canListen, addListenStyles } from './listen.js?v=20261229b';
-import { startStudyTimer } from './study-timer.js?v=20261229b';
-import { showBadgePops } from './badge-pop.js?v=20261229b';
-import { lobeySays, LINES } from './lobey.js?v=20261229b';
-import { forgetProgress } from './progress-tidy.js?v=20261229b';
+import { db, storage } from './firebase-config.js?v=20261229c';
+import { requireAuth, isPreview, isStudent, hasPlus, canUseAI, showToast } from './auth.js?v=20261229c';
+import { askClaude, jsonOf } from './ai.js?v=20261229c';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261229c';
+import { showPlusUpsell, plusPillHtml } from './plus.js?v=20261229c';
+import { addDocumentButton, MAX_CHARS } from './doc-text.js?v=20261229c';
+import { flatPackIds } from './packs.js?v=20261229c';
+import { logEvent } from './log.js?v=20261229c';
+import { openPaper } from './paper.js?v=20261229c';
+import { byOrder } from './order.js?v=20261229c';
+import { listenBtn, wireListen, stopListening, otherLanguage, subjectLang, readyLang, canListen, addListenStyles } from './listen.js?v=20261229c';
+import { startStudyTimer } from './study-timer.js?v=20261229c';
+import { showBadgePops } from './badge-pop.js?v=20261229c';
+import { lobeySays, LINES } from './lobey.js?v=20261229c';
+import { forgetProgress } from './progress-tidy.js?v=20261229c';
 import { MAX_CARDS, MAX_TERM, MAX_DEF, newCardId, detectSeparators, parseImport, linkedApp, duplicateIndexes,
   questionsFromCards, keyPointsFromCards, cardsPrompt, definitionsPrompt, cardsFromAi,
-  cardComplete, shortName, copyCards } from './cards-core.js?v=20261229b';
+  cardComplete, shortName, copyCards } from './cards-core.js?v=20261229c';
 import { collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, getCountFromServer }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -904,8 +904,10 @@ function drawStudy() {
     </div>
     <div class="keys">Tap the card or press Space to flip · ← still learning · → know it</div>`;
   addListenStyles();
+  const lang = subjectLang(st.set.name, st.set.subjectName, subjects[st.set.subjectId]?.name);
+  readyLang(lang);
   // Whichever side is showing. A picture on its own isn't described: it may be the question
-  wireListen($('st-listen'), () => { const f = body.querySelectorAll('.face')[st.flipped ? 1 : 0]; const el = f?.querySelector('.face-content'); return [{ text: el?.textContent || '', el }]; });
+  wireListen($('st-listen'), () => { const f = body.querySelectorAll('.face')[st.flipped ? 1 : 0]; const el = f?.querySelector('.face-content'); return [{ text: el?.textContent || '', el, like: st.deck.map(x => (st.flipped !== defFirst ? x.definition : x.term) || '') }]; }, { lang, onProblem: m => showToast(m, 'info') });
 }
 function studyAction(a) {
   if (!st) return;
@@ -1252,6 +1254,6 @@ $('nav-back').addEventListener('click', e => {
 });
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 </script>
-<script src="site.js?v=20261229b"></script>
+<script src="site.js?v=20261229c"></script>
 </body>
 </html>
