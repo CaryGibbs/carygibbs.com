@@ -55,6 +55,7 @@ const digits = s => (s.match(/\d+/g) || []).join(' ');
    answers: the right answer and accepted alternatives
    sentence: the question with its gap, so words printed beside it can be repeated
    lang:    'fr' or 'es' (accentLang), to forgive an accent when it isn't the point
+   isRealWord: only where small slips are forgiven in French and Spanish (forgivesSlips)
    others:  answers to other questions nearby (so "affect" isn't taken for "effect")
    Returns { correct, nearMiss, accent, answer } — answer is the spelling to show. */
 export function checkTyped(typed, answers = [], opts = {}) {
@@ -115,7 +116,31 @@ function accentSlip(typed, answer, { lang = '', sentence = '', others = [] }) {
   return !others.some(o => normaliseAnswer(String(o || '')).normalize('NFC') === t);
 }
 
-function checkOne(typed, answers = [], { mode = 'relaxed', others = [], lang = '', sentence = '' } = {}) {
+/* Small spelling slips in French and Spanish, Edexcel only. Its mark schemes let a
+   misspelling go if it isn't grammatical, isn't ambiguous and isn't in the wrong
+   language; AQA's don't, so other boards stay exact. A slip counts when:
+   - the question isn't about verb forms, spelling or accents
+   - one letter is out (two in words of 9 or more), and the ending is right
+   - what was typed isn't a real French, Spanish or English word (isRealWord) */
+export const forgivesSlips = (board = '', lang = '') => !!lang && /edexcel|pearson/i.test(board);
+function smallSlip(typed, answer, { lang, sentence = '', others = [], isRealWord }) {
+  if (!isRealWord || !lang || ACCENT_POINT.test(sentence)) return false;
+  const tw = keepN(normaliseAnswer(typed)).split(/\s+/), aw = keepN(normaliseAnswer(answer)).split(/\s+/);
+  if (tw.length !== aw.length) return false;
+  let slips = 0;
+  for (let i = 0; i < aw.length; i++) {
+    const t = tw[i], a = aw[i];
+    if (t === a) continue;
+    if (a.length < 5 || /\d/.test(t + a) || t.slice(-2) !== a.slice(-2)) return false;
+    if (editDistance(t, a) > (a.length >= 9 ? 2 : 1) || isRealWord(t, lang)) return false;
+    if (++slips > 1) return false;
+  }
+  if (!slips) return false;
+  const flat = tw.join(' '), right = aw.join(' ');
+  return !others.map(o => keepN(normaliseAnswer(String(o || '')))).some(o => o && o !== right && editDistance(flat, o) <= editDistance(flat, right));
+}
+
+function checkOne(typed, answers = [], { mode = 'relaxed', others = [], lang = '', sentence = '', isRealWord = null } = {}) {
   const strict = mode === 'strict';
   const list = answers.filter(a => a != null && String(a).trim() !== '').map(String);
   const t = normaliseAnswer(typed);
@@ -130,7 +155,9 @@ function checkOne(typed, answers = [], { mode = 'relaxed', others = [], lang = '
   }
   if (strict) {
     const slip = list.find(a => accentSlip(typed, a, { lang, sentence, others }));
-    return slip ? { correct: true, nearMiss: true, accent: true, answer: slip } : { correct: false, nearMiss: false, answer: list[0] };
+    if (slip) return { correct: true, nearMiss: true, accent: true, answer: slip };
+    const near = list.find(a => smallSlip(typed, a, { lang, sentence, others, isRealWord }));
+    return near ? { correct: true, nearMiss: true, answer: near } : { correct: false, nearMiss: false, answer: list[0] };
   }
 
   // Right apart from accents: fine outside languages
@@ -157,7 +184,10 @@ function checkOne(typed, answers = [], { mode = 'relaxed', others = [], lang = '
 }
 
 // Words for the marking prompt, so the AI marks spelling like an examiner
-export function markingSpellingRules(mode = 'relaxed', lang = '') {
+export function markingSpellingRules(mode = 'relaxed', lang = '', board = '') {
+  if (mode === 'strict' && forgivesSlips(board, lang)) {
+    return `Mark spelling the way Edexcel does in languages: a small misspelling or a wrong accent does not lose a mark if the word is still clear, isn't another word and isn't the English spelling. Verb endings and agreement must be right, and are never treated as spelling slips. If the question tests a verb form, spelling or accents, it must be exact. Give the correct spelling in your feedback.`;
+  }
   if (mode === 'strict') {
     return `${lang ? 'A missing or wrong accent alone does not lose a mark, unless the question is testing verb forms or accents, or it makes a different word: credit it and give the right accent in your feedback. ' : ''}Spelling counts in this subject: a misspelt key word or answer is not credited, though you can still credit other correct points. If the answer has spelling mistakes, name the correct spellings in your feedback.`;
   }
