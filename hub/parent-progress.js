@@ -10,13 +10,13 @@
 // reuse the student's own Progress sections (stats.js), moved into place.
 // ============================================================
 
-import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261228e';
-import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261228e';
-import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261228e';
-import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261228e';
-import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261228e';
-import { dueEntries } from './srs.js?v=20261228e';
-import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261228e';
+import { statsSectionsHtml, renderStats, fmtTime, scoreTrend } from './stats.js?v=20261229a';
+import { getLevelInfo, badgeProgress, lastLoginText } from './gamification.js?v=20261229a';
+import { weekInfo, revisionDays, goalFor, goalLabel, minsText, weekMinutes, mondayOf, addDays, dayKey, pausedWeeks } from './weekly.js?v=20261229a';
+import { planSummary, planHistory, targetText, behindPlan, isoDay, daysBetween } from './plan.js?v=20261229a';
+import { topicLastQuizzed, STALE_DAYS } from './coverage.js?v=20261229a';
+import { dueEntries } from './srs.js?v=20261229a';
+import { fixCardHtml, wireFixCard, addFixCss, deepDive, fixTopics, fixSummary, nextFixStep, boostedTodayList, perDay, perDayText, loadBoostChoices, saveBoost, topicKey } from './fix-tests.js?v=20261229a';
 
 export const TABS = [
   { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
@@ -82,6 +82,7 @@ function render() {
         <div class="more-wrap"><button type="button" class="btn btn-secondary" aria-haspopup="menu" aria-expanded="false" onclick="toggleMore(this)">More ▾</button>
           <div class="more-menu" role="menu" hidden>
             <button type="button" role="menuitem" data-act="addtest">📝 Add a test</button>
+            <button type="button" role="menuitem" data-act="addmarked">📄 Add a marked test</button>
             <button type="button" role="menuitem" data-act="plan">🗓️ Day-by-day plan</button>
             <button type="button" role="menuitem" data-act="print">🖨️ Print notes, cards or a quiz</button>
             <button type="button" role="menuitem" data-act="paper">📝 Log paper quiz results</button>
@@ -125,9 +126,11 @@ function render() {
   if (st) st.innerHTML = '<i data-icon="library"></i> Subjects, topic by topic';
 
   renderStats(profile, { goalLimit: 4, paper: { studentUid: S.uid, me: ctx.parentUid, adult: true, toast: ctx.act.toast } });
+  // Always first on the Tests tab, above the latest result (renderStats moves that to the top)
+  root.querySelector('#pppanel-tests')?.insertAdjacentHTML('afterbegin', `<div class="pp-marked"><span><b>Had a test back?</b> Add photos of the marked paper to see what to work on next.</span><button type="button" class="btn btn-primary" data-addmarked><i data-icon="camera"></i> Add a marked test</button></div>`);
   // No marked tests yet: say so (renderStats hides the section)
   const tsec = root.querySelector('#tests');
-  if (tsec && tsec.hidden) tsec.insertAdjacentHTML('afterend', `<div class="pp-empty" id="pp-no-results">No test results yet. After a test, add the result or a photo of the marked paper with <b>Edit tests and add results</b> above to see strengths and areas to work on here. <button type="button" class="pp-edit" data-manage="exams">Add a result</button></div>`);
+  if (tsec && tsec.hidden) tsec.insertAdjacentHTML('afterend', `<div class="pp-empty" id="pp-no-results">No test results yet. When a test comes back, add the marked paper to see strengths and areas to work on here.</div>`);
   renderPlan();
   renderSessions();
   renderWeek();
@@ -143,6 +146,7 @@ function render() {
     if (b.dataset.act === 'viewas') a.viewAs(S.uid);
     else if (b.dataset.act === 'nudge') a.nudge(S.uid);
     else if (b.dataset.act === 'addtest') a.addTest(S.uid);
+    else if (b.dataset.act === 'addmarked') a.addMarked(S.uid);
     else if (b.dataset.act === 'plan') a.plan(S.uid);
     else if (b.dataset.act === 'print') a.print(S.uid);
     else if (b.dataset.act === 'paper') a.paper(S.uid);
@@ -172,6 +176,7 @@ function render() {
     if (e.target.closest('[data-startnow]')) { ctx.act.startGoalNow && ctx.act.startGoalNow(S.uid); return; }
     const m = e.target.closest('[data-manage]'); if (m) { ctx.act.manage(S.uid, m.dataset.manage); return; }
     const p = e.target.closest('[data-plan]'); if (p) { ctx.act.plan(S.uid); return; }
+    if (e.target.closest('[data-addmarked]')) { ctx.act.addMarked(S.uid); return; }
     const t = e.target.closest('[data-addtest]'); if (t) { ctx.act.addTest(S.uid); return; }
   });
 }
@@ -571,7 +576,7 @@ function testsTopHtml() {
   return `<section class="st-section">
     <div class="st-title"><i data-icon="calendar"></i> Coming up <small>${list.length ? `${list.length} test${list.length === 1 ? '' : 's'}` : ''}</small></div>
     ${list.length ? `<div class="pp-exams">${list.map(examRowHtml).join('')}</div>` : `<p class="pp-empty">No tests coming up. Adding a test steps up the daily goal as it gets closer, and shows ${esc(S.first)} what to revise for it.</p>`}
-    <div class="pp-btns"><button type="button" class="btn btn-primary" data-addtest>📝 Add a test</button><button type="button" class="btn btn-secondary" data-manage="exams"><i data-icon="square-pen"></i> Edit tests and add results</button><button type="button" class="btn btn-secondary" data-plan><i data-icon="calendar"></i> Day-by-day plan</button></div>
+    <div class="pp-btns"><button type="button" class="btn btn-secondary" data-addtest>📝 Add a test</button><button type="button" class="btn btn-secondary" data-manage="exams"><i data-icon="square-pen"></i> Edit tests and add results</button><button type="button" class="btn btn-secondary" data-plan><i data-icon="calendar"></i> Day-by-day plan</button></div>
   </section>`;
 }
 
@@ -766,7 +771,7 @@ function qRight(q) {
 }
 async function findQuestions(s) {
   const [{ db }, fs] = await Promise.all([
-    import('./firebase-config.js?v=20261228e'),
+    import('./firebase-config.js?v=20261229a'),
     import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
   ]);
   const srs = S.profile.srs || {};
@@ -921,7 +926,7 @@ function rewardsTopHtml() {
 // directly). Only what friends already see of each other. Keeps the summary if it fails.
 async function loadParentLeague(uid, lg) {
   let r = null;
-  try { r = await (await import('./ai.js?v=20261228e')).workerAction('parentLeague', { student: uid }); } catch (e) { console.warn('Friends league', e.message); return; }
+  try { r = await (await import('./ai.js?v=20261229a')).workerAction('parentLeague', { student: uid }); } catch (e) { console.warn('Friends league', e.message); return; }
   if (!S || S.uid !== uid || !r?.cards?.length) return;
   const wk = mondayOf();
   const rows = r.cards.map(c => ({ ...c, pts: c.week === wk ? c.pts || 0 : 0, mins: c.week === wk ? c.mins || 0 : 0 }))
@@ -949,7 +954,7 @@ function friendsTabHtml() {
 function mountFriends() {
   const box = S.root.querySelector('#pp-friends'), none = S.root.querySelector('#pp-nofriends');
   const uid = S.uid;
-  import('./friends.js?v=20261228e')
+  import('./friends.js?v=20261229a')
     .then(m => m.mountParentFriends(box, { studentId: uid, first: S.first, toast: S.ctx.act.toast }))
     .then(r => {
       if (!S || S.uid !== uid) return;
@@ -980,7 +985,7 @@ async function loadPackKinds() {
   const classIds = new Set(Object.values(p.classPacks || {}).flat());
   const ids = new Set([...(p.packIds || []), ...(p.groupIds || []), ...classIds, ...(p.myPackId ? [p.myPackId] : []),
     ...(p.sessions || []).map(x => x && x.groupId).filter(Boolean)]);
-  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261228e'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
+  const [{ db }, fs] = await Promise.all([import('./firebase-config.js?v=20261229a'), import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')]);
   const out = {};
   await Promise.all([...ids].map(async id => {
     const sn = await fs.getDoc(fs.doc(db, 'content', id)).catch(() => null);
@@ -1205,6 +1210,8 @@ button.pp-drow:hover { background: color-mix(in srgb, var(--color-primary) 6%, v
 .pp-cov i.low { background: #d97706; }
 .pp-small { align-self: flex-start; padding: 7px 12px !important; font-size: .82rem !important; }
 .pp-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.pp-marked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 18px; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); font-size: .92rem; }
+.pp-marked span { flex: 1 1 220px; }
 .pp-empty { background: var(--color-surface); border: 1px dashed var(--color-border); border-radius: var(--radius-card); padding: 16px 18px; color: var(--color-text-muted); font-size: .88rem; line-height: 1.5; margin: 0 0 12px; }
 .pp-edit { background: none; border: 0; padding: 2px 0; margin-left: 4px; font: 700 .82rem var(--font-ui); color: var(--color-primary); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .pp-edit:hover { color: var(--color-primary-dark); }

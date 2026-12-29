@@ -8,9 +8,9 @@
 // and "Exam mode", a timed exam on those topics (Plus; &exam=1).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261228e';
-import { hasPlus } from './auth.js?v=20261228e';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261228e';
+import { db } from './firebase-config.js?v=20261229a';
+import { hasPlus } from './auth.js?v=20261229a';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261229a';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -73,6 +73,7 @@ function addCss() {
   document.head.insertAdjacentHTML('beforeend', `<style id="tests-css">
   .tests-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card, 16px); padding: 16px 18px; margin-bottom: var(--space-lg, 24px); }
   .tests-card .tc-k { font-family: var(--font-ui); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-primary); margin-bottom: 8px; }
+  .tests-card .tc-row { display: block; }
   .tests-card .tc-row + .tc-row { border-top: 1px solid var(--color-border); margin-top: 12px; padding-top: 12px; }
   .tests-card .tc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .tests-card .tc-head strong { font-family: var(--font-ui); font-size: 1.05rem; }

@@ -14,14 +14,14 @@
 // See claude/test-paper-insights.md.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261228e';
-import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261228e';
-import { logEvent } from './log.js?v=20261228e';
-import { showPlusUpsell } from './plus.js?v=20261228e';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261228e';
-import { pdfPaperPictures, docxParts } from './doc-text.js?v=20261228e';
+import { db } from './firebase-config.js?v=20261229a';
+import { askClaude, jsonOf, workerAction, loadAiSettings, TASK_DEFAULTS } from './ai.js?v=20261229a';
+import { logEvent } from './log.js?v=20261229a';
+import { showPlusUpsell } from './plus.js?v=20261229a';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261229a';
+import { pdfPaperPictures, docxParts } from './doc-text.js?v=20261229a';
 import { readingPrompt, mergeBatches, missingQuestions, sumQuestions, topicStats, skillStats, lostStats, resultText, examKeyOf, textPages, batchesOf, FOCUS_DAYS }
-  from './paper-insights-core.js?v=20261228e';
+  from './paper-insights-core.js?v=20261229a';
 import { doc, getDoc, getDocs, collection, updateDoc, FieldPath }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -61,9 +61,9 @@ export function insightsLineHtml(ins) {
 
 /* ── The window ──
    opts: { studentUid, exam, me (who's adding), adult (a parent or teacher), studentName,
-           preview (View as: nothing saved), toast, onSaved(plan, insights) } */
+           preview (View as: nothing saved), toast, onSaved(plan, insights), onClose() } */
 export async function openPaperInsights(opts) {
-  const { studentUid, me, adult = false, preview = false, toast = () => {}, onSaved = () => {} } = opts;
+  const { studentUid, me, adult = false, preview = false, toast = () => {}, onSaved = () => {}, onClose = () => {} } = opts;
   injectWizardStyle(); addCss();
   document.getElementById('pi')?.remove();
   document.body.insertAdjacentHTML('beforeend', `
@@ -75,7 +75,7 @@ export async function openPaperInsights(opts) {
     </div>`);
   const box = document.getElementById('pi'), body = box.querySelector('#pi-body');
   let busy = false;
-  const close = () => { if (busy && !confirm('Stop reading the paper? Pages already read are lost.')) return; box.remove(); };
+  const close = () => { if (busy && !confirm('Stop reading the paper? Pages already read are lost.')) return; box.remove(); onClose(); };
   box.querySelector('.tw-x').onclick = close;
   box.addEventListener('click', ev => { if (ev.target === box) close(); });
   const show = html => { body.innerHTML = html; body.scrollTop = 0; };

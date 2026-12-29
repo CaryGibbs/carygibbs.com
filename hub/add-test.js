@@ -16,27 +16,31 @@
 // role: 'parent' (adding for their students) or 'student' (for themselves).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261228e';
-import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261228e';
-import { openSubjectBuilder } from './subject-builder.js?v=20261228e';
-import { emojiFor, SUBJECTS } from './make-revision.js?v=20261228e';
-import { isLanguageSubject } from './spelling.js?v=20261228e';
-import { schoolYearOptions, findYearPack, ensureYearPack, setSchoolYear } from './school-year.js?v=20261228e';
-import { genericTopicName } from './names.js?v=20261228e';
-import { logEvent } from './log.js?v=20261228e';
+import { db } from './firebase-config.js?v=20261229a';
+import { injectStyle as injectWizardStyle } from './topic-wizard.js?v=20261229a';
+import { openSubjectBuilder } from './subject-builder.js?v=20261229a';
+import { emojiFor, SUBJECTS } from './make-revision.js?v=20261229a';
+import { isLanguageSubject } from './spelling.js?v=20261229a';
+import { schoolYearOptions, findYearPack, ensureYearPack, setSchoolYear } from './school-year.js?v=20261229a';
+import { genericTopicName } from './names.js?v=20261229a';
+import { logEvent } from './log.js?v=20261229a';
 import { doc, getDoc, getDocs, addDoc, updateDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const norm = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
 const inOrder = list => list.sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
 const fmtDay = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+// Over already (its last day is before today)
+const isPast = (start, end) => { const d = end && end > start ? end : start;
+  return !!d && d < new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); };
 // A sensible level for new subjects from the school year
 const levelFor = y => { const m = /^Year (\d+)$/.exec(y || ''); if (m) return +m[1] <= 6 ? 'Year 6' : +m[1] <= 9 ? 'KS3' : +m[1] <= 11 ? 'GCSE' : 'A level';
   if (/^P\d$/.test(y || '')) return 'Year 6'; const s = /^S(\d)$/.exec(y || ''); if (s) return +s[1] <= 3 ? 'KS3' : +s[1] === 4 ? 'National 5' : 'Higher'; return ''; };
 
 // opts: { role, uid (who's adding), students: [{ id, name, schoolYear, groupIds, packIds, myPackId, plan }],
-//         studentId, canAI, aiTrialTopics, onLocked(feature), toast, onDone(student) }
-export async function openAddTest({ role = 'parent', uid, students = [], studentId = '', canAI = false, aiTrialTopics = null, onLocked = () => {}, toast = () => {}, onDone = () => {} }) {
+//         studentId, canAI, aiTrialTopics, onLocked(feature), toast, onDone(student),
+//         onMarked(studentId): the test has already been, so add its marked paper instead (marked-test.js) }
+export async function openAddTest({ role = 'parent', uid, students = [], studentId = '', canAI = false, aiTrialTopics = null, onLocked = () => {}, toast = () => {}, onDone = () => {}, onMarked = null }) {
   injectWizardStyle(); addCss();
   document.getElementById('at')?.remove();
   const st = { step: 1, who: studentId || (students.length === 1 ? students[0].id : ''), name: '', start: '', end: '', subjects: [], typedSubject: '',
@@ -95,6 +99,7 @@ export async function openAddTest({ role = 'parent', uid, students = [], student
         <div class="at-field"><label class="at-label" for="at-start">When is it?</label><input id="at-start" type="date" class="tw-input" value="${esc(st.start)}"></div>
         <div class="at-field"><label class="at-label" for="at-end">Last day <span class="at-opt">if it runs over several days</span></label><input id="at-end" type="date" class="tw-input" value="${esc(st.end)}"></div>
       </div>
+      <div class="at-past" id="at-past" hidden>That date has been. Got the marked paper back? <button type="button" class="at-link" data-marked>Add a marked test</button></div>
       <div class="at-field"><span class="at-label">Which subjects?</span>
         ${subjectChips.length ? `<div class="at-chips">${subjectChips.map(n => `<button class="tw-chip${st.subjects.some(x => norm(x) === norm(n)) ? ' on' : ''}" data-subj="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
         <div class="at-add"><input id="at-subj" class="tw-input" list="at-subjects" placeholder="${subjectChips.length ? 'Another subject' : 'e.g. Geography'}" maxlength="60" autocomplete="off">
@@ -107,6 +112,10 @@ export async function openAddTest({ role = 'parent', uid, students = [], student
       st.subjects = st.subjects.some(x => norm(x) === norm(n)) ? st.subjects.filter(x => norm(x) !== norm(n)) : [...st.subjects, n];
       step1();
     });
+    // A date that's been: the marked paper has a shorter way in
+    const pastHint = () => { $('#at-past').hidden = !onMarked || !isPast($('#at-start').value, $('#at-end').value); };
+    $('#at-start').addEventListener('input', pastHint); $('#at-end').addEventListener('input', pastHint); pastHint();
+    $('[data-marked]').onclick = () => { read1(); close(); onMarked(st.who); };
     const addSubj = () => {
       read1(); const v = ($('#at-subj').value || '').trim(); if (!v) return;
       const known = SUBJECTS.find(x => norm(x) === norm(v)) || subjectChips.find(x => norm(x) === norm(v));
@@ -246,7 +255,7 @@ export async function openAddTest({ role = 'parent', uid, students = [], student
       <p><strong>${esc(st.name)}</strong> · ${esc(when)}</p>
       <ul>${st.subjects.map(n => { const x = st.subj[n]; const t = x.topics.filter(t => x.ticked.has(t.id));
         return `<li><strong>${esc(n)}</strong>${x.date ? ` (${esc(fmtDay(x.date))})` : ''}: ${t.length ? t.map(t => esc(t.name)).join(', ') : '<em>the whole subject</em>'}</li>`; }).join('')}</ul>
-      <p class="tw-hint">Everything is in <strong>${esc(st.pack.name)}</strong>${role === 'student' ? ', on your Home page' : `, on ${esc(first)}'s Home page`}. The test goes in ${role === 'student' ? 'your' : 'their'} study plan, and ${role === 'student' ? 'your' : 'their'} Home page shows it under <strong>Coming up</strong> with <strong>Revise for this test</strong>.</p>
+      <p class="tw-hint">Everything is in <strong>${esc(st.pack.name)}</strong>${role === 'student' ? ', on your Home page' : `, on ${esc(first)}'s Home page`}. The test goes in ${role === 'student' ? 'your' : 'their'} study plan, and ${role === 'student' ? 'your' : 'their'} ${isPast(st.start, st.end) ? `Tests tab keeps it under <strong>Past exams</strong>, where you can add the marked paper.` : `Home page shows it under <strong>Coming up</strong> with <strong>Revise for this test</strong>.`}</p>
       ${st.subjects.some(n => !st.subj[n].topics.length) ? `<p class="at-warn">${st.subjects.filter(n => !st.subj[n].topics.length).map(esc).join(', ')} ${st.subjects.filter(n => !st.subj[n].topics.length).length === 1 ? 'has' : 'have'} no topics yet, so there's nothing to revise there until you add some.</p>` : ''}
     </div><div class="tw-msg" id="at-msg"></div>`;
     $('#at-foot').innerHTML = `<button class="btn btn-secondary" data-go="back">← Back</button><button class="btn btn-primary" data-go="save">Save the test</button>`;
@@ -274,7 +283,7 @@ export async function openAddTest({ role = 'parent', uid, students = [], student
       logEvent('plan.change', { target: s.name || '', targetId: s.id, detail: `Added a test: ${st.name} (${st.subjects.join(', ')})` });
     } catch (e) { busy(false); return msg('Could not save: ' + e.message, true); }
     busy(false); close();
-    toast(`${st.name} added. ${role === 'student' ? 'Your' : `${(s.name || '').split(' ')[0]}'s`} Home page shows it under Coming up.`, 'success');
+    toast(`${st.name} added. ${role === 'student' ? 'Your' : `${(s.name || '').split(' ')[0]}'s`} ${isPast(st.start, st.end) ? 'Tests tab keeps it under Past exams.' : 'Home page shows it under Coming up.'}`, 'success');
     onDone(s);
   }
 
@@ -302,6 +311,9 @@ function addCss() {
   #at .at-plus { font-size: 0.72rem; background: rgba(255,255,255,.25); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
   #at .at-type { margin-top: 10px; }
   #at .at-type-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; }
+  #at .at-past { font-size: 0.86rem; margin: -4px 0 14px; padding: 9px 12px; border-radius: 10px; background: var(--color-surface-2); }
+  #at .at-past[hidden] { display: none; }
+  #at .at-link { background: none; border: none; padding: 0; font: inherit; font-weight: 700; color: var(--color-primary); text-decoration: underline; cursor: pointer; }
   #at .at-warn { font-size: 0.8rem; color: #b26a00; }
   #at .at-check ul { margin: 6px 0 12px; padding-left: 18px; line-height: 1.6; font-size: 0.92rem; }
   @media (max-width: 560px) { #at .at-two { grid-template-columns: 1fr; } }
