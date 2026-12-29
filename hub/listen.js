@@ -158,12 +158,15 @@ export function setListenSpeed(v) { try { localStorage.setItem(SPEED_KEY, v); } 
 // A British voice on the device, else any English one on the device (or one from France
 // or Spain first). undefined: the list hasn't loaded. null: no voice for the language
 // here that keeps the words on the device.
+const NOVELTY = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Fred|Good News|Jester|Junior|Kathy|Organ|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox)\b/i;
 const HOME = { en: 'GB', fr: 'FR', es: 'ES' }, LANG_NAME = { en: 'English', fr: 'French', es: 'Spanish' };
 export function pickVoice(list = synth?.getVoices?.() || [], lang = 'en') {
   if (!list.length) return undefined;
   const en = list.filter(v => v.localService && new RegExp(`^${lang}([-_]|$)`, 'i').test(v.lang || ''));
   const gb = en.filter(v => new RegExp(`^${lang}[-_]${HOME[lang]}`, 'i').test(v.lang));
-  return gb.find(v => v.default) || gb[0] || en.find(v => v.default) || en[0] || null;
+  // Apple lists its novelty voices first: use a proper one (Thomas, Mónica, Daniel) if it's there
+  const proper = l => l.find(v => v.default) || l.find(v => !NOVELTY.test(v.name || '')) || null;
+  return proper(gb) || proper(en) || gb[0] || en[0] || null;
 }
 function voicesReady() {
   if ((synth.getVoices() || []).length) return Promise.resolve();
@@ -213,7 +216,7 @@ export const isListening = () => !!playing;
 // French and Spanish: fetched the first time a language subject is opened
 let langMod = null;
 export async function readyLang(lang) {
-  if (lang && !langMod) { try { langMod = await import('./listen-lang.js?v=20261229d'); } catch (e) { console.warn('Listen languages', e); } }
+  if (lang && !langMod) { try { langMod = await import('./listen-lang.js?v=20261229e'); } catch (e) { console.warn('Listen languages', e); } }
 }
 // Words for a French or Spanish voice: it says its own numbers, so only tidy up
 const speakableIn = t => { let s = String(t).replace(/\s*→\s*|\s*\/\s*(?=\D)|\s[–—-]\s/g, ', ').replace(/[«»“”"()[\]*#|~`]/g, ' ').replace(/(^|\s)-(?=[A-Za-zÀ-ÿ])/g, '$1');
