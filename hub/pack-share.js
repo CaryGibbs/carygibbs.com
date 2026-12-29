@@ -26,11 +26,11 @@
 // redirectByRole (auth.js) opens My packs with it after signing in.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261229i';
-import { hasRole } from './auth.js?v=20261229i';
-import { showToast } from './auth.js?v=20261229i';
-import { logEvent } from './log.js?v=20261229i';
-import { showPlusUpsell } from './plus.js?v=20261229i';
+import { db } from './firebase-config.js?v=20261229j';
+import { hasRole } from './auth.js?v=20261229j';
+import { showToast } from './auth.js?v=20261229j';
+import { logEvent } from './log.js?v=20261229j';
+import { showPlusUpsell } from './plus.js?v=20261229j';
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, collection, writeBatch,
   serverTimestamp, getCountFromServer, Timestamp,
