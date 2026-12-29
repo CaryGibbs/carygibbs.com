@@ -123,7 +123,11 @@ function checkOne(typed, answers = [], { mode = 'relaxed', others = [], lang = '
 
   // Exactly right (ignoring capitals, spaces and a full stop)
   const exact = list.find(a => normaliseAnswer(a) === t);
-  if (exact) return { correct: true, nearMiss: false, answer: exact };
+  if (exact) {
+    // Listed without its accent: right, with a reminder of the accent
+    const full = lang && list.find(a => normaliseAnswer(a).normalize('NFC') !== t.normalize('NFC') && normaliseAnswer(a, { accents: false }) === t);
+    return full ? { correct: true, nearMiss: true, accent: true, answer: full } : { correct: true, nearMiss: false, answer: exact };
+  }
   if (strict) {
     const slip = list.find(a => accentSlip(typed, a, { lang, sentence, others }));
     return slip ? { correct: true, nearMiss: true, accent: true, answer: slip } : { correct: false, nearMiss: false, answer: list[0] };
