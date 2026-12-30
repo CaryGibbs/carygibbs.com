@@ -12,19 +12,20 @@
 // Hints are kept in hints/{p~s~t~q} (see the Worker's notes).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261230a';
-import { listPacks } from './packs.js?v=20261230a';
-import { workerAction } from './ai.js?v=20261230a';
-import { inOrder } from './order.js?v=20261230a';
-import { logEvent } from './log.js?v=20261230a';
-import { isSchemed } from './methodmark.js?v=20261230a';
+import { db } from './firebase-config.js?v=20261230b';
+import { listPacks } from './packs.js?v=20261230b';
+import { workerAction } from './ai.js?v=20261230b';
+import { inOrder } from './order.js?v=20261230b';
+import { logEvent } from './log.js?v=20261230b';
+import { redWordsHtml } from './hints.js?v=20261230b';
+import { isSchemed } from './methodmark.js?v=20261230b';
 import { collection, getDocs, doc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const TYPES = ['mcq', 'fill', 'method'];
 const AT_ONCE = 3;   // questions written at the same time
 const keyOf = (p, s, t, q) => [p, s, t, q].join('~');
-const HINT_VERSION = 'v3';   // the same as the Worker's: hints written with an older version show as not written yet
+const HINT_VERSION = 'v4';   // the same as the Worker's: hints written with an older version show as not written yet
 // Questions that can have hints (the same as the quiz: hints.js hintable)
 const wanted = q => TYPES.includes(q.type) && !(q.type === 'method' && isSchemed(q)) && !(q.type === 'mcq' && (q.options || []).length < 3);
 
@@ -58,6 +59,10 @@ const CSS = `
   .ha-item label { font-size: 0.75rem; font-weight: 700; color: var(--color-text-muted); display: block; margin-top: 6px; }
   .ha-acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .ha-steps { margin: 4px 0 0; padding-left: 20px; font-size: 0.86rem; line-height: 1.5; }
+  .ha-wrong { margin: 8px 0 0; padding: 0; list-style: none; font-size: 0.86rem; line-height: 1.5; }
+  .ha-wrong li { margin-top: 4px; }
+  .ha-wrong button { padding: 2px 8px; font-size: 0.75rem; margin-left: 6px; }
+  .ha-item .ww { font-style: normal; font-weight: 800; color: #b3261e; text-decoration: underline wavy; text-underline-offset: 4px; }
   .ha-h { font-family: var(--font-heading); font-size: 1.05rem; margin: 22px 0 6px; }
 `;
 
@@ -226,6 +231,19 @@ function readThrough(sub) {
       <h4>${esc(x.data.question || x.data.sentence || '')}</h4>
       <div class="ha-meta">${esc(x.topicName)} · answer: ${esc(x.data.type === 'mcq' ? (x.data.options || []).find(o => o.correct)?.text || '' : x.data.answer ?? '')}</div>
       <ol class="ha-steps">${(h.steps || []).map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+      ${(h.wrong || []).length ? `<ul class="ha-wrong">${h.wrong.map((w, i) => `<li>✗ ${redWordsHtml(w.opt, w.words)}<br><span style="color:var(--color-text-muted)">${esc(w.why)}</span>${w.words ? `<button class="btn btn-ghost" data-nored="${esc(x.key)}|${i}" title="If the red words aren't what makes it wrong">Take the red off</button>` : ''}</li>`).join('')}</ul>` : ''}
     </div>`).join('')}</div>`;
+  // Red words that aren't the mistake: show the option plain from now on
+  box.querySelectorAll('[data-nored]').forEach(b => b.onclick = async () => {
+    const [key, i] = b.dataset.nored.split('|'), h = hintsBy.get(key);
+    const wrong = h.wrong.map((w, n) => n === +i ? { ...w, words: '' } : w);
+    b.disabled = true;
+    try {
+      await updateDoc(doc(db, 'hints', key), { wrong });
+      hintsBy.set(key, { ...h, wrong });
+      const em = b.closest('li').querySelector('.ww'); em.replaceWith(em.textContent); b.remove();
+      logEvent('content.hints', { target: 'Show me how hints', detail: `Took the red words off an option in "${String(h.qtext || '').slice(0, 60)}"` });
+    } catch (e) { b.disabled = false; ctx.showToast?.('Could not save: ' + e.message, 'error'); }
+  });
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }

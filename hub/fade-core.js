@@ -1,7 +1,7 @@
 /* ── Fading words: the working parts (no page needed, so they can be tested) ──
    Words in a short text fade out a few at a time until the student can say or
    type the whole thing. Nothing here uses AI. */
-import { editDistance, slipsAllowed } from './spelling.js?v=20261230a';
+import { editDistance, slipsAllowed } from './spelling.js?v=20261230b';
 
 export const MIN_WORDS = 3;        // shorter than this is an ordinary flashcard
 export const PART_WORDS = 32;      // longer texts are learnt a part at a time

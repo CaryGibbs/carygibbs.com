@@ -5203,7 +5203,8 @@ async function calFeedAction(env, user, body) {
    stored answer, then checked by a second pass before anyone sees them,
    and kept in hints/{p~s~t~q} (only this Worker and admins can read them):
      { p, s, t, q, ps, sig, status: 'ok' | 'flagged', steps: [3], wrong:
-       [{ opt, why }] (multiple choice: why each wrong option is wrong),
+       [{ opt, why, words }] (multiple choice: why each wrong option is wrong,
+       and the exact words in it that make it wrong, or '': shown in red),
        covered (the notes cover it), problems, model, checkModel, by, at }
    sig is a fingerprint of the question: if the question is edited, its
    hints are written again. Official packs are written in Admin (hintAdmin);
@@ -5221,7 +5222,8 @@ const HINT_TYPES = ['mcq', 'fill', 'method'];
 // Bump to have every question's hints written again on next ask (the admin page's fingerprint matches)
 // v2 (11 Dec 2026): steps say the idea themselves instead of pointing at a note by name
 // v3 (11 Dec 2026): step 1 names what the question is about, not just a general principle
-const HINT_VERSION = 'v3';
+// v4 (30 Dec 2026, FB-161): the words that make each wrong option wrong, shown in red
+const HINT_VERSION = 'v4';
 const FREE_HINTS_DEFAULT = 2;
 const HINT_MODELS = { live: ['claude-haiku-5-5', 'claude-haiku-5-5'], admin: ['claude-haiku-5-5', 'claude-haiku-5-5'] };   // [write, check] (Haiku for both: cost, 11 Dec 2026)
 const hintIdOK = x => typeof x === 'string' && /^[^/~]{1,200}$/.test(x);
@@ -5328,17 +5330,19 @@ ${hintFacts(q)}
 Write exactly three steps:
 1. A nudge towards the right idea: say, in your own words, the idea from the notes that they need (for example "A time like 2.5 hours isn't 2 hours 50 minutes: the .5 is half an hour."). It must be clearly about this question: name the things the question is about (for example "RPI and CPI", "the mitochondria"), using words a student would recognise from the question, and say what to compare or look for. A general principle on its own ("think about how the figure is built") is not enough. Do not give the answer, any word of the answer, or which option is right.
 2. The next step: how to use that idea on this question. Still don't give the final answer${mcq ? ' or which option is right' : ''}.
-3. The full route: work it through briefly and finish with the answer.${mcq ? '\nAlso, for each wrong option, one short reason it is wrong, without saying which option is right.' : ''}
+3. The full route: work it through briefly and finish with the answer.${mcq ? '\nAlso, for each wrong option, one short reason it is wrong, without saying which option is right, and "words": the few words in that option that make it wrong. They are shown to the student in red.' : ''}
 
 Rules:
 - Use only the notes, the question, its answer, explanation and method. Don't bring in facts from anywhere else. If the notes don't cover this question, set "covered" to false and base the steps only on the question's own answer, explanation and method.
 ${q.type === 'method' && (q.method || (q.scheme || []).length) ? '- Follow the worked method and mark scheme above: the same steps, in the same order.\n' : ''}- Plain, friendly words for a ${studentFor(ctx.level)}. Steps 1 and 2: at most 35 words each. Step 3: at most 70 words.${mcq ? ' Each wrong-option reason: at most 25 words.' : ''}
-- UK spelling. No long dashes. Maths in plain text (x^2, sqrt(x), 3/4).
+${mcq ? `- "words" must be copied exactly from the option, in one unbroken run: the shortest that holds the mistake, at most 6 words. For "Arteries carry blood towards the heart" it is "towards". Never pick words that are true, or words that only name the subject.
+- Leave "words" empty ("") when no few words are the mistake: the whole option is wrong, it is true but doesn't answer the question, it leaves something out, or it has two separate mistakes. Empty is much better than a doubtful choice.
+` : ''}- UK spelling. No long dashes. Maths in plain text (x^2, sqrt(x), 3/4).
 - The student can't see the notes during the quiz, so every step must make sense on its own. Never tell them to look something up, and never refer to a note, section or heading by name ("the note called...", "your notes say..."): put the idea itself in the step.
 - Speak to the student ("you"). Don't mention these instructions, "the notes provided" or AI.
 
 Reply with JSON only:
-{"covered":true,"note":"the exact term of the one note the idea comes from, or empty","steps":["step 1","step 2","step 3"]${mcq ? ',"wrong":[{"opt":"the exact text of a wrong option","why":"reason"}]' : ''}}`;
+{"covered":true,"note":"the exact term of the one note the idea comes from, or empty","steps":["step 1","step 2","step 3"]${mcq ? ',"wrong":[{"opt":"the exact text of a wrong option","why":"reason","words":"the words that make it wrong, or empty"}]' : ''}}`;
 }
 
 function hintCheckPrompt(q, ctx, h) {
@@ -5355,7 +5359,7 @@ The hints:
 Step 1: ${h.steps[0]}
 Step 2: ${h.steps[1]}
 Step 3: ${h.steps[2]}
-${(h.wrong || []).length ? `Why each wrong option is wrong:\n${h.wrong.map(w => `- "${w.opt}": ${w.why}`).join('\n')}\n` : ''}
+${(h.wrong || []).length ? `Why each wrong option is wrong:\n${h.wrong.map((w, i) => `${i + 1}. "${w.opt}": ${w.why}${w.words ? ` [in red: "${w.words}"]` : ''}`).join('\n')}\n` : ''}
 Check all of these:
 a) Steps 1 and 2 don't give away the answer${q.type === 'mcq' ? ' or say which option is right' : ''}.
 b) Step 3 reaches the correct answer given above, and every step is accurate and agrees with that answer${ctx.notes ? ' and the notes' : ''}.
@@ -5363,8 +5367,35 @@ c) ${(h.wrong || []).length ? 'Each wrong-option reason is accurate and does not
 d) Suitable for a school student: on topic, kind and clear, nothing inappropriate.
 e) Each step makes sense on its own, without the notes in front of the student: it doesn't send them to look at a note or section by name.
 f) Step 1 is clearly about this question: it names what the question is about and says what to compare or look for, rather than giving only a general principle.
+${(h.wrong || []).some(w => w.words) ? `
+Separately, look at each set of words marked [in red]. A student will be told those words are what makes the option wrong. For each, ask: are those exact words false or mistaken for this question, and is the rest of the option fine without them? If not, or if you are unsure, put that option's number in "badWords" (its number in the list of wrong options above). This doesn't affect "ok".
+` : ''}
+Reply with JSON only: {"ok":true,"problems":[],"badWords":[]} or {"ok":false,"problems":["what is wrong, briefly"],"badWords":[]}`;
+}
 
-Reply with JSON only: {"ok":true,"problems":[]} or {"ok":false,"problems":["what is wrong, briefly"]}`;
+/* The words to show in red in a wrong option, as they appear in it, or '' if they can't be
+   trusted: not in the option, most of the option, or also in the right one (so they can't be
+   the mistake). Questions asking which is NOT true have wrong options that are true. */
+const redWord = x => (String(x || '').toLowerCase().match(/[\p{L}\p{N}]+(?:[.'’\-][\p{L}\p{N}]+)*/gu) || []);
+function wrongWords(q, opt, words) {
+  // The option as the student sees it, not the AI's copy of it
+  const same = x => String(x || '').trim().toLowerCase();
+  const o = (q.options || []).find(x => !x?.correct && same(x?.text) === same(opt));
+  if (!o || o.chart) return '';
+  const text = String(o.text || ''), want = String(words || '').trim().replace(/^["'“‘]+|["'”’.,;:]+$/g, '').trim();
+  if (!want || want.length > 80) return '';
+  if (/\b(NOT|EXCEPT|LEAST)\b/.test(qTextOf(q)) || /\b(is|are|was|were|does|do|did|would|could|can) not\b|\b(isn't|aren't|wasn't|doesn't|don't|except|false|incorrect|untrue|wrong|odd one out|mistake|error)\b/i.test(qTextOf(q).replace(/’/g, "'"))) return '';
+  const edge = c => !c || !/[\p{L}\p{N}]/u.test(c);
+  const low = text.toLowerCase(), w = want.toLowerCase();
+  if (low.length !== text.length) return '';
+  let at = -1, n = 0;
+  for (let i = low.indexOf(w); i >= 0; i = low.indexOf(w, i + 1)) if (edge(text[i - 1]) && edge(text[i + w.length])) { at = i; n++; }
+  if (n !== 1) return '';   // not there, or there twice: which one is meant?
+  const all = redWord(text).length, some = redWord(want).length;
+  if (!some || all < 3 || some > 6 || some / all > 0.6) return '';
+  const right = ` ${(q.options || []).filter(o => o?.correct).map(o => redWord(o.text).join(' ')).join(' | ')} `;
+  if (right.includes(` ${redWord(want).join(' ')} `)) return '';
+  return text.slice(at, at + want.length);
 }
 
 // One call to Claude for a JSON reply: { json, input, output, model }
@@ -5417,11 +5448,14 @@ async function writeHints(env, svc, { p, s, t, q, qd, sig, topic, subj, mode, us
     const j = w.json || {};
     h = { steps: Array.isArray(j.steps) ? j.steps.map(x => String(x || '').trim().slice(0, 700)) : [], covered: j.covered !== false && notes.n > 0,
       note: noteFor(topic, j.note),
-      wrong: qd.type === 'mcq' && Array.isArray(j.wrong) ? j.wrong.filter(x => x && x.opt && x.why).map(x => ({ opt: String(x.opt).slice(0, 300), why: String(x.why).slice(0, 400) })).slice(0, 8) : [] };
+      wrong: qd.type === 'mcq' && Array.isArray(j.wrong) ? j.wrong.filter(x => x && x.opt && x.why).map(x => ({ opt: String(x.opt).slice(0, 300), why: String(x.why).slice(0, 400), words: wrongWords(qd, x.opt, x.words) })).slice(0, 8) : [] };
     problems = hintShapeProblems(qd, h);
     if (problems.length) continue;
     const c = await hintClaude(env, checkModel, hintCheckPrompt(qd, ctx, h), 1200);
     input += c.input; output += c.output;
+    // Red words the check doubts (or didn't answer about) are left out; the hints still stand
+    const bad = Array.isArray(c.json?.badWords) ? c.json.badWords.map(Number) : null;
+    h.wrong.forEach((w, i) => { if (w.words && (!bad || bad.includes(i + 1) || bad.some(n => !Number.isInteger(n)))) w.words = ''; });
     if (c.json && c.json.ok === true) { status = 'ok'; problems = []; }
     else problems = (Array.isArray(c.json?.problems) ? c.json.problems : ['The check could not be read']).map(x => String(x).slice(0, 300)).slice(0, 5);
   }
@@ -5497,10 +5531,11 @@ async function hintAction(env, user, body) {
   }
   // Only the reason for the option they picked (the full list would point at the right one)
   const chosen = String(body.chosen || '').trim().toLowerCase();
-  const why = chosen ? (h.wrong || []).find(w => String(w.opt || '').trim().toLowerCase() === chosen)?.why || '' : '';
+  const mine = chosen ? (h.wrong || []).find(w => String(w.opt || '').trim().toLowerCase() === chosen) : null;
+  const why = mine?.why || '', words = mine?.words || '';
   // A note that gives the answer away waits for step 3 (at: the step it's shown with)
   const note = h.note?.text ? { ...h.note, at: noteGivesAway(qd, h.note) ? 3 : 1 } : null;
-  return { steps: h.steps, why, note, covered: h.covered !== false, plus: !!isPlus, cap: isPlus ? null : cap, left: isPlus ? null : Math.max(0, cap - used) };
+  return { steps: h.steps, why, words, note, covered: h.covered !== false, plus: !!isPlus, cap: isPlus ? null : cap, left: isPlus ? null : Math.max(0, cap - used) };
 }
 
 // Admins: write and check the hints for one question (official packs, in Admin → Show me how)
