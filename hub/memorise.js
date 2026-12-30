@@ -9,8 +9,8 @@
        onKnown  called once when they've got the whole thing
        next     () => options for the next one, or null
    ============================================================ */
-import { tokens, parts, canFade, fadeOrder, steps, firstLetter, compare, wordCount, ORDERS } from './fade-core.js?v=20261230b';
-import { listenBtn, wireListen, stopListening, canListen, addListenStyles, readyLang } from './listen.js?v=20261230b';
+import { tokens, parts, canFade, fadeOrder, steps, firstLetter, compare, wordCount, ORDERS } from './fade-core.js?v=20261230c';
+import { listenBtn, wireListen, stopListening, canListen, addListenStyles, readyLang } from './listen.js?v=20261230c';
 export { canFade };
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

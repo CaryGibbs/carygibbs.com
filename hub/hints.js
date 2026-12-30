@@ -15,9 +15,9 @@
 // student's own if they have no parent).
 // ============================================================
 
-import { auth } from './firebase-config.js?v=20261230b';
-import { PROXY_URL } from './ai.js?v=20261230b';
-import { isSchemed } from './methodmark.js?v=20261230b';
+import { auth } from './firebase-config.js?v=20261230c';
+import { PROXY_URL } from './ai.js?v=20261230c';
+import { isSchemed } from './methodmark.js?v=20261230c';
 
 export const HINT_TYPES = ['mcq', 'fill', 'method'];
 export const FREE_HINTS_DEFAULT = 2;
@@ -65,7 +65,7 @@ export const HINT_CSS = `
   .hint-step .ht { display: block; font-family: var(--font-ui, inherit); font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: #0d8a7c; margin-bottom: 1px; }
   .hint-note-box { font-size: 0.86rem; padding: 8px 10px; border-radius: 10px; background: rgba(13,138,124,0.1); line-height: 1.45; margin-left: 34px; }
   .hint-why { font-size: 0.88rem; padding: 8px 10px; border-radius: 10px; background: rgba(255,107,107,0.08); line-height: 1.45; }
-  .ww { font-style: normal; font-weight: 800; color: color-mix(in srgb, var(--color-danger) 80%, var(--color-text)); text-decoration: underline wavy; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+  .ww { font-style: normal; font-weight: 800; color: color-mix(in srgb, var(--color-danger) 80%, var(--color-text)); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   .hint-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
   .hint-acts .btn { padding: 8px 14px; font-size: 0.88rem; }
   .hint-acts[hidden], .hint-acts .btn[hidden] { display: none; }

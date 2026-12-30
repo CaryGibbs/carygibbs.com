@@ -12,13 +12,13 @@
 // Hints are kept in hints/{p~s~t~q} (see the Worker's notes).
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261230b';
-import { listPacks } from './packs.js?v=20261230b';
-import { workerAction } from './ai.js?v=20261230b';
-import { inOrder } from './order.js?v=20261230b';
-import { logEvent } from './log.js?v=20261230b';
-import { redWordsHtml } from './hints.js?v=20261230b';
-import { isSchemed } from './methodmark.js?v=20261230b';
+import { db } from './firebase-config.js?v=20261230c';
+import { listPacks } from './packs.js?v=20261230c';
+import { workerAction } from './ai.js?v=20261230c';
+import { inOrder } from './order.js?v=20261230c';
+import { logEvent } from './log.js?v=20261230c';
+import { redWordsHtml } from './hints.js?v=20261230c';
+import { isSchemed } from './methodmark.js?v=20261230c';
 import { collection, getDocs, doc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -62,7 +62,7 @@ const CSS = `
   .ha-wrong { margin: 8px 0 0; padding: 0; list-style: none; font-size: 0.86rem; line-height: 1.5; }
   .ha-wrong li { margin-top: 4px; }
   .ha-wrong button { padding: 2px 8px; font-size: 0.75rem; margin-left: 6px; }
-  .ha-item .ww { font-style: normal; font-weight: 800; color: #b3261e; text-decoration: underline wavy; text-underline-offset: 4px; }
+  .ha-item .ww { font-style: normal; font-weight: 800; color: #b3261e; text-decoration: underline; text-underline-offset: 3px; }
   .ha-h { font-family: var(--font-heading); font-size: 1.05rem; margin: 22px 0 6px; }
 `;
 

@@ -6,16 +6,16 @@
 // with the topic so it loads instantly for everyone afterwards.
 // ============================================================
 
-import { listenBtn, wireListen, stopListening, partsOf, otherLanguage, subjectLang, readyLang, canListen, addListenStyles } from './listen.js?v=20261230b';
-import { openMemorise, canFade, memoriseBtn } from './memorise.js?v=20261230b';
-import { logEvent } from './log.js?v=20261230b';
-import { db } from './firebase-config.js?v=20261230b';
-import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261230b';
-import { awardXp, badgeById } from './gamification.js?v=20261230b';
-import { askClaude, jsonOf } from './ai.js?v=20261230b';
-import { showBadgePops } from './badge-pop.js?v=20261230b';
-import { studentFor } from './level-of.js?v=20261230b';
-import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261230b';
+import { listenBtn, wireListen, stopListening, partsOf, otherLanguage, subjectLang, readyLang, canListen, addListenStyles } from './listen.js?v=20261230c';
+import { openMemorise, canFade, memoriseBtn } from './memorise.js?v=20261230c';
+import { logEvent } from './log.js?v=20261230c';
+import { db } from './firebase-config.js?v=20261230c';
+import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261230c';
+import { awardXp, badgeById } from './gamification.js?v=20261230c';
+import { askClaude, jsonOf } from './ai.js?v=20261230c';
+import { showBadgePops } from './badge-pop.js?v=20261230c';
+import { studentFor } from './level-of.js?v=20261230c';
+import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261230c';
 import { doc, getDoc, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 
