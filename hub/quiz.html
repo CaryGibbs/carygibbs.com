@@ -2,21 +2,21 @@
 <html lang="en" data-theme="light">
 <head>
   <script>try { var t = localStorage.getItem('ll-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
-  <script src="dev-flag.js?v=20261230c"></script>
-  <script src="emoji-icons.js?v=20261230c"></script>
+  <script src="dev-flag.js?v=20261230d"></script>
+  <script src="emoji-icons.js?v=20261230d"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — Quiz</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261230c">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261230c">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261230c">
-  <link rel="manifest" href="manifest.webmanifest?v=20261230c">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261230d">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261230d">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261230d">
+  <link rel="manifest" href="manifest.webmanifest?v=20261230d">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261230c">
-  <script src="icons.js?v=20261230c"></script>
-  <script src="help-sheet.js?v=20261230c" defer></script>
+  <link rel="stylesheet" href="theme.css?v=20261230d">
+  <script src="icons.js?v=20261230d"></script>
+  <script src="help-sheet.js?v=20261230d" defer></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
 
@@ -48,6 +48,7 @@
     /* Running score: right and wrong so far */
     .nav-tally { display: none; gap: 6px; font-family: var(--font-ui); font-size: 0.82rem; font-weight: 700; }
     .nav-tally.on { display: inline-flex; }
+    .nav-tally.wait { display: inline-flex; visibility: hidden; }   /* its place is kept, so the title doesn't move after the first answer */
     .nav-tally span { padding: 2px 8px; border-radius: var(--radius-pill); }
     .nav-tally .ok { color: var(--color-success); background: color-mix(in srgb, var(--color-success) 14%, transparent); }
     .nav-tally .no { color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 12%, transparent); }
@@ -465,8 +466,33 @@
 
     /* ── Action footer ───────────────────────────────────── */
     .q-footer {
-      margin-top: var(--space-xl); display: flex;
+      margin-top: auto; display: flex; align-items: center;
       justify-content: flex-end; gap: var(--space-sm);
+      /* Always in the same place: the bottom of the question area, or the bottom of the
+         screen when there's more to read (above a phone's keyboard: keyboard-room.js) */
+      position: sticky; bottom: var(--kb, 0px); z-index: 20; box-sizing: border-box; min-height: 72px;
+      padding: 12px 0 max(12px, env(safe-area-inset-bottom, 0px)); background: var(--color-bg);
+    }
+    .q-footer::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 12px; pointer-events: none; background: linear-gradient(to top, var(--color-bg), transparent); }
+    /* Show me how has its own buttons: keep the bar's place, without covering anything */
+    #screen-question.no-acts .q-footer { visibility: hidden; }
+    #screen-question.active { display: flex; flex-direction: column; min-height: min(620px, calc(100vh - var(--q-top, 190px))); }
+    @supports (height: 100dvh) { #screen-question.active { min-height: min(620px, calc(100dvh - var(--q-top, 190px))); } }
+    #screen-question > * { flex-shrink: 0; }
+    #screen-question .q-header { margin-bottom: 0; }   /* what follows brings its own space */
+    .q-gap { height: 22px; }
+    /* Just "Not quite", with Show me how below it: a slim line, not a box */
+    .no-acts .feedback-banner { padding-top: 9px; padding-bottom: 9px; } .no-acts .feedback-result { margin-bottom: 0; } .no-acts .hint-box { margin-top: 8px; }
+    .page:has(> #screen-question.active) { padding-bottom: 0 !important; }
+    /* Messages sit above the bar, so they never cover its buttons */
+    body:has(#screen-question.active) #toast-container { bottom: calc(84px + var(--kb, 0px)) !important; }
+    @media (hover: hover) and (pointer: fine) { html { overflow-y: scroll; } }   /* no sideways nudge when a page grows */
+    @media (max-width: 480px) {
+      .page:has(> #screen-question.active) { padding-top: var(--space-md); }
+      .q-report { font-size: 0; gap: 0; padding: 8px; margin: -6px -6px 0 0; } .q-report svg { width: 16px; height: 16px; }
+      .q-footer .btn-next { flex: 1; }
+      .q-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* the count is in the top bar too */
+      .q-type-pill { margin-left: 0; }
     }
     .btn-next { min-width: 140px; }
 
@@ -559,7 +585,7 @@
     .no-q-screen h2 { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: var(--space-sm); }
     .no-q-screen p { color: var(--color-text-muted); margin-bottom: var(--space-lg); }
   </style>
-  <link rel="stylesheet" href="ui.css?v=20261230c">
+  <link rel="stylesheet" href="ui.css?v=20261230d">
 <!-- Cloudflare Web Analytics (live site only) --><script>if(/(^|\.)lobelimpet\.com$/.test(location.hostname)){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token": "03f4e033e3af48988266f6935bed3b9c"}');document.head.appendChild(s);}</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -648,7 +674,7 @@
     </div>
     <div class="q-header">
       <div class="q-number">
-        Question <span id="q-num">1</span> of <span id="q-total">10</span>
+        <span class="q-count">Question <span id="q-num">1</span> of <span id="q-total">10</span></span>
         <span class="q-type-pill" id="q-type-pill"></span>
         <span class="q-fix-tag" id="q-fix-tag" hidden title="Written to practise where marks were lost on a marked test">🎯 From your test</span>
         <button type="button" class="ll-listen q-listen" id="q-listen" data-say="Listen to the question" aria-label="Listen to the question" hidden><i data-icon="volume-2"></i> <span>Listen</span></button>
@@ -772,6 +798,7 @@
       <div class="hint-note" id="hint-note"></div>
     </div>
 
+    <div class="q-gap" aria-hidden="true"></div>
     <div class="q-footer">
       <button class="btn btn-secondary" id="btn-back" style="display:none;" type="button">← Back</button>
       <button class="btn btn-ghost" id="btn-skip" style="display:none;" type="button">Skip</button>
@@ -876,29 +903,30 @@
 </script>
 
 <script type="module">
-import { auth, db } from './firebase-config.js?v=20261230c';
-import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261230c';
-import { marksLeft, marksLeftText } from './marks.js?v=20261230c';
-import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261230c';
-import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261230c';
-import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261230c';
-import { showPlusUpsell } from './plus.js?v=20261230c';
-import { askClaude, jsonOf, workerAction } from './ai.js?v=20261230c';
-import { awardXp, getLevelInfo, LEVELS, badgeById } from './gamification.js?v=20261230c';
-import { logEvent } from './log.js?v=20261230c';
-import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261230c';
-import { showBadgePops } from './badge-pop.js?v=20261230c';
-import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261230c';
-import { inOrder } from './order.js?v=20261230c';
-import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261230c';
-import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261230c';
-import { checkTyped, spellingMode, markingSpellingRules, accentLang, forgivesSlips } from './spelling.js?v=20261230c';
-import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261230c';
-import { picHtml } from './pics.js?v=20261230c';
-import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261230c';
-import { hintable, fetchHints, stepsHtml, redWordsHtml, hintTriesText, HINT_CSS, FREE_HINTS_DEFAULT } from './hints.js?v=20261230c';
-import { listen, listenBtn, wireListen, stopListening, partsOf, readsChoices, otherLanguage, subjectLang, readyLang, canListen, readyToRead, addListenStyles } from './listen.js?v=20261230c';
-import { quizKindOf, kindBarHtml, KINDS } from './kinds.js?v=20261230c';
+import { auth, db } from './firebase-config.js?v=20261230d';
+import { requireAuth, showToast, isPreview, isStudent, hasRole, viewsOf, hasPlus } from './auth.js?v=20261230d';
+import { marksLeft, marksLeftText } from './marks.js?v=20261230d';
+import { marksOf, marksLabel, writingGuide, markingGuide } from './question-marks.js?v=20261230d';
+import { isExtended, extMarkingPrompt, clampToLevel, extModelFor, levelsOf, EXT_MODEL } from './extended.js?v=20261230d';
+import { isSchemed, schemedPrompt, photoContent, scoreSchemed, shrinkPhoto } from './methodmark.js?v=20261230d';
+import { showPlusUpsell } from './plus.js?v=20261230d';
+import { askClaude, jsonOf, workerAction } from './ai.js?v=20261230d';
+import { awardXp, getLevelInfo, LEVELS, badgeById } from './gamification.js?v=20261230d';
+import { logEvent } from './log.js?v=20261230d';
+import { lobeySays, lobeyImg, lobeyShows, syncLobey, LINES, pick } from './lobey.js?v=20261230d';
+import { showBadgePops } from './badge-pop.js?v=20261230d';
+import { topicLocked, showTopicLocked, notePlusTopicUse } from './access.js?v=20261230d';
+import { inOrder } from './order.js?v=20261230d';
+import { topicLastQuizzed, coverageStatus, lastText } from './coverage.js?v=20261230d';
+import { dueEntries, recordAnswers, nextDueDay, whenText, REVIEW_SIZE } from './srs.js?v=20261230d';
+import { checkTyped, spellingMode, markingSpellingRules, accentLang, forgivesSlips } from './spelling.js?v=20261230d';
+import { chartHtml, addChartStyles, hasChartOptions } from './q-chart.js?v=20261230d';
+import { picHtml } from './pics.js?v=20261230d';
+import { sameMaths, isMathsAnswer, methodPrompt, methodResult } from './maths-answer.js?v=20261230d';
+import './keyboard-room.js?v=20261230d';
+import { hintable, fetchHints, stepsHtml, redWordsHtml, hintTriesText, HINT_CSS, FREE_HINTS_DEFAULT } from './hints.js?v=20261230d';
+import { listen, listenBtn, wireListen, stopListening, partsOf, readsChoices, otherLanguage, subjectLang, readyLang, canListen, readyToRead, addListenStyles } from './listen.js?v=20261230d';
+import { quizKindOf, kindBarHtml, KINDS } from './kinds.js?v=20261230d';
 addChartStyles();
 // Pictures on questions (pics.js): sizes for the quiz page
 document.head.insertAdjacentHTML('beforeend', `<style>.pic{display:block;width:min(240px,70%);height:auto;margin:6px auto 14px}.pic svg{display:block;width:100%;height:auto}.pic-flag,.pic-outline{aspect-ratio:4/3}.pic-flag,.pic-hazard,.pic-sign,.pic-element,.pic-clock,.pic-fraction{filter:drop-shadow(0 2px 5px rgba(0,0,0,.25))}.pic-map{width:min(340px,100%)}.pic-map svg{border-radius:10px}.pic-outline{filter:drop-shadow(0 0 1px #0e2a33)}.pic.pic-small{width:90px;margin:4px 0 8px}</style>`);
@@ -2140,8 +2168,8 @@ function renderQuestion() {
 
   setUpListen(q);
 
-  // Scroll to top
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  // Back to the top at once: gliding up while the words change looks like the page jumping
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function renderMCQ(q) {
@@ -2185,10 +2213,12 @@ function renderFill(q) {
   // Show sentence with blank highlighted
   const parts = (q.sentence || '').split('_____');
   const display = document.getElementById('fill-sentence-display');
-  // A calculation ("3,045 + 600 = _____") is already shown above: don't show it twice
-  display.hidden = isMathsAnswer(q.answer) && (q.sentence || '') === (q.question || q.sentence || '');
+  // Usually the sentence is the question: show it once, with its gap marked. Only a
+  // separate question ("Complete the definition") has the sentence on its own below it
+  display.hidden = !q.question || q.question === q.sentence;
+  if (display.hidden && parts.length > 1) document.getElementById('q-text').innerHTML = parts.map(esc).join('<span class="fill-blank">&nbsp;</span>');
   display.innerHTML = parts.map((p, i) =>
-    i < parts.length - 1 ? esc(p) + '<span class="fill-blank">_____</span>' : esc(p)
+    i < parts.length - 1 ? esc(p) + '<span class="fill-blank">&nbsp;</span>' : esc(p)
   ).join('');
   const inp = document.getElementById('fill-input');
   inp.value = '';
@@ -2548,7 +2578,7 @@ async function recordAnswer() {
     const subj = await subjectOf(q);
     const accepted = [q.answer, ...[].concat(q.alternatives || [])];
     const lang = accentLang(subj?.name), strict = spellingMode(subj) === 'strict';
-    const isRealWord = strict && forgivesSlips(subj?.examBoard, lang) ? await import('./real-words.js?v=20261230c').then(m => m.isRealWord).catch(() => null) : null;
+    const isRealWord = strict && forgivesSlips(subj?.examBoard, lang) ? await import('./real-words.js?v=20261230d').then(m => m.isRealWord).catch(() => null) : null;
     const check = isMathsAnswer(q.answer) && sameMaths(userAns, accepted, { anyForm: !!q.anyForm }) ? { correct: true, nearMiss: false, answer: q.answer }
       : checkTyped(userAns, accepted, { mode: spellingMode(subj), others: nearbyAnswers(q), sentence: q.sentence || q.question || '', lang, isRealWord });
     logAnswer({ yours: userAns, right: q.answer || '' });
@@ -2921,7 +2951,36 @@ function showFeedback(correct, explanation, correctAnswer, spellAs, accent) {
   caEl.innerHTML = spellAs ? `<strong>Watch the ${accent ? 'accent' : 'spelling'}:</strong> ${esc(spellAs)}`
     : correctAnswer ? `<strong>Correct answer:</strong> ${esc(correctAnswer)}` : '';   // callers pass just the answer (FB-86)
   showListenAfter();
+  keepInView();
 }
+
+/* The button bar stays put, so anything new (the answer, a hint, a mark) appears in the space
+   above it. If it doesn't fit, move just enough to show it, and never past its first line. */
+let viewTimer = null;
+function keepInView() {
+  clearTimeout(viewTimer);
+  viewTimer = setTimeout(() => {
+    if (!document.getElementById('screen-question').classList.contains('active')) return;
+    const el = ['hint-box', 'feedback-banner', 'ai-marking-wrap', 'method-marking', 'match-review'].map(id => document.getElementById(id)).filter(e => e && e.offsetHeight && !e.hidden)
+      .sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
+    if (!el) return;
+    const r = el.getBoundingClientRect(), foot = document.querySelector('.q-footer');
+    const floor = innerHeight - (getComputedStyle(foot).visibility === 'hidden' ? 0 : foot.offsetHeight) - 18;
+    const by = Math.min(r.bottom - floor, r.top - 84);
+    if (by > 4) window.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }, 80);
+}
+// Where the question starts, so its area can fill the rest of the screen
+function placeQuestion() {
+  const el = document.getElementById('screen-question');
+  if (el.classList.contains('active')) document.documentElement.style.setProperty('--q-top', `${Math.round(el.getBoundingClientRect().top + scrollY)}px`);
+}
+window.addEventListener('resize', placeQuestion);
+// No buttons in the bar: it steps out of the way
+new MutationObserver(() => {
+  const any = [...document.querySelectorAll('.q-footer .btn')].some(b => b.style.display !== 'none');
+  document.getElementById('screen-question').classList.toggle('no-acts', !any);
+}).observe(document.querySelector('.q-footer'), { subtree: true, attributes: true, attributeFilter: ['style'] });
 
 // Running score after each answer (Milly's idea)
 function updateTally() {
@@ -2932,7 +2991,7 @@ function updateTally() {
   const okEl = document.getElementById('tally-ok'), noEl = document.getElementById('tally-no');
   const changed = score > scoreAtStart ? okEl.parentElement : unmarked.has(currentIdx) ? null : noEl.parentElement;
   okEl.textContent = ok; noEl.textContent = no;
-  box.classList.add('on');
+  box.classList.remove('wait'); box.classList.add('on');
   if (changed) { changed.classList.remove('pop'); void changed.offsetWidth; changed.classList.add('pop'); }
 }
 function resetTally() {
@@ -2942,6 +3001,7 @@ function resetTally() {
 }
 
 function showNextBtn() {
+  keepInView();
   updateTally();
   document.getElementById('btn-submit').style.display = 'none';
   document.getElementById('btn-next').style.display = 'inline-flex';
@@ -3036,7 +3096,7 @@ async function nextStep() {
   if (answerLog[h.idx]) answerLog[h.idx].hints = h.shown;
   retryInputs(h.q);
   drawHelp();
-  document.getElementById('hint-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  keepInView();
 }
 // Open the answer up again for another go
 function retryInputs(q) {
@@ -3421,7 +3481,7 @@ document.getElementById('q-report').onclick = async () => {
   if (!q) return;
   const a = answerLog[currentIdx] || {};
   try {
-    const { openSupport } = await import('./support.js?v=20261230c');
+    const { openSupport } = await import('./support.js?v=20261230d');
     openSupport({ kind: 'question', question: {
       packId: q.loc?.p || groupId, subjectId: q.loc?.s || subjectId, topicId: q.loc?.t || q.topicId || topicId, questionId: q.id,
       subjectName: q.subjectName || (reviewMode ? '' : subjectName), topicName: reviewMode ? '' : topicName,
@@ -3592,6 +3652,8 @@ function showScreen(name) {
   stopListening();
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
+  document.getElementById('nav-tally').classList.toggle('wait', name === 'question' && !paper && !document.getElementById('nav-tally').classList.contains('on'));
+  if (name === 'question') { placeQuestion(); setTimeout(placeQuestion, 350); }
 }
 
 /* ── Utils ───────────────────────────────────────────────── */

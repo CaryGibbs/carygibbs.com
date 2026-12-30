@@ -69,6 +69,8 @@ beforeEach(async () => {
     await setDoc(doc(db, 'aiUsage', 'P_2026-12'), { uid: 'P', calls: 3 });
     await setDoc(doc(db, 'emailIndex', 'p@example.com'), { uid: 'P' });
     await setDoc(doc(db, 'supportRequests', 'r1'), { uid: 'P', message: 'Help' });
+    await setDoc(doc(db, 'supportRequests', 'plan1'), { uid: 'A', kind: 'beta', category: 'beta-planned', message: 'Old name', status: 'note' });
+    await setDoc(doc(db, 'supportRequests', 'fb1'), { uid: 'S', kind: 'beta', category: 'beta-idea', message: 'My words', status: 'new' });
     await setDoc(doc(db, 'logs', 'l1'), { uid: 'P', event: 'x' });
   });
 });
@@ -635,3 +637,12 @@ test('a parent edits their student\'s pack and adds topics', async () => {
   await assertSucceeds(deleteDoc(doc(as('P'), 'content/sp6')));
 });
 test('a parent still cannot change another adult\'s own pack', () => assertFails(updateDoc(doc(as('P'), 'content/packQ'), { name: 'x' })));
+
+test('Feedback board: admins can rename planned cards, never a tester\'s words', async () => {
+  await assertSucceeds(updateDoc(doc(as('A'), 'supportRequests/plan1'), { message: 'New name' }));
+  await assertFails(updateDoc(doc(as('A'), 'supportRequests/plan1'), { message: '' }));
+  await assertFails(updateDoc(doc(as('A'), 'supportRequests/plan1'), { message: 'x'.repeat(301) }));
+  await assertFails(updateDoc(doc(as('A'), 'supportRequests/fb1'), { message: 'Changed' }));
+  await assertFails(updateDoc(doc(as('A'), 'supportRequests/fb1'), { message: 'Changed', category: 'beta-planned' }));
+  await assertFails(updateDoc(doc(as('P'), 'supportRequests/plan1'), { message: 'Changed' }));
+});

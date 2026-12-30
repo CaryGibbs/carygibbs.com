@@ -9,8 +9,9 @@
        onKnown  called once when they've got the whole thing
        next     () => options for the next one, or null
    ============================================================ */
-import { tokens, parts, canFade, fadeOrder, steps, firstLetter, compare, wordCount, ORDERS } from './fade-core.js?v=20261230c';
-import { listenBtn, wireListen, stopListening, canListen, addListenStyles, readyLang } from './listen.js?v=20261230c';
+import { tokens, parts, canFade, fadeOrder, steps, firstLetter, compare, wordCount, ORDERS } from './fade-core.js?v=20261230d';
+import './keyboard-room.js?v=20261230d';
+import { listenBtn, wireListen, stopListening, canListen, addListenStyles, readyLang } from './listen.js?v=20261230d';
 export { canFade };
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -31,7 +32,7 @@ export function openMemorise(opts) {
   document.body.insertAdjacentHTML('beforeend', `<div class="mm" id="mm" role="dialog" aria-modal="true" aria-labelledby="mm-title">
     <div class="mm-top"><div class="mm-title" id="mm-title">${esc(opts.title || 'Memorise it')}</div>
       <button type="button" class="btn btn-ghost" data-mm="close"><i data-icon="x"></i> Close</button></div>
-    <div class="mm-body" id="mm-body"></div></div>`);
+    <div class="mm-body" id="mm-body"></div><div class="mm-acts" id="mm-acts"></div></div>`);
   document.body.style.overflow = 'hidden';
   document.getElementById('mm').addEventListener('click', onClick);
   window.addEventListener('keydown', onKey, true);
@@ -66,11 +67,9 @@ function wordsHtml() {
   return m.list.map((t, i) => {
     let w = esc(t.word);
     if (t.word && gone.has(i)) {
+      // The word stays in its place, unseen, so a gap is exactly its size and no line ever moves
       if (m.peeked.has(i)) w = `<button type="button" class="mm-gap seen" data-gap="${i}" aria-label="${esc(t.word)}, showing. Tap to hide">${w}</button>`;
-      else {
-        const len = Math.max(2, Math.min(12, [...t.word].length));
-        w = `<button type="button" class="mm-gap${plan.letters ? ' letter' : ''}" data-gap="${i}" style="--n:${len}" aria-label="${plan.letters ? `Word starting with ${esc(firstLetter(t.word))}` : 'Hidden word'}. Tap to peek">${plan.letters ? esc(firstLetter(t.word)) : ''}</button>`;
-      }
+      else w = `<button type="button" class="mm-gap" data-gap="${i}" aria-label="${plan.letters ? `Word starting with ${esc(firstLetter(t.word))}` : 'Hidden word'}. Tap to peek"><span class="mm-hid" aria-hidden="true">${w}</span>${plan.letters ? `<span class="mm-first" aria-hidden="true">${esc(firstLetter(t.word))}</span>` : ''}</button>`;
     }
     return `<span class="mm-w">${esc(t.pre)}${w}${esc(t.post)}</span>${t.br ? '<br>' : ' '}`;
   }).join('');
@@ -87,20 +86,20 @@ function draw(focus = true) {
     : last() ? 'All gone. Type it from memory, or say it out loud.'
     : plan.letters ? 'Just the first letters now. Say the whole thing.'
     : 'Say it with the missing words. Stuck? Tap a gap to peek.';
-  body.innerHTML = `${partLine}${dots}
-    <p class="mm-say" id="mm-say" tabindex="-1">${say}</p>
-    <div class="mm-text${last() ? ' small' : ''}" id="mm-text">${wordsHtml()}</div>
+  body.innerHTML = `<div class="mm-headarea">${partLine}${dots}
+    <p class="mm-say" id="mm-say" tabindex="-1">${say}</p></div>
+    <div class="mm-text" id="mm-text">${wordsHtml()}</div>
     ${m.step === 0 ? `<div class="mm-order"><div class="mm-order-t" id="mm-order-t">Which words go first?</div>
         <div class="mm-seg" role="group" aria-labelledby="mm-order-t">${ORDERS.map(([k, l]) => `<button type="button" data-order="${k}" aria-pressed="${k === getOrder()}" class="${k === getOrder() ? 'on' : ''}">${l}</button>`).join('')}</div>
         <p class="mm-note">${esc(ORDERS.find(o => o[0] === getOrder())[2])}</p></div>` : ''}
     ${last() ? `<label class="mm-label" for="mm-in">Type it here</label>
-      <textarea class="mm-in" id="mm-in" rows="3" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="Capitals and punctuation don't matter">${esc(m.typed)}</textarea>` : ''}
-    <div class="mm-acts">
+      <textarea class="mm-in" id="mm-in" rows="3" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="Capitals and punctuation don't matter">${esc(m.typed)}</textarea>` : ''}`;
+  // Always the same two places: back on the left, on to the next on the right
+  document.getElementById('mm-acts').innerHTML = `
       ${m.step ? '<button type="button" class="btn btn-ghost" data-mm="back"><i data-icon="arrow-left"></i> Bring some back</button>' : (m.opts.listen !== false && canListen() ? listenBtn('mm-listen', 'Listen to it') : '')}
       ${last() ? `<button type="button" class="btn btn-secondary" data-mm="said"><i data-icon="message-square"></i> I said it: show me</button>
         <button type="button" class="btn btn-primary" data-mm="check" id="mm-check"${m.typed.trim() ? '' : ' disabled'}><i data-icon="check"></i> Check it</button>`
-      : `<button type="button" class="btn btn-primary" data-mm="next">${m.step === 0 ? "I've read it: start fading" : plan.letters ? 'Take the letters away' : 'Fade some more'} <i data-icon="arrow-right"></i></button>`}
-    </div>`;
+      : `<button type="button" class="btn btn-primary" data-mm="next">${m.step === 0 ? "I've read it: start fading" : plan.letters ? 'Hide the letters' : 'Fade some more'} <i data-icon="arrow-right"></i></button>`}`;
   wireListen(document.getElementById('mm-listen'), () => [{ text: m.list.map(t => t.pre + t.word + t.post + (t.br ? '.' : '')).join(' '), el: document.getElementById('mm-text') }],
     { lang: m.opts.lang, onProblem: x => window.showToast?.(x, 'info') });
   const box = document.getElementById('mm-in');
@@ -125,20 +124,19 @@ function drawResult(body, partLine) {
   const morePart = !isWhole();
   const nx = isWhole() && good && m.opts.next ? m.opts.next() : null;
   m.nextOpts = nx;
-  body.innerHTML = `${partLine}
+  body.innerHTML = `<div class="mm-headarea">${partLine}
     <h2 class="mm-head${good ? ' good' : ''}" id="mm-say" tabindex="-1">${head}</h2>
-    ${line ? `<p class="mm-line">${line}</p>` : ''}
-    <div class="mm-text small">${marked}</div>
-    ${decided && !spoken && !all && !m.opts.quote ? '<p class="mm-note">Quotes need the exact words. For a definition, what matters most is the meaning and the key words.</p>' : ''}
-    <div class="mm-acts">
+    ${line ? `<p class="mm-line">${line}</p>` : ''}</div>
+    <div class="mm-text">${marked}</div>
+    ${decided && !spoken && !all && !m.opts.quote ? '<p class="mm-note">Quotes need the exact words. For a definition, what matters most is the meaning and the key words.</p>' : ''}`;
+  document.getElementById('mm-acts').innerHTML = `
       ${!decided ? `<button type="button" class="btn btn-secondary" data-mm="said-no"><i data-icon="x"></i> Not quite</button><button type="button" class="btn btn-primary" data-mm="said-yes"><i data-icon="check"></i> Got it</button>`
       : good ? `<button type="button" class="btn btn-ghost" data-mm="again"><i data-icon="rotate-ccw"></i> Go again</button>
           ${morePart ? `<button type="button" class="btn btn-primary" data-mm="part">${m.part + 1 < m.chunks.length ? `On to part ${m.part + 2}` : 'Put it all together'} <i data-icon="arrow-right"></i></button>`
           : `${nx ? '<button type="button" class="btn btn-secondary" data-mm="nextone">Next one <i data-icon="arrow-right"></i></button>' : ''}<button type="button" class="btn btn-primary" data-mm="close"><i data-icon="check"></i> Done</button>`}`
       : `${morePart ? '<button type="button" class="btn btn-ghost" data-mm="part">Skip ahead</button>' : ''}
           <button type="button" class="btn btn-secondary" data-mm="retry"><i data-icon="refresh-cw"></i> Try from memory again</button>
-          <button type="button" class="btn btn-primary" data-mm="build"><i data-icon="layers"></i> Build it back up</button>`}
-    </div>`;
+          <button type="button" class="btn btn-primary" data-mm="build"><i data-icon="layers"></i> Build it back up</button>`}`;
   document.getElementById('mm-say').focus({ preventScroll: true });
   body.scrollTop = 0;
   // Peeking on the last step means it isn't known yet: a good try, but it doesn't count as learnt
@@ -212,13 +210,17 @@ export function openOwnQuote({ uid = '', dialog, closeDialog }) {
 function addStyles() {
   if (document.getElementById('mm-css')) return;
   document.head.insertAdjacentHTML('beforeend', `<style id="mm-css">
-  .mm { position: fixed; inset: var(--llpr-h, 0px) 0 0; z-index: 2600; background: var(--color-bg); color: var(--color-text); display: flex; flex-direction: column; }
+  .mm { position: fixed; inset: var(--llpr-h, 0px) 0 var(--kb, 0px); z-index: 2600; background: var(--color-bg); color: var(--color-text); display: flex; flex-direction: column; }
   .mm-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
   .mm-title { font-family: var(--font-heading); font-weight: 700; font-size: 1rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mm-top .btn { flex-shrink: 0; }
-  .mm-body { flex: 1; overflow-y: auto; padding: 24px 16px 32px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
-  .mm-body > * { width: 100%; max-width: 680px; margin-left: auto; margin-right: auto; }
-  .mm-body > :first-child { margin-top: auto; } .mm-body > :last-child { margin-bottom: auto; }
+  /* On a tall screen the buttons sit near the words, not away at the bottom */
+  .mm-body { flex: 0 1 600px; min-height: 0; overflow-y: auto; scrollbar-gutter: stable both-edges; padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+  .mm-body > * { flex-shrink: 0; width: 100%; max-width: 680px; margin-left: auto; margin-right: auto; }
+  /* The same height at every step, so the words below never move */
+  .mm-headarea { min-height: 92px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .mm-headarea > * { margin: 0; }
+  @media (max-width: 520px) { .mm-headarea { min-height: 104px; } }
   .mm-part, .mm-order-t, .mm-label, .mm-mine-t { font-family: var(--font-ui); font-size: 0.82rem; font-weight: 700; color: var(--color-text-muted); }
   .mm-dots { display: flex; justify-content: center; gap: 6px; }
   .mm-dots i { width: 26px; height: 6px; border-radius: 9px; background: var(--color-border); }
@@ -226,12 +228,12 @@ function addStyles() {
   .mm-say, .mm-line { font-size: 1rem; line-height: 1.5; color: var(--color-text-muted); margin-top: 0; margin-bottom: 0; }
   .mm-say:focus, .mm-head:focus { outline: none; }
   .mm-text { font-size: clamp(1.15rem, 4.4vw, 1.5rem); line-height: 1.95; font-weight: 500; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 18px; padding: 20px 18px; overflow-wrap: anywhere; }
-  .mm-text.small { font-size: clamp(1.02rem, 3.8vw, 1.2rem); }
   .mm-w { display: inline-block; max-width: 100%; }
-  .mm-gap { font: inherit; line-height: 1.25; color: inherit; cursor: pointer; padding: 1px 4px; min-height: 1.5em; vertical-align: baseline; background: var(--color-surface-2); border: 0; border-bottom: 2px solid var(--color-primary); border-radius: 6px 6px 0 0; min-width: calc(var(--n, 4) * .62em); text-align: left; animation: mm-in .35s ease; }
-  .mm-gap:empty::before { content: '\\00a0'; }
-  .mm-gap.letter { color: var(--color-text); }
-  .mm-gap.seen { min-width: 0; background: var(--color-primary-glow); border-bottom-style: dashed; }
+  .mm-gap { position: relative; font: inherit; letter-spacing: inherit; line-height: 1.3; color: inherit; cursor: pointer; padding: 0; margin: 0; border: 0; vertical-align: baseline; background: var(--color-surface-2); box-shadow: 0 2px 0 var(--color-primary); border-radius: 4px 4px 0 0; text-align: left; animation: mm-in .35s ease; }
+  .mm-gap::after { content: ''; position: absolute; inset: -7px -2px; }   /* easier to tap */
+  .mm-hid { visibility: hidden; }
+  .mm-first { position: absolute; left: 0; top: 0; }
+  .mm-gap.seen { background: var(--color-primary-glow); }
   .mm-gap:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
   @keyframes mm-in { from { opacity: .2; } to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .mm-gap { animation: none; } }
@@ -242,14 +244,15 @@ function addStyles() {
   .mm-label { text-align: left; margin-bottom: -10px; }
   .mm-in { font: inherit; font-size: 1.05rem; line-height: 1.5; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); resize: vertical; box-sizing: border-box; }
   .mm-in:focus { outline: 2px solid var(--color-primary); border-color: var(--color-primary); }
-  .mm-acts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+  .mm-acts { flex-shrink: 0; box-sizing: border-box; width: 100%; max-width: 712px; margin: 0 auto; padding: 12px 16px max(14px, env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; }
+  .mm-acts > :first-child:not(:only-child) { margin-right: auto; }
   .mm-head { font-family: var(--font-heading); font-size: 1.5rem; margin-top: 0; margin-bottom: 0; } .mm-head.good { color: var(--color-success); }
-  .mm-missed { color: var(--color-danger); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .mm-missed { font-weight: inherit; color: var(--color-danger); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
   .mm-close { text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 4px; }
   .mm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .mm-mine-t { margin: 14px 0 6px; }
   .mm-mine { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
   .mm-mine button:first-child { flex: 1; min-width: 0; text-align: left; font: inherit; font-size: 0.9rem; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); cursor: pointer; }
-  @media (max-width: 520px) { .mm-acts .btn { flex: 1 1 auto; justify-content: center; } }
+  @media (max-width: 520px) { .mm { justify-content: flex-start; } .mm-body { flex: 1 1 auto; } .mm-acts { gap: 8px; border-top: 1px solid var(--color-border); } .mm-acts .btn { justify-content: center; padding-left: 14px; padding-right: 14px; } .mm-acts .btn-primary { flex: 1 1 auto; } .mm-acts > :first-child:not(:only-child) { margin-right: 0; } }
   </style>`);
 }

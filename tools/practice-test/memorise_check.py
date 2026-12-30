@@ -17,6 +17,7 @@ async def to_end(pg):
     for _ in range(9):
         if await pg.locator('#mm-in').count(): return
         await pg.locator('[data-mm=next]').click()
+async def spots(pg): return await pg.evaluate("[...document.querySelectorAll('#mm .mm-w')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; })")
 async def wide(pg): return await pg.evaluate("document.documentElement.scrollWidth <= innerWidth && document.getElementById('mm-body').scrollWidth <= document.getElementById('mm-body').clientWidth")
 async def main():
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(T.PORT)], cwd=T.HUBDIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
@@ -37,6 +38,7 @@ async def main():
                 writes0 = len(await T.real_writes(pg)); ai0 = T.AI['n']
                 await pg.locator('#learn-memorise').click()
                 c(await pg.locator('.mm-gap').count() == 0, 'starts with everything showing'); await shot(pg, f'start_{who}{w}')
+                place = await spots(pg)
                 await pg.locator('[data-order=big]').click(); c(await pg.locator('[data-order=big]').get_attribute('aria-pressed') == 'true', 'big words chosen')
                 await pg.locator('[data-mm=next]').click(); a = await pg.locator('.mm-gap').count()
                 await pg.locator('[data-mm=next]').click(); d = await pg.locator('.mm-gap').count(); c(0 < a < d, f'more words fade each time ({a}, {d})')
@@ -44,10 +46,12 @@ async def main():
                 c(await wide(pg), 'fits the screen')
                 await pg.keyboard.press('ArrowRight'); c(await pg.locator('.learn-short').inner_text() == text, 'keys do not move the page behind')
                 await pg.locator('[data-mm=next]').click(); await pg.locator('[data-mm=next]').click(); await shot(pg, f'letters_{who}{w}')
+                c(await spots(pg) == place, 'no word has moved, first letters')
                 await to_end(pg); c(await pg.locator('#mm-check').is_disabled(), 'Check waits for some typing')
+                c(await spots(pg) == place, 'no word has moved, last step')
                 words = text.split()
                 await pg.locator('#mm-in').fill(' '.join(words[:len(words)//2])); await shot(pg, f'type_{who}{w}'); await pg.locator('#mm-check').click()
-                c(await pg.locator('.mm-missed').count() > 0, 'missed words marked'); await shot(pg, f'missed_{who}{w}')
+                c(await pg.locator('.mm-missed').count() > 0, 'missed words marked'); c(await spots(pg) == place, 'no word has moved, result'); await shot(pg, f'missed_{who}{w}')
                 c(await pg.evaluate("!document.querySelector('.learn-mark.on')"), 'not counted as learnt')
                 await pg.locator('[data-mm=retry]').click(); await pg.locator('#mm-in').fill(text.lower().replace('.', '')); await pg.locator('#mm-check').click()
                 c('Every word!' in await pg.locator('.mm-head').inner_text(), 'whole thing right'); await shot(pg, f'right_{who}{w}')

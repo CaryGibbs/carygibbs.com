@@ -937,12 +937,13 @@ service cloud.firestore {
         && request.resource.data.ctx is map && request.resource.data.ctx.size() <= 4
         && (!('summary' in request.resource.data) || (request.resource.data.summary is string && request.resource.data.summary.size() <= 1000));
       allow get, list: if isAdmin();
-      allow update: if isAdmin() && changedKeys().hasOnly(['status', 'note', 'doneAt', 'doneBy', 'repliedAt', 'stage', 'stageAt', 'category', 'prio', 'summary', 'doneBuild', 'liveAt', 'liveTold', 'ftype', 'farea', 'ref'])   // category: recategorise; prio, summary: Feedback board ratings and planned summaries; doneBuild, liveAt, liveTold: Done on dev → Live; ftype, farea: Feedback board type and area; ref: FB-number (set once)
+      allow update: if isAdmin() && changedKeys().hasOnly(['status', 'note', 'doneAt', 'doneBy', 'repliedAt', 'stage', 'stageAt', 'category', 'prio', 'summary', 'doneBuild', 'liveAt', 'liveTold', 'ftype', 'farea', 'ref', 'message'])   // message: renaming a planned card (below); category: recategorise; prio, summary: Feedback board ratings and planned summaries; doneBuild, liveAt, liveTold: Done on dev → Live; ftype, farea: Feedback board type and area; ref: FB-number (set once)
         && (!('prio' in request.resource.data) || (request.resource.data.prio is map && request.resource.data.prio.size() <= 3))
         && (!('doneBuild' in request.resource.data) || (request.resource.data.doneBuild is string && request.resource.data.doneBuild.size() <= 20))
         && (!('liveTold' in request.resource.data) || request.resource.data.liveTold is bool)
         && (!('ftype' in request.resource.data) || request.resource.data.ftype in ['bug', 'security', 'enhancement', 'feature', 'content', 'wording', 'look', 'speed', 'question', 'praise'])
         && (!('farea' in request.resource.data) || request.resource.data.farea in ['app', 'website', 'emails', 'admin'])
+        && (!('message' in changedKeys()) || (resource.data.category == 'beta-planned' && request.resource.data.category == 'beta-planned' && request.resource.data.message is string && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 300))   // never a tester's own words
         && (!('ref' in changedKeys()) || (!('ref' in resource.data) && request.resource.data.ref is int && request.resource.data.ref > 0))
         && (!('summary' in request.resource.data) || (request.resource.data.summary is string && request.resource.data.summary.size() <= 1000));
       allow delete: if isAdmin();

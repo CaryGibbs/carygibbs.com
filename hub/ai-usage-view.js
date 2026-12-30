@@ -16,8 +16,8 @@
 // pot each month; that isn't split per person here.
 // ============================================================
 
-import { db } from './firebase-config.js?v=20261230c';
-import { PERIODS, rangeOf, addCss as addFilterCss } from './content-made.js?v=20261230c';
+import { db } from './firebase-config.js?v=20261230d';
+import { PERIODS, rangeOf, addCss as addFilterCss } from './content-made.js?v=20261230d';
 import {
   collection, getDocs, getDoc, doc, query, where,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
