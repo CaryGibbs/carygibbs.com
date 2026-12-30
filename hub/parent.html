@@ -62,7 +62,7 @@
     .plan-exam-row label { font-size: 0.72rem; color: var(--color-text-muted); font-weight: 600; display: block; margin-bottom: 2px; }
     .plan-exam-row input { padding: 8px 10px; font-size: 0.9rem; }
     .plan-exam-row .btn { padding: 8px 10px; }
-    @media (max-width: 600px) { .plan-exam-row { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .plan-exam-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .plan-exam-row > * { min-width: 0; } }
     .plan-week { background: var(--color-surface-2); border-radius: var(--radius-card); padding: 14px 16px; margin-bottom: var(--space-md); }
     .plan-week-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-family: var(--font-ui); font-size: 0.85rem; margin-bottom: 10px; }
     .plan-week-head strong { font-family: var(--font-heading); }
@@ -1932,7 +1932,9 @@ let managePlan = { mode: 'auto', exams: [] };
 let manageResultsWas = {};   // past exam results when Manage opened, by exam id (to spot a student's newer result)
 let manageSubjectGroups = null;
 let managePastAll = false;        // show every past exam, not just the latest 5
-let managePastOpen = false;       // the Past exams list is open
+let managePastOpen = null;        // the Past exams list is open (null: open by itself if a test is waiting for its result)
+let manageSeen = new Set();       // exam ids Settings has shown, so Save can tell a removed test from one added since
+let manageInsightsIn = false;     // manageInsights has loaded
 let manageInsights = {};          // the student's marked-paper results (users.examInsights), by exam key   // the student's subjects, by pack, for exam papers
 // Read the exam rows straight from the screen (each row carries its exam's id)
 function readPlanEditor() {
@@ -2031,9 +2033,13 @@ function renderPlanEditor() {
   const upcoming = managePlan.exams.map((e, i) => ({ e, i })).filter(x => !examIsPast(x.e));
   const past = managePlan.exams.map((e, i) => ({ e, i })).filter(x => examIsPast(x.e)).sort((a, b) => ((b.e.end || b.e.start) > (a.e.end || a.e.start) ? 1 : -1));
   const pastShown = managePastAll ? past : past.slice(0, 5);
+  // A recent test with no result or marked paper yet: the list opens by itself, so it's easy to find
+  const waitFrom = isoDay(new Date(Date.now() - 120 * 864e5));
+  const waiting = manageInsightsIn && past.some(({ e }) => !e.result && !manageInsights[examKeyOf(e)] && (e.end || e.start) >= waitFrom);
+  const pastOpen = managePastOpen ?? waiting;
   const subjName = e => { for (const g of manageSubjectGroups || []) { const x = g.subjects.find(y => y.id === e.subjectId); if (x) return x.name; } return ''; };
   if (past.length) addPaperInsightsCss();
-  const pastHtml = past.length ? `<details class="plan-past"${managePastOpen ? ' open' : ''}>
+  const pastHtml = past.length ? `<details class="plan-past"${pastOpen ? ' open' : ''}>
       <summary>Past exams (${past.length})</summary>
       <p class="form-hint" style="margin:6px 0 8px">These no longer affect the plan. Add how it went, or use one again for the next time.</p>
       ${pastShown.map(({ e, i }) => `<div class="plan-exam-past" data-id="${esc(e.id || '')}">
@@ -2089,7 +2095,7 @@ function renderPlanEditor() {
     showToast('Copied. Add the new dates, then Save.', 'info');
   });
   box.querySelector('[data-past-all]')?.addEventListener('click', () => { readPlanEditor(); managePastAll = true; renderPlanEditor(); });
-  box.querySelector('.plan-past')?.addEventListener('toggle', ev => { managePastOpen = ev.target.open; });
+  box.querySelector('.plan-past summary')?.addEventListener('click', ev => { managePastOpen = !ev.currentTarget.parentElement.open; });   // before it toggles
   box.querySelector('[data-clear-past]')?.addEventListener('click', () => {
     if (!confirm(`Remove all ${past.length} past exam${past.length === 1 ? '' : 's'} from the list?\n\nThey no longer affect the plan, so nothing else changes. Their results go too. Save to keep the change.`)) return;
     readPlanEditor(); managePlan.exams = managePlan.exams.filter(x => !examIsPast(x)); renderPlanEditor();
@@ -2143,8 +2149,40 @@ window.openAddTestFor = (uid = '') => {
   openAddTest({ role: 'parent', uid: parentUid, students, studentId: uid || (students.length === 1 ? students[0].id : ''),
     canAI: canUseAI(shellProfile || {}), aiTrialTopics: !hasPlus(shellProfile || {}) && onAiTrial(shellProfile || {}) ? Math.floor(aiTrialLeft(shellProfile) / 20000) : null,
     onLocked: f => showPlusUpsell(f), toast: showToast, onMarked: id => openMarkedTestFor(id),
-    onDone: s => { if (childrenData[s.id]) { childrenData[s.id].plan = s.plan; childrenData[s.id].schoolYear = s.schoolYear; childrenData[s.id].groupIds = s.groupIds || childrenData[s.id].groupIds; } renderHome(); renderChildren(); } });
+    onDone: s => {
+      const child = childrenData[s.id];
+      const had = new Set((child?.plan?.exams || []).map(e => e?.id));
+      const added = (s.plan?.exams || []).filter(e => !had.has(e?.id));
+      if (child) {
+        // In liveStats too, or the next refresh of the list puts the old plan back
+        const live = { plan: s.plan, schoolYear: s.schoolYear, groupIds: s.groupIds || child.groupIds };
+        Object.keys(live).forEach(k => { if (live[k] === undefined) delete live[k]; });
+        Object.assign(child, live); liveStats[s.id] = { ...(liveStats[s.id] || {}), ...live };
+      }
+      renderHome(); renderChildren(); showNewTests(s.id, s.plan, added);
+    } });
 };
+// Tests just added to a student's plan: show them on the student's page straight away.
+// Settings with changes not saved: only the new tests go in, so nothing typed there is lost.
+// Already been: straight to Past exams, where the result and marked paper go (the Tests tab only lists what's coming up).
+function showNewTests(id, plan, justAdded = []) {
+  if (currentSection() !== 'progress' || progressRoute().uid !== id) return;
+  const been = justAdded.length > 0 && justAdded.every(examIsPast);
+  const toPast = () => { if (been) setTimeout(() => document.querySelector('#manage-exams .plan-past')?.scrollIntoView({ block: 'center' }), 500); };
+  if (progressRoute().tab === 'settings') {
+    toPast();
+    if (!manageDirty) { fillManage(id, 'exams'); return; }
+    readPlanEditor();
+    const added = (plan?.exams || []).filter(e => e?.id && !manageSeen.has(e.id));
+    managePlan.exams = [...managePlan.exams, ...added];
+    added.forEach(e => { manageSeen.add(e.id); manageResultsWas[e.id] = e.result || null; });
+    renderPlanEditor();
+  } else {
+    const y = window.scrollY; lastProgressUid = null;
+    if (been) { window._openManageModal(id, 'exams'); toPast(); return; }
+    showSection(); window.scrollTo(0, y);
+  }
+}
 // A test that's come back: its marked paper, whether or not it was in the plan (marked-test.js)
 window.openMarkedTestFor = (uid = '') => {
   const students = Object.entries(childrenData).map(([id, c]) => ({ id, name: c.name || '' }));
@@ -2166,7 +2204,7 @@ window.openMarkedTestFor = (uid = '') => {
           managePlan.exams = managePlan.exams.some(x => x.id === fresh.id)
             ? managePlan.exams.map(x => x.id === fresh.id ? { ...x, result: fresh.result || null, resultBy: fresh.resultBy || null, resultAt: fresh.resultAt || null } : x)
             : [...managePlan.exams, fresh];
-          manageResultsWas[fresh.id] = fresh.result || null;
+          manageResultsWas[fresh.id] = fresh.result || null; manageSeen.add(fresh.id);
         }
         if (ins) manageInsights = { ...manageInsights, [examKeyOf(exam)]: ins };
         renderPlanEditor();
@@ -2216,13 +2254,14 @@ function fillManage(uid, tab = 'packs') {
   managePlan = JSON.parse(JSON.stringify(plan0));
   managePlan.exams = Array.isArray(managePlan.exams) ? managePlan.exams : [];
   manageResultsWas = Object.fromEntries(managePlan.exams.filter(e => e && e.id).map(e => [e.id, e.result || null]));
+  manageSeen = new Set(managePlan.exams.map(e => e?.id).filter(Boolean));
   manageSubjectGroups = null;
-  managePastAll = false; managePastOpen = false;
-  manageInsights = {};
+  managePastAll = false; managePastOpen = null;
+  manageInsights = {}; manageInsightsIn = false;
   initManageExtras();
   renderPlanEditor();
   // Marked papers added to past exams (on the student's own record)
-  getDoc(doc(db, 'users', uid)).then(sn => { if (managingChildId !== uid) return; manageInsights = sn.data()?.examInsights || {}; if (Object.keys(manageInsights).length) { readPlanEditor(); renderPlanEditor(); } }).catch(() => {});
+  getDoc(doc(db, 'users', uid)).then(sn => { if (managingChildId !== uid) return; manageInsights = sn.data()?.examInsights || {}; manageInsightsIn = true; if ((managePlan.exams || []).some(examIsPast)) { readPlanEditor(); renderPlanEditor(); } }).catch(() => {});
   loadPlanSubjects(child, { content: false }).then(r => { if (managingChildId !== uid) return; manageSubjectGroups = r.groups; readPlanEditor(); renderPlanEditor(); }).catch(() => {});
   document.getElementById('btn-day-plan').onclick = () => openPlanFor(uid);
   document.getElementById('btn-manage-add-test').onclick = () => { closeModal('modal-manage'); openAddTestFor(uid); };
@@ -2307,7 +2346,14 @@ window._saveChild = async function() {
       btn.classList.remove('loading'); return;
     }
     // A student may have added a result since Manage opened: keep theirs unless I changed that one here
-    const freshExams = ((await getDoc(doc(db, 'users', managingChildId)).catch(() => null))?.data()?.plan?.exams) || [];
+    const freshPlan = (await getDoc(doc(db, 'users', managingChildId)).catch(() => null))?.data()?.plan;
+    const freshExams = (Array.isArray(freshPlan?.exams) && freshPlan.exams) || [];
+    // Tests added since Settings opened (by the student, the other parent, or elsewhere here): never drop them
+    const added = freshExams.filter(e => e?.id && !manageSeen.has(e.id) && !managePlan.exams.some(x => x.id === e.id));
+    added.forEach(e => { manageSeen.add(e.id); manageResultsWas[e.id] = e.result || null; });
+    managePlan.exams = [...managePlan.exams, ...added];
+    // Settings doesn't edit single days, so the day-by-day changes are whatever is saved now
+    if (freshPlan && typeof freshPlan === 'object') managePlan.overrides = freshPlan.overrides;
     managePlan.exams = managePlan.exams.map(e => {
       if (!e.id || !examIsPast(e) || (e.result || null) !== (manageResultsWas[e.id] ?? null)) return e;
       const f = freshExams.find(x => x && x.id === e.id);
