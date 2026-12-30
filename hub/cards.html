@@ -2,20 +2,20 @@
 <html lang="en" data-theme="light">
 <head>
   <script>try { var t = localStorage.getItem('ll-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
-  <script src="dev-flag.js?v=20261229k"></script>
-  <script src="emoji-icons.js?v=20261229k"></script>
+  <script src="dev-flag.js?v=20261230a"></script>
+  <script src="emoji-icons.js?v=20261230a"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Lobe Limpet — My flashcards</title>
-  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261229k">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261229k">
-  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261229k">
-  <link rel="manifest" href="manifest.webmanifest?v=20261229k">
+  <link rel="icon" type="image/svg+xml" href="assets/images/brand/favicon.svg?v=20261230a">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/brand/favicon-32.png?v=20261230a">
+  <link rel="apple-touch-icon" href="assets/images/brand/apple-touch-icon.png?v=20261230a">
+  <link rel="manifest" href="manifest.webmanifest?v=20261230a">
   <meta name="apple-mobile-web-app-title" content="Lobe Limpet">
   <meta name="application-name" content="Lobe Limpet">
-  <link rel="stylesheet" href="theme.css?v=20261229k">
-  <script src="icons.js?v=20261229k"></script>
+  <link rel="stylesheet" href="theme.css?v=20261230a">
+  <script src="icons.js?v=20261230a"></script>
   <style>
     body { min-height: 100vh; background: var(--color-bg); }
     .topnav { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 0 var(--space-xl); height: 64px;
@@ -139,7 +139,7 @@
     .dialog p.imp-note { font-size: 0.82rem; margin: 10px 0 0; }
 
     /* ── Flashcard study ───────────────────────────────── */
-    .study { position: fixed; inset: 0; z-index: 2500; background: var(--color-bg); display: flex; flex-direction: column; }
+    .study { position: fixed; inset: var(--llpr-h, 0px) 0 0; z-index: 2500; background: var(--color-bg); display: flex; flex-direction: column; }
     .study-top { display: flex; justify-content: space-between; align-items: center; padding: 14px var(--space-lg); border-bottom: 1px solid var(--color-border); background: var(--color-surface); gap: 10px; }
     .study-title { font-family: var(--font-heading); font-weight: 700; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .study-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--space-lg); gap: var(--space-md); overflow-y: auto; }
@@ -184,6 +184,7 @@
         <p class="lead">Make your own sets of cards. Each card becomes quiz questions and goes into your daily review.</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-secondary" id="btn-memorise" hidden><i data-icon="brain-circuit"></i> Memorise a quote</button>
         <button class="btn btn-secondary" data-action="enter-code" id="btn-enter-code"><i data-icon="key-round"></i> Got a code?</button>
         <button class="btn btn-secondary" data-action="import-new" id="btn-import-new"><i data-icon="file-text"></i> Import from Quizlet etc.</button>
         <button class="btn btn-primary" data-action="new-set" id="btn-new-set"><i data-icon="plus"></i> New set</button>
@@ -195,6 +196,7 @@
       <h3>How your cards help you revise</h3>
       <ul>
         <li><strong>Flashcards</strong>: flip through, then sort into "Know it" and "Still learning" until you know them all.</li>
+        <li><strong>Memorise it</strong>: on longer cards, the words fade a few at a time until you know it by heart. Good for quotes and definitions.</li>
         <li><strong>Quiz</strong>: every card becomes multiple choice, true or false, type the term, match the pairs and a written answer.</li>
         <li><strong>Written answers are marked</strong>, so you can explain in your own words instead of matching the card word for word.</li>
         <li><strong>Review today</strong>: cards you get wrong come back at just the right time to make them stick.</li>
@@ -237,24 +239,25 @@
 </div>
 
 <script type="module">
-import { db, storage } from './firebase-config.js?v=20261229k';
-import { requireAuth, isPreview, isStudent, hasPlus, canUseAI, showToast } from './auth.js?v=20261229k';
-import { askClaude, jsonOf } from './ai.js?v=20261229k';
-import { mountAllowanceNote } from './ai-allowance.js?v=20261229k';
-import { showPlusUpsell, plusPillHtml } from './plus.js?v=20261229k';
-import { addDocumentButton, MAX_CHARS } from './doc-text.js?v=20261229k';
-import { flatPackIds } from './packs.js?v=20261229k';
-import { logEvent } from './log.js?v=20261229k';
-import { openPaper } from './paper.js?v=20261229k';
-import { byOrder } from './order.js?v=20261229k';
-import { listenBtn, wireListen, stopListening, otherLanguage, subjectLang, readyLang, canListen, addListenStyles } from './listen.js?v=20261229k';
-import { startStudyTimer } from './study-timer.js?v=20261229k';
-import { showBadgePops } from './badge-pop.js?v=20261229k';
-import { lobeySays, LINES } from './lobey.js?v=20261229k';
-import { forgetProgress } from './progress-tidy.js?v=20261229k';
+import { db, storage } from './firebase-config.js?v=20261230a';
+import { requireAuth, isPreview, isStudent, hasPlus, canUseAI, showToast } from './auth.js?v=20261230a';
+import { askClaude, jsonOf } from './ai.js?v=20261230a';
+import { mountAllowanceNote } from './ai-allowance.js?v=20261230a';
+import { showPlusUpsell, plusPillHtml } from './plus.js?v=20261230a';
+import { addDocumentButton, MAX_CHARS } from './doc-text.js?v=20261230a';
+import { flatPackIds } from './packs.js?v=20261230a';
+import { logEvent } from './log.js?v=20261230a';
+import { openPaper } from './paper.js?v=20261230a';
+import { byOrder } from './order.js?v=20261230a';
+import { listenBtn, wireListen, stopListening, otherLanguage, subjectLang, readyLang, canListen, addListenStyles } from './listen.js?v=20261230a';
+import { openMemorise, openOwnQuote, canFade } from './memorise.js?v=20261230a';
+import { startStudyTimer } from './study-timer.js?v=20261230a';
+import { showBadgePops } from './badge-pop.js?v=20261230a';
+import { lobeySays, LINES } from './lobey.js?v=20261230a';
+import { forgetProgress } from './progress-tidy.js?v=20261230a';
 import { MAX_CARDS, MAX_TERM, MAX_DEF, newCardId, detectSeparators, parseImport, linkedApp, duplicateIndexes,
   questionsFromCards, keyPointsFromCards, cardsPrompt, definitionsPrompt, cardsFromAi,
-  cardComplete, shortName, copyCards } from './cards-core.js?v=20261229k';
+  cardComplete, shortName, copyCards } from './cards-core.js?v=20261230a';
 import { collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, getCountFromServer }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
@@ -280,6 +283,8 @@ requireAuth(async (user, prof) => {
     $('btn-new-set').hidden = true; $('btn-enter-code').hidden = true; $('btn-import-new').hidden = true; return;
   }
   if (readOnly()) { $('btn-new-set').hidden = true; $('btn-enter-code').hidden = true; $('btn-import-new').hidden = true; }
+  $('btn-memorise').hidden = false;
+  $('btn-memorise').onclick = () => openOwnQuote({ uid: me?.uid, dialog, closeDialog });
   document.querySelectorAll('[data-plus-tag]').forEach(t => { t.hidden = canAI(); });
   packId = profile.myPackId || null;
   await loadSets();
@@ -898,6 +903,7 @@ function drawStudy() {
     </div>
     <div class="study-opts">
       ${canListen() && !otherLanguage(st.set.name, st.set.subjectName, subjects[st.set.subjectId]?.name) ? listenBtn('st-listen', 'Listen to this side of the card') : ''}
+      ${memText(c) ? '<button type="button" class="ll-listen" data-study="memorise"><i data-icon="brain-circuit"></i> <span>Memorise it</span></button>' : ''}
       <label><input type="checkbox" data-study-opt="defFirst" ${st.defFirst ? 'checked' : ''}> Show the definition first</label>
       <label><input type="checkbox" data-study-opt="shuffle" ${st.shuffle ? 'checked' : ''}> Shuffle</label>
       ${st.i > 0 ? '<button class="btn btn-ghost" style="padding:4px 10px;font-size:0.82rem;" data-study="back"><i data-icon="arrow-left"></i> Undo</button>' : ''}
@@ -909,11 +915,19 @@ function drawStudy() {
   // Whichever side is showing. A picture on its own isn't described: it may be the question
   wireListen($('st-listen'), () => { const f = body.querySelectorAll('.face')[st.flipped ? 1 : 0]; const el = f?.querySelector('.face-content'); return [{ text: el?.textContent || '', el, like: st.deck.map(x => (st.flipped !== defFirst ? x.definition : x.term) || '') }]; }, { lang, onProblem: m => showToast(m, 'info') });
 }
+// The side worth learning by heart: the meaning, or a long term such as a quote
+const memText = c => [c.definition, c.term].find(canFade) || '';
 function studyAction(a) {
   if (!st) return;
   stopListening();
   const c = st.deck[st.i];
   if (a === 'close') { $('study')?.remove(); document.body.style.overflow = ''; st = null; return; }
+  if (a === 'memorise' && c) {
+    const names = [st.set.name, st.set.subjectName, subjects[st.set.subjectId]?.name], text = memText(c);
+    openMemorise({ title: text === c.definition ? c.term : st.set.name, text, lang: subjectLang(...names), listen: !otherLanguage(...names) });
+    if (!readOnly()) logEvent('learn.memorise', { target: st.set.name });
+    return;
+  }
   if (a === 'flip') { st.flipped = !st.flipped; $('study-body').querySelector('.flip')?.classList.toggle('flipped', st.flipped); return; }
   if ((a === 'know' || a === 'learning') && c) { (a === 'know' ? st.know : st.learning).push(c); st.i++; st.flipped = false; }
   if (a === 'back' && st.i > 0) { st.i--; const p = st.deck[st.i]; st.know = st.know.filter(x => x !== p); st.learning = st.learning.filter(x => x !== p); st.flipped = false; }
@@ -1254,6 +1268,6 @@ $('nav-back').addEventListener('click', e => {
 });
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 </script>
-<script src="site.js?v=20261229k"></script>
+<script src="site.js?v=20261230a"></script>
 </body>
 </html>

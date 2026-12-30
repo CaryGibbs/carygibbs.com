@@ -2,12 +2,12 @@
 // CLASP — Shared Auth Utilities (Firestore version)
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261229k';
-import { ensureAccountNo } from './account-no.js?v=20261229k';
-import { defaultTheme } from './look-of.js?v=20261229k';
+import { auth, db } from './firebase-config.js?v=20261230a';
+import { ensureAccountNo } from './account-no.js?v=20261230a';
+import { defaultTheme } from './look-of.js?v=20261230a';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent, setLogActor, pageRole } from './log.js?v=20261229k';
+import { logEvent, setLogActor, pageRole } from './log.js?v=20261230a';
 
 // Never wait forever on the network: give up after `ms` so the UI can recover
 function withTimeout(promise, ms, label = 'Request') {
@@ -179,6 +179,8 @@ function showPracticeBar(student, viewer, viewerProfile) {
   const style = document.createElement('style');
   const place = () => {
     const h = bar.offsetHeight;
+    // Full-screen panels start below the bar, so it never covers their Close button
+    document.documentElement.style.setProperty('--llpr-h', h + 'px');
     style.textContent = `.topnav{top:${h}px !important;} .jumpbar{top:${h + 64}px !important;}` +
       (row ? ` body > .sidebar{top:${h}px !important;height:calc(100vh - ${h}px) !important;} .main > .topbar{top:${h}px !important;}` : '');
   };

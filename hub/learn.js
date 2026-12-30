@@ -6,14 +6,16 @@
 // with the topic so it loads instantly for everyone afterwards.
 // ============================================================
 
-import { listenBtn, wireListen, stopListening, partsOf, otherLanguage, subjectLang, readyLang, canListen, addListenStyles } from './listen.js?v=20261229k';
-import { db } from './firebase-config.js?v=20261229k';
-import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261229k';
-import { awardXp, badgeById } from './gamification.js?v=20261229k';
-import { askClaude, jsonOf } from './ai.js?v=20261229k';
-import { showBadgePops } from './badge-pop.js?v=20261229k';
-import { studentFor } from './level-of.js?v=20261229k';
-import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261229k';
+import { listenBtn, wireListen, stopListening, partsOf, otherLanguage, subjectLang, readyLang, canListen, addListenStyles } from './listen.js?v=20261230a';
+import { openMemorise, canFade, memoriseBtn } from './memorise.js?v=20261230a';
+import { logEvent } from './log.js?v=20261230a';
+import { db } from './firebase-config.js?v=20261230a';
+import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261230a';
+import { awardXp, badgeById } from './gamification.js?v=20261230a';
+import { askClaude, jsonOf } from './ai.js?v=20261230a';
+import { showBadgePops } from './badge-pop.js?v=20261230a';
+import { studentFor } from './level-of.js?v=20261230a';
+import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261230a';
 import { doc, getDoc, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 
@@ -146,7 +148,9 @@ async function showCurrent() {
   body.innerHTML = `
     <h2 class="learn-term">${esc(p.term)}</h2>
     <p class="learn-short">${esc(p.explanation)}</p>
+    ${canFade(p.explanation) ? `<div class="learn-mem">${memoriseBtn('learn-memorise')}<span>Fade the words until you know it by heart</span></div>` : ''}
     <div id="learn-more"><div class="learn-loading"><div class="spinner" style="width:22px;height:22px;border-width:2px;"></div> Preparing a fuller explanation…</div></div>`;
+  document.getElementById('learn-memorise')?.addEventListener('click', () => memorisePoint(topic, p));
   body.scrollTop = 0;
   document.dispatchEvent(new CustomEvent('learn:opened', { detail: { topicId: topic.id, term: p.term } }));
 
@@ -165,6 +169,22 @@ async function showCurrent() {
     const again = document.getElementById('learn-retry');
     if (again) again.onclick = showCurrent;
   }
+}
+
+/* Memorise it: fade a key point's words. Knowing the whole thing from memory counts as learnt. */
+export function memoriseOptions(topic, p) {
+  const lang = subjectLang(ctx?.subjectName), list = flatPoints(topic);
+  return { title: p.term, text: p.explanation, lang, listen: !otherLanguage(ctx?.subjectName),
+    onKnown: () => { markLearned(topic, p.term, p.group || null); if (current?.topic === topic) updateMarkButton(topic.id, pointKey(topic, current.list[current.index])); },
+    // The next point in the topic that isn't learnt yet
+    next: () => { const at = list.findIndex(x => x.term === p.term && x.group === p.group);
+      const n = [...list.slice(at + 1), ...list.slice(0, Math.max(0, at))].find(x => canFade(x.explanation) && !isLearned(topic, x.term, x.group));
+      return n ? memoriseOptions(topic, n) : null; } };
+}
+export function memorisePoint(topic, p) {
+  stopListening();
+  if (!openMemorise(memoriseOptions(topic, p))) return;
+  if (!isPreview() && isStudent(ctx?.profile)) logEvent('learn.memorise', { target: topic.name, detail: p.term });
 }
 
 function noteHtml(n) {
