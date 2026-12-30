@@ -16,7 +16,7 @@ r = compare(L, 'particles move fast when they are heated', on); ok(r.marks[2] ==
 r = compare(L, T, on); ok(r.marks.every(x => x === 'right') && !Object.keys(r.used).length, 'the exact words are plain right');
 r = compare(L, 'particles move fastr when they are heated', on); ok(r.marks[2] === 'close', 'a slip is still a slip');
 r = compare(tokens('It gets bigger and then larger.'), 'it gets larger and then bigger', on); ok(r.right === r.total, 'both words in one text, swapped');
-for (const [a, b] of [['speed', 'velocity'], ['weight', 'mass'], ['power', 'force'], ['heat', 'temperature'], ['increase', 'decrease'], ['large', 'big'], ['closed', 'shut'], ['transport', 'carry']]) ok(!sameMeaning(a, b), `${a} / ${b} never swap`);
+for (const [a, b] of [['reduced', 'decreased'], ['reduces', 'lowers'], ['reducing', 'decreasing'], ['permits', 'allows'], ['speed', 'velocity'], ['weight', 'mass'], ['power', 'force'], ['heat', 'temperature'], ['increase', 'decrease'], ['large', 'big'], ['closed', 'shut'], ['transport', 'carry']]) ok(!sameMeaning(a, b), `${a} / ${b} never swap`);
 const joined = sameWordLines.flat(); ok(joined.every(w => /^[a-z]+$/.test(w)), 'list is plain lower-case words');
 ok(sameWordLines.every(l => l.length > 1 && new Set(l).size === l.length), 'no short or repeated lines');
 const up = sameWordLines.filter(l => l.some(w => /^(increas|ris)/.test(w))).flat(), down = sameWordLines.filter(l => l.some(w => /^(decreas|fall|reduc|lower)/.test(w))).flat();

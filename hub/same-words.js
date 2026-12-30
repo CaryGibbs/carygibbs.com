@@ -5,7 +5,7 @@
    Rules for adding a line:
    - each word can replace any other on its line in nearly any sentence
    - same form on each line (faster / quicker, never fast / quicker)
-   - nothing with a special meaning in a subject: no speed / velocity, weight / mass,
+   - nothing with a special meaning in a subject: no reduce (redox), permit, speed / velocity, weight / mass,
      power / force, heat / temperature, normal, area, odd, right, significant, error; and no word from a
      set phrase (large intestine, closed system, active transport). */
 const LINES = `
@@ -45,10 +45,9 @@ increasing rising
 decrease fall
 decreases falls
 decreasing falling
-decrease reduce
-decreases reduces lowers
-decreased reduced lowered
-decreasing reducing lowering
+decreases lowers
+decreased lowered
+decreasing lowering
 connect link join
 connects links joins
 connected linked joined
@@ -66,8 +65,8 @@ help assist
 helps assists
 helped assisted
 helping assisting
-let allow permit
-lets allows permits
+let allow
+lets allows
 try attempt
 tries attempts
 tried attempted

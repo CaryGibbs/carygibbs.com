@@ -7,14 +7,14 @@
 // Parent changes are saved as plan.overrides.<day> on the student.
 // ============================================================
 
-import { byOrder } from './order.js?v=20261230e';
-import { db } from './firebase-config.js?v=20261230e';
+import { byOrder } from './order.js?v=20261230f';
+import { db } from './firebase-config.js?v=20261230f';
 import { doc, updateDoc, deleteField, getDocs, collection, query, limit } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { logEvent } from './log.js?v=20261230e';
-import { packInfo } from './packs.js?v=20261230e';
-import { topicLocked } from './access.js?v=20261230e';
-import { hasPlus } from './auth.js?v=20261230e';
-import { planSchedule, planSummary, planPack, planPacks, examPackId, LEVELS, targetText, loadPlanSettings } from './plan.js?v=20261230e';
+import { logEvent } from './log.js?v=20261230f';
+import { packInfo } from './packs.js?v=20261230f';
+import { topicLocked } from './access.js?v=20261230f';
+import { hasPlus } from './auth.js?v=20261230f';
+import { planSchedule, planSummary, planPack, planPacks, examPackId, LEVELS, targetText, loadPlanSettings } from './plan.js?v=20261230f';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
