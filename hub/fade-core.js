@@ -1,7 +1,8 @@
 /* ── Fading words: the working parts (no page needed, so they can be tested) ──
    Words in a short text fade out a few at a time until the student can say or
    type the whole thing. Nothing here uses AI. */
-import { editDistance, slipsAllowed } from './spelling.js?v=20261230d';
+import { editDistance, slipsAllowed } from './spelling.js?v=20261230e';
+import { sameMeaning } from './same-words.js?v=20261230e';
 
 export const MIN_WORDS = 3;        // shorter than this is an ordinary flashcard
 export const PART_WORDS = 32;      // longer texts are learnt a part at a time
@@ -85,10 +86,12 @@ export function steps(n) {
 export const firstLetter = word => (String(word).match(/[£$€]?[\p{L}\p{N}]/u) || [''])[0];
 
 /* What they typed against the text, word by word and in order.
-   Returns { marks: per token 'right' | 'close' | 'missed' | null, right, total, extra }.
+   Returns { marks: per token 'right' | 'close' | 'same' | 'missed' | null, right, total, extra, used }.
+   same (only with meaning: true): another word that means the same. It counts, and used says
+   which word they put, by position. Quotes need the exact words, so they leave it off.
    Capitals and punctuation don't matter. close = right word, small spelling or accent slip
    (it counts). Numbers must be exact. */
-export function compare(list, typed) {
+export function compare(list, typed, { meaning = false } = {}) {
   const want = list.map((t, i) => ({ i, w: bare(t.word) })).filter(x => x.w);
   const got = tokens(typed).map(t => bare(t.word)).filter(Boolean);
   const score = (a, b) => {
@@ -97,7 +100,8 @@ export function compare(list, typed) {
     if (flat(a) === flat(b) || a.replace(/'/g, '') === b.replace(/'/g, '')) return 2;
     // A little word is never a slip for another ("form" for "from" would be, but "on" isn't "in")
     const s = slipsAllowed(Math.min(a.length, b.length));
-    return s && editDistance(flat(a), flat(b)) <= s && a[0] === b[0] ? 2 : 0;
+    if (s && editDistance(flat(a), flat(b)) <= s && a[0] === b[0]) return 2;
+    return meaning && sameMeaning(a, b) ? 1 : 0;
   };
   const m = want.length, n = got.length;
   const d = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
@@ -106,11 +110,11 @@ export function compare(list, typed) {
     d[i][j] = Math.max(d[i + 1][j], d[i][j + 1], s ? s + 10 + d[i + 1][j + 1] : 0);
   }
   const marks = list.map(() => null); want.forEach(x => { marks[x.i] = 'missed'; });
-  let i = 0, j = 0, right = 0;
+  const used = {}; let i = 0, j = 0, right = 0;
   while (i < m && j < n) {
     const s = score(want[i].w, got[j]);
-    if (s && d[i][j] === s + 10 + d[i + 1][j + 1]) { marks[want[i].i] = s === 3 ? 'right' : 'close'; right++; i++; j++; }
+    if (s && d[i][j] === s + 10 + d[i + 1][j + 1]) { marks[want[i].i] = s === 3 ? 'right' : s === 2 ? 'close' : 'same'; if (s === 1) used[want[i].i] = got[j]; right++; i++; j++; }
     else if (d[i][j] === d[i + 1][j]) i++; else j++;
   }
-  return { marks, right, total: m, extra: n - right };
+  return { marks, right, total: m, extra: n - right, used };
 }

@@ -6,16 +6,16 @@
 // with the topic so it loads instantly for everyone afterwards.
 // ============================================================
 
-import { listenBtn, wireListen, stopListening, partsOf, otherLanguage, subjectLang, readyLang, canListen, addListenStyles } from './listen.js?v=20261230d';
-import { openMemorise, canFade, memoriseBtn } from './memorise.js?v=20261230d';
-import { logEvent } from './log.js?v=20261230d';
-import { db } from './firebase-config.js?v=20261230d';
-import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261230d';
-import { awardXp, badgeById } from './gamification.js?v=20261230d';
-import { askClaude, jsonOf } from './ai.js?v=20261230d';
-import { showBadgePops } from './badge-pop.js?v=20261230d';
-import { studentFor } from './level-of.js?v=20261230d';
-import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261230d';
+import { listenBtn, wireListen, stopListening, partsOf, otherLanguage, subjectLang, readyLang, canListen, addListenStyles } from './listen.js?v=20261230e';
+import { openMemorise, canFade, memoriseBtn, isQuote } from './memorise.js?v=20261230e';
+import { logEvent } from './log.js?v=20261230e';
+import { db } from './firebase-config.js?v=20261230e';
+import { isPreview, previewInfo, showToast, hasRole, isStudent } from './auth.js?v=20261230e';
+import { awardXp, badgeById } from './gamification.js?v=20261230e';
+import { askClaude, jsonOf } from './ai.js?v=20261230e';
+import { showBadgePops } from './badge-pop.js?v=20261230e';
+import { studentFor } from './level-of.js?v=20261230e';
+import { BRAND_MARK as CS_LOGO } from './brand-mark.js?v=20261230e';
 import { doc, getDoc, setDoc, updateDoc, deleteField, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 
@@ -175,6 +175,7 @@ async function showCurrent() {
 export function memoriseOptions(topic, p) {
   const lang = subjectLang(ctx?.subjectName), list = flatPoints(topic);
   return { title: p.term, text: p.explanation, lang, listen: !otherLanguage(ctx?.subjectName),
+    quote: isQuote(p.explanation, topic.name, p.group, p.term),
     onKnown: () => { markLearned(topic, p.term, p.group || null); if (current?.topic === topic) updateMarkButton(topic.id, pointKey(topic, current.list[current.index])); },
     // The next point in the topic that isn't learnt yet
     next: () => { const at = list.findIndex(x => x.term === p.term && x.group === p.group);

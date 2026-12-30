@@ -8,9 +8,9 @@
 // Best scores stay in this browser only. Nothing is sent anywhere.
 // RULE (Cary, 16 Dec 2026): like challenges, these never count as revision.
 // ============================================================
-import { SETS, readySets, playable, makeRound, makeQuestion, rngFrom } from './rounds.js?v=20261230d';
-import { picHtml, picSrc } from './pics.js?v=20261230d';
-import { applyTheme } from './play-themes.js?v=20261230d';
+import { SETS, readySets, playable, makeRound, makeQuestion, rngFrom } from './rounds.js?v=20261230e';
+import { picHtml, picSrc } from './pics.js?v=20261230e';
+import { applyTheme } from './play-themes.js?v=20261230e';
 
 const app = document.getElementById('pics');
 const P = new URLSearchParams(location.search);

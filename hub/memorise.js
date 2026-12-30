@@ -3,16 +3,20 @@
    Read a quote, definition or phrase, then watch its words fade a
    few at a time until you can type it or say it with nothing there.
    Free for everyone, no AI, and nothing they type is saved or sent.
-     openMemorise({ title, text, lang, listen, onKnown, next })
+     openMemorise({ title, text, lang, listen, quote, onKnown, next })
        lang     'fr' or 'es' in those subjects, else null
        listen   false where Listen can't read the language
+       quote    the exact words matter, so another word with the same meaning doesn't count
        onKnown  called once when they've got the whole thing
        next     () => options for the next one, or null
    ============================================================ */
-import { tokens, parts, canFade, fadeOrder, steps, firstLetter, compare, wordCount, ORDERS } from './fade-core.js?v=20261230d';
-import './keyboard-room.js?v=20261230d';
-import { listenBtn, wireListen, stopListening, canListen, addListenStyles, readyLang } from './listen.js?v=20261230d';
+import { tokens, parts, canFade, fadeOrder, steps, firstLetter, compare, wordCount, ORDERS } from './fade-core.js?v=20261230e';
+import './keyboard-room.js?v=20261230e';
+import { listenBtn, wireListen, stopListening, canListen, addListenStyles, readyLang } from './listen.js?v=20261230e';
 export { canFade };
+
+// Does it look like a quote, where only the exact words will do? Said in the name, or in quote marks
+export const isQuote = (text, ...names) => names.some(n => /\b(quot|poem|poetry|verse|lyric|speech|soliloqu|scripture|prayer|stanza)/i.test(n || '')) || /[“"][^”"]*\s[^”"]*\s[^”"]*[”"]|(^|\s)[‘'][^’']+\s[^’']+\s.*[’'](?=\W|$)/.test(text || '');
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const ORDER_KEY = 'll_fadeOrder';
@@ -59,6 +63,8 @@ function begin(part) {
   if (whole && m.chunks.length > 1) m.plan = [{ hide: 0 }, { hide: m.order.length, letters: true }, { hide: m.order.length }];
 }
 function shuffleWords() { m.order = fadeOrder(m.list, getOrder(), m.opts.lang); }
+// Another word that means the same counts in English notes and flashcards, never in a quote
+const meaningCounts = () => !m.opts.quote && !m.opts.lang && m.opts.listen !== false;
 const isWhole = () => m.chunks.length === 1 || m.part === 'all';
 const last = () => m.step === m.plan.length - 1;
 
@@ -112,13 +118,13 @@ function drawResult(body, partLine) {
   const r = m.result, spoken = r.spoken;
   const pct = spoken ? null : r.right / r.total, all = !spoken && r.right === r.total;
   const good = spoken ? r.said === true : pct >= 0.9;
-  const close = !spoken && r.marks.includes('close');
+  const close = !spoken && r.marks.includes('close'), same = spoken ? [] : Object.entries(r.used || {});
   const head = spoken ? (r.said === undefined ? 'How did you do?' : good ? "You've got it!" : 'Nearly there')
-    : all ? (m.helped ? 'Every word, with a peek' : 'Every word!') : good ? 'So close to perfect' : pct >= 0.6 ? 'Nearly there' : 'Good start';
+    : all ? (m.helped ? (same.length ? 'You know it, with a peek' : 'Every word, with a peek') : same.length ? 'You know it!' : 'Every word!') : good ? 'So close to perfect' : pct >= 0.6 ? 'Nearly there' : 'Good start';
   const line = spoken ? (r.said === undefined ? 'Check what you said against the words below.' : good ? '' : 'Bring some words back and build up again. That\'s what makes it stick.')
     : `You got ${r.right} of ${r.total} words.${all ? '' : ' The ones to work on are underlined.'}${close ? ' Dotted words are right, but check the spelling.' : ''}`;
   const marked = m.list.map((t, i) => { const k = spoken ? null : r.marks[i];
-    const w = k === 'missed' ? `<b class="mm-missed">${esc(t.word)}<span class="mm-sr"> (missed)</span></b>` : k === 'close' ? `<span class="mm-close">${esc(t.word)}<span class="mm-sr"> (check the spelling)</span></span>` : esc(t.word);
+    const w = k === 'missed' ? `<b class="mm-missed">${esc(t.word)}<span class="mm-sr"> (missed)</span></b>` : k === 'same' ? `<span class="mm-same">${esc(t.word)}<span class="mm-sr"> (you put ${esc(r.used[i])}, which means the same)</span></span>` : k === 'close' ? `<span class="mm-close">${esc(t.word)}<span class="mm-sr"> (check the spelling)</span></span>` : esc(t.word);
     return `<span class="mm-w">${esc(t.pre)}${w}${esc(t.post)}</span>${t.br ? '<br>' : ' '}`; }).join('');
   const decided = !spoken || r.said !== undefined;
   const morePart = !isWhole();
@@ -128,6 +134,7 @@ function drawResult(body, partLine) {
     <h2 class="mm-head${good ? ' good' : ''}" id="mm-say" tabindex="-1">${head}</h2>
     ${line ? `<p class="mm-line">${line}</p>` : ''}</div>
     <div class="mm-text">${marked}</div>
+    ${same.length ? `<p class="mm-note mm-samelist" id="mm-samelist"><strong>Same meaning, so it counts:</strong> ${same.map(([i, w]) => `you put “${esc(w)}” for “${esc(m.list[i].word)}”`).join('; ')}.</p>` : ''}
     ${decided && !spoken && !all && !m.opts.quote ? '<p class="mm-note">Quotes need the exact words. For a definition, what matters most is the meaning and the key words.</p>' : ''}`;
   document.getElementById('mm-acts').innerHTML = `
       ${!decided ? `<button type="button" class="btn btn-secondary" data-mm="said-no"><i data-icon="x"></i> Not quite</button><button type="button" class="btn btn-primary" data-mm="said-yes"><i data-icon="check"></i> Got it</button>`
@@ -160,7 +167,7 @@ function onClick(e) {
   if (a === 'close') closeMemorise();
   else if (a === 'next') goTo(m.step + 1);
   else if (a === 'back') goTo(m.step - 1);
-  else if (a === 'check') { if (!m.typed.trim()) return; m.result = compare(m.list, m.typed); m.view = 'result'; draw(); }
+  else if (a === 'check') { if (!m.typed.trim()) return; m.result = compare(m.list, m.typed, { meaning: meaningCounts() }); m.view = 'result'; draw(); }
   else if (a === 'said') { m.result = { spoken: true }; m.view = 'result'; draw(); }
   else if (a === 'said-yes' || a === 'said-no') { m.result.said = a === 'said-yes'; draw(); }
   else if (a === 'retry') { m.typed = ''; m.helped = false; goTo(m.plan.length - 1); }
@@ -249,6 +256,7 @@ function addStyles() {
   .mm-head { font-family: var(--font-heading); font-size: 1.5rem; margin-top: 0; margin-bottom: 0; } .mm-head.good { color: var(--color-success); }
   .mm-missed { font-weight: inherit; color: var(--color-danger); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
   .mm-close { text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .mm-same { text-decoration: underline; text-decoration-color: var(--color-success); text-decoration-thickness: 2px; text-underline-offset: 4px; }
   .mm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .mm-mine-t { margin: 14px 0 6px; }
   .mm-mine { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }

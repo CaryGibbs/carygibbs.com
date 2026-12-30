@@ -1,0 +1,24 @@
+// Fading words: another word with the same meaning counts in notes, never in quotes. node same_meaning_check.mjs
+import fs from 'fs'; import os from 'os'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url';
+const hub = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../hub'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'll-'));
+fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
+for (const f of ['fade-core.js', 'spelling.js', 'same-words.js']) fs.writeFileSync(path.join(tmp, f), fs.readFileSync(path.join(hub, f), 'utf8').replace(/\.js\?v=\w+/g, '.js'));
+const { compare, tokens } = await import(pathToFileURL(path.join(tmp, 'fade-core.js')));
+const { sameMeaning, sameWordLines } = await import(pathToFileURL(path.join(tmp, 'same-words.js')));
+let bad = 0; const ok = (x, t) => { console.log((x ? '  ✓ ' : '  ✗ ') + t); if (!x) bad++; };
+const T = 'Particles move faster when they are heated.', L = tokens(T);
+const on = { meaning: true };
+let r = compare(L, 'particles move quicker when they are heated', on);
+ok(r.right === r.total && r.marks[2] === 'same' && r.used[2] === 'quicker', 'quicker counts for faster, and says so');
+r = compare(L, 'particles move quicker when they are heated'); ok(r.marks[2] === 'missed' && r.right === r.total - 1, 'not in a quote');
+r = compare(L, 'particles move slower when they are heated', on); ok(r.marks[2] === 'missed', 'slower does not count');
+r = compare(L, 'particles move fast when they are heated', on); ok(r.marks[2] === 'missed', 'fast is not faster');
+r = compare(L, T, on); ok(r.marks.every(x => x === 'right') && !Object.keys(r.used).length, 'the exact words are plain right');
+r = compare(L, 'particles move fastr when they are heated', on); ok(r.marks[2] === 'close', 'a slip is still a slip');
+r = compare(tokens('It gets bigger and then larger.'), 'it gets larger and then bigger', on); ok(r.right === r.total, 'both words in one text, swapped');
+for (const [a, b] of [['speed', 'velocity'], ['weight', 'mass'], ['power', 'force'], ['heat', 'temperature'], ['increase', 'decrease'], ['large', 'big'], ['closed', 'shut'], ['transport', 'carry']]) ok(!sameMeaning(a, b), `${a} / ${b} never swap`);
+const joined = sameWordLines.flat(); ok(joined.every(w => /^[a-z]+$/.test(w)), 'list is plain lower-case words');
+ok(sameWordLines.every(l => l.length > 1 && new Set(l).size === l.length), 'no short or repeated lines');
+const up = sameWordLines.filter(l => l.some(w => /^(increas|ris)/.test(w))).flat(), down = sameWordLines.filter(l => l.some(w => /^(decreas|fall|reduc|lower)/.test(w))).flat();
+ok(!up.some(w => down.includes(w)), 'up and down words never share a line');
+console.log(bad ? `FAILED: ${bad}` : 'All passed'); process.exit(bad ? 1 : 0);

@@ -137,9 +137,11 @@ function apply(target, data, merge) {
 const changed = () => setTimeout(() => listeners.forEach(f => f()), 5);
 const realWrite = (op, p) => { try { const a = JSON.parse(sessionStorage.getItem('__realWrites') || '[]'); a.push(op + ' ' + p); sessionStorage.setItem('__realWrites', JSON.stringify(a)); } catch (e) {} };
 const deny = p => (window.__DENY || []).some(r => new RegExp(r).test(p));
-export async function setDoc(ref, data, opts) { realWrite('set', ref.path); store.set(ref.path, apply(store.get(ref.path), data, !!opts?.merge)); keep(ref.path); changed(); }
+// Tests can refuse writes (window.__DENY_WRITE) and see what was last sent to a path (window.__sent)
+const sending = (p, data) => { if ((window.__DENY_WRITE || []).some(r => new RegExp(r).test(p))) throw Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }); (window.__sent = window.__sent || {})[p] = data; };
+export async function setDoc(ref, data, opts) { sending(ref.path, data); realWrite('set', ref.path); store.set(ref.path, apply(store.get(ref.path), data, !!opts?.merge)); keep(ref.path); changed(); }
 export class FieldPath { constructor(...segs) { this.segs = segs; } }
-export async function updateDoc(ref, data, ...more) { realWrite('update', ref.path + ' ' + (typeof data === 'string' || data instanceof FieldPath ? [data, ...more].filter((x, i) => i % 2 === 0).map(x => x.segs ? x.segs.join('.') : x).join(',') : Object.keys(data).join(',')));
+export async function updateDoc(ref, data, ...more) { sending(ref.path, data); realWrite('update', ref.path + ' ' + (typeof data === 'string' || data instanceof FieldPath ? [data, ...more].filter((x, i) => i % 2 === 0).map(x => x.segs ? x.segs.join('.') : x).join(',') : Object.keys(data).join(',')));
   if (typeof data === 'string' || data instanceof FieldPath) {
     const o = {}; const a = [data, ...more];
     for (let i = 0; i < a.length; i += 2) o[a[i] instanceof FieldPath ? a[i].segs.join('.') : a[i]] = a[i + 1];

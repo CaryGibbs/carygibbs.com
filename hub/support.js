@@ -10,7 +10,7 @@
 // checked by the database rules).
 // ============================================================
 
-import { auth, db } from './firebase-config.js?v=20261230d';
+import { auth, db } from './firebase-config.js?v=20261230e';
 import { doc, getDoc, collection, writeBatch, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const SUPPORT_EMAIL = 'support@lobelimpet.com';
@@ -205,6 +205,18 @@ export async function openSupport({ kind = 'help', question = null, topic = '' }
   }
 }
 
+// "I think mine's right" on a fill-in marked wrong (quiz.html): one tap, no form.
+// Goes in as a question report under "My answer was marked unfairly".
+export async function sendMineRight(question) {
+  if (auth.authStateReady) await auth.authStateReady();
+  const user = asAdult(auth.currentUser);
+  if (!user) throw Object.assign(new Error('Signed out'), { friendly: 'Please sign in to send this.' });
+  let profile = {};
+  try { profile = (await getDoc(doc(db, 'users', user.uid))).data() || {}; } catch (e) {}
+  const roles = [...new Set([...(profile.roles || []), profile.role].filter(Boolean))];
+  await saveRequest({ user, profile, roles, kind: 'question', category: 'q-marking', message: `I think mine's right: "${String(question.yours || '').slice(0, 200)}"`, question });
+}
+
 // Practice mode: the adult behind the student's view, and the real database
 // (a message from practice mode is a real message, sent as the adult)
 function asAdult(u) { return u?.isPractice ? { uid: u.realUid, email: u.email } : u; }
@@ -240,7 +252,7 @@ async function saveRequest({ user, profile, roles, kind, category, message, ques
   });
   await b.commit();
   // Tell Cary by email too (never blocks or fails the send)
-  import('./ai.js?v=20261230d').then(m => m.workerAction('supportNotify', { id: ref.id }))
+  import('./ai.js?v=20261230e').then(m => m.workerAction('supportNotify', { id: ref.id }))
     .catch(e => console.warn('Support email not sent', e.message));
 }
 
@@ -332,7 +344,7 @@ export async function openEnquiry(topic, about = '') {
     if (cfg.needMsg && !need(val('msg').length >= 5, 'Please tell us a little about it first.', 'msg')) return;
     btn.disabled = true; btn.textContent = 'Sending…';
     try {
-      const { workerAction } = await import('./ai.js?v=20261230d');
+      const { workerAction } = await import('./ai.js?v=20261230e');
       const payload = { topic, message: val('msg'), website: val('website'), page: document.title.replace(/^DEV · /, '').replace(/ · Lobe Limpet$/, '').slice(0, 120) };
       ['name', 'email', 'about', ...Object.keys(FIELD)].forEach(k => { if (panel.querySelector('#en-' + k)) payload[k] = val(k); });
       await workerAction('enquiry', payload);
