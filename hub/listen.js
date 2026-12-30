@@ -155,18 +155,85 @@ export const SPEEDS = [['slow', 'Slower', 0.8], ['normal', 'Normal', 1], ['fast'
 export function listenSpeed() { try { const v = localStorage.getItem(SPEED_KEY); return SPEEDS.some(s => s[0] === v) ? v : 'normal'; } catch (e) { return 'normal'; } }
 export function setListenSpeed(v) { try { localStorage.setItem(SPEED_KEY, v); } catch (e) { /* private window */ } }
 
-// A British voice on the device, else any English one on the device (or one from France
-// or Spain first). undefined: the list hasn't loaded. null: no voice for the language
-// here that keeps the words on the device.
-const NOVELTY = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Fred|Good News|Jester|Junior|Kathy|Organ|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox)\b/i;
+// Voices: only ones on the device. Britain, France or Spain always comes first, even if its
+// voice is a basic one, because the accent is part of what's being learnt (FB-167, from Igor).
+// A voice the student has chosen in Profile, Settings beats all of that. Kept per device.
+const BASIC = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;   // Apple's robotic set
+const JOKE = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Fred|Good News|Jester|Junior|Kathy|Organ|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox)\b/i;
 const HOME = { en: 'GB', fr: 'FR', es: 'ES' }, LANG_NAME = { en: 'English', fr: 'French', es: 'Spanish' };
-export function pickVoice(list = synth?.getVoices?.() || [], lang = 'en') {
+export const HOME_NAME = { en: 'British', fr: 'France', es: 'Spain' };
+// Some Android browsers write spa-ESP or es_ES for es-ES
+const THREE = { eng: 'en', fra: 'fr', fre: 'fr', spa: 'es', GBR: 'GB', USA: 'US', FRA: 'FR', CAN: 'CA', BEL: 'BE', CHE: 'CH', ESP: 'ES', MEX: 'MX', ARG: 'AR', COL: 'CO', AUS: 'AU', IRL: 'IE', IND: 'IN', ZAF: 'ZA' };
+const codes = v => { const [l = '', ...r] = String(v.lang || '').split(/[-_]/), reg = (r.find(x => /^([a-z]{2,3}|\d{3})$/i.test(x)) || '').toUpperCase();
+  return { l: THREE[l.toLowerCase()] || l.toLowerCase(), r: THREE[reg] || reg }; };
+const basic = v => BASIC.test(v.name || '') || /eloquence/i.test(v.voiceURI || ''), joke = v => JOKE.test(v.name || '');
+const isHome = (v, lang) => codes(v).r === HOME[lang];
+const VOICE_KEY = 'll_listen_voices', idOf = v => `${v.name}|${v.lang}`;
+function chosen() { try { return JSON.parse(localStorage.getItem(VOICE_KEY) || '{}') || {}; } catch (e) { return {}; } }
+export function setListenVoice(lang, id) { try { const c = chosen(); if (id) c[lang] = id; else delete c[lang]; localStorage.setItem(VOICE_KEY, JSON.stringify(c)); } catch (e) { /* private window */ } }
+// undefined: the list hasn't loaded. null: no voice for the language here that keeps the words on the device.
+export function pickVoice(list = synth?.getVoices?.() || [], lang = 'en', want = chosen()[lang]) {
   if (!list.length) return undefined;
-  const en = list.filter(v => v.localService && new RegExp(`^${lang}([-_]|$)`, 'i').test(v.lang || ''));
-  const gb = en.filter(v => new RegExp(`^${lang}[-_]${HOME[lang]}`, 'i').test(v.lang));
-  // Apple lists its novelty voices first: use a proper one (Thomas, Mónica, Daniel) if it's there
-  const proper = l => l.find(v => v.default) || l.find(v => !NOVELTY.test(v.name || '')) || null;
-  return proper(gb) || proper(en) || gb[0] || en[0] || null;
+  const all = list.filter(v => v.localService && codes(v).l === lang), mine = want && all.find(v => idOf(v) === want);
+  if (mine) return mine;
+  // Safari marks every voice as the default, so leave out the basic and joke ones before looking at that
+  const best = l => { for (const ok of [v => !basic(v) && !joke(v), v => !joke(v), () => true]) { const f = l.filter(ok); if (f.length) return f.find(v => v.default) || f[0]; } return null; };
+  return best(all.filter(v => isHome(v, lang))) || best(all);
+}
+const REGION = { GB: 'British', US: 'American', '419': 'Latin America' };
+function accentOf(v) {
+  const { r } = codes(v);
+  if (!r) return 'Other';
+  if (REGION[r] && (codes(v).l === 'en' || r === '419')) return REGION[r];
+  try { return new Intl.DisplayNames(['en-GB'], { type: 'region' }).of(r); } catch (e) { return r; }
+}
+// "Microsoft Helena - Spanish (Spain)" → "Helena"
+const shortName = v => String(v.name || '').replace(/^Microsoft\s+/i, '').replace(/\s+Desktop\b/i, '').replace(/\s+[-–]\s+.*$/, '').replace(/\s*\(.*$/, '').trim() || 'Voice';
+// The voices to choose from, our accent first: { auto: 'Spain, Mónica', chosen, groups: [[accent, [{ id, name }]]] }
+export function voiceChoices(lang, list = synth?.getVoices?.() || []) {
+  const seen = new Set(), by = new Map();
+  const all = list.filter(v => v.localService && codes(v).l === lang && !joke(v) && !seen.has(idOf(v)) && seen.add(idOf(v)));
+  all.sort((x, y) => isHome(y, lang) - isHome(x, lang) || accentOf(x).localeCompare(accentOf(y)) || basic(x) - basic(y));
+  all.forEach(v => { const a = accentOf(v); if (!by.has(a)) by.set(a, []); by.get(a).push({ id: idOf(v), name: shortName(v) + (basic(v) ? ' (basic)' : '') }); });
+  const auto = pickVoice(list, lang, null), want = chosen()[lang];
+  return { loaded: list.length > 0, groups: [...by], home: all.some(v => isHome(v, lang)),
+    auto: auto ? `${accentOf(auto)}, ${shortName(auto)}` : '', chosen: all.some(v => idOf(v) === want) ? want : '' };
+}
+export function onVoices(fn) { synth?.addEventListener?.('voiceschanged', fn); }
+
+// How to add a voice, for the device being used
+export function addVoiceSteps(lang) {
+  const want = lang === 'en' ? 'English (United Kingdom)' : `${LANG_NAME[lang]} (${HOME_NAME[lang]})`, ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  if (/Android/i.test(ua)) return `Open your device's Settings, then Accessibility, then Text-to-speech output. Tap the cog next to the preferred engine, then Install voice data, and choose ${want}. Names vary a little between phones. Then close and reopen your browser.`;
+  if (/Windows/i.test(ua)) return `Open Settings, then Time and language, then Speech. Under Manage voices, press Add voices and choose ${want}. When it's finished, close and reopen your browser.`;
+  if (/CrOS/i.test(ua)) return `Open Settings, then Accessibility, then Text-to-speech, and look for ${want}. Then close and reopen your browser.`;
+  const apple = 'Then close and reopen your browser. Safari doesn\'t always offer voices you add, so if nothing changes, try another device.';
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return `Open Settings, then Accessibility, then Read & Speak (Spoken Content on older versions), then Voices, and choose ${want}. ${apple}`;
+  if (/Macintosh/i.test(ua)) return `Open System Settings, then Accessibility, then Read & Speak (Spoken Content on older versions). Open the voice menu, choose Manage Voices and add ${want}. ${apple}`;
+  return `Look in your device's settings under speech or text to speech, and add ${want}. Then close and reopen your browser.`;
+}
+// A small card over the top of the page, so nothing underneath moves
+function voiceNote(html, lang, done) {
+  document.getElementById('ll-voice-note')?.remove(); addListenStyles();
+  const n = document.createElement('div'); n.id = 'll-voice-note'; n.setAttribute('role', 'status');
+  n.innerHTML = `<p>${html}</p><p class="how" hidden></p><div><button type="button" data-how aria-expanded="false">How to add one</button><button type="button" data-ok>OK</button></div>`;
+  n.onclick = e => { e.stopPropagation();
+    if (e.target.closest('[data-ok]')) { n.remove(); done?.(); }
+    const h = e.target.closest('[data-how]'); if (h) { n.querySelector('.how').textContent = addVoiceSteps(lang); n.querySelector('.how').hidden = false; h.remove(); n.querySelector('[data-ok]').focus(); } };
+  n.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') { n.remove(); done?.(); } };
+  document.body.appendChild(n);
+}
+// French or Spanish in another accent, and not by choice: say so until they press OK, once a page
+const told = new Set();
+function accentNote(lang, voice) {
+  if (lang === 'en' || isHome(voice, lang) || chosen()[lang] === idOf(voice) || told.has(lang)) return;
+  told.add(lang);
+  const key = `ll_listen_accent_${lang}`;
+  try { if (localStorage.getItem(key)) return; } catch (e) { /* private window */ }
+  const latin = lang === 'es' && codes(voice).r, from = accentOf(voice);
+  const what = latin ? 'This is a Latin American voice' : from === 'Other' ? `This ${LANG_NAME[lang]} voice may not have an accent from ${HOME_NAME[lang]}` : `This ${LANG_NAME[lang]} voice is from ${from}`;
+  voiceNote(`<strong>${what}.</strong> This device doesn't have one from ${HOME_NAME[lang]}. It's fine to carry on with this one, or you can add one.`, lang,
+    () => { try { localStorage.setItem(key, '1'); } catch (e) { /* private window */ } });
 }
 function voicesReady() {
   if ((synth.getVoices() || []).length) return Promise.resolve();
@@ -216,7 +283,7 @@ export const isListening = () => !!playing;
 // French and Spanish: fetched the first time a language subject is opened
 let langMod = null;
 export async function readyLang(lang) {
-  if (lang && !langMod) { try { langMod = await import('./listen-lang.js?v=20261230f'); } catch (e) { console.warn('Listen languages', e); } }
+  if (lang && !langMod) { try { langMod = await import('./listen-lang.js?v=20261230g'); } catch (e) { console.warn('Listen languages', e); } }
 }
 // Words for a French or Spanish voice: it says its own numbers, so only tidy up
 const speakableIn = t => { let s = String(t).replace(/\s*→\s*|\s*\/\s*(?=\D)|\s[–—-]\s/g, ', ').replace(/[«»“”"()[\]*#|~`]/g, ' ').replace(/(^|\s)-(?=[A-Za-zÀ-ÿ])/g, '$1');
@@ -224,6 +291,8 @@ const speakableIn = t => { let s = String(t).replace(/\s*→\s*|\s*\/\s*(?=\D)|\
   return s.replace(/\s+/g, ' ').trim(); };
 // What to say, in order, and in which language
 export function script(parts, lang) {
+  // only: words that are all in one language, such as the samples in Settings
+  if (parts[0]?.only) return parts.flatMap(p => pieces(p.only === 'en' ? speakable(p.text) : speakableIn(p.text)).map(text => ({ text, el: p.el, lang: p.only })));
   if (!lang) return parts.flatMap(p => pieces(speakable(`${p.pre ? p.pre + ' ' : ''}${p.text}`)).map(text => ({ text, el: p.el, lang: 'en' })));
   const groups = {};
   parts.forEach(p => { if (p.group) (groups[p.group] = groups[p.group] || []).push(p.text); });
@@ -247,13 +316,14 @@ export async function listen(parts, { btn = null, onPart = null, quiet = false, 
   const queue = script(parts, lang);
   if (!queue.length) return false;
   playing = { btn }; face(btn, true);
-  const problem = msg => { if (me !== run) return; stopListening(); if (!quiet) onProblem?.(msg); };
+  const problem = msg => { if (me !== run) return; stopListening(); if (!quiet && msg) onProblem?.(msg); };
   if (!(synth.getVoices() || []).length) { await voicesReady(); if (me !== run) return false; }
   const voices = {};
   for (const l of new Set(queue.map(x => x.lang))) {
     voices[l] = pickVoice(undefined, l);
-    if (!voices[l]) { const n = LANG_NAME[l]; problem(`This device doesn't have ${n === 'English' ? 'an' : 'a'} ${n} voice to read with. You can add one in its settings, under speech or text to speech.`); return false; }
+    if (!voices[l]) { const n = LANG_NAME[l], m = `This device doesn't have ${n === 'English' ? 'an' : 'a'} ${n} voice to read with.`; problem(''); if (!quiet) voiceNote(`<strong>${m}</strong>`, l); return false; }
   }
+  for (const l in voices) accentNote(l, voices[l]);
   const rate = (SPEEDS.find(s => s[0] === listenSpeed()) || SPEEDS[1])[2];
   let i = 0, started = false;
   const next = () => {
@@ -319,6 +389,12 @@ export const LISTEN_CSS = `
   .ll-listen.on { background: var(--color-primary-glow); }
   .ll-listen[hidden] { display: none; }
   .ll-reading { background: var(--color-primary-glow) !important; box-shadow: 0 0 0 4px var(--color-primary-glow); border-radius: 6px; }
+  #ll-voice-note { position: fixed; z-index: 9990; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 50%; transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); box-sizing: border-box; max-height: 80vh; overflow: auto;
+    padding: 14px 16px; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-primary); border-radius: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22); font-family: var(--font-ui); font-size: 0.9rem; line-height: 1.5; text-align: left; }
+  #ll-voice-note p { margin: 0 0 10px; }
+  #ll-voice-note div { display: flex; gap: 8px; justify-content: flex-end; }
+  #ll-voice-note button { min-height: 38px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); font: inherit; font-weight: 700; cursor: pointer; }
+  #ll-voice-note [data-ok] { border-color: var(--color-primary); color: var(--color-primary); }
   .option-btn.ll-reading, .match-item.ll-reading { box-shadow: 0 0 0 2px var(--color-primary); border-radius: var(--radius-card); }
 `;
 export function addListenStyles() {

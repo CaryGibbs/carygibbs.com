@@ -9,14 +9,14 @@
 // chooses their own: their parents see the settings but can't change
 // them (the security rules say the same).
 // ============================================================
-import { db } from './firebase-config.js?v=20261230f';
+import { db } from './firebase-config.js?v=20261230g';
 import { doc, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261230f';
-import { LOOKS, autoLook } from './looks.js?v=20261230f';
-import { defaultTheme } from './look-of.js?v=20261230f';
-import { LOBEY_LEVELS } from './lobey.js?v=20261230f';
-import { LENGTHS } from './card-length.js?v=20261230f';
-import { logEvent } from './log.js?v=20261230f';
+import { THEMES, themeSwatchHtml, THEME_SWATCH_CSS } from './themes.js?v=20261230g';
+import { LOOKS, autoLook } from './looks.js?v=20261230g';
+import { defaultTheme } from './look-of.js?v=20261230g';
+import { LOBEY_LEVELS } from './lobey.js?v=20261230g';
+import { LENGTHS } from './card-length.js?v=20261230g';
+import { logEvent } from './log.js?v=20261230g';
 
 // The settings a student has for themselves (users fields)
 export const SETTING_FIELDS = ['theme', 'look', 'lobey', 'cardLength', 'hintsOff', 'readAloud'];

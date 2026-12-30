@@ -9,7 +9,7 @@
 // quote mark, bracket or comma, so single stray words rarely flip it.
 // Loaded only for language subjects.
 // ============================================================
-import * as WORDS from './listen-words.js?v=20261230f';
+import * as WORDS from './listen-words.js?v=20261230g';
 
 const tables = {};
 function table(lang) {

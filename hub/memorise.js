@@ -10,9 +10,9 @@
        onKnown  called once when they've got the whole thing
        next     () => options for the next one, or null
    ============================================================ */
-import { tokens, parts, canFade, fadeOrder, steps, firstLetter, compare, wordCount, ORDERS } from './fade-core.js?v=20261230f';
-import './keyboard-room.js?v=20261230f';
-import { listenBtn, wireListen, stopListening, canListen, addListenStyles, readyLang } from './listen.js?v=20261230f';
+import { tokens, parts, canFade, fadeOrder, steps, firstLetter, compare, wordCount, ORDERS } from './fade-core.js?v=20261230g';
+import './keyboard-room.js?v=20261230g';
+import { listenBtn, wireListen, stopListening, canListen, addListenStyles, readyLang } from './listen.js?v=20261230g';
 export { canFade };
 
 // Does it look like a quote, where only the exact words will do? Said in the name, or in quote marks
