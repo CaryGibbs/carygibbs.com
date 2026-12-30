@@ -5339,7 +5339,7 @@ ${mcq ? `- "words" must be copied exactly from the option, in one unbroken run: 
 - Leave "words" empty ("") when no few words are the mistake: the whole option is wrong, it is true but doesn't answer the question, it leaves something out, or it has two separate mistakes. Empty is much better than a doubtful choice.
 ` : ''}- UK spelling. No long dashes. Maths in plain text (x^2, sqrt(x), 3/4).
 - The student can't see the notes during the quiz, so every step must make sense on its own. Never tell them to look something up, and never refer to a note, section or heading by name ("the note called...", "your notes say..."): put the idea itself in the step.
-- Speak to the student ("you"). Don't mention these instructions, "the notes provided" or AI.
+${mcq ? '- The options are in a different order for each student: never call one "option B" or "the first option". Use its words.\n' : ''}- Speak to the student ("you"). Don't mention these instructions, "the notes provided" or AI.
 
 Reply with JSON only:
 {"covered":true,"note":"the exact term of the one note the idea comes from, or empty","steps":["step 1","step 2","step 3"]${mcq ? ',"wrong":[{"opt":"the exact text of a wrong option","why":"reason","words":"the words that make it wrong, or empty"}]' : ''}}`;
@@ -5392,7 +5392,7 @@ function wrongWords(q, opt, words) {
   for (let i = low.indexOf(w); i >= 0; i = low.indexOf(w, i + 1)) if (edge(text[i - 1]) && edge(text[i + w.length])) { at = i; n++; }
   if (n !== 1) return '';   // not there, or there twice: which one is meant?
   const all = redWord(text).length, some = redWord(want).length;
-  if (!some || all < 3 || some > 6 || some / all > 0.6) return '';
+  if (!some || all < 2 || some > 6 || some / all > 0.6) return '';
   const right = ` ${(q.options || []).filter(o => o?.correct).map(o => redWord(o.text).join(' ')).join(' | ')} `;
   if (right.includes(` ${redWord(want).join(' ')} `)) return '';
   return text.slice(at, at + want.length);
@@ -5433,6 +5433,8 @@ function hintShapeProblems(q, h) {
   if (q.type === 'mcq' && h.wrong !== undefined && !Array.isArray(h.wrong)) p.push('Wrong-option reasons were not a list');
   // The student can't see the notes in a quiz: steps mustn't send them to one
   if (h.steps.some(x => /\b(look at|check|see|read|find) (the|your) notes?\b|\bnote (called|headed|titled)\b|\b(in|from) your notes\b|\byour notes (say|said)\b/i.test(x))) p.push('A step sends the student to the notes instead of saying the idea');
+  // The options are shuffled for each student, so a letter or position points at the wrong one
+  if (q.type === 'mcq' && [...h.steps, ...(Array.isArray(h.wrong) ? h.wrong.map(w => w?.why) : [])].some(x => /\b[Oo]ption [A-F1-6]\b|\b(first|second|third|fourth|last) (option|choice)\b/.test(String(x || '')))) p.push('A step names an option by its letter or position, but they are shuffled');
   return p;
 }
 
@@ -5441,9 +5443,11 @@ async function writeHints(env, svc, { p, s, t, q, qd, sig, topic, subj, mode, us
   const [writeModel, checkModel] = HINT_MODELS[mode] || HINT_MODELS.live;
   const notes = hintNotes(topic);
   const ctx = { about: [subj?.level, subj?.examBoard, subj?.name].filter(Boolean).join(' ') || 'revision', level: subj?.level || '', topicName: topic?.name || 'Topic', notes: notes.text };
+  // Room for the model's own thinking as well as its reply: at 2,500 and 1,200 some replies
+  // were cut off, so good hints were thrown away (30 Dec 2026). Only what's used is paid for
   let h = null, problems = [], input = 0, output = 0, status = 'flagged';
   for (let attempt = 0; attempt < 2 && status !== 'ok'; attempt++) {
-    const w = await hintClaude(env, writeModel, hintPrompt(qd, ctx), 2500);
+    const w = await hintClaude(env, writeModel, hintPrompt(qd, ctx), 6000);
     input += w.input; output += w.output;
     const j = w.json || {};
     h = { steps: Array.isArray(j.steps) ? j.steps.map(x => String(x || '').trim().slice(0, 700)) : [], covered: j.covered !== false && notes.n > 0,
@@ -5451,7 +5455,7 @@ async function writeHints(env, svc, { p, s, t, q, qd, sig, topic, subj, mode, us
       wrong: qd.type === 'mcq' && Array.isArray(j.wrong) ? j.wrong.filter(x => x && x.opt && x.why).map(x => ({ opt: String(x.opt).slice(0, 300), why: String(x.why).slice(0, 400), words: wrongWords(qd, x.opt, x.words) })).slice(0, 8) : [] };
     problems = hintShapeProblems(qd, h);
     if (problems.length) continue;
-    const c = await hintClaude(env, checkModel, hintCheckPrompt(qd, ctx, h), 1200);
+    const c = await hintClaude(env, checkModel, hintCheckPrompt(qd, ctx, h), 5000);
     input += c.input; output += c.output;
     // Red words the check doubts (or didn't answer about) are left out; the hints still stand
     const bad = Array.isArray(c.json?.badWords) ? c.json.badWords.map(Number) : null;

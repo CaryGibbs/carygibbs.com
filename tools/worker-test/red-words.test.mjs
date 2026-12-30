@@ -14,6 +14,7 @@ is(w('They carry blood Towards the heart', 'to'), '', 'part of a word');
 is(w('They carry blood Towards the heart', 'to the lungs'), '', "words that aren't there");
 is(w('They carry blood Towards the heart', 'blood'), '', 'words also in the right option');
 is(w('They carry blood Towards the heart', 'They carry blood Towards the'), '', 'most of the option');
+is(W.wrongWords({ type: 'mcq', question: 'Name MgO', options: [{ text: 'Magnesium oxide', correct: true }, { text: 'Magnesium oxygen' }] }, 'Magnesium oxygen', 'oxygen'), 'oxygen', 'one word of a two-word option');
 is(w('Veins', 'Veins'), '', 'a whole short option');
 is(w('They pump blood, and pump air', 'pump'), '', 'there twice');
 is(w('They carry blood away from the heart', 'away'), '', 'never on the right option');
